@@ -311,40 +311,13 @@
     ui.innerHTML='<div id="sho1re1-drive-status">READY</div><button id="sho1re1-garage-button" type="button">GARAGE</button><section id="sho1re1-garage-panel" hidden><button id="sho1re1-garage-close" type="button" aria-label="Close garage">×</button><h3>Car Garage</h3><p>Free vehicles stay available. Paid cars unlock once, then need manual monthly maintenance at the same price. Expired cars cannot be driven.</p><div id="sho1re1-garage-list">Loading garage…</div></section><button id="sho1re1-uturn" type="button" data-reversed="false" aria-label="Turn the car around" aria-pressed="false">↶ U-TURN</button><div id="sho1re1-speed-gears"><button class="sho1re1-gear" type="button" data-gear="up" aria-label="Increase speed">＋</button><button class="sho1re1-gear" type="button" data-gear="down" aria-label="Decrease speed">−</button></div><section id="sho1re1-speed-popup" hidden role="dialog" aria-modal="true" aria-labelledby="sho1re1-speed-title"><h3 id="sho1re1-speed-title">Set custom speed</h3><p>Enter a speed in metres per second.</p><input id="sho1re1-speed-value" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 25"><div id="sho1re1-speed-actions"><button type="button" data-speed-cancel>Cancel</button><button type="button" data-speed-apply>Apply</button></div></section><div id="sho1re1-joy-base" aria-label="Driving joystick"><div id="sho1re1-joy-knob"></div></div>';
     document.body.appendChild(ui);status=ui.querySelector('#sho1re1-drive-status');joystickBase=ui.querySelector('#sho1re1-joy-base');joystickKnob=ui.querySelector('#sho1re1-joy-knob');uTurnButton=ui.querySelector('#sho1re1-uturn');uTurnButton.addEventListener('click',toggleUTurn);
     const garageButton=ui.querySelector('#sho1re1-garage-button'),garagePanel=ui.querySelector('#sho1re1-garage-panel'),garageList=ui.querySelector('#sho1re1-garage-list');
-    const GARAGE_SESSION_KEY='sho1re1_garage_session_v1';
-    let garageSessionPromise=null;
-    const garageGoogleCredential=()=>new Promise((resolve,reject)=>{
-      const auth=window.Sho1re1Auth;
-      if(!auth||typeof auth.requestCredential!=='function')return reject(new Error('Sign in with Google to use your cloud garage.'));
+    const garageAuthCredential=()=>new Promise((resolve,reject)=>{
+      const auth=window.Sho1re1Auth;let token='';try{token=auth&&auth.getCredential?auth.getCredential():''}catch(_){}
+      if(token)return resolve(token);if(!auth||typeof auth.requestCredential!=='function')return reject(new Error('Sign in with Google to use your cloud garage.'));
       let done=false;const finish=value=>{if(done)return;done=true;clearTimeout(timer);value?resolve(value):reject(new Error('Google sign-in required.'))};
-      const timer=setTimeout(()=>finish(''),45000);
-      try{auth.requestCredential(value=>finish(value||''))}catch(_){finish('')}
+      const timer=setTimeout(()=>finish(''),45000);try{auth.requestCredential(value=>finish(value||''))}catch(_){finish('')}
     });
-    async function getGarageSession(forceRefresh=false){
-      if(!forceRefresh){try{const saved=localStorage.getItem(GARAGE_SESSION_KEY);if(saved)return saved}catch(_){}}
-      if(garageSessionPromise)return garageSessionPromise;
-      garageSessionPromise=(async()=>{
-        const credential=await garageGoogleCredential();
-        const response=await fetch(GARAGE_API+'/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({credential}),cache:'no-store'});
-        const data=await response.json().catch(()=>({}));
-        if(!response.ok||!data.success||!data.sessionToken)throw new Error(data.error||'Could not restore your Garage session.');
-        try{localStorage.setItem(GARAGE_SESSION_KEY,data.sessionToken)}catch(_){}
-        return data.sessionToken;
-      })();
-      try{return await garageSessionPromise}finally{garageSessionPromise=null}
-    }
-    async function garageRequest(path,body={},retry=true){
-      const sessionToken=await getGarageSession();
-      const response=await fetch(GARAGE_API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,sessionToken}),cache:'no-store'});
-      const data=await response.json().catch(()=>({}));
-      if(response.status===401&&retry&&path!=='/verify'){
-        try{localStorage.removeItem(GARAGE_SESSION_KEY)}catch(_){}
-        await getGarageSession(true);
-        return garageRequest(path,body,false);
-      }
-      if(!response.ok||!data.success)throw new Error(data.error||'Garage request failed');
-      return data;
-    }
+    async function garageRequest(path,body={}){const credential=await garageAuthCredential();const response=await fetch(GARAGE_API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,credential}),cache:'no-store'});const data=await response.json().catch(()=>({}));if(!response.ok||!data.success)throw new Error(data.error||'Garage request failed');return data}
     const garageDate=s=>new Date(s*1000).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
     function renderGarage(){
       const now=Math.floor(Date.now()/1000),free=[{id:'free_scooty',name:'Free Scooty',speed:70,price:0},{id:'free_car',name:'Free Car',speed:120,price:0}],paid=Object.entries(garageCars).map(([id,v])=>({id,name:v.name,speed:v.speedKmh,price:v.amount}));
