@@ -8,7 +8,8 @@
   if (!mapRef || !window.L) return;
 
   let SPEED_MPS = 15; // live speed; gear taps adjust without a fixed upper limit
-  let activeVehicle={id:'free_car',name:'Free Car',speedKmh:120,price:0};
+  let activeVehicle={id:'free_car',name:'Free Car',speedKmh:120,price:0,maintenanceUntil:Infinity};
+  let maintenanceExpiredShown=false;
   const ROUTE_LOOKAHEAD_METERS = 1800;
   const ROUTER = 'https://valhalla1.openstreetmap.de';
   let lastValhallaRequestAt=0, valhallaQueue=Promise.resolve();
@@ -336,7 +337,7 @@
     async function refreshGarage(){
       garageList.textContent='Loading your cloud garage…';
       try{const data=await garageRequest('');garageCars=data.cars||{};ownedCars=data.owned||[];const saved=localStorage.getItem('sho1re1_garage_selected_v1'),selected=ownedCars.find(x=>x.vehicleId===saved&&x.active);if(selected&&garageCars[saved]){const c=garageCars[saved];activeVehicle={id:saved,name:c.name,speedKmh:c.speedKmh,price:c.amount}}renderGarage()}
-      catch(err){garageList.textContent=err.message||'Could not load your garage.'}
+      catch(err){garageCars={};ownedCars=[];renderGarage();const note=document.createElement('small');note.textContent='Cloud garage unavailable: '+(err.message||'sign in required');note.style.cssText='display:block;padding:8px 0;color:#777;font:600 10px Inter,system-ui,sans-serif';garageList.prepend(note)}
     }
     async function buyGarageVehicle(vehicle,action){
       const paymentTab=window.open('about:blank','_blank');
@@ -351,7 +352,7 @@
     }
     function selectVehicle(v,until){
       if(v.price>0&&Number(until)<=Math.floor(Date.now()/1000)){setStatus('MAINTENANCE REQUIRED · PAY TO DRIVE THIS CAR');return}
-      activeVehicle={id:v.id,name:v.name,speedKmh:v.speed,price:v.price};localStorage.setItem('sho1re1_garage_selected_v1',v.id);SPEED_MPS=Math.min(SPEED_MPS,v.speed/3.6);if(currentPoint)setCar(currentPoint,currentHeading);garagePanel.hidden=true;setStatus(v.name.toUpperCase()+' SELECTED · MAX '+v.speed+' KM/H');flashSpeed();
+      activeVehicle={id:v.id,name:v.name,speedKmh:v.speed,price:v.price,maintenanceUntil:Number(until)};maintenanceExpiredShown=false;localStorage.setItem('sho1re1_garage_selected_v1',v.id);SPEED_MPS=Math.min(SPEED_MPS,v.speed/3.6);if(currentPoint)setCar(currentPoint,currentHeading);garagePanel.hidden=true;setStatus(v.name.toUpperCase()+' SELECTED · MAX '+v.speed+' KM/H');flashSpeed();
     }
     garageButton.addEventListener('click',()=>{garagePanel.hidden=!garagePanel.hidden;if(!garagePanel.hidden)refreshGarage()});
     ui.querySelector('#sho1re1-garage-close').addEventListener('click',()=>garagePanel.hidden=true);
@@ -762,6 +763,10 @@
     if(lastFrame&&now-lastFrame<1000/30){raf=requestAnimationFrame(frame);return}
     if(!lastFrame)lastFrame=now;
     const dt=Math.min(.05,(now-lastFrame)/1000);lastFrame=now;
+    if(activeVehicle.price>0&&Number(activeVehicle.maintenanceUntil)<=Math.floor(Date.now()/1000)){
+      if(!maintenanceExpiredShown){joyEnd();clearRoute();setStatus('MAINTENANCE EXPIRED · PAY TO DRIVE THIS CAR');maintenanceExpiredShown=true;}
+      raf=requestAnimationFrame(frame);return;
+    }
     const throttle=Math.max(0,Math.min(1,-joystick.y));
     if(!selectedBranch&&junctionOptions.length&&junctionRouteDistance<=42&&!waitingForJunctionChoice){
       waitingForJunctionChoice=true;
@@ -823,7 +828,7 @@
     try{
       // Drive mode is map-based now: never request or imitate device GPS.
       // Start at the current map centre; the user chooses any blue road.
-      activeVehicle={id:'free_car',name:'Free Car',speedKmh:120,price:0};
+      activeVehicle={id:'free_car',name:'Free Car',speedKmh:120,price:0,maintenanceUntil:Infinity};maintenanceExpiredShown=false;
       SPEED_MPS=Math.min(SPEED_MPS,120/3.6);
       currentPoint=mapRef.getCenter();
       currentHeading=0;driveFacingBack=false;
