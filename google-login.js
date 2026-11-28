@@ -96,7 +96,10 @@
     window.dispatchEvent(new CustomEvent("sho1re1:credential", { detail: { email: data.email || "" } }));
     const previous = readUser();
     if (previous && previous.sub !== data.sub) {
-      try { localStorage.removeItem(APP_SESSION_KEY); } catch (_) {}
+      try {
+        localStorage.removeItem(APP_SESSION_KEY);
+        localStorage.removeItem("sho1re1_garage_session_v1");
+      } catch (_) {}
     }
     const returningProfile = previous && previous.sub === data.sub && previous.displayName;
     saveUser({
@@ -268,7 +271,12 @@
   }
   function signOut() {
     credential = "";
-    try { sessionStorage.removeItem(CREDENTIAL_STORAGE_KEY); localStorage.removeItem(APP_SESSION_KEY); localStorage.removeItem("sho1re1_app_session_v1"); } catch (_) {}
+    try {
+      sessionStorage.removeItem(CREDENTIAL_STORAGE_KEY);
+      localStorage.removeItem(APP_SESSION_KEY);
+      localStorage.removeItem("sho1re1_app_session_v1");
+      localStorage.removeItem("sho1re1_garage_session_v1");
+    } catch (_) {}
     saveUser(null);
     if (ready && google.accounts.id.disableAutoSelect) google.accounts.id.disableAutoSelect();
   }
