@@ -140,44 +140,6 @@ function signContinuation(data) {
   const signature = crypto.createHmac("sha256", FAMGATEWAY_API_KEY).update(payload).digest("base64url");
   return payload + "." + signature;
 }
-
-// Persistent Garage session: a Google ID token is exchanged once for a
-// server-signed 30-day session, so reopening the app does not require GIS again.
-function createGarageSession(identity) {
-  const expiresAt = Math.floor(Date.now() / 1000) + 30 * 86400;
-  const payload = Buffer.from(JSON.stringify({
-    type: "garage_session", sub: identity.sub, email: identity.email,
-    name: identity.name, exp: expiresAt
-  })).toString("base64url");
-  const signature = crypto.createHmac("sha256", FAMGATEWAY_API_KEY).update(payload).digest("base64url");
-  return { sessionToken: payload + "." + signature, expiresAt };
-}
-function verifyGarageSession(token) {
-  if (typeof token !== "string" || token.length > 3000) {
-    throw Object.assign(new Error("Garage session missing. Sign in once to restore it."), { status: 401 });
-  }
-  const parts = token.split(".");
-  if (parts.length !== 2) throw Object.assign(new Error("Invalid Garage session"), { status: 401 });
-  const expected = crypto.createHmac("sha256", FAMGATEWAY_API_KEY).update(parts[0]).digest();
-  let supplied;
-  try { supplied = Buffer.from(parts[1], "base64url"); } catch { supplied = Buffer.alloc(0); }
-  if (supplied.length !== expected.length || !crypto.timingSafeEqual(expected, supplied)) {
-    throw Object.assign(new Error("Invalid Garage session"), { status: 401 });
-  }
-  let data;
-  try { data = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8")); }
-  catch { throw Object.assign(new Error("Invalid Garage session"), { status: 401 }); }
-  if (data.type !== "garage_session" || !data.sub || !data.email ||
-      Number(data.exp) * 1000 <= Date.now()) {
-    throw Object.assign(new Error("Garage session expired. Sign in once to renew it."), { status: 401 });
-  }
-  return { sub: String(data.sub), email: String(data.email).trim().toLowerCase(),
-    name: String(data.name || "Sho1re1 user").slice(0, 80) };
-}
-async function garageIdentity(body) {
-  if (body && body.sessionToken) return verifyGarageSession(body.sessionToken);
-  return verifyGoogleCredential(body && body.credential);
-}
 function verifyContinuation(token, orderId) {
   if (typeof token !== "string" || token.length > 3000) {
     throw Object.assign(new Error("Payment details are missing. Return to the plan page and retry."), { status: 401 });
@@ -274,20 +236,15 @@ const server = http.createServer(async (req, res) => {
 
   try {
     await ensureSchema();
-    if (req.method === "POST" && url.pathname === "/api/garage/session") {
-      const body = await readBody(req);
-      const identity = await verifyGoogleCredential(body.credential);
-      return send(res, 200, { success: true, ...createGarageSession(identity) });
-    }
     if (req.method === "POST" && url.pathname === "/api/garage") {
       const body = await readBody(req);
-      const identity = await garageIdentity(body);
+      const identity = await verifyGoogleCredential(body.credential);
       const rows = await queryD1("SELECT vehicle_id,unlocked_at,maintenance_until,updated_at FROM sho1re1_garage_vehicles WHERE email=? COLLATE NOCASE ORDER BY unlocked_at ASC",[identity.email]);
       const now=Math.floor(Date.now()/1000);
       return send(res,200,{success:true,email:identity.email,cars:GARAGE_CARS,owned:rows.map(row=>({vehicleId:row.vehicle_id,unlockedAt:Number(row.unlocked_at),maintenanceUntil:Number(row.maintenance_until),active:Number(row.maintenance_until)>now}))});
     }
     if (req.method === "POST" && url.pathname === "/api/garage/orders") {
-      const body=await readBody(req),identity=await garageIdentity(body);
+      const body=await readBody(req),identity=await verifyGoogleCredential(body.credential);
       const vehicleId=String(body.vehicleId||""),action=String(body.action||""),vehicle=GARAGE_CARS[vehicleId];
       if(!vehicle||!["unlock","maintenance"].includes(action))return send(res,400,{success:false,error:"Invalid garage purchase"});
       const owned=await queryD1("SELECT vehicle_id FROM sho1re1_garage_vehicles WHERE email=? COLLATE NOCASE AND vehicle_id=? LIMIT 1",[identity.email,vehicleId]);
