@@ -16,6 +16,14 @@ const PLANS = Object.freeze({
   BUSINESS_MAX: { amount: 30, days: 30, label: "BUSINESS MAX" }
 });
 
+const GARAGE_CARS = Object.freeze({
+  city_compact: { name: "City Compact", amount: 5, speedKmh: 140, className: "COMPACT" },
+  sport_coupe: { name: "Sport Coupe", amount: 10, speedKmh: 180, className: "SPORT" },
+  performance_sedan: { name: "Performance Sedan", amount: 20, speedKmh: 220, className: "PERFORMANCE" },
+  supercar: { name: "Supercar", amount: 35, speedKmh: 280, className: "SUPERCAR" },
+  hypercar: { name: "Hypercar", amount: 50, speedKmh: 350, className: "HYPERCAR" }
+});
+
 const cors = {
   "Access-Control-Allow-Origin": APP_ORIGIN,
   "Vary": "Origin",
@@ -102,6 +110,9 @@ async function ensureSchema() {
     }
     await queryD1("DROP TABLE IF EXISTS sho1re1_payment_orders");
     await queryD1("DROP TABLE IF EXISTS sho1re1_auth_sessions");
+    await queryD1("CREATE TABLE IF NOT EXISTS sho1re1_garage_vehicles (email TEXT NOT NULL COLLATE NOCASE, vehicle_id TEXT NOT NULL, unlocked_at INTEGER NOT NULL, maintenance_until INTEGER NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY(email,vehicle_id))");
+    await queryD1("CREATE TABLE IF NOT EXISTS sho1re1_garage_orders (order_id TEXT PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE, vehicle_id TEXT NOT NULL, action TEXT NOT NULL, amount INTEGER NOT NULL, issued_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending')");
+
   })().catch(error => { schemaReady = null; throw error; });
   return schemaReady;
 }
@@ -225,6 +236,58 @@ const server = http.createServer(async (req, res) => {
 
   try {
     await ensureSchema();
+    if (req.method === "POST" && url.pathname === "/api/garage") {
+      const body = await readBody(req);
+      const identity = await verifyGoogleCredential(body.credential);
+      const rows = await queryD1("SELECT vehicle_id,unlocked_at,maintenance_until,updated_at FROM sho1re1_garage_vehicles WHERE email=? COLLATE NOCASE ORDER BY unlocked_at ASC",[identity.email]);
+      const now=Math.floor(Date.now()/1000);
+      return send(res,200,{success:true,email:identity.email,cars:GARAGE_CARS,owned:rows.map(row=>({vehicleId:row.vehicle_id,unlockedAt:Number(row.unlocked_at),maintenanceUntil:Number(row.maintenance_until),active:Number(row.maintenance_until)>now}))});
+    }
+    if (req.method === "POST" && url.pathname === "/api/garage/orders") {
+      const body=await readBody(req),identity=await verifyGoogleCredential(body.credential);
+      const vehicleId=String(body.vehicleId||""),action=String(body.action||""),vehicle=GARAGE_CARS[vehicleId];
+      if(!vehicle||!["unlock","maintenance"].includes(action))return send(res,400,{success:false,error:"Invalid garage purchase"});
+      const owned=await queryD1("SELECT vehicle_id FROM sho1re1_garage_vehicles WHERE email=? COLLATE NOCASE AND vehicle_id=? LIMIT 1",[identity.email,vehicleId]);
+      if(action==="maintenance"&&!owned.length)return send(res,404,{success:false,error:"Unlock this car first"});
+      if(action==="unlock"&&owned.length)return send(res,409,{success:false,error:"This car is already unlocked. Pay its maintenance instead."});
+      const gateway=await gatewayRequest("/api/create-order",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({amount:vehicle.amount,customer_name:identity.name,redirect_url:APP_ORIGIN+"/?garage=return"})});
+      if(String(gateway.status||"").toLowerCase()!=="success")return send(res,502,{success:false,error:"Gateway could not create the payment order"});
+      const d=gatewayData(gateway),orderId=String(d.order_id||""),payableAmount=Number(d.payable_amount||d.amount||0);
+      if(!orderId||payableAmount!==vehicle.amount)return send(res,502,{success:false,error:"Gateway returned an unexpected amount"});
+      const issuedAt=Date.now(),token=signContinuation({orderId,sub:identity.sub,email:identity.email,vehicleId,action,payableAmount,issuedAt,tokenExpiresAt:Math.floor(Date.now()/1000)+86400});
+      await queryD1("INSERT INTO sho1re1_garage_orders (order_id,email,vehicle_id,action,amount,issued_at,status) VALUES (?,?,?,?,?,?,'pending')",[orderId,identity.email,vehicleId,action,payableAmount,issuedAt]);
+      return send(res,200,{success:true,order:{orderId,vehicleId,action,amount:payableAmount,checkoutUrl:String(d.checkout_url||""),qrUrl:String(d.qr_url||""),upiIntent:String(d.upi_intent||""),continuationToken:token,expiresAt:d.expires_at_ist||null}});
+    }
+    if (req.method === "POST" && url.pathname === "/api/garage/verify") {
+      const body=await readBody(req),orderId=String(body.orderId||"");
+      if(!orderId||orderId.length>100)return send(res,400,{success:false,error:"Order ID required"});
+      const parts=String(body.continuationToken||"").split(".");
+      if(parts.length!==2)throw Object.assign(new Error("Invalid garage payment details"),{status:401});
+      const expected=crypto.createHmac("sha256",FAMGATEWAY_API_KEY).update(parts[0]).digest(),supplied=Buffer.from(parts[1],"base64url");
+      if(supplied.length!==expected.length||!crypto.timingSafeEqual(supplied,expected))throw Object.assign(new Error("Invalid garage payment details"),{status:401});
+      let data;try{data=JSON.parse(Buffer.from(parts[0],"base64url").toString("utf8"))}catch{throw Object.assign(new Error("Invalid garage payment details"),{status:401})}
+      const vehicle=GARAGE_CARS[data.vehicleId];
+      if(data.orderId!==orderId||!vehicle||!["unlock","maintenance"].includes(data.action)||!data.email||!data.sub||Number(data.payableAmount)!==vehicle.amount||Number(data.tokenExpiresAt)*1000<=Date.now())throw Object.assign(new Error("Garage payment session expired"),{status:401});
+      const orders=await queryD1("SELECT email,vehicle_id,action,amount,issued_at,status FROM sho1re1_garage_orders WHERE order_id=? LIMIT 1",[orderId]),order=orders[0];
+      if(!order||String(order.email).toLowerCase()!==String(data.email).toLowerCase()||order.vehicle_id!==data.vehicleId||order.action!==data.action||Number(order.amount)!==vehicle.amount||Number(order.issued_at)!==Number(data.issuedAt))throw Object.assign(new Error("Garage order does not match this account"),{status:403});
+      if(order.status==="paid"){
+        const rows=await queryD1("SELECT maintenance_until FROM sho1re1_garage_vehicles WHERE email=? COLLATE NOCASE AND vehicle_id=? LIMIT 1",[data.email,data.vehicleId]);
+        return send(res,200,{success:true,status:"paid",vehicleId:data.vehicleId,maintenanceUntil:Number(rows[0]?.maintenance_until)||0});
+      }
+      const verified=await authoritativeVerify(orderId);
+      if(!paidStatus(verified))return send(res,200,{success:true,status:"pending"});
+      const d=gatewayData(verified),utr=String(d.utr||d.bank_utr||d.transaction_id||"").trim(),paidAmount=Number(d.payable_amount||d.amount||0);
+      if(!utr||paidAmount!==vehicle.amount)throw Object.assign(new Error("Payment is not confirmed for the expected amount"),{status:409});
+      const now=Math.floor(Date.now()/1000),rows=await queryD1("SELECT maintenance_until FROM sho1re1_garage_vehicles WHERE email=? COLLATE NOCASE AND vehicle_id=? LIMIT 1",[data.email,data.vehicleId]),current=rows[0];
+      if(data.action==="unlock"&&current)throw Object.assign(new Error("This car is already unlocked"),{status:409});
+      if(data.action==="maintenance"&&!current)throw Object.assign(new Error("This car is not unlocked"),{status:404});
+      const until=data.action==="unlock"?now+30*86400:Math.max(now,Number(current.maintenance_until)||0)+30*86400;
+      if(data.action==="unlock")await queryD1("INSERT INTO sho1re1_garage_vehicles (email,vehicle_id,unlocked_at,maintenance_until,updated_at) VALUES (?,?,?,?,?)",[data.email,data.vehicleId,now,until,now]);
+      else await queryD1("UPDATE sho1re1_garage_vehicles SET maintenance_until=?,updated_at=? WHERE email=? COLLATE NOCASE AND vehicle_id=?",[until,now,data.email,data.vehicleId]);
+      await queryD1("UPDATE sho1re1_garage_orders SET status='paid' WHERE order_id=?",[orderId]);
+      return send(res,200,{success:true,status:"paid",vehicleId:data.vehicleId,maintenanceUntil:until});
+    }
+
     if (req.method === "POST" && url.pathname === "/api/orders") {
       const body = await readBody(req);
       const identity = await verifyGoogleCredential(body.credential);
