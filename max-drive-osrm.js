@@ -315,8 +315,6 @@
     let garageSessionPromise=null;
     const garageGoogleCredential=()=>new Promise((resolve,reject)=>{
       const auth=window.Sho1re1Auth;
-      let token='';try{token=auth&&auth.getCredential?auth.getCredential():''}catch(_){}
-      if(token)return resolve(token);
       if(!auth||typeof auth.requestCredential!=='function')return reject(new Error('Sign in with Google to use your cloud garage.'));
       let done=false;const finish=value=>{if(done)return;done=true;clearTimeout(timer);value?resolve(value):reject(new Error('Google sign-in required.'))};
       const timer=setTimeout(()=>finish(''),45000);
