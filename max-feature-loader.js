@@ -45,7 +45,7 @@
       if (!isMax()) return;
       await addScript('./max-road-graph.js?v=20261128curvefix1');
       if (!isMax()) return;
-      await addScript('./max-drive-osrm.js?v=20261129worldtap1');
+      await addScript('./max-drive-osrm.js?v=20261129garage1');
       loaded = true;
     } catch (error) {
       console.warn('MAX Drive could not be initialized:', error);
