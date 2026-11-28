@@ -8,6 +8,7 @@
   if (!mapRef || !window.L) return;
 
   let SPEED_MPS = 15; // live speed; gear taps adjust without a fixed upper limit
+  let activeVehicle={id:'free_car',name:'Free Car',speedKmh:120,price:0};
   const ROUTE_LOOKAHEAD_METERS = 1800;
   const ROUTER = 'https://valhalla1.openstreetmap.de';
   let lastValhallaRequestAt=0, valhallaQueue=Promise.resolve();
@@ -99,6 +100,17 @@
       background:#111;color:#fff;transform:scale(.95);
       box-shadow:0 2px 8px rgba(0,0,0,.16)
     }
+    #sho1re1-garage-button{position:absolute;right:20px;bottom:calc(266px + env(safe-area-inset-bottom));min-width:87px;height:34px;padding:0 13px;border-radius:999px;font-size:11px;letter-spacing:.035em;pointer-events:auto}
+    #sho1re1-garage-panel{position:absolute;right:14px;bottom:calc(310px + env(safe-area-inset-bottom));width:min(350px,calc(100vw - 28px));max-height:min(64vh,520px);overflow:auto;padding:14px;border:1px solid rgba(0,0,0,.1);border-radius:22px;background:rgba(255,255,255,.97);box-shadow:0 18px 55px rgba(0,0,0,.24);pointer-events:auto;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+    #sho1re1-garage-panel[hidden]{display:none}
+    #sho1re1-garage-panel h3{margin:0 0 5px;font:800 16px Inter,system-ui,sans-serif}
+    #sho1re1-garage-panel p{margin:0 0 12px;color:#666;font:500 10px/1.5 Inter,system-ui,sans-serif}
+    .sho1re1-garage-car{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid rgba(0,0,0,.07)}
+    .sho1re1-garage-car-info{min-width:0;flex:1}
+    .sho1re1-garage-car-info strong{display:block;font:800 12px Inter,system-ui,sans-serif}
+    .sho1re1-garage-car-info small{display:block;margin-top:3px;color:#777;font:600 9px Inter,system-ui,sans-serif}
+    .sho1re1-garage-car button{min-width:86px;height:34px;padding:0 10px;border-radius:12px;font-size:10px}
+    #sho1re1-garage-close{float:right;width:30px;height:30px;border-radius:50%;font-size:16px}
     #sho1re1-uturn{
       position:absolute;right:20px;bottom:calc(224px + env(safe-area-inset-bottom));
       min-width:87px;height:34px;padding:0 13px;border-radius:999px;
@@ -289,12 +301,61 @@
       }).catch(err=>console.warn('MAX tapped-road junction refresh:',err));
     }else refreshJunctionChoices();
   }
+  let garageCars={},ownedCars=[];
+  const GARAGE_API='https://sho1re1-payments.onrender.com/api/garage';
   function buildUI(){
     if(ui)return;
     driveButton=document.createElement('button');driveButton.id='sho1re1-drive-button';driveButton.type='button';driveButton.textContent='START DRIVE';driveButton.hidden=true;document.body.appendChild(driveButton);
     ui=document.createElement('div');ui.id='sho1re1-drive-ui';ui.hidden=true;
-    ui.innerHTML='<div id="sho1re1-drive-status">READY</div><button id="sho1re1-uturn" type="button" data-reversed="false" aria-label="Turn the car around" aria-pressed="false">↶ U-TURN</button><div id="sho1re1-speed-gears"><button class="sho1re1-gear" type="button" data-gear="up" aria-label="Increase speed">＋</button><button class="sho1re1-gear" type="button" data-gear="down" aria-label="Decrease speed">−</button></div><section id="sho1re1-speed-popup" hidden role="dialog" aria-modal="true" aria-labelledby="sho1re1-speed-title"><h3 id="sho1re1-speed-title">Set custom speed</h3><p>Enter a speed in metres per second.</p><input id="sho1re1-speed-value" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 25"><div id="sho1re1-speed-actions"><button type="button" data-speed-cancel>Cancel</button><button type="button" data-speed-apply>Apply</button></div></section><div id="sho1re1-joy-base" aria-label="Driving joystick"><div id="sho1re1-joy-knob"></div></div>';
+    ui.innerHTML='<div id="sho1re1-drive-status">READY</div><button id="sho1re1-garage-button" type="button">GARAGE</button><section id="sho1re1-garage-panel" hidden><button id="sho1re1-garage-close" type="button" aria-label="Close garage">×</button><h3>Car Garage</h3><p>Free vehicles stay available. Paid cars unlock once, then need manual monthly maintenance at the same price. Expired cars cannot be driven.</p><div id="sho1re1-garage-list">Loading garage…</div></section><button id="sho1re1-uturn" type="button" data-reversed="false" aria-label="Turn the car around" aria-pressed="false">↶ U-TURN</button><div id="sho1re1-speed-gears"><button class="sho1re1-gear" type="button" data-gear="up" aria-label="Increase speed">＋</button><button class="sho1re1-gear" type="button" data-gear="down" aria-label="Decrease speed">−</button></div><section id="sho1re1-speed-popup" hidden role="dialog" aria-modal="true" aria-labelledby="sho1re1-speed-title"><h3 id="sho1re1-speed-title">Set custom speed</h3><p>Enter a speed in metres per second.</p><input id="sho1re1-speed-value" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 25"><div id="sho1re1-speed-actions"><button type="button" data-speed-cancel>Cancel</button><button type="button" data-speed-apply>Apply</button></div></section><div id="sho1re1-joy-base" aria-label="Driving joystick"><div id="sho1re1-joy-knob"></div></div>';
     document.body.appendChild(ui);status=ui.querySelector('#sho1re1-drive-status');joystickBase=ui.querySelector('#sho1re1-joy-base');joystickKnob=ui.querySelector('#sho1re1-joy-knob');uTurnButton=ui.querySelector('#sho1re1-uturn');uTurnButton.addEventListener('click',toggleUTurn);
+    const garageButton=ui.querySelector('#sho1re1-garage-button'),garagePanel=ui.querySelector('#sho1re1-garage-panel'),garageList=ui.querySelector('#sho1re1-garage-list');
+    const garageAuthCredential=()=>new Promise((resolve,reject)=>{
+      const auth=window.Sho1re1Auth;let token='';try{token=auth&&auth.getCredential?auth.getCredential():''}catch(_){}
+      if(token)return resolve(token);if(!auth||typeof auth.requestCredential!=='function')return reject(new Error('Sign in with Google to use your cloud garage.'));
+      let done=false;const finish=value=>{if(done)return;done=true;clearTimeout(timer);value?resolve(value):reject(new Error('Google sign-in required.'))};
+      const timer=setTimeout(()=>finish(''),45000);try{auth.requestCredential(value=>finish(value||''))}catch(_){finish('')}
+    });
+    async function garageRequest(path,body={}){const credential=await garageAuthCredential();const response=await fetch(GARAGE_API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,credential}),cache:'no-store'});const data=await response.json().catch(()=>({}));if(!response.ok||!data.success)throw new Error(data.error||'Garage request failed');return data}
+    const garageDate=s=>new Date(s*1000).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+    function renderGarage(){
+      const now=Math.floor(Date.now()/1000),free=[{id:'free_scooty',name:'Free Scooty',speed:70,price:0},{id:'free_car',name:'Free Car',speed:120,price:0}],paid=Object.entries(garageCars).map(([id,v])=>({id,name:v.name,speed:v.speedKmh,price:v.amount}));
+      garageList.innerHTML='';
+      [...free,...paid].forEach(v=>{
+        const owned=ownedCars.find(x=>x.vehicleId===v.id),maintained=!!owned&&Number(owned.maintenanceUntil)>now,row=document.createElement('div');row.className='sho1re1-garage-car';
+        const info=document.createElement('div');info.className='sho1re1-garage-car-info';const title=document.createElement('strong');title.textContent=v.name;const meta=document.createElement('small');
+        meta.textContent=v.price===0?'FREE · MAX '+v.speed+' km/h':(owned?'UNLOCKED · '+(maintained?'MAINTAINED UNTIL '+garageDate(owned.maintenanceUntil):'MAINTENANCE EXPIRED'):'₹'+v.price+' UNLOCK · ₹'+v.price+'/30 DAYS · '+v.speed+' km/h');info.append(title,meta);
+        const action=document.createElement('button');action.type='button';
+        if(v.price===0){action.textContent=activeVehicle.id===v.id?'SELECTED':'USE FREE';action.addEventListener('click',()=>selectVehicle(v,Infinity))}
+        else if(!owned){action.textContent='UNLOCK ₹'+v.price;action.addEventListener('click',()=>buyGarageVehicle(v,'unlock'))}
+        else if(!maintained){action.textContent='MAINTAIN ₹'+v.price;action.addEventListener('click',()=>buyGarageVehicle(v,'maintenance'))}
+        else{action.textContent=activeVehicle.id===v.id?'SELECTED':'SPAWN';action.addEventListener('click',()=>selectVehicle(v,owned.maintenanceUntil))}
+        row.append(info,action);garageList.appendChild(row);
+      });
+    }
+    async function refreshGarage(){
+      garageList.textContent='Loading your cloud garage…';
+      try{const data=await garageRequest('');garageCars=data.cars||{};ownedCars=data.owned||[];const saved=localStorage.getItem('sho1re1_garage_selected_v1'),selected=ownedCars.find(x=>x.vehicleId===saved&&x.active);if(selected&&garageCars[saved]){const c=garageCars[saved];activeVehicle={id:saved,name:c.name,speedKmh:c.speedKmh,price:c.amount}}renderGarage()}
+      catch(err){garageList.textContent=err.message||'Could not load your garage.'}
+    }
+    async function buyGarageVehicle(vehicle,action){
+      const paymentTab=window.open('about:blank','_blank');
+      try{
+        const data=await garageRequest('/orders',{vehicleId:vehicle.id,action}),order=data.order,pending={orderId:order.orderId,continuationToken:order.continuationToken,vehicleId:vehicle.id,action,createdAt:Date.now()};
+        localStorage.setItem('sho1re1_garage_pending_v1',JSON.stringify(pending));
+        const target=order.checkoutUrl||order.upiIntent;if(!target)throw new Error('Payment link was not returned by the gateway.');
+        if(paymentTab)paymentTab.location.href=target;else window.location.href=target;
+        setStatus('PAYMENT OPENED · RETURN HERE AFTER PAYING');
+        let attempts=0;const poll=async()=>{if(!active||attempts++>=120)return;try{const result=await garageRequest('/verify',{orderId:order.orderId,continuationToken:order.continuationToken});if(result.status==='paid'){localStorage.removeItem('sho1re1_garage_pending_v1');await refreshGarage();setStatus(action==='unlock'?'CAR UNLOCKED · READY TO SPAWN':'MAINTENANCE PAID · CAR READY');return}}catch(err){console.warn('Garage payment verify:',err)}setTimeout(poll,5000)};setTimeout(poll,2500);
+      }catch(err){if(paymentTab)paymentTab.close();setStatus(err.message||'GARAGE PAYMENT FAILED')}
+    }
+    function selectVehicle(v,until){
+      if(v.price>0&&Number(until)<=Math.floor(Date.now()/1000)){setStatus('MAINTENANCE REQUIRED · PAY TO DRIVE THIS CAR');return}
+      activeVehicle={id:v.id,name:v.name,speedKmh:v.speed,price:v.price};localStorage.setItem('sho1re1_garage_selected_v1',v.id);SPEED_MPS=Math.min(SPEED_MPS,v.speed/3.6);if(currentPoint)setCar(currentPoint,currentHeading);garagePanel.hidden=true;setStatus(v.name.toUpperCase()+' SELECTED · MAX '+v.speed+' KM/H');flashSpeed();
+    }
+    garageButton.addEventListener('click',()=>{garagePanel.hidden=!garagePanel.hidden;if(!garagePanel.hidden)refreshGarage()});
+    ui.querySelector('#sho1re1-garage-close').addEventListener('click',()=>garagePanel.hidden=true);
+    window.addEventListener('focus',()=>{if(active&&!garagePanel.hidden)refreshGarage()});
     driveButton.addEventListener('click',start);
     joystickBase.addEventListener('pointerdown',joyStart);joystickBase.addEventListener('pointermove',joyMove);joystickBase.addEventListener('pointerup',joyEnd);joystickBase.addEventListener('pointercancel',joyEnd);joystickBase.addEventListener('lostpointercapture',joyEnd);
     const gearPanel=ui.querySelector('#sho1re1-speed-gears');
@@ -323,7 +384,7 @@
       const value=Number(raw);
       if(!raw||!Number.isFinite(value)||value<=0){speedInput.setCustomValidity('Enter a finite number greater than zero.');speedInput.reportValidity();return;}
       speedInput.setCustomValidity('');
-      SPEED_MPS=value;
+      SPEED_MPS=Math.min(value,(activeVehicle.speedKmh||120)/3.6);
       closeSpeedPopup();
       flashSpeed();
     });
@@ -334,7 +395,7 @@
     gearPanel.addEventListener('click',e=>{
       const b=e.target.closest('[data-gear]');if(!b)return;
       if(b.dataset.gear==='up'&&suppressGearClick){suppressGearClick=false;return;}
-      SPEED_MPS=Math.max(1,SPEED_MPS+(b.dataset.gear==='up'?2:-2));flashSpeed();
+      SPEED_MPS=Math.min((activeVehicle.speedKmh||120)/3.6,Math.max(1,SPEED_MPS+(b.dataset.gear==='up'?2:-2)));flashSpeed();
     });
     let touchY=null;
     ui.addEventListener('touchstart',e=>{if(e.target.closest('#sho1re1-joy-base,#sho1re1-speed-gears'))return;if(e.touches.length===1&&e.touches[0].clientY<75)touchY=e.touches[0].clientY},{passive:true});
@@ -708,7 +769,7 @@
     }
     if(selectedBranch&&throttle>.35&&!selectedBranchCommit&&!routeBusy){selectedBranchCommit=true;const chosen=selectedBranch;chooseTurn(chosen.bearing,chosen.point,chosen);}
     if(!selectedBranch&&!waitingForJunctionChoice&&throttle>.16&&routePoints.length>1&&!routeBusy){
-      routeDistance=Math.min(routeTotal,routeDistance+SPEED_MPS*throttle*dt);
+      routeDistance=Math.min(routeTotal,routeDistance+Math.min(SPEED_MPS,(activeVehicle.speedKmh||120)/3.6)*throttle*dt);
       const at=pointAt(routeDistance);currentPoint=at.point;currentHeading=at.angle;
       if(now-lastJunctionRefresh>300){refreshJunctionChoices();lastJunctionRefresh=now;}
       if(routeDistance>=routeTotal-8){clearRoute();setStatus('LOADING ROAD AHEAD…');requestRoute(true)}
@@ -762,6 +823,8 @@
     try{
       // Drive mode is map-based now: never request or imitate device GPS.
       // Start at the current map centre; the user chooses any blue road.
+      activeVehicle={id:'free_car',name:'Free Car',speedKmh:120,price:0};
+      SPEED_MPS=Math.min(SPEED_MPS,120/3.6);
       currentPoint=mapRef.getCenter();
       currentHeading=0;driveFacingBack=false;
       lastVisualPoint=L.latLng(currentPoint.lat,currentPoint.lng);lastVisualHeading=currentHeading;
