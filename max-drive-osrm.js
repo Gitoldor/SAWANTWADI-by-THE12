@@ -545,10 +545,24 @@
     while(rotationWrapper.firstChild)pane.appendChild(rotationWrapper.firstChild);
     rotationWrapper.remove();rotationWrapper=null;
   }
+  function vehicleMarkerIcon(){
+    const scooter=activeVehicle&&activeVehicle.id==='free_scooty';
+    const html=scooter
+      ?'<div style="width:38px;height:58px;transform:rotate(0deg);transform-origin:50% 50%;transition:transform 180ms ease;filter:drop-shadow(0 4px 5px #0008)"><svg viewBox="0 0 38 58" width="38" height="58" aria-label="Scooter"><ellipse cx="19" cy="49" rx="5" ry="7" fill="#17191d"/><ellipse cx="19" cy="9" rx="4.5" ry="6.5" fill="#17191d"/><path d="M12 12L8 8M26 12L30 8" stroke="#17191d" stroke-width="2.2" stroke-linecap="round"/><path d="M8 8H30" stroke="#17191d" stroke-width="3.2" stroke-linecap="round"/><path d="M13 16Q19 12 25 16L27 29Q27 35 23 39L24 44H14L15 39Q11 35 11 29Z" fill="#f7f8fa" stroke="#17191d" stroke-width="1.8"/><path d="M14 17Q19 14 24 17L24 25H14Z" fill="#078cff" stroke="#17191d" stroke-width="1.2"/><path d="M14 29H24L22 36H16Z" fill="#252a31"/><path d="M15 39H23" stroke="#17191d" stroke-width="2.8" stroke-linecap="round"/><path d="M15 45L13 48M23 45L25 48" stroke="#17191d" stroke-width="2" stroke-linecap="round"/><circle cx="19" cy="12" r="2" fill="#fff"/><path d="M15 3H23" stroke="#f7d66b" stroke-width="2.5" stroke-linecap="round"/></svg></div>'
+      :'<div style="width:34px;height:52px;transform:rotate(0deg);transition:transform 180ms ease;filter:drop-shadow(0 5px 7px #0009)"><svg viewBox="0 0 34 52" width="34" height="52"><path d="M8 3Q17 -1 26 3L31 14V43Q31 49 25 49H9Q3 49 3 43V14Z" fill="#f8fafc" stroke="#17191d" stroke-width="2"/><path d="M8 13Q17 8 26 13L28 26H6Z" fill="#536579"/><path d="M7 34H27V43H7Z" fill="#b8c5d3"/><rect x="0" y="15" width="4" height="10" rx="2" fill="#17191d"/><rect x="30" y="15" width="4" height="10" rx="2" fill="#17191d"/></svg></div>';
+    return L.divIcon({className:'sho1re1-drive-car',html,iconSize:[42,58],iconAnchor:[21,29]});
+  }
   function setCar(p,angle){
     if(!car){
-      car=L.marker(p,{icon:L.divIcon({className:'sho1re1-drive-car',html:'<div style="width:34px;height:52px;transform:rotate(0deg);transition:transform 260ms cubic-bezier(.22,.75,.25,1);filter:drop-shadow(0 5px 7px #0009)"><svg viewBox="0 0 34 52" width="34" height="52"><path d="M8 3Q17 -1 26 3L31 14V43Q31 49 25 49H9Q3 49 3 43V14Z" fill="#f8fafc" stroke="#17191d" stroke-width="2"/><path d="M8 13Q17 8 26 13L28 26H6Z" fill="#536579"/><path d="M7 34H27V43H7Z" fill="#b8c5d3"/><rect x="0" y="15" width="4" height="10" rx="2" fill="#17191d"/><rect x="30" y="15" width="4" height="10" rx="2" fill="#17191d"/></svg></div>',iconSize:[42,58],iconAnchor:[21,29]}),zIndexOffset:5000,interactive:false}).addTo(mapRef);
-    }else{car.setLatLng(p);const el=car.getElement(),body=el&&el.querySelector('div');if(body)body.style.transform='rotate('+(angle||0)+'deg)'}
+      car=L.marker(p,{icon:vehicleMarkerIcon(),zIndexOffset:5000,interactive:false}).addTo(mapRef);
+      car._shoVehicleId=activeVehicle&&activeVehicle.id;
+    }else{
+      car.setLatLng(p);
+      const vehicleId=activeVehicle&&activeVehicle.id;
+      if(car._shoVehicleId!==vehicleId){car.setIcon(vehicleMarkerIcon());car._shoVehicleId=vehicleId;}
+      const el=car.getElement(),body=el&&el.querySelector('div');
+      if(body)body.style.transform='rotate('+(angle||0)+'deg)';
+    }
   }
   function clearTurnCard(){
     selectedBranch=null;selectedBranchLine=null;selectedBranchCommit=false;
