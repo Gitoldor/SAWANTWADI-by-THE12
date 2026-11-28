@@ -174,6 +174,9 @@
     for(let i=0;i<coords.length;i++)if(keep[i])result.push(coords[i]);
     return result;
   }
+  function isWithinSawantwadi(point){
+    return !!point&&point.lat>=15.86&&point.lat<=15.96&&point.lng>=73.77&&point.lng<=73.88;
+  }
   function drawTownRoadLayer(lines){
     if(!Array.isArray(lines)||!lines.length)return false;
     if(townRoadLayer&&mapRef.hasLayer(townRoadLayer))mapRef.removeLayer(townRoadLayer);
@@ -240,36 +243,45 @@
     const revision=++driveRevision;
     const target=L.latLng(point.lat,point.lng);
     const road=nearestTownRoadSegment(target);
-    const snapOrigin=road&&road.distance<65?road.point:target;
-    const heading=road&&road.distance<65?road.heading:currentHeading;
+    const hasTownRoad=!!(road&&road.distance<65);
+    const snapOrigin=hasTownRoad?road.point:target;
+    const preferredHeading=hasTownRoad?road.heading:null;
     clearRoute();
     routeBusy=false;
+    joyEnd();
     lastHeading=null;lastRouteAt=0;lastSteerRouteAt=0;
     committedJunctionNodeId=null;committedJunctionPoint=null;
     selectedBranch=null;selectedBranchLine=null;selectedBranchCommit=false;
     waitingForJunctionChoice=false;
-    currentPoint=snapOrigin;
-    currentHeading=heading;
-    lastVisualPoint=null;lastVisualHeading=NaN;
-    setCar(currentPoint,currentHeading);
-    mapRef.panTo(currentPoint,{animate:false});
-    setStatus('ALIGNING CAR TO SELECTED ROAD…');
+    setStatus('FINDING THE ROAD YOU TAPPED…');
     try{
-      // This is a map-tap road snap, never a device-GPS lookup. The heading
-      // constraint keeps Valhalla from snapping onto a nearby parallel road.
-      const snapped=await snapToRoad(snapOrigin,heading,28);
+      // A town-overlay tap uses its exact OSM segment and a gentle heading
+      // constraint. Everywhere else, Valhalla searches all road directions.
+      let snapped;
+      try{
+        snapped=await snapToRoad(snapOrigin,preferredHeading,55);
+        const maxDistance=hasTownRoad?45:85;
+        if(snapped.distance>maxDistance)throw new Error('Nearest drivable road is too far from the selected point');
+      }catch(err){
+        // If the global router has a small gap in its data, preserve a road
+        // selected directly on the precise Sawantwadi OSM overlay.
+        if(!hasTownRoad)throw err;
+        snapped={point:snapOrigin,distance:road.distance,heading:road.heading};
+      }
       if(!active||revision!==driveRevision)return;
-      if(mapRef.distance(snapOrigin,snapped)>45)throw new Error('Nearest drivable match is not the selected road');
-      currentPoint=snapped;
+      currentPoint=snapped.point;
+      currentHeading=snapped.heading;
+      lastVisualPoint=null;lastVisualHeading=NaN;
+      setCar(currentPoint,currentHeading);
+      mapRef.panTo(currentPoint,{animate:false});
+      setStatus('CAR MOVED TO SELECTED ROAD · PUSH DRIVE TO MOVE');
     }catch(err){
       if(!active||revision!==driveRevision)return;
       console.warn('MAX tapped-road snap:',err);
-      // Keep the car on the exact OSM line instead of allowing a wrong-road snap.
+      setStatus('NO DRIVABLE ROAD FOUND · TAP CLOSER TO A ROAD');
+      return;
     }
     if(!active||revision!==driveRevision)return;
-    setCar(currentPoint,currentHeading);
-    mapRef.panTo(currentPoint,{animate:false});
-    setStatus('CAR MOVED TO SELECTED ROAD · PUSH DRIVE TO MOVE');
     const graph=window.Sho1re1RoadGraph;
     if(graph&&graph.refresh){
       graph.refresh(currentPoint).then(()=>{
@@ -408,21 +420,49 @@
     if(!data.routes||!data.routes.length)throw new Error('Valhalla found no drivable route');
     return data;
   }
-  async function snapToRoad(p,heading,headingTolerance=55){
+  async function snapToRoad(p,preferredHeading=null,headingTolerance=55){
     const location={lat:p.lat,lon:p.lng};
-    if(Number.isFinite(heading)){
-      location.heading=(heading+360)%360;
+    // General map taps deliberately have no heading filter. This allows a
+    // user to select a road running in any direction, not just the car's
+    // current heading. Local Sawantwadi overlay taps may pass a known heading.
+    if(Number.isFinite(preferredHeading)){
+      location.heading=(preferredHeading+360)%360;
       location.heading_tolerance=headingTolerance;
     }
-    const data=await valhallaPost('/locate',{locations:[location],costing:'auto',verbose:false});
+    const data=await valhallaPost('/locate',{locations:[location],costing:'auto',verbose:true});
     const first=Array.isArray(data)?data[0]:null;
-    const edge=first&&first.edges&&first.edges[0];
-    if(edge&&Number.isFinite(edge.correlated_lat)&&Number.isFinite(edge.correlated_lon)){
-      return L.latLng(edge.correlated_lat,edge.correlated_lon);
+    const edges=first&&Array.isArray(first.edges)?first.edges:[];
+    const candidates=edges.map(edge=>{
+      const lat=Number(edge.correlated_lat),lon=Number(edge.correlated_lon);
+      if(!Number.isFinite(lat)||!Number.isFinite(lon))return null;
+      const point=L.latLng(lat,lon);
+      const distance=Number.isFinite(Number(edge.distance))?Number(edge.distance):mapRef.distance(p,point);
+      const edgeHeading=Number(edge.heading);
+      return {point,distance,heading:Number.isFinite(edgeHeading)?edgeHeading:null};
+    }).filter(Boolean);
+    // Some Valhalla builds also expose the best correlation on the top-level
+    // object. Retain that fallback for non-verbose-compatible responses.
+    if(!candidates.length&&first&&Number.isFinite(Number(first.correlated_lat))&&Number.isFinite(Number(first.correlated_lon))){
+      const point=L.latLng(Number(first.correlated_lat),Number(first.correlated_lon));
+      candidates.push({point,distance:mapRef.distance(p,point),heading:null});
     }
-    const waypoint=data.waypoints&&data.waypoints[0]&&data.waypoints[0].location;
-    if(waypoint&&waypoint.length>=2)return L.latLng(waypoint[1],waypoint[0]);
-    throw new Error('Valhalla could not snap this point to a drivable road');
+    if(!candidates.length)throw new Error('Valhalla could not find a drivable road at this point');
+    candidates.sort((a,b)=>a.distance-b.distance);
+    const closestDistance=candidates[0].distance;
+    const tied=candidates.filter(item=>item.distance<=closestDistance+3);
+    const reference=Number.isFinite(preferredHeading)?preferredHeading:currentHeading;
+    tied.sort((a,b)=>{
+      const ah=a.heading===null?Infinity:angleDifference(a.heading,reference);
+      const bh=b.heading===null?Infinity:angleDifference(b.heading,reference);
+      return ah-bh;
+    });
+    const chosen=tied[0];
+    let heading=reference;
+    if(chosen.heading!==null){
+      const reverse=(chosen.heading+180)%360;
+      heading=angleDifference(reverse,reference)<angleDifference(chosen.heading,reference)?reverse:chosen.heading;
+    }
+    return {point:chosen.point,distance:chosen.distance,heading};
   }
   function beginMapRotation(){
     if(rotationWrapper)return;
@@ -732,31 +772,35 @@
       cameraAngle=0;mapRef.setView(currentPoint,Math.max(17,mapRef.getZoom()),{animate:false});
       lockMapInteractions();
       document.body.classList.add('sho1re1-driving');
-      setStatus('TAP ANY BLUE ROAD TO MOVE THE CAR THERE');
+      setStatus('TAP ANY ROAD ON THE MAP TO MOVE THE CAR THERE');
       if(graph){
-        // Restore the complete fixed Sawantwadi blue-road overlay independently
-        // of the nearby junction graph. A graph/Overpass failure must not block it.
-        const cachedTown=graph.getTownRoadLines();
-        if(cachedTown&&cachedTown.length)drawTownRoadLayer(cachedTown);
-        if(!townRoadLoadStarted){
-          townRoadLoadStarted=true;
-          graph.loadTown(currentPoint).then(()=>{
-            if(!active)return;
-            const lines=graph.getTownRoadLines();
-            if(lines&&lines.length)drawTownRoadLayer(lines);
-            setStatus('ALL SAWANTWADI ROADS LOADED · TAP ANY BLUE ROAD');
-          }).catch(err=>{
-            townRoadLoadStarted=false;
-            console.warn('MAX Sawantwadi road overlay:',err);
-            if(active)setStatus('ROAD MAP FAILED · '+(err.message||'TRY AGAIN'));
-          });
+        // The full-town blue overlay is an optional local enhancement only.
+        // The map-tap snap and live junction graph work at any map location.
+        if(isWithinSawantwadi(currentPoint)){
+          const cachedTown=graph.getTownRoadLines();
+          if(cachedTown&&cachedTown.length)drawTownRoadLayer(cachedTown);
+          if(!townRoadLoadStarted){
+            townRoadLoadStarted=true;
+            graph.loadTown(currentPoint).then(()=>{
+              if(!active)return;
+              const lines=graph.getTownRoadLines();
+              if(lines&&lines.length)drawTownRoadLayer(lines);
+              setStatus('SAWANTWADI BLUE ROADS READY · TAP ANY MAP ROAD');
+            }).catch(err=>{
+              townRoadLoadStarted=false;
+              console.warn('MAX Sawantwadi road overlay:',err);
+              if(active)setStatus('MAP ROAD SNAP READY · TAP ANY ROAD');
+            });
+          }
+        }else{
+          setStatus('GLOBAL ROAD SNAP READY · TAP ANY ROAD');
         }
         graph.refresh(currentPoint).then(()=>{
           if(!active)return;
           refreshJunctionChoices();
         }).catch(err=>{
           console.warn('MAX initial junction graph:',err);
-          if(active)setStatus('BLUE ROAD MAP · JUNCTION DATA UNAVAILABLE');
+          if(active)setStatus('MAP ROAD SNAP READY · JUNCTION DATA UNAVAILABLE');
         });
       }
       lastFrame=0;raf=requestAnimationFrame(frame);
@@ -782,6 +826,10 @@
     restoreMapInteractions();
     document.body.classList.remove('sho1re1-driving');if(ui)ui.hidden=true;syncVisibility();
   }
+  mapRef.on('click',e=>{
+    if(!active||!e||!e.latlng)return;
+    jumpCarToRoad(e.latlng);
+  });
   buildUI();
   const observer=new MutationObserver(syncVisibility);observer.observe(document.body,{attributes:true,attributeFilter:['class']});syncVisibility();
   const access=window.Sho1re1Pro;if(access){access.onChange(()=>{if(active&&!hasMaxAccess())stop();syncVisibility()});access.check().then(syncVisibility)}
