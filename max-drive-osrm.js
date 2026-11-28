@@ -111,6 +111,25 @@
     .sho1re1-gear{
       width:40px;height:34px;border-radius:13px;font-size:17px
     }
+    #sho1re1-speed-popup{
+      position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+      width:min(310px,calc(100vw - 42px));padding:19px;border-radius:22px;
+      border:1px solid rgba(0,0,0,.1);background:rgba(255,255,255,.97);
+      box-shadow:0 18px 55px rgba(0,0,0,.24),inset 0 1px 0 #fff;
+      color:#111;pointer-events:auto;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)
+    }
+    #sho1re1-speed-popup[hidden]{display:none}
+    #sho1re1-speed-popup h3{margin:0 0 6px;font:800 15px Inter,system-ui,sans-serif}
+    #sho1re1-speed-popup p{margin:0 0 14px;color:#666;font:500 11px Inter,system-ui,sans-serif}
+    #sho1re1-speed-value{
+      box-sizing:border-box;width:100%;height:48px;padding:0 13px;
+      border:1px solid rgba(0,0,0,.16);border-radius:13px;background:#f7f7f8;
+      color:#111;font:700 17px Inter,system-ui,sans-serif;outline:none
+    }
+    #sho1re1-speed-value:focus{border-color:#111;box-shadow:0 0 0 3px rgba(0,0,0,.07)}
+    #sho1re1-speed-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+    #sho1re1-speed-actions button{min-width:82px;height:38px;border-radius:12px;font-size:12px}
+    #sho1re1-speed-actions [data-speed-cancel]{background:#f0f0f1!important;color:#222!important;box-shadow:none!important}
     #sho1re1-drive-ui[hidden]{display:none}
     @media(max-width:380px){
       #sho1re1-joy-base{width:128px;height:128px;right:12px;bottom:calc(18px + env(safe-area-inset-bottom))}
@@ -262,11 +281,49 @@
     if(ui)return;
     driveButton=document.createElement('button');driveButton.id='sho1re1-drive-button';driveButton.type='button';driveButton.textContent='START DRIVE';driveButton.hidden=true;document.body.appendChild(driveButton);
     ui=document.createElement('div');ui.id='sho1re1-drive-ui';ui.hidden=true;
-    ui.innerHTML='<div id="sho1re1-drive-status">READY</div><button id="sho1re1-uturn" type="button" data-reversed="false" aria-label="Turn the car around" aria-pressed="false">↶ U-TURN</button><div id="sho1re1-speed-gears"><button class="sho1re1-gear" type="button" data-gear="up" aria-label="Increase speed">＋</button><button class="sho1re1-gear" type="button" data-gear="down" aria-label="Decrease speed">−</button></div><div id="sho1re1-joy-base" aria-label="Driving joystick"><div id="sho1re1-joy-knob"></div></div>';
+    ui.innerHTML='<div id="sho1re1-drive-status">READY</div><button id="sho1re1-uturn" type="button" data-reversed="false" aria-label="Turn the car around" aria-pressed="false">↶ U-TURN</button><div id="sho1re1-speed-gears"><button class="sho1re1-gear" type="button" data-gear="up" aria-label="Increase speed">＋</button><button class="sho1re1-gear" type="button" data-gear="down" aria-label="Decrease speed">−</button></div><section id="sho1re1-speed-popup" hidden role="dialog" aria-modal="true" aria-labelledby="sho1re1-speed-title"><h3 id="sho1re1-speed-title">Set custom speed</h3><p>Enter a speed in metres per second.</p><input id="sho1re1-speed-value" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 25"><div id="sho1re1-speed-actions"><button type="button" data-speed-cancel>Cancel</button><button type="button" data-speed-apply>Apply</button></div></section><div id="sho1re1-joy-base" aria-label="Driving joystick"><div id="sho1re1-joy-knob"></div></div>';
     document.body.appendChild(ui);status=ui.querySelector('#sho1re1-drive-status');joystickBase=ui.querySelector('#sho1re1-joy-base');joystickKnob=ui.querySelector('#sho1re1-joy-knob');uTurnButton=ui.querySelector('#sho1re1-uturn');uTurnButton.addEventListener('click',toggleUTurn);
     driveButton.addEventListener('click',start);
     joystickBase.addEventListener('pointerdown',joyStart);joystickBase.addEventListener('pointermove',joyMove);joystickBase.addEventListener('pointerup',joyEnd);joystickBase.addEventListener('pointercancel',joyEnd);joystickBase.addEventListener('lostpointercapture',joyEnd);
-    ui.querySelector('#sho1re1-speed-gears').addEventListener('click',e=>{const b=e.target.closest('[data-gear]');if(!b)return;SPEED_MPS=Math.max(1,SPEED_MPS+(b.dataset.gear==='up'?2:-2));flashSpeed();});
+    const gearPanel=ui.querySelector('#sho1re1-speed-gears');
+    const plusButton=gearPanel.querySelector('[data-gear="up"]');
+    const speedPopup=ui.querySelector('#sho1re1-speed-popup');
+    const speedInput=ui.querySelector('#sho1re1-speed-value');
+    let holdTimer=0,suppressGearClick=false;
+    const closeSpeedPopup=()=>{speedPopup.hidden=true;};
+    const openSpeedPopup=()=>{
+      speedInput.value=String(SPEED_MPS);
+      speedPopup.hidden=false;
+      speedInput.focus();
+      speedInput.select();
+    };
+    const cancelHold=()=>{if(holdTimer){clearTimeout(holdTimer);holdTimer=0;}};
+    plusButton.addEventListener('pointerdown',e=>{
+      if(e.pointerType==='mouse'&&e.button!==0)return;
+      cancelHold();suppressGearClick=false;
+      holdTimer=setTimeout(()=>{holdTimer=0;suppressGearClick=true;openSpeedPopup();},550);
+    });
+    ['pointerup','pointercancel','pointerleave'].forEach(name=>plusButton.addEventListener(name,cancelHold));
+    plusButton.addEventListener('contextmenu',e=>e.preventDefault());
+    speedPopup.querySelector('[data-speed-cancel]').addEventListener('click',closeSpeedPopup);
+    speedPopup.querySelector('[data-speed-apply]').addEventListener('click',()=>{
+      const raw=speedInput.value.trim();
+      const value=Number(raw);
+      if(!raw||!Number.isFinite(value)||value<=0){speedInput.setCustomValidity('Enter a finite number greater than zero.');speedInput.reportValidity();return;}
+      speedInput.setCustomValidity('');
+      SPEED_MPS=value;
+      closeSpeedPopup();
+      flashSpeed();
+    });
+    speedInput.addEventListener('keydown',e=>{
+      if(e.key==='Enter'){e.preventDefault();speedPopup.querySelector('[data-speed-apply]').click();}
+      if(e.key==='Escape'){e.preventDefault();closeSpeedPopup();}
+    });
+    gearPanel.addEventListener('click',e=>{
+      const b=e.target.closest('[data-gear]');if(!b)return;
+      if(b.dataset.gear==='up'&&suppressGearClick){suppressGearClick=false;return;}
+      SPEED_MPS=Math.max(1,SPEED_MPS+(b.dataset.gear==='up'?2:-2));flashSpeed();
+    });
     let touchY=null;
     ui.addEventListener('touchstart',e=>{if(e.target.closest('#sho1re1-joy-base,#sho1re1-speed-gears'))return;if(e.touches.length===1&&e.touches[0].clientY<75)touchY=e.touches[0].clientY},{passive:true});
     ui.addEventListener('touchend',e=>{if(touchY===null)return;const y=e.changedTouches[0].clientY;if(y-touchY>105)stop();touchY=null},{passive:true});
