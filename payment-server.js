@@ -253,7 +253,7 @@ const server = http.createServer(async (req, res) => {
       const gateway=await gatewayRequest("/api/create-order",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({amount:vehicle.amount,customer_name:identity.name,redirect_url:APP_ORIGIN+"/?garage=return"})});
       if(String(gateway.status||"").toLowerCase()!=="success")return send(res,502,{success:false,error:"Gateway could not create the payment order"});
       const d=gatewayData(gateway),orderId=String(d.order_id||""),payableAmount=Number(d.payable_amount||d.amount||0);
-      if(!orderId||payableAmount!==vehicle.amount)return send(res,502,{success:false,error:"Gateway returned an unexpected amount"});
+      if(!orderId||!Number.isFinite(payableAmount)||payableAmount<vehicle.amount)return send(res,502,{success:false,error:"Gateway returned an unexpected amount"});
       const issuedAt=Date.now(),token=signContinuation({orderId,sub:identity.sub,email:identity.email,vehicleId,action,payableAmount,issuedAt,tokenExpiresAt:Math.floor(Date.now()/1000)+86400});
       await queryD1("INSERT INTO sho1re1_garage_orders (order_id,email,vehicle_id,action,amount,issued_at,status) VALUES (?,?,?,?,?,?,'pending')",[orderId,identity.email,vehicleId,action,payableAmount,issuedAt]);
       return send(res,200,{success:true,order:{orderId,vehicleId,action,amount:payableAmount,checkoutUrl:String(d.checkout_url||""),qrUrl:String(d.qr_url||""),upiIntent:String(d.upi_intent||""),continuationToken:token,expiresAt:d.expires_at_ist||null}});
@@ -267,9 +267,9 @@ const server = http.createServer(async (req, res) => {
       if(supplied.length!==expected.length||!crypto.timingSafeEqual(supplied,expected))throw Object.assign(new Error("Invalid garage payment details"),{status:401});
       let data;try{data=JSON.parse(Buffer.from(parts[0],"base64url").toString("utf8"))}catch{throw Object.assign(new Error("Invalid garage payment details"),{status:401})}
       const vehicle=GARAGE_CARS[data.vehicleId];
-      if(data.orderId!==orderId||!vehicle||!["unlock","maintenance"].includes(data.action)||!data.email||!data.sub||Number(data.payableAmount)!==vehicle.amount||Number(data.tokenExpiresAt)*1000<=Date.now())throw Object.assign(new Error("Garage payment session expired"),{status:401});
+      if(data.orderId!==orderId||!vehicle||!["unlock","maintenance"].includes(data.action)||!data.email||!data.sub||Number(data.payableAmount)<vehicle.amount||Number(data.tokenExpiresAt)*1000<=Date.now())throw Object.assign(new Error("Garage payment session expired"),{status:401});
       const orders=await queryD1("SELECT email,vehicle_id,action,amount,issued_at,status FROM sho1re1_garage_orders WHERE order_id=? LIMIT 1",[orderId]),order=orders[0];
-      if(!order||String(order.email).toLowerCase()!==String(data.email).toLowerCase()||order.vehicle_id!==data.vehicleId||order.action!==data.action||Number(order.amount)!==vehicle.amount||Number(order.issued_at)!==Number(data.issuedAt))throw Object.assign(new Error("Garage order does not match this account"),{status:403});
+      if(!order||String(order.email).toLowerCase()!==String(data.email).toLowerCase()||order.vehicle_id!==data.vehicleId||order.action!==data.action||Number(order.amount)!==Number(data.payableAmount)||Number(order.issued_at)!==Number(data.issuedAt))throw Object.assign(new Error("Garage order does not match this account"),{status:403});
       if(order.status==="paid"){
         const rows=await queryD1("SELECT maintenance_until FROM sho1re1_garage_vehicles WHERE email=? COLLATE NOCASE AND vehicle_id=? LIMIT 1",[data.email,data.vehicleId]);
         return send(res,200,{success:true,status:"paid",vehicleId:data.vehicleId,maintenanceUntil:Number(rows[0]?.maintenance_until)||0});
@@ -277,7 +277,7 @@ const server = http.createServer(async (req, res) => {
       const verified=await authoritativeVerify(orderId);
       if(!paidStatus(verified))return send(res,200,{success:true,status:"pending"});
       const d=gatewayData(verified),utr=String(d.utr||d.bank_utr||d.transaction_id||"").trim(),paidAmount=Number(d.payable_amount||d.amount||0);
-      if(!utr||paidAmount!==vehicle.amount)throw Object.assign(new Error("Payment is not confirmed for the expected amount"),{status:409});
+      if(!utr||paidAmount!==Number(data.payableAmount))throw Object.assign(new Error("Payment is not confirmed for the expected amount"),{status:409});
       const now=Math.floor(Date.now()/1000),rows=await queryD1("SELECT maintenance_until FROM sho1re1_garage_vehicles WHERE email=? COLLATE NOCASE AND vehicle_id=? LIMIT 1",[data.email,data.vehicleId]),current=rows[0];
       if(data.action==="unlock"&&current)throw Object.assign(new Error("This car is already unlocked"),{status:409});
       if(data.action==="maintenance"&&!current)throw Object.assign(new Error("This car is not unlocked"),{status:404});
