@@ -188,11 +188,10 @@
     overlay.querySelector(".sho-auth-close").addEventListener("click", closeCredentialRefresh);
     renderButton(overlay.querySelector("[data-sho-google-button]"));
   }
-  function startCredentialPrompt(forceCredential) {
-    // Ordinary feature-gate checks can rely on the persistent app session.
-    // A caller explicitly waiting for a Google credential (e.g. to mint a
-    // new server session) must still be allowed to silently refresh it.
-    if (!forceCredential && readAppSession()) {
+  function startCredentialPrompt() {
+    // A valid Sho1re1 app session already proves this browser has a signed-in account.
+    // Do not ask the user to confirm Google again while that session is active.
+    if (readAppSession()) {
       pendingCredentialRequest = false;
       closeCredentialRefresh();
       return;
@@ -323,7 +322,7 @@
       }
       // Ask Google Identity Services to silently reselect the browser's
       // existing Google account when possible; this avoids a repeated login.
-      startCredentialPrompt(typeof callback === "function");
+      startCredentialPrompt();
     },
     onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     renderButton,
