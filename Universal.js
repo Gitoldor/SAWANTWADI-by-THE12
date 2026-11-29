@@ -550,10 +550,10 @@
      ============================================================ */
 
 
-  function addShareButtons() {
+  function addShareButtons(targetCards) {
 
     const cards =
-      getCards();
+      targetCards ? Array.from(targetCards) : getCards();
 
 
     cards.forEach(
@@ -1171,23 +1171,38 @@
      DYNAMIC CARD OBSERVER
      ============================================================ */
 
-  const observer =
-    new MutationObserver(
-      function () {
-
-        addShareButtons();
-
-
-        if (
-          getPostIdFromURL()
-        ) {
-
-          activateSharedPost();
-
-        }
-
+  function collectCards(nodes, found) {
+    Array.from(nodes || []).forEach(function(node) {
+      if (!node || node.nodeType !== 1) return;
+      if (node.matches && node.matches("#carousel .card, .card")) {
+        found.add(node);
+        return;
       }
-    );
+      if (node.querySelectorAll) {
+        node.querySelectorAll("#carousel .card, .card").forEach(function(card) {
+          found.add(card);
+        });
+      }
+    });
+  }
+
+  const observer =
+    new MutationObserver(function(records) {
+      const addedCards = new Set();
+      records.forEach(function(record) {
+        collectCards(record.addedNodes, addedCards);
+      });
+
+      if (!addedCards.size) return;
+
+      // Process only newly inserted cards. Appending our share button will not
+      // retrigger this path because the button itself is not a .card.
+      addShareButtons(addedCards);
+
+      if (getPostIdFromURL()) {
+        activateSharedPost();
+      }
+    });
 
 
 
@@ -1202,49 +1217,18 @@
       window.Sho1re1SharedBy.show(incomingBy);
     }
 
-    observer.observe(
-      document.body,
-      {
-        childList:
-          true,
+    const carousel =
+      document.getElementById("carousel") ||
+      document.querySelector(".carousel");
 
-        subtree:
-          true
-      }
-    );
-
+    if (carousel) {
+      observer.observe(carousel, {
+        childList: true,
+        subtree: true
+      });
+    }
 
     runUniversal();
-
-
-    let attempts =
-      0;
-
-
-    const timer =
-      setInterval(
-        function () {
-
-          attempts++;
-
-
-          runUniversal();
-
-
-          if (
-            !getPostIdFromURL() ||
-            attempts >= 30
-          ) {
-
-            clearInterval(
-              timer
-            );
-
-          }
-
-        },
-        500
-      );
   }
 
 
