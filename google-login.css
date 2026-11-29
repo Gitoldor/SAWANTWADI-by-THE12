@@ -55,3 +55,28 @@
 @keyframes shoLoginPanel{from{opacity:0;transform:translateY(20px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-height:650px){#sho-login-overlay .sho-login-content{padding-top:max(15px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom))}#sho-login-overlay .sho-login-spacer{min-height:25px}#sho-login-overlay h2{font-size:40px}#sho-login-overlay .sho-login-copy{margin-bottom:13px}#sho-login-overlay .sho-login-panel{padding-top:12px}}
 @media(prefers-reduced-motion:reduce){#sho-login-overlay .sho-login-shade,#sho-login-overlay .sho-login-live i,#sho-login-overlay .sho-login-orbit,#sho-login-overlay .sho-login-intro,#sho-login-overlay .sho-login-panel{animation:none}}
+
+
+/* Sawantwadi identity treatment for the display-name welcome step */
+#sho-name-overlay{background:rgba(8,13,18,.58);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+#sho-name-overlay .sho-auth-dialog{overflow:hidden;padding:0 25px 25px;border:1px solid #ffffffd9;border-radius:29px;background:linear-gradient(160deg,#fff 0%,#f7fafb 100%);box-shadow:0 28px 100px #02080d55;text-align:left}
+#sho-name-overlay .sho-auth-close{z-index:4;top:13px;right:15px;width:32px;height:32px;border:1px solid #ffffff75;border-radius:50%;background:#ffffff55;color:#26333b;backdrop-filter:blur(12px);font-size:21px}
+#sho-name-overlay .sho-name-landscape{position:relative;height:150px;margin:0 -25px 22px;overflow:hidden;background:linear-gradient(145deg,#c5e3df 0%,#e4e9d7 47%,#f4d8ae 100%)}
+#sho-name-overlay .sho-name-sun{position:absolute;top:27px;right:48px;width:48px;height:48px;border-radius:50%;background:#fff0c8;box-shadow:0 0 0 12px #fff2,0 0 45px 15px #fff7}
+#sho-name-overlay .sho-name-ridge{position:absolute;left:-8%;width:116%;height:105px;border-radius:50% 50% 0 0/48% 48% 0 0;transform:rotate(-5deg)}
+#sho-name-overlay .sho-name-ridge-back{bottom:14px;background:linear-gradient(120deg,#789c8b,#a9b99b 60%,#b8b99a);clip-path:polygon(0 65%,13% 38%,25% 52%,39% 12%,52% 48%,68% 20%,82% 54%,100% 28%,100% 100%,0 100%);opacity:.85}
+#sho-name-overlay .sho-name-ridge-front{bottom:-16px;background:linear-gradient(110deg,#345f54,#648a70 58%,#8da27c);clip-path:polygon(0 43%,16% 23%,31% 55%,48% 28%,63% 48%,78% 18%,100% 44%,100% 100%,0 100%)}
+#sho-name-overlay .sho-name-water{position:absolute;right:-12%;bottom:-35px;width:78%;height:68px;border-radius:50%;background:linear-gradient(90deg,#8bbdb6,#b3d5cb);transform:rotate(-8deg);opacity:.95}
+#sho-name-overlay .sho-name-coordinate{position:absolute;top:17px;left:20px;color:#36564d;font:700 8px/1 Inter,sans-serif;letter-spacing:1.3px}
+#sho-name-overlay .sho-name-place{position:absolute;bottom:15px;left:20px;color:#f7fff9;font:800 8px/1 Inter,sans-serif;letter-spacing:2px;text-shadow:0 1px 8px #183e34aa}
+#sho-name-overlay .sho-name-kicker{margin:0 0 8px;color:#648174;font-size:9px;letter-spacing:2px}
+#sho-name-overlay .sho-auth-dialog h2{margin:0 0 9px;font-size:28px;line-height:1.08;letter-spacing:-1.25px;color:#18231f}
+#sho-name-overlay .sho-auth-copy{margin:0 0 20px;max-width:none;text-align:left;color:#737e78;font-size:13px}
+#sho-name-overlay #sho-name-form input{height:51px;border-color:#dce5df;border-radius:15px;background:#f7faf8;color:#1c2923}
+#sho-name-overlay #sho-name-form input:focus{border-color:#719b87;box-shadow:0 0 0 3px #8db7a322}
+#sho-name-overlay .sho-auth-primary{border-radius:15px;background:linear-gradient(110deg,#244f43,#376c59);box-shadow:0 8px 20px #285a4630;transition:transform .2s,box-shadow .2s}
+#sho-name-overlay .sho-auth-primary:active{transform:scale(.975);box-shadow:0 3px 9px #285a4630}
+@media(max-height:650px){#sho-name-overlay .sho-name-landscape{height:112px;margin-bottom:16px}#sho-name-overlay .sho-auth-dialog{padding-bottom:19px}}
+@media(prefers-reduced-motion:no-preference){#sho-name-overlay .sho-name-sun{animation:shoNameSun 7s ease-in-out infinite alternate}#sho-name-overlay .sho-name-ridge-back{animation:shoNameDrift 12s ease-in-out infinite alternate}#sho-name-overlay .sho-name-water{animation:shoNameDrift 9s ease-in-out infinite alternate-reverse}}
+@keyframes shoNameSun{from{transform:translateY(3px);opacity:.8}to{transform:translateY(-4px);opacity:1}}
+@keyframes shoNameDrift{from{translate:-5px 0}to{translate:5px 0}}
