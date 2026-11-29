@@ -162,7 +162,7 @@
 
   function hasMaxAccess(){
     const a=window.Sho1re1Pro;
-    return !!(a&&a.getCached()===true&&/MAX/i.test(String(a.getPlanId()||'')));
+    return !!(a&&a.getCached()===true&&['MAX_30D','BUSINESS_MAX'].includes(String(a.getPlanId()||'').trim().toUpperCase()));
   }
   function setStatus(v){
     if(status)status.textContent=String(v||'');
