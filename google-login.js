@@ -267,10 +267,6 @@
       <div class="sho-login-shade" aria-hidden="true"></div>
       <div class="sho-login-orbit" aria-hidden="true"><span></span><i></i></div>
       <section class="sho-login-content" role="dialog" aria-modal="true" aria-labelledby="sho-login-title">
-        <header class="sho-login-top">
-          <div class="sho-login-brand"><b>S</b><span>SHO1RE1</span></div>
-          <div class="sho-login-live"><i></i> A WORLD NEAR YOU</div>
-        </header>
         <div class="sho-login-spacer"></div>
         <div class="sho-login-intro">
           <p class="sho-login-kicker"><span></span> DISCOVER. CONNECT. BELONG.</p>
