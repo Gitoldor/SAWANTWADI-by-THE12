@@ -80,6 +80,7 @@ export class Room {
 export default {
   async fetch(request, env) {
     const url=new URL(request.url);
+    if(request.method==="GET" && url.pathname==="/health") return json({ok:true,service:"Sho1re1 Multiplayer"});
     if(request.method==="OPTIONS") return new Response(null,{status:204,headers:cors});
     if(request.method==="POST" && url.pathname==="/api/rooms") {
       const id=crypto.randomUUID();
@@ -95,7 +96,7 @@ export default {
       const stub=env.ROOMS.get(env.ROOMS.idFromName(id));
       const target=new URL("https://room/connect");
       target.searchParams.set("name",String(url.searchParams.get("name")||"Player").slice(0,24));
-      return stub.fetch(new Request(target.toString(),request));
+      return stub.fetch(new Request(target.toString(),{method:"GET",headers:request.headers}));
     }
     return json({error:"Not found"},404);
   }
