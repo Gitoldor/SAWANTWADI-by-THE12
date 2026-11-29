@@ -13,28 +13,24 @@
   const RUNWAY_RADIUS = 150000;
   let allAirportRunways = null;
   let active = false, raf = 0, lastFrame = 0, planeMarker = null;
-  let airportLayer = null, routeLine = null, ui = null, status = null;
+  let airportLayer = null, routeLine = null, controls = null, speedInput = null, landButton = null;
   let runways = [], currentRunway = null, route = [], routeIndex = 0;
   let stage = 'idle', point = null, heading = 0, speedKmh = 360, altitude = 0, takeoffElapsed = 0;
   let joystick = {x:0,y:0,active:false}, lastAirportFetch = 0;
 
   const css = document.createElement('style');
   css.textContent = `
-    #sho1re1-plane-ui{position:fixed;inset:0;z-index:1000005;pointer-events:none;color:#111;font-family:Inter,system-ui,sans-serif}
-    #sho1re1-plane-status{position:absolute;top:calc(72px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:calc(100vw - 30px);padding:9px 14px;border:1px solid rgba(0,0,0,.1);border-radius:999px;background:rgba(255,255,255,.95);box-shadow:0 7px 22px rgba(0,0,0,.16);font-size:10px;font-weight:800;letter-spacing:.035em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    #sho1re1-plane-joy{position:absolute;right:16px;bottom:calc(24px + env(safe-area-inset-bottom));width:138px;height:138px;border-radius:50%;border:1px solid rgba(0,0,0,.14);background:radial-gradient(circle at 35% 28%,#fff,rgba(235,237,240,.94));box-shadow:0 12px 32px rgba(0,0,0,.2);pointer-events:auto;touch-action:none}
-    #sho1re1-plane-joy:after{content:'FLY';position:absolute;inset:0;display:grid;place-items:center;color:rgba(0,0,0,.35);font-size:10px;font-weight:900;letter-spacing:.15em;pointer-events:none}
-    #sho1re1-plane-knob{position:absolute;left:50%;top:50%;width:54px;height:54px;transform:translate(-50%,-50%);border-radius:50%;border:1px solid rgba(0,0,0,.12);background:linear-gradient(145deg,#fff,#e8eaed);box-shadow:0 4px 13px rgba(0,0,0,.2);pointer-events:none}
-    #sho1re1-plane-actions{position:absolute;left:14px;right:166px;bottom:calc(30px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:7px;pointer-events:auto}
-    #sho1re1-plane-actions button{min-height:38px;padding:0 13px;border:1px solid rgba(0,0,0,.12);border-radius:999px;background:rgba(255,255,255,.96);color:#111;font:800 10px Inter,system-ui,sans-serif;box-shadow:0 5px 16px rgba(0,0,0,.15);touch-action:manipulation}
-    #sho1re1-plane-speed{position:absolute;left:14px;bottom:calc(82px + env(safe-area-inset-bottom));width:132px;height:38px;padding:0 10px;border:1px solid rgba(0,0,0,.12);border-radius:12px;background:rgba(255,255,255,.96);color:#111;font:700 12px Inter,system-ui,sans-serif;pointer-events:auto}
-    #sho1re1-plane-exit{position:absolute;top:calc(16px + env(safe-area-inset-top));right:14px;width:36px;height:36px;border:1px solid rgba(0,0,0,.1);border-radius:50%;background:#fff;color:#111;font-size:18px;pointer-events:auto}
+    #sho1re1-drive-ui #sho1re1-plane-controls{position:absolute;left:14px;bottom:calc(24px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;pointer-events:auto}
+    #sho1re1-drive-ui #sho1re1-plane-speed{width:104px;height:38px;padding:0 9px;border:1px solid rgba(0,0,0,.12);border-radius:12px;background:rgba(255,255,255,.96);color:#111;font:700 12px Inter,system-ui,sans-serif;pointer-events:auto}
+    #sho1re1-drive-ui #sho1re1-plane-land{height:38px;padding:0 13px;border:1px solid rgba(0,0,0,.12);border-radius:999px;background:rgba(255,255,255,.96);color:#111;font:800 10px Inter,system-ui,sans-serif;box-shadow:0 5px 16px rgba(0,0,0,.15);pointer-events:auto}
+    #sho1re1-drive-ui #sho1re1-plane-controls[hidden]{display:none}
+    body.sho1re1-plane-mode #sho1re1-joy-base:before{content:'FLY'}
+    body.sho1re1-plane-mode #sho1re1-speed-gears,body.sho1re1-plane-mode #sho1re1-uturn{display:none!important}
     .sho1re1-plane-icon{width:38px;height:38px;display:grid;place-items:center;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));transform-origin:50% 50%}
     .sho1re1-plane-icon svg{width:34px;height:34px;overflow:visible}
-    #sho1re1-plane-ui[hidden]{display:none}
-    @media(max-width:380px){#sho1re1-plane-joy{width:124px;height:124px;right:12px}#sho1re1-plane-actions{right:146px}}
   `;
   document.head.appendChild(css);
+
 
   const rad = d => d * Math.PI / 180;
   function bearing(a,b){
@@ -64,7 +60,7 @@
     }
     return best;
   }
-  function setStatus(s){if(status)status.textContent=s}
+  function setStatus(s){const drive=window.Sho1re1Drive;if(drive&&drive.setStatus)drive.setStatus(s)}
   function parseCSV(text){
     const rows=[];let row=[],field='',quoted=false;
     for(let i=0;i<text.length;i++){
@@ -175,20 +171,16 @@
     return found;
   }
   function ensureUI(){
-    if(ui)return;
-    ui=document.createElement('div');ui.id='sho1re1-plane-ui';ui.hidden=true;
-    ui.innerHTML='<div id="sho1re1-plane-status">PREPARING AIRPORT</div><input id="sho1re1-plane-speed" type="number" min="0.1" step="any" value="360" aria-label="Flight speed in km/h"><div id="sho1re1-plane-actions"><button type="button" data-land>LAND AT AIRPORT</button></div><div id="sho1re1-plane-joy"><div id="sho1re1-plane-knob"></div></div><button id="sho1re1-plane-exit" type="button" aria-label="Exit plane">×</button>';
-    document.body.appendChild(ui);status=ui.querySelector('#sho1re1-plane-status');
-    const joy=ui.querySelector('#sho1re1-plane-joy'),knob=ui.querySelector('#sho1re1-plane-knob'),speed=ui.querySelector('#sho1re1-plane-speed');
-    const actions=ui.querySelector('#sho1re1-plane-actions');
-    speed.addEventListener('change',()=>{const v=Number(speed.value);if(Number.isFinite(v)&&v>0)speedKmh=v;else speed.value=String(speedKmh)});
-    const move=e=>{if(!joystick.active)return;const r=joy.getBoundingClientRect(),max=r.width*.31;let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),m=Math.hypot(dx,dy)||1;if(m>max){dx=dx/m*max;dy=dy/m*max}joystick.x=dx/max;joystick.y=dy/max;knob.style.left='calc(50% + '+dx+'px)';knob.style.top='calc(50% + '+dy+'px)'};
-    joy.addEventListener('pointerdown',e=>{e.preventDefault();joystick.active=true;try{joy.setPointerCapture(e.pointerId)}catch(_){}move(e)});
-    joy.addEventListener('pointermove',move);
-    const end=()=>{joystick.active=false;joystick.x=joystick.y=0;knob.style.left='50%';knob.style.top='50%'};
-    ['pointerup','pointercancel','lostpointercapture'].forEach(n=>joy.addEventListener(n,end));
-    actions.querySelector('[data-land]').addEventListener('click',beginLanding);
-    ui.querySelector('#sho1re1-plane-exit').addEventListener('click',stop);
+    if(controls)return;
+    const drive=window.Sho1re1Drive;
+    const host=drive&&drive.getUI?drive.getUI():document.querySelector('#sho1re1-drive-ui');
+    if(!host)throw new Error('Start MAX Drive before selecting the plane');
+    controls=document.createElement('div');controls.id='sho1re1-plane-controls';controls.hidden=true;
+    controls.innerHTML='<input id="sho1re1-plane-speed" type="number" min="0.1" step="any" value="360" aria-label="Flight speed in km/h"><button id="sho1re1-plane-land" type="button">LAND AT AIRPORT</button>';
+    host.appendChild(controls);
+    speedInput=controls.querySelector('#sho1re1-plane-speed');landButton=controls.querySelector('#sho1re1-plane-land');
+    speedInput.addEventListener('change',()=>{const v=Number(speedInput.value);if(Number.isFinite(v)&&v>0)speedKmh=v;else speedInput.value=String(speedKmh)});
+    landButton.addEventListener('click',beginLanding);
   }
   function drawPlane(){
     if(!planeMarker){
@@ -251,15 +243,16 @@
   }
   async function start(){
     if(active)return;
-    ensureUI();active=true;ui.hidden=false;stage='loading';setStatus('SEARCHING FOR NEAREST AIRPORT…');
-    if(window.Sho1re1Drive&&window.Sho1re1Drive.isActive())window.Sho1re1Drive.stop();
+    const drive=window.Sho1re1Drive;
+    if(!drive||!drive.isActive||!drive.isActive()){setStatus('START MAX DRIVE FIRST');return}
+    ensureUI();active=true;controls.hidden=false;document.body.classList.add('sho1re1-plane-mode');stage='loading';setStatus('SEARCHING FOR NEAREST AIRPORT…');
     try{
       const center=mapRef.getCenter(),list=await fetchRunways(center,true),near=nearestRunway(center,list);
       if(!near)throw new Error('No mapped airport runway found within 150 km');
       currentRunway=near.runway;
       const path=runwayTakeoffPath(currentRunway,center);
       point=path.points[0];heading=path.heading;altitude=0;takeoffElapsed=0;speedKmh=360;
-      ui.querySelector('#sho1re1-plane-speed').value=String(speedKmh);
+      speedInput.value=String(speedKmh);
       setRoute(path.points,'takeoff');stage='grounded';takeoffElapsed=0;
       drawPlane();mapRef.setView(point,Math.max(14,mapRef.getZoom()),{animate:false});
       setStatus('PARKED ON RUNWAY · HOLD JOYSTICK UP TO ACCELERATE');
@@ -271,6 +264,7 @@
     if(lastFrame&&now-lastFrame<1000/30){raf=requestAnimationFrame(frame);return}
     const dt=lastFrame?Math.min(.05,(now-lastFrame)/1000):0;lastFrame=now;
     if(stage==='grounded'){
+      const drive=window.Sho1re1Drive,joystick=drive&&drive.getJoystick?drive.getJoystick():{x:0,y:0,active:false};
       if(joystick.active&&joystick.y<-.35){
         takeoffElapsed+=dt;
         const runwaySpeed=Math.min(75,takeoffElapsed*9.5);
@@ -297,6 +291,7 @@
         setStatus('LANDED · HOLD JOYSTICK UP TO START TAKEOFF');
       }
     }else if(stage==='free'){
+      const drive=window.Sho1re1Drive,joystick=drive&&drive.getJoystick?drive.getJoystick():{x:0,y:0,active:false};
       const turn=joystick.x;
       heading=(heading+turn*42*dt+360)%360;
       const forward=Math.max(.15,Math.min(1.8,1-joystick.y*.55));
@@ -313,10 +308,8 @@
     if(planeMarker){mapRef.removeLayer(planeMarker);planeMarker=null}
     if(routeLine){mapRef.removeLayer(routeLine);routeLine=null}
     if(airportLayer){mapRef.removeLayer(airportLayer);airportLayer=null}
-    if(ui)ui.hidden=true;
-    if(window.Sho1re1Drive&&window.Sho1re1Drive.isActive&&window.Sho1re1Drive.isActive()===false){
-      // Return to the normal map; the MAX Drive entry button remains available.
-    }
+    if(controls){controls.hidden=true;controls.remove();controls=null;speedInput=null;landButton=null}
+    document.body.classList.remove('sho1re1-plane-mode');
   }
   window.Sho1re1Plane={start,stop,isActive:()=>active};
 })();
