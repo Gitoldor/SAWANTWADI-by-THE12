@@ -68,17 +68,17 @@
   function parseCSV(text){
     const rows=[];let row=[],field='',quoted=false;
     for(let i=0;i<text.length;i++){
-      const c=text[i];
+      const ch=text[i];
       if(quoted){
-        if(c==='"'&&text[i+1]==='"'){field+='"';i++}
-        else if(c==='"')quoted=false;
-        else field+=c;
-      }else if(c==='"')quoted=true;
-      else if(c===','){row.push(field);field=''}
-      else if(c==='\\n'){row.push(field.replace(/\\r$/,''));rows.push(row);row=[];field=''}
-      else field+=c;
+        if(ch==='"'&&text[i+1]==='"'){field+='"';i++}
+        else if(ch==='"')quoted=false;
+        else field+=ch;
+      }else if(ch==='"')quoted=true;
+      else if(ch===','){row.push(field);field=''}
+      else if(ch==='\n'){row.push(field.replace(/\r$/,''));rows.push(row);row=[];field=''}
+      else field+=ch;
     }
-    if(field.length||row.length){row.push(field.replace(/\\r$/,''));rows.push(row)}
+    if(field.length||row.length){row.push(field.replace(/\r$/,''));rows.push(row)}
     if(!rows.length)return [];
     const headers=rows.shift().map(x=>x.trim());
     return rows.map(values=>{const item={};headers.forEach((h,i)=>item[h]=(values[i]||'').trim());return item});
