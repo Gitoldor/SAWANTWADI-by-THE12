@@ -268,7 +268,7 @@
       point=path.points[0];heading=path.heading;altitude=0;takeoffElapsed=0;speedKmh=360;
       speedInput.value=String(speedKmh);
       setRoute(path.points,'takeoff');stage='grounded';takeoffElapsed=0;
-      drawPlane();mapRef.setView(point,Math.max(14,mapRef.getZoom()),{animate:false});
+      drawPlane();if(window.Sho1re1Drive&&window.Sho1re1Drive.setVehicleMode)window.Sho1re1Drive.setVehicleMode('plane');mapRef.setView(point,Math.max(14,mapRef.getZoom()),{animate:false});
       setStatus('PARKED ON RUNWAY · HOLD JOYSTICK UP TO ACCELERATE');
       lastFrame=0;raf=requestAnimationFrame(frame);
     }catch(err){setStatus(err.message||'AIRPORT SEARCH FAILED');stage='error';}
@@ -350,6 +350,7 @@
     if(airportLayer){mapRef.removeLayer(airportLayer);airportLayer=null}
     if(controls){controls.hidden=true;controls.remove();controls=null;speedInput=null;landButton=null}
     document.body.classList.remove('sho1re1-plane-mode');
+    if(window.Sho1re1Drive&&window.Sho1re1Drive.setVehicleMode)window.Sho1re1Drive.setVehicleMode('car');
     return true;
   }
   window.Sho1re1Plane={start,stop,isActive:()=>active,canExit:()=>!active||!hasTakenOff||hasLanded,getMarker:()=>planeMarker};
