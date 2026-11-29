@@ -320,14 +320,15 @@
     async function garageRequest(path,body={}){const credential=await garageAuthCredential();const response=await fetch(GARAGE_API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,credential}),cache:'no-store'});const data=await response.json().catch(()=>({}));if(!response.ok||!data.success)throw new Error(data.error||'Garage request failed');return data}
     const garageDate=s=>new Date(s*1000).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
     function renderGarage(){
-      const now=Math.floor(Date.now()/1000),free=[{id:'free_scooty',name:'Free Scooty',speed:70,price:0},{id:'free_car',name:'Free Car',speed:120,price:0}],paid=Object.entries(garageCars).map(([id,v])=>({id,name:v.name,speed:v.speedKmh,price:v.amount}));
+      const now=Math.floor(Date.now()/1000),free=[{id:'free_scooty',name:'Free Scooty',speed:70,price:0},{id:'free_car',name:'Free Car',speed:120,price:0},{id:'free_plane',name:'Free Plane',speed:0,price:0}],paid=Object.entries(garageCars).map(([id,v])=>({id,name:v.name,speed:v.speedKmh,price:v.amount}));
       garageList.innerHTML='';
       [...free,...paid].forEach(v=>{
         const owned=ownedCars.find(x=>x.vehicleId===v.id),maintained=!!owned&&Number(owned.maintenanceUntil)>now,row=document.createElement('div');row.className='sho1re1-garage-car';
         const info=document.createElement('div');info.className='sho1re1-garage-car-info';const title=document.createElement('strong');title.textContent=v.name;const meta=document.createElement('small');
-        meta.textContent=v.price===0?'FREE · MAX '+v.speed+' km/h':(owned?'UNLOCKED · '+(maintained?'MAINTAINED UNTIL '+garageDate(owned.maintenanceUntil):'MAINTENANCE EXPIRED'):'₹'+v.price+' UNLOCK · ₹'+v.price+'/30 DAYS · '+v.speed+' km/h');info.append(title,meta);
+        meta.textContent=v.id==='free_plane'?'FREE · AIRPORT TAKEOFF & LANDING ONLY':(v.price===0?'FREE · MAX '+v.speed+' km/h':(owned?'UNLOCKED · '+(maintained?'MAINTAINED UNTIL '+garageDate(owned.maintenanceUntil):'MAINTENANCE EXPIRED'):'₹'+v.price+' UNLOCK · ₹'+v.price+'/30 DAYS · '+v.speed+' km/h'));info.append(title,meta);
         const action=document.createElement('button');action.type='button';
-        if(v.price===0){action.textContent=activeVehicle.id===v.id?'SELECTED':'USE FREE';action.addEventListener('click',()=>selectVehicle(v,Infinity))}
+        if(v.id==='free_plane'){action.textContent=window.Sho1re1Plane&&window.Sho1re1Plane.isActive()?'FLYING':'FLY';action.addEventListener('click',()=>{garagePanel.hidden=true;if(window.Sho1re1Plane)window.Sho1re1Plane.start();else setStatus('PLANE MODULE NOT READY · REOPEN MAX DRIVE')})}
+        else if(v.price===0){action.textContent=activeVehicle.id===v.id?'SELECTED':'USE FREE';action.addEventListener('click',()=>selectVehicle(v,Infinity))}
         else if(!owned){action.textContent='UNLOCK ₹'+v.price;action.addEventListener('click',()=>buyGarageVehicle(v,'unlock'))}
         else if(!maintained){action.textContent='MAINTAIN ₹'+v.price;action.addEventListener('click',()=>buyGarageVehicle(v,'maintenance'))}
         else{action.textContent=activeVehicle.id===v.id?'SELECTED':'SPAWN';action.addEventListener('click',()=>selectVehicle(v,owned.maintenanceUntil))}
