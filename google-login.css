@@ -16,3 +16,42 @@
 #sho-login-overlay .sho-login-footnote{margin:13px 0 0;color:rgba(255,255,255,.48);font-size:10px;letter-spacing:.4px}
 @media(max-height:650px){#sho-login-overlay .sho-login-content{padding-top:max(18px,env(safe-area-inset-top));padding-bottom:max(15px,env(safe-area-inset-bottom))}#sho-login-overlay .sho-login-spacer{min-height:35px}#sho-login-overlay h2{font-size:38px}}
 @media(prefers-reduced-motion:reduce){#sho-login-overlay{animation:none}}
+
+/* Dynamic editorial login experience */
+#sho-login-overlay .sho-login-shade{background:linear-gradient(180deg,rgba(3,8,14,.34) 0%,rgba(3,8,14,.04) 32%,rgba(3,8,14,.18) 52%,rgba(3,8,14,.82) 100%);background-size:100% 150%;animation:shoLoginShade 12s ease-in-out infinite alternate}
+#sho-login-overlay .sho-login-content{padding: max(25px,env(safe-area-inset-top)) 22px max(19px,env(safe-area-inset-bottom));}
+#sho-login-overlay .sho-login-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#sho-login-overlay .sho-login-brand{gap:9px;letter-spacing:0}
+#sho-login-overlay .sho-login-brand b{display:grid;place-items:center;width:34px;height:34px;border:1px solid #ffffff8c;border-radius:12px;background:#ffffff1c;backdrop-filter:blur(12px);font-size:17px;font-weight:850}
+#sho-login-overlay .sho-login-brand span{font-size:11px;letter-spacing:3px}
+#sho-login-overlay .sho-login-live{display:flex;align-items:center;gap:7px;padding:8px 11px;border:1px solid #ffffff35;border-radius:99px;background:#ffffff14;backdrop-filter:blur(12px);font-size:8px;letter-spacing:1.4px;font-weight:800;color:#ffffffd9}
+#sho-login-overlay .sho-login-live i,#sho-login-overlay .sho-login-kicker span{width:6px;height:6px;border-radius:50%;background:#9df2c3;box-shadow:0 0 12px #9df2c3;animation:shoLoginPulse 1.8s ease-in-out infinite}
+#sho-login-overlay .sho-login-spacer{flex:1;min-height:60px}
+#sho-login-overlay .sho-login-intro{animation:shoLoginReveal .85s cubic-bezier(.2,.8,.2,1) both}
+#sho-login-overlay .sho-login-kicker{display:flex;align-items:center;gap:9px;margin:0 0 15px;font-size:9px;letter-spacing:2px;color:#ffffffc9}
+#sho-login-overlay .sho-login-kicker span{display:inline-block;width:18px;height:1px;border-radius:0;box-shadow:none;background:#ffffffc9}
+#sho-login-overlay h2{font-size:clamp(43px,11.5vw,64px);line-height:.94;letter-spacing:-2.9px;font-weight:780;margin:0 0 14px}
+#sho-login-overlay h2 em{font-style:normal;color:#d6e9ff;text-shadow:0 0 28px #a5d1ff55}
+#sho-login-overlay .sho-login-copy{max-width:270px;margin:0 0 22px;font-size:13px;color:#ffffffd1}
+#sho-login-overlay .sho-login-panel{padding:17px 16px 10px;border:1px solid #ffffff75;border-radius:23px;background:linear-gradient(135deg,#ffffffed,#f3f6f8e8);box-shadow:0 18px 60px #0005,inset 0 1px #fff;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);color:#15191f;animation:shoLoginPanel .9s .12s cubic-bezier(.2,.8,.2,1) both}
+#sho-login-overlay .sho-login-panel-head{display:flex;align-items:center;justify-content:space-between;margin:0 2px 13px}
+#sho-login-overlay .sho-login-panel-head strong{display:block;font-size:15px;letter-spacing:-.35px}
+#sho-login-overlay .sho-login-panel-head small{display:block;margin-top:3px;color:#777e88;font-size:11px}
+#sho-login-overlay .sho-login-arrow{display:grid;place-items:center;width:31px;height:31px;border-radius:11px;background:#e9edf2;color:#303944;font-size:17px}
+#sho-login-overlay .sho-login-google{justify-content:center;min-height:46px}
+#sho-login-overlay .sho-login-later{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;margin:5px 0 0;padding:11px 0 8px;color:#535c68;font-size:11px;font-weight:700}
+#sho-login-overlay .sho-login-later span{font-size:15px;transition:transform .25s}
+#sho-login-overlay .sho-login-later:active span{transform:translateX(4px)}
+#sho-login-overlay .sho-login-footnote{margin:13px 0 0;text-align:center;color:#ffffffa1;font-size:8px;letter-spacing:2px;font-weight:700}
+#sho-login-overlay .sho-login-orbit{position:absolute;top:22%;right:-100px;width:230px;height:230px;border:1px solid #ffffff18;border-radius:50%;pointer-events:none;animation:shoLoginFloat 14s ease-in-out infinite}
+#sho-login-overlay .sho-login-orbit:before,#sho-login-overlay .sho-login-orbit:after{content:"";position:absolute;inset:18px;border:1px solid #ffffff12;border-radius:50%}
+#sho-login-overlay .sho-login-orbit:after{inset:42px}
+#sho-login-overlay .sho-login-orbit span{position:absolute;top:22%;left:10%;width:5px;height:5px;border-radius:50%;background:#d7edff;box-shadow:0 0 18px 5px #b7dfff88}
+#sho-login-overlay .sho-login-orbit i{position:absolute;bottom:18%;right:22%;width:3px;height:3px;border-radius:50%;background:#fff;box-shadow:0 0 12px 4px #ffffff77}
+@keyframes shoLoginPulse{0%,100%{opacity:.55;transform:scale(.85)}50%{opacity:1;transform:scale(1.2)}}
+@keyframes shoLoginFloat{0%,100%{transform:translate3d(0,0,0) rotate(0deg)}50%{transform:translate3d(-12px,18px,0) rotate(9deg)}}
+@keyframes shoLoginShade{0%{background-position:0 0}100%{background-position:0 100%}}
+@keyframes shoLoginReveal{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+@keyframes shoLoginPanel{from{opacity:0;transform:translateY(20px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-height:650px){#sho-login-overlay .sho-login-content{padding-top:max(15px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom))}#sho-login-overlay .sho-login-spacer{min-height:25px}#sho-login-overlay h2{font-size:40px}#sho-login-overlay .sho-login-copy{margin-bottom:13px}#sho-login-overlay .sho-login-panel{padding-top:12px}}
+@media(prefers-reduced-motion:reduce){#sho-login-overlay .sho-login-shade,#sho-login-overlay .sho-login-live i,#sho-login-overlay .sho-login-orbit,#sho-login-overlay .sho-login-intro,#sho-login-overlay .sho-login-panel{animation:none}}
