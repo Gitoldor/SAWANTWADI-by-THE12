@@ -20,7 +20,7 @@
       transition:
         transform var(--sho-map-slide-duration) var(--sho-map-slide-ease),
         opacity var(--sho-map-slide-duration) var(--sho-map-slide-ease) !important;
-      will-change: transform, opacity;
+      /* Transitions are composited when active; avoid pinning large UI layers. */
     }
     body.sho-map-only #carousel,
     body.sho-map-only #filterContainer {
