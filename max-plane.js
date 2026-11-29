@@ -177,7 +177,7 @@
   function ensureUI(){
     if(ui)return;
     ui=document.createElement('div');ui.id='sho1re1-plane-ui';ui.hidden=true;
-    ui.innerHTML='<div id="sho1re1-plane-status">PREPARING AIRPORT</div><input id="sho1re1-plane-speed" type="number" min="0.1" step="any" value="360" aria-label="Flight speed in km/h"><div id="sho1re1-plane-actions"><button type="button" data-land>LAND AT AIRPORT</button><button type="button" data-takeoff hidden>TAKE OFF</button></div><div id="sho1re1-plane-joy"><div id="sho1re1-plane-knob"></div></div><button id="sho1re1-plane-exit" type="button" aria-label="Exit plane">×</button>';
+    ui.innerHTML='<div id="sho1re1-plane-status">PREPARING AIRPORT</div><input id="sho1re1-plane-speed" type="number" min="0.1" step="any" value="360" aria-label="Flight speed in km/h"><div id="sho1re1-plane-actions"><button type="button" data-land>LAND AT AIRPORT</button></div><div id="sho1re1-plane-joy"><div id="sho1re1-plane-knob"></div></div><button id="sho1re1-plane-exit" type="button" aria-label="Exit plane">×</button>';
     document.body.appendChild(ui);status=ui.querySelector('#sho1re1-plane-status');
     const joy=ui.querySelector('#sho1re1-plane-joy'),knob=ui.querySelector('#sho1re1-plane-knob'),speed=ui.querySelector('#sho1re1-plane-speed');
     const actions=ui.querySelector('#sho1re1-plane-actions');
@@ -188,7 +188,6 @@
     const end=()=>{joystick.active=false;joystick.x=joystick.y=0;knob.style.left='50%';knob.style.top='50%'};
     ['pointerup','pointercancel','lostpointercapture'].forEach(n=>joy.addEventListener(n,end));
     actions.querySelector('[data-land]').addEventListener('click',beginLanding);
-    actions.querySelector('[data-takeoff]').addEventListener('click',beginTakeoff);
     ui.querySelector('#sho1re1-plane-exit').addEventListener('click',stop);
   }
   function drawPlane(){
@@ -227,9 +226,9 @@
   async function beginTakeoff(){
     if(!active||stage!=='grounded'||!currentRunway)return;
     const path=runwayTakeoffPath(currentRunway);
-    point=path.points[0];heading=path.heading;altitude=0;takeoffElapsed=0;stage='takeoff';
-    setRoute(path.points,'takeoff');setStatus('AUTO TAKEOFF · ENGINE POWER INCREASING');
-    ui.querySelector('[data-takeoff]').hidden=true;
+    point=path.points[0];heading=path.heading;altitude=0;takeoffElapsed=0;
+    setRoute(path.points,'takeoff');
+    setStatus('HOLD JOYSTICK UP TO ACCELERATE · TAKEOFF WITHIN 15 SECONDS');
   }
   async function beginLanding(){
     if(!active||stage!=='free')return;
@@ -261,9 +260,9 @@
       const path=runwayTakeoffPath(currentRunway,center);
       point=path.points[0];heading=path.heading;altitude=0;takeoffElapsed=0;speedKmh=360;
       ui.querySelector('#sho1re1-plane-speed').value=String(speedKmh);
-      setRoute(path.points,'takeoff');stage='takeoff';
+      setRoute(path.points,'takeoff');stage='grounded';takeoffElapsed=0;
       drawPlane();mapRef.setView(point,Math.max(14,mapRef.getZoom()),{animate:false});
-      setStatus('NEAREST AIRPORT · '+(currentRunway.airportName||currentRunway.airportIdent).toUpperCase()+' · AUTO TAKEOFF STARTING');
+      setStatus('PARKED ON RUNWAY · HOLD JOYSTICK UP TO ACCELERATE');
       lastFrame=0;raf=requestAnimationFrame(frame);
     }catch(err){setStatus(err.message||'AIRPORT SEARCH FAILED');stage='error';}
   }
@@ -271,18 +270,29 @@
     if(!active)return;
     if(lastFrame&&now-lastFrame<1000/30){raf=requestAnimationFrame(frame);return}
     const dt=lastFrame?Math.min(.05,(now-lastFrame)/1000):0;lastFrame=now;
-    if(stage==='takeoff'){
-      takeoffElapsed+=dt;
-      const takeoffSpeed=Math.min(180, takeoffElapsed*22.5);
-      if(followRoute(dt,Math.max(8,takeoffSpeed))){
-        stage='free';route=[];if(routeLine){mapRef.removeLayer(routeLine);routeLine=null}
-        altitude=1200;setStatus('AIRBORNE · FREE FLIGHT ENABLED');
+    if(stage==='grounded'){
+      if(joystick.active&&joystick.y<-.35){
+        takeoffElapsed+=dt;
+        const runwaySpeed=Math.min(75,takeoffElapsed*9.5);
+        const reachedRunwayEnd=followRoute(dt,runwaySpeed);
+        const remaining=Math.max(0,15-takeoffElapsed);
+        setStatus('TAKEOFF RUN · HOLD UP · '+remaining.toFixed(1)+'s');
+        if(reachedRunwayEnd||takeoffElapsed>=14.5){
+          stage='free';route=[];
+          if(routeLine){mapRef.removeLayer(routeLine);routeLine=null}
+          altitude=300;
+          setStatus('AIRBORNE · FREE FLIGHT ENABLED');
+        }
+      }else if(takeoffElapsed===0){
+        setStatus('PARKED ON RUNWAY · HOLD JOYSTICK UP TO ACCELERATE');
+      }else{
+        setStatus('TAKEOFF PAUSED · HOLD JOYSTICK UP TO CONTINUE');
       }
     }else if(stage==='landing'){
       if(followRoute(dt,Math.max(48,Math.min(85,speedKmh/3.6)))){
         stage='grounded';altitude=0;route=[];if(routeLine){mapRef.removeLayer(routeLine);routeLine=null}
-        setStatus('LANDED · AIRPORT RUNWAY ONLY · READY FOR TAKEOFF');
-        ui.querySelector('[data-takeoff]').hidden=false;
+        takeoffElapsed=0;
+        setStatus('LANDED · HOLD JOYSTICK UP TO START TAKEOFF');
       }
     }else if(stage==='free'){
       const turn=joystick.x;
