@@ -167,7 +167,7 @@
   function setStatus(v){
     if(status)status.textContent=String(v||'');
     let marker=null;
-    try{if(window.Sho1re1Plane&&window.Sho1re1Plane.isActive&&window.Sho1re1Plane.isActive()&&window.Sho1re1Plane.getMarker)marker=window.Sho1re1Plane.getMarker();if(!marker&&window.Sho1re1Boat&&window.Sho1re1Boat.isActive&&window.Sho1re1Boat.isActive()&&window.Sho1re1Boat.getMarker)marker=window.Sho1re1Boat.getMarker();if(!marker&&window.Sho1re1Train&&window.Sho1re1Train.isActive&&window.Sho1re1Train.isActive()&&window.Sho1re1Train.getMarker)marker=window.Sho1re1Train.getMarker()}catch(_){}
+    try{if(window.Sho1re1Plane&&window.Sho1re1Plane.isActive&&window.Sho1re1Plane.isActive()&&window.Sho1re1Plane.getMarker)marker=window.Sho1re1Plane.getMarker()}catch(_){}
     marker=marker||car;
     if(!marker)return;
     const message=String(v||'');
@@ -355,16 +355,14 @@
     async function garageRequest(path,body={}){const auth=await garageAuthPayload();const response=await fetch(GARAGE_API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,...auth}),cache:'no-store'});const data=await response.json().catch(()=>({}));if(!response.ok||!data.success)throw new Error(data.error||'Garage request failed');return data}
     const garageDate=s=>new Date(s*1000).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
     function renderGarage(){
-      const now=Math.floor(Date.now()/1000),free=[{id:'free_scooty',name:'Free Scooty',speed:70,price:0},{id:'free_car',name:'Free Car',speed:120,price:0},{id:'free_plane',name:'Free Plane',speed:0,price:0},{id:'free_boat',name:'Free Boat',speed:0,price:0},{id:'free_train',name:'Free Train',speed:0,price:0}],paid=Object.entries(garageCars).map(([id,v])=>({id,name:v.name,speed:v.speedKmh,price:v.amount}));
+      const now=Math.floor(Date.now()/1000),free=[{id:'free_scooty',name:'Free Scooty',speed:70,price:0},{id:'free_car',name:'Free Car',speed:120,price:0},{id:'free_plane',name:'Free Plane',speed:0,price:0}],paid=Object.entries(garageCars).map(([id,v])=>({id,name:v.name,speed:v.speedKmh,price:v.amount}));
       garageList.innerHTML='';
       [...free,...paid].forEach(v=>{
         const owned=ownedCars.find(x=>x.vehicleId===v.id),maintained=!!owned&&Number(owned.maintenanceUntil)>now,row=document.createElement('div');row.className='sho1re1-garage-car';
         const info=document.createElement('div');info.className='sho1re1-garage-car-info';const title=document.createElement('strong');title.textContent=v.name;const meta=document.createElement('small');
-        meta.textContent=v.id==='free_plane'?'FREE · AIRPORT TAKEOFF & LANDING ONLY':(v.id==='free_boat'?'FREE · SEA & CONNECTED RIVERS':(v.id==='free_train'?'FREE · NEAREST RAILWAY STATION':(v.price===0?'FREE · MAX '+v.speed+' km/h':(owned?'UNLOCKED · '+(maintained?'MAINTAINED UNTIL '+garageDate(owned.maintenanceUntil):'MAINTENANCE EXPIRED'):'₹'+v.price+' UNLOCK · ₹'+v.price+'/30 DAYS · '+v.speed+' km/h'))));info.append(title,meta);
+        meta.textContent=v.id==='free_plane'?'FREE · AIRPORT TAKEOFF & LANDING ONLY':(v.price===0?'FREE · MAX '+v.speed+' km/h':(owned?'UNLOCKED · '+(maintained?'MAINTAINED UNTIL '+garageDate(owned.maintenanceUntil):'MAINTENANCE EXPIRED'):'₹'+v.price+' UNLOCK · ₹'+v.price+'/30 DAYS · '+v.speed+' km/h'));info.append(title,meta);
         const action=document.createElement('button');action.type='button';
-        if(v.id==='free_plane'){action.textContent=window.Sho1re1Plane&&window.Sho1re1Plane.isActive()?'FLYING':'FLY';action.addEventListener('click',()=>{garagePanel.hidden=true;if(window.Sho1re1Boat&&window.Sho1re1Boat.isActive())window.Sho1re1Boat.stop();if(window.Sho1re1Plane)window.Sho1re1Plane.start();else setStatus('PLANE MODULE NOT READY · REOPEN MAX DRIVE')})}
-        else if(v.id==='free_boat'){action.textContent=window.Sho1re1Boat&&window.Sho1re1Boat.isActive()?'SAILING':'SAIL';action.addEventListener('click',()=>{garagePanel.hidden=true;if(window.Sho1re1Boat)window.Sho1re1Boat.start();else setStatus('BOAT MODULE NOT READY · REOPEN MAX DRIVE')})}
-        else if(v.id==='free_train'){action.textContent=window.Sho1re1Train&&window.Sho1re1Train.isActive()?'RUNNING':'BOARD';action.addEventListener('click',()=>{garagePanel.hidden=true;if(window.Sho1re1Train)window.Sho1re1Train.start();else setStatus('TRAIN MODULE NOT READY · REOPEN MAX DRIVE')})}
+        if(v.id==='free_plane'){action.textContent=window.Sho1re1Plane&&window.Sho1re1Plane.isActive()?'FLYING':'FLY';action.addEventListener('click',()=>{garagePanel.hidden=true;if(window.Sho1re1Plane)window.Sho1re1Plane.start();else setStatus('PLANE MODULE NOT READY · REOPEN MAX DRIVE')})}
         else if(v.price===0){action.textContent=activeVehicle.id===v.id?'SELECTED':'USE FREE';action.addEventListener('click',()=>selectVehicle(v,Infinity))}
         else if(!owned){action.textContent='UNLOCK ₹'+v.price;action.addEventListener('click',()=>buyGarageVehicle(v,'unlock'))}
         else if(!maintained){action.textContent='MAINTAIN ₹'+v.price;action.addEventListener('click',()=>buyGarageVehicle(v,'maintenance'))}
@@ -391,10 +389,6 @@
     function selectVehicle(v,until){
       if(v.price>0&&Number(until)<=Math.floor(Date.now()/1000)){setStatus('MAINTENANCE REQUIRED · PAY TO DRIVE THIS CAR');return}
       const returningFromPlane=!!(window.Sho1re1Plane&&window.Sho1re1Plane.isActive&&window.Sho1re1Plane.isActive());
-      const returningFromBoat=!!(window.Sho1re1Boat&&window.Sho1re1Boat.isActive&&window.Sho1re1Boat.isActive());
-      if(returningFromBoat&&window.Sho1re1Boat.stop()===false)return;
-      const returningFromTrain=!!(window.Sho1re1Train&&window.Sho1re1Train.isActive&&window.Sho1re1Train.isActive());
-      if(returningFromTrain&&window.Sho1re1Train.stop()===false)return;
       if(returningFromPlane&&window.Sho1re1Plane.stop()===false)return;
       activeVehicle={id:v.id,name:v.name,speedKmh:v.speed,price:v.price,maintenanceUntil:Number(until)};
       maintenanceExpiredShown=false;
@@ -405,7 +399,7 @@
         // discard its route, junction state, position, or marker. Put the
         // map back over that exact saved car position when switching back.
         setCar(currentPoint,currentHeading);
-        if(returningFromPlane||returningFromBoat){
+        if(returningFromPlane){
           lastVisualPoint=L.latLng(currentPoint.lat,currentPoint.lng);
           lastVisualHeading=currentHeading;
           mapRef.stop();
@@ -415,7 +409,7 @@
         }
       }
       garagePanel.hidden=true;
-      setStatus(((returningFromPlane||returningFromBoat)?'CAR RESTORED · ':'')+v.name.toUpperCase()+' SELECTED · MAX '+v.speed+' KM/H');
+      setStatus(((returningFromPlane)?'CAR RESTORED · ':'')+v.name.toUpperCase()+' SELECTED · MAX '+v.speed+' KM/H');
       flashSpeed();
     }
     garageButton.addEventListener('click',()=>{garagePanel.hidden=!garagePanel.hidden;if(!garagePanel.hidden)refreshGarage()});
@@ -867,7 +861,7 @@
   }
   function frame(now){
     if(!active)return;
-    if((window.Sho1re1Plane&&window.Sho1re1Plane.isActive&&window.Sho1re1Plane.isActive())||(window.Sho1re1Boat&&window.Sho1re1Boat.isActive&&window.Sho1re1Boat.isActive())||(window.Sho1re1Train&&window.Sho1re1Train.isActive&&window.Sho1re1Train.isActive())){
+    if((window.Sho1re1Plane&&window.Sho1re1Plane.isActive&&window.Sho1re1Plane.isActive())){
       raf=requestAnimationFrame(frame);return;
     }
     // Cap expensive map/route work to 30 updates per second on mobile.
@@ -996,7 +990,7 @@
     if(err)console.warn('MAX Drive start:',err);
   }
   function setVehicleMode(mode){
- vehicleMode=['boat','plane','train'].includes(mode)?mode:'car';
+ vehicleMode=mode==='plane'?'plane':'car';
  const visible=vehicleMode==='car';
  const toggle=(layer,show)=>{if(!layer)return;if(show){if(!mapRef.hasLayer(layer))layer.addTo(mapRef)}else if(mapRef.hasLayer(layer))mapRef.removeLayer(layer)};
  toggle(routeLine,visible);
@@ -1007,8 +1001,6 @@
  if(visible&&routeLine)routeLine.bringToFront();
 }
   function stop(){
-    if(window.Sho1re1Boat&&window.Sho1re1Boat.isActive&&window.Sho1re1Boat.isActive())window.Sho1re1Boat.stop();
-    if(window.Sho1re1Train&&window.Sho1re1Train.isActive&&window.Sho1re1Train.isActive())window.Sho1re1Train.stop();
     if(window.Sho1re1Plane&&window.Sho1re1Plane.isActive&&window.Sho1re1Plane.isActive()){
       const planeStopped=window.Sho1re1Plane.stop();
       if(planeStopped===false)return false;
@@ -1025,7 +1017,7 @@
     return true;
   }
   mapRef.on('click',e=>{
-    if(!active||!e||!e.latlng||(window.Sho1re1Plane&&window.Sho1re1Plane.isActive&&window.Sho1re1Plane.isActive())||(window.Sho1re1Boat&&window.Sho1re1Boat.isActive&&window.Sho1re1Boat.isActive())||(window.Sho1re1Train&&window.Sho1re1Train.isActive&&window.Sho1re1Train.isActive()))return;
+    if(!active||!e||!e.latlng||(window.Sho1re1Plane&&window.Sho1re1Plane.isActive&&window.Sho1re1Plane.isActive()))return;
     jumpCarToRoad(e.latlng);
   });
   buildUI();
