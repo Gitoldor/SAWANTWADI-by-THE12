@@ -71,7 +71,52 @@ window.Sho1re1GetPlaces=function(){return window.Sho1re1VisiblePlaces||[];};
 
 window.Sho1re1MediaItems = [];
 
-function Sho1re1LoadMedia() {
+/* Short-lived public-data snapshots avoid repeating API reads on every
+   reopen while still refreshing automatically after two minutes. This is
+   data caching only; it does not register a service worker or add offline UI. */
+var SHO1RE1_DATA_CACHE_TTL = 120000;
+
+function Sho1re1ReadSnapshot(key, timeKey) {
+  try {
+    var raw = localStorage.getItem(key);
+    if (!raw) return null;
+    var items = JSON.parse(raw);
+    if (!Array.isArray(items)) return null;
+    var savedAt = Number(localStorage.getItem(timeKey) || 0);
+    return {
+      items: items,
+      fresh: savedAt > 0 && Date.now() >= savedAt && (Date.now() - savedAt) < SHO1RE1_DATA_CACHE_TTL
+    };
+  } catch (_) {
+    return null;
+  }
+}
+
+function Sho1re1WriteSnapshot(key, timeKey, items) {
+  try {
+    localStorage.setItem(key, JSON.stringify(items));
+    localStorage.setItem(timeKey, String(Date.now()));
+  } catch (_) {}
+}
+
+function Sho1re1FetchPlaces() {
+  return fetch(window.Sho1re1DataAPI + "/places", {
+    method: "GET",
+    headers: { "Accept": "application/json" },
+    cache: "no-store"
+  }).then(function(response) {
+    if (!response.ok) throw new Error("D1 API returned HTTP " + response.status);
+    return response.json();
+  }).then(function(payload) {
+    if (!payload || payload.success !== true || !Array.isArray(payload.places)) {
+      throw new Error("Invalid D1 places response");
+    }
+    Sho1re1WriteSnapshot("sho1re1_d1_places_cache_v1", "sho1re1_d1_places_cache_time_v1", payload.places);
+    return payload.places;
+  });
+}
+
+function Sho1re1FetchMedia() {
   return fetch(window.Sho1re1DataAPI + "/media", {
     method: "GET",
     headers: { "Accept": "application/json" },
@@ -85,19 +130,31 @@ function Sho1re1LoadMedia() {
       .concat(Array.isArray(payload.posts) ? payload.posts : [])
       .concat(Array.isArray(payload.reels) ? payload.reels : [])
       .concat(Array.isArray(payload.long_forms) ? payload.long_forms : []);
-    window.Sho1re1MediaItems = Sho1re1RandomShuffle(items);
-    try { localStorage.setItem("sho1re1_d1_media_cache_v1", JSON.stringify(items)); } catch (_) {}
-    window.Sho1re1MediaOffline = false;
-    return window.Sho1re1MediaItems;
+    Sho1re1WriteSnapshot("sho1re1_d1_media_cache_v1", "sho1re1_d1_media_cache_time_v1", items);
+    return items;
+  });
+}
+
+function Sho1re1LoadResource(snapshot, request, label) {
+  if (snapshot && snapshot.fresh) {
+    return Promise.resolve({ items: snapshot.items, stale: false });
+  }
+  return request().then(function(items) {
+    return { items: items, stale: false };
   }).catch(function(error) {
-    console.warn("Sho1re1 media request failed; checking the last media snapshot.", error);
-    try {
-      var cached = JSON.parse(localStorage.getItem("sho1re1_d1_media_cache_v1") || "[]");
-      window.Sho1re1MediaItems = Array.isArray(cached) ? Sho1re1RandomShuffle(cached) : [];
-    } catch (_) {
-      window.Sho1re1MediaItems = [];
+    if (snapshot) {
+      console.warn("Sho1re1 " + label + " refresh failed; using the last saved snapshot.", error);
+      return { items: snapshot.items, stale: true };
     }
-    window.Sho1re1MediaOffline = true;
+    throw error;
+  });
+}
+
+function Sho1re1LoadMedia() {
+  var snapshot = Sho1re1ReadSnapshot("sho1re1_d1_media_cache_v1", "sho1re1_d1_media_cache_time_v1");
+  return Sho1re1LoadResource(snapshot, Sho1re1FetchMedia, "media").then(function(result) {
+    window.Sho1re1MediaItems = Sho1re1RandomShuffle(result.items.slice());
+    window.Sho1re1MediaOffline = result.stale;
     return window.Sho1re1MediaItems;
   });
 }
@@ -108,43 +165,67 @@ window.Sho1re1GetMediaItems = function() {
   });
 };
 
-window.Sho1re1DataReady = fetch(window.Sho1re1DataAPI + "/places", {
-  method: "GET", headers: { "Accept": "application/json" }, cache: "no-store"
-}).then(function(response) {
-  if (!response.ok) throw new Error("D1 API returned HTTP " + response.status);
-  return response.json();
-}).then(function(payload) {
-  if (!payload || payload.success !== true || !Array.isArray(payload.places)) {
-    throw new Error("Invalid D1 places response");
-  }
-  window.Sho1re1OriginalPlaces = payload.places.slice();
-  try { localStorage.setItem("sho1re1_d1_places_cache_v1", JSON.stringify(payload.places)); } catch (_) {}
-  window.Sho1re1DataOffline = false;
-  return Sho1re1LoadMedia().then(function() {
-    window.Sho1re1Places = Sho1re1RandomShuffle(payload.places.slice());
-    Sho1re1BuildDatabase();
-    window.dispatchEvent(new Event("Sho1re1DataLoaded"));
-    return window.Sho1re1Places;
+function Sho1re1VisibilityKey(items) {
+  return (items || []).map(function(place) {
+    return String(place.id == null ? "" : place.id);
+  }).join("\u001f");
+}
+
+function Sho1re1RefreshVisibility() {
+  var before = Sho1re1VisibilityKey(window.Sho1re1VisiblePlaces);
+  Sho1re1BuildDatabase();
+  var after = Sho1re1VisibilityKey(window.Sho1re1VisiblePlaces);
+  if (before !== after) window.dispatchEvent(new Event("Sho1re1VisibilityChanged"));
+}
+
+function Sho1re1ScheduleVisibilityRefresh() {
+  clearTimeout(window.__sho1re1VisibilityTimer);
+  var hasTimedPlans = (window.Sho1re1Places || []).some(function(place) {
+    return String(place.plan || "FREE").toUpperCase() === "PRO";
   });
+  if (!hasTimedPlans) return;
+
+  // Visibility rules use local hours, so recompute at the next hour boundary
+  // instead of scanning the complete places list every 30 seconds.
+  var now = new Date();
+  var next = new Date(now.getTime());
+  next.setMinutes(0, 0, 50);
+  next.setHours(next.getHours() + 1);
+  var delay = Math.max(1000, next.getTime() - now.getTime());
+  window.__sho1re1VisibilityTimer = setTimeout(function() {
+    Sho1re1RefreshVisibility();
+    Sho1re1ScheduleVisibilityRefresh();
+  }, delay);
+}
+
+var sho1re1PlacesSnapshot = Sho1re1ReadSnapshot(
+  "sho1re1_d1_places_cache_v1",
+  "sho1re1_d1_places_cache_time_v1"
+);
+var sho1re1MediaSnapshot = Sho1re1ReadSnapshot(
+  "sho1re1_d1_media_cache_v1",
+  "sho1re1_d1_media_cache_time_v1"
+);
+
+window.Sho1re1DataReady = Promise.all([
+  Sho1re1LoadResource(sho1re1PlacesSnapshot, Sho1re1FetchPlaces, "places"),
+  Sho1re1LoadResource(sho1re1MediaSnapshot, Sho1re1FetchMedia, "media")
+]).then(function(results) {
+  var placesResult = results[0];
+  var mediaResult = results[1];
+
+  window.Sho1re1OriginalPlaces = placesResult.items.slice();
+  window.Sho1re1Places = Sho1re1RandomShuffle(placesResult.items.slice());
+  window.Sho1re1MediaItems = Sho1re1RandomShuffle(mediaResult.items.slice());
+  window.Sho1re1DataOffline = placesResult.stale;
+  window.Sho1re1MediaOffline = mediaResult.stale;
+
+  Sho1re1BuildDatabase();
+  Sho1re1ScheduleVisibilityRefresh();
+  window.dispatchEvent(new Event("Sho1re1DataLoaded"));
+  return window.Sho1re1Places;
 }).catch(function(error) {
-  console.warn("Sho1re1 D1 places request failed; checking the last offline snapshot.", error);
-  try {
-    var cached = JSON.parse(localStorage.getItem("sho1re1_d1_places_cache_v1") || "null");
-    if (Array.isArray(cached)) {
-      window.Sho1re1OriginalPlaces = cached.slice();
-      window.Sho1re1Places = Sho1re1RandomShuffle(cached.slice());
-      try {
-        var cachedMedia = JSON.parse(localStorage.getItem("sho1re1_d1_media_cache_v1") || "[]");
-        window.Sho1re1MediaItems = Array.isArray(cachedMedia) ? Sho1re1RandomShuffle(cachedMedia) : [];
-      } catch (_) { window.Sho1re1MediaItems = []; }
-      Sho1re1BuildDatabase();
-      window.Sho1re1DataOffline = true;
-      window.Sho1re1MediaOffline = true;
-      window.dispatchEvent(new Event("Sho1re1DataLoaded"));
-      return window.Sho1re1Places;
-    }
-  } catch (_) {}
-  console.error("Sho1re1 has no cached D1 data available:", error);
+  console.error("Sho1re1 could not load its D1 data:", error);
   window.Sho1re1Places = [];
   window.Sho1re1OriginalPlaces = [];
   window.Sho1re1VisiblePlaces = [];
@@ -154,12 +235,12 @@ window.Sho1re1DataReady = fetch(window.Sho1re1DataAPI + "/places", {
   return [];
 });
 
-setInterval(function(){
-  var before=(window.Sho1re1VisiblePlaces||[]).map(function(p){return p.id;}).sort().join(",");
-  Sho1re1BuildDatabase();
-  var after=(window.Sho1re1VisiblePlaces||[]).map(function(p){return p.id;}).sort().join(",");
-  if(before!==after)window.dispatchEvent(new Event("Sho1re1VisibilityChanged"));
-},30000);
+document.addEventListener("visibilitychange", function() {
+  if (document.visibilityState === "visible") {
+    Sho1re1RefreshVisibility();
+    Sho1re1ScheduleVisibilityRefresh();
+  }
+});
 
 /* ============================================================
    COMMUNITY STORY MARKERS
