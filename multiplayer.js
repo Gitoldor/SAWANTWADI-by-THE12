@@ -28,6 +28,8 @@
   const launch=document.createElement('button');launch.id='sho-mp-launch';launch.type='button';launch.setAttribute('aria-label','Multiplayer');launch.title='Multiplayer';launch.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>';
   const modal=document.createElement('div');modal.id='sho-mp-modal';
   modal.innerHTML='<section id="sho-mp-card"><h2>Multiplayer</h2><p>Create a private server and share its link. Friends open the same app, enter a name and join your live map.</p><input id="sho-mp-name" maxlength="24" autocomplete="nickname" placeholder="Your player name"><button class="sho-mp-action" id="sho-mp-create">CREATE SERVER</button><button class="sho-mp-action sho-mp-secondary" id="sho-mp-join">JOIN SERVER</button><div id="sho-mp-share"></div><div id="sho-mp-status"></div><button class="sho-mp-action sho-mp-secondary" id="sho-mp-close">CLOSE</button></section>';
+  launch.hidden = true;
+  css.textContent += '\n    #sho-mp-launch[hidden]{display:none!important}\n  ';
   document.body.append(launch,modal);
   const $=id=>document.getElementById(id);
   const status=t=>{$('sho-mp-status').textContent=t};
@@ -117,5 +119,10 @@
   const invite=new URL(location.href).searchParams.get('server');
   if(invite){open();status('Invite detected · enter your name to join.');$('sho-mp-create').style.display='none';$('sho-mp-join').textContent='JOIN THIS SERVER';}
   window.addEventListener('pagehide',()=>{clearInterval(sendTimer);if(socket)socket.close();});
-  window.Sho1re1Multiplayer={open,join,disconnect:()=>{if(socket)socket.close();remote.forEach(m=>markerLayer&&markerLayer.removeLayer(m));remote.clear();}};
+  function setAccess(enabled){
+    launch.hidden = enabled !== true;
+    if(!enabled){close();if(socket)socket.close();clearInterval(sendTimer);socket=null;remote.forEach(m=>markerLayer&&markerLayer.removeLayer(m));remote.clear();launch.title='Multiplayer';launch.setAttribute('aria-label','Multiplayer');}
+    else if(invite){open();status('MAX invite detected · enter your name to join.');}
+  }
+  window.Sho1re1Multiplayer={open,join,setAccess,disconnect:()=>{if(socket)socket.close();remote.forEach(m=>markerLayer&&markerLayer.removeLayer(m));remote.clear();}};
 })();
