@@ -255,14 +255,25 @@
     overlay.id = "sho-login-overlay";
     overlay.className = "sho-auth-overlay";
     overlay.innerHTML = `
-      <section class="sho-auth-dialog" role="dialog" aria-modal="true" aria-labelledby="sho-login-title">
-        <div class="sho-auth-mark">S</div>
-        <p class="sho-auth-kicker">WELCOME TO SHO1RE1</p>
-        <h2 id="sho-login-title">Make it yours.</h2>
-        <p class="sho-auth-copy">Sign in with Google and choose the name you want to use in the community.</p>
-        <div data-sho-google-button class="sho-google-button"></div>
-        <button type="button" class="sho-auth-later">Maybe later</button>
-        <p class="sho-auth-footnote">Your profile is saved on this device.</p>
+      <div class="sho-login-video" aria-hidden="true">
+        <iframe
+          src="https://www.youtube-nocookie.com/embed/q7W8Y5oVJI4?autoplay=1&mute=1&controls=0&loop=1&playlist=q7W8Y5oVJI4&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1&fs=0"
+          title="Cinematic coastal background"
+          tabindex="-1"
+          allow="autoplay; encrypted-media; picture-in-picture"
+          referrerpolicy="strict-origin-when-cross-origin">
+        </iframe>
+      </div>
+      <div class="sho-login-shade" aria-hidden="true"></div>
+      <section class="sho-login-content" role="dialog" aria-modal="true" aria-labelledby="sho-login-title">
+        <div class="sho-login-brand">S<span>HO1RE1</span></div>
+        <div class="sho-login-spacer"></div>
+        <p class="sho-login-kicker">YOUR PLACE. YOUR PEOPLE.</p>
+        <h2 id="sho-login-title">The world starts<br>around you.</h2>
+        <p class="sho-login-copy">Sign in and make your place in the community.</p>
+        <div data-sho-google-button class="sho-google-button sho-login-google"></div>
+        <button type="button" class="sho-auth-later sho-login-later">Continue without signing in</button>
+        <p class="sho-login-footnote">A little closer to home.</p>
       </section>`;
     document.body.appendChild(overlay);
     renderButton(overlay.querySelector("[data-sho-google-button]"));
