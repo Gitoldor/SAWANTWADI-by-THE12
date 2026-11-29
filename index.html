@@ -2352,6 +2352,8 @@ function openPlaceLink(place) {
 RENDER MAP & CAROUSEL FUNCTION
 ========================= */
 function renderMapAndCarousel() {
+  // Release any selected media player before its card host is discarded.
+  if (window.Sho1re1StopYouTubePreview) window.Sho1re1StopYouTubePreview();
   carousel.innerHTML = '';
   clusterLayer.clearLayers();
   cardRefs = [];
@@ -2860,6 +2862,14 @@ clusterLayer.on('clusterclick', (event) => {
 
 function setActive(index){
   if(activeIndex === index) return;
+  const previousCard = cardRefs[activeIndex];
+  if(previousCard){
+    const previousPreview = previousCard.querySelector('.sho1re1-card-preview');
+    if(previousPreview){
+      if(window.Sho1re1StopYouTubePreview) window.Sho1re1StopYouTubePreview();
+      previousPreview.remove();
+    }
+  }
   if(cardRefs[activeIndex]) cardRefs[activeIndex].classList.remove('active');
   const oldMarker = markerMap.get(activeIndex);
   if(oldMarker && oldMarker.getElement()) {
