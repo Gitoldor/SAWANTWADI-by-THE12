@@ -2275,7 +2275,7 @@ document.addEventListener('pointercancel', () => { hActive = false; });
 /* =========================
 MAP INITIALIZATION & UI EVENTS
 ========================= */
-const map = L.map('map', { zoomControl: false, attributionControl: false, preferCanvas: true, doubleClickZoom: false }).setView([15.9041, 73.8219], 15);
+const map = L.map('map', { zoomControl: false, attributionControl: false, preferCanvas: true, doubleClickZoom: false, fadeAnimation: false }).setView([15.9041, 73.8219], 15);
 // Wait until map movement settles before requesting more tiles. Keep a small
 // buffer so panning stays smooth without downloading a large off-screen area.
 const tileEfficiency = {
