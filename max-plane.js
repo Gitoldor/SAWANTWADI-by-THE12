@@ -85,13 +85,13 @@
   async function loadAirportRunwayData(){
     if(allAirportRunways)return allAirportRunways;
     const url=OURAIRPORTS_RUNWAYS_URL;
-    let response=null,cacheFresh=false;
+    let response=null;
     if(window.caches){
       try{
         const cachedAt=Number(localStorage.getItem('sho1re1_ourairports_cache_time')||0);
         if(Date.now()-cachedAt<86400000){
           const cache=await caches.open(RUNWAY_CACHE_NAME);
-          response=await cache.match(url);cacheFresh=!!response;
+          response=await cache.match(url);
         }
       }catch(_){}
     }
