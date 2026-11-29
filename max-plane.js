@@ -294,6 +294,7 @@
         const remaining=Math.max(0,15-takeoffElapsed);
         setStatus('TAKEOFF RUN · HOLD UP · '+remaining.toFixed(1)+'s');
         if(reachedRunwayEnd||takeoffElapsed>=14.5){
+          hasLanded=false;
           stage='free';route=[];
           if(routeLine){mapRef.removeLayer(routeLine);routeLine=null}
           altitude=300;
