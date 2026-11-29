@@ -101,8 +101,8 @@
       background:#111;color:#fff;transform:scale(.95);
       box-shadow:0 2px 8px rgba(0,0,0,.16)
     }
-    #sho1re1-garage-button{position:absolute;right:16px;top:calc(76px + env(safe-area-inset-top));min-width:92px;height:38px;padding:0 15px;border-radius:999px;font-size:11px;letter-spacing:.045em;pointer-events:auto;z-index:6}
-    #sho1re1-garage-panel{position:absolute;right:14px;top:calc(122px + env(safe-area-inset-top));width:min(350px,calc(100vw - 28px));max-height:min(62vh,520px);overflow:auto;padding:14px;border:1px solid rgba(0,0,0,.1);border-radius:22px;background:rgba(255,255,255,.97);box-shadow:0 18px 55px rgba(0,0,0,.24);pointer-events:auto;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+    #sho1re1-garage-button{position:absolute;right:16px;top:calc(116px + env(safe-area-inset-top));min-width:92px;height:38px;padding:0 15px;border-radius:999px;font-size:11px;letter-spacing:.045em;pointer-events:auto;z-index:6}
+    #sho1re1-garage-panel{position:absolute;right:14px;top:calc(162px + env(safe-area-inset-top));width:min(350px,calc(100vw - 28px));max-height:min(62vh,520px);overflow:auto;padding:14px;border:1px solid rgba(0,0,0,.1);border-radius:22px;background:rgba(255,255,255,.97);box-shadow:0 18px 55px rgba(0,0,0,.24);pointer-events:auto;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
     #sho1re1-garage-panel[hidden]{display:none}
     #sho1re1-garage-panel h3{margin:0 0 5px;font:800 16px Inter,system-ui,sans-serif}
     #sho1re1-garage-panel p{margin:0 0 12px;color:#666;font:500 10px/1.5 Inter,system-ui,sans-serif}
@@ -113,7 +113,7 @@
     .sho1re1-garage-car button{min-width:86px;height:34px;padding:0 10px;border-radius:12px;font-size:10px}
     #sho1re1-garage-close{float:right;width:30px;height:30px;border-radius:50%;font-size:16px}
     #sho1re1-uturn{
-      position:absolute;left:16px;top:calc(76px + env(safe-area-inset-top));
+      position:absolute;left:16px;top:calc(116px + env(safe-area-inset-top));
       min-width:92px;height:38px;padding:0 14px;border-radius:999px;
       font-size:11px;letter-spacing:.035em;pointer-events:auto
     }
@@ -147,7 +147,7 @@
     @media(max-width:380px){
       #sho1re1-joy-base{width:128px;height:128px;right:12px;bottom:calc(18px + env(safe-area-inset-bottom))}
       #sho1re1-speed-gears{left:12px;bottom:calc(22px + env(safe-area-inset-bottom))}
-      #sho1re1-uturn{left:12px;top:calc(76px + env(safe-area-inset-top))}
+      #sho1re1-uturn{left:12px;top:calc(116px + env(safe-area-inset-top))}
       #sho1re1-joy-knob{width:52px;height:52px}
     }
     @media(prefers-reduced-motion:reduce){
