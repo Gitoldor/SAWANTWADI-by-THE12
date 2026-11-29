@@ -4,7 +4,7 @@
 if(window.__sho1re1MaxBoatLoaded)return;
 let mapRef;try{mapRef=map}catch(_){}if(!mapRef||!window.L)return;
 window.__sho1re1MaxBoatLoaded=true;
-const API=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter'],RADIUS=50000;
+const API=['https://ovp.dresel.systems/api-as/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass-api.de/api/interpreter'],RADIUS=35000;
 let active=false,loading=false,raf=0,last=0,marker=null,controls=null,input=null,point=null,heading=0,speed=35,polygons=[],rivers=[],coasts=[],lastMsg=0;
 const style=document.createElement('style');
 style.textContent='#sho1re1-drive-ui #sho1re1-boat-controls{position:absolute;left:16px;bottom:calc(110px + env(safe-area-inset-bottom));display:flex;gap:8px;pointer-events:auto;z-index:5}#sho1re1-drive-ui #sho1re1-boat-speed{width:112px;height:42px;padding:0 12px;border:1px solid rgba(0,0,0,.12);border-radius:14px;background:rgba(255,255,255,.97);color:#111;font:750 13px Inter,system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.14)}#sho1re1-drive-ui #sho1re1-boat-controls:before{content:"BOAT SPEED · KM/H";position:absolute;left:2px;bottom:48px;color:#fff;text-shadow:0 1px 5px #000;font:800 9px Inter,system-ui,sans-serif;letter-spacing:.08em}#sho1re1-drive-ui #sho1re1-boat-controls[hidden]{display:none}body.sho1re1-boat-mode #sho1re1-joy-base:before{content:"SAIL"}body.sho1re1-boat-mode #sho1re1-speed-gears,body.sho1re1-boat-mode #sho1re1-uturn{display:none!important}.sho1re1-boat-icon{width:42px;height:42px;display:grid;place-items:center;filter:drop-shadow(0 2px 4px rgba(0,0,0,.38))}.sho1re1-boat-icon svg{width:40px;height:40px}';
@@ -17,11 +17,23 @@ function nearest(p,lines){let best=null;for(const line of lines)for(let i=1;i<li
 function inside(p,poly){let yes=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a.lat>p.lat)!==(b.lat>p.lat)&&p.lng<(b.lng-a.lng)*(p.lat-a.lat)/(b.lat-a.lat)+a.lng)yes=!yes}return yes}
 function water(p){if(polygons.some(x=>inside(p,x)))return true;const r=nearest(p,rivers);if(r&&r.distance<170)return true;const c=nearest(p,coasts);return!!(c&&c.side<0)}
 async function load(center){
- const key='sho1re1_boat_water_'+center.lat.toFixed(2)+'_'+center.lng.toFixed(2);
+ const key='sho1re1_boat_water_v2_'+center.lat.toFixed(2)+'_'+center.lng.toFixed(2);
  try{const v=JSON.parse(localStorage.getItem(key)||'null');if(v&&Date.now()-v.t<21600000&&Array.isArray(v.e))return v.e}catch(_){}
- const dy=RADIUS/110540,dx=RADIUS/(111320*Math.max(.15,Math.cos(rad(center.lat)))),s=center.lat-dy,w=center.lng-dx,n=center.lat+dy,e=center.lng+dx;
- const q='[out:json][timeout:40];(way('+s+','+w+','+n+','+e+')["natural"="water"];way('+s+','+w+','+n+','+e+')["waterway"="riverbank"];way('+s+','+w+','+n+','+e+')["waterway"~"^(river|canal|stream|tidal_channel)$"];way('+s+','+w+','+n+','+e+')["natural"="coastline"];);out geom;';
- let err;for(const url of API)try{const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:'data='+encodeURIComponent(q),mode:'cors',cache:'no-store'});if(!res.ok)throw Error('Water map HTTP '+res.status);const d=await res.json();if(!Array.isArray(d.elements))throw Error('Invalid water map data');try{localStorage.setItem(key,JSON.stringify({t:Date.now(),e:d.elements}))}catch(_){}return d.elements}catch(x){err=x}throw err||Error('Water map unavailable');
+ const dy=RADIUS/110540,dx=RADIUS/(111320*Math.max(.15,Math.cos(rad(center.lat)))),south=center.lat-dy,west=center.lng-dx,north=center.lat+dy,east=center.lng+dx;
+ const q='[out:json][timeout:22];(way('+south+','+west+','+north+','+east+')["natural"="water"];way('+south+','+west+','+north+','+east+')["waterway"="riverbank"];way('+south+','+west+','+north+','+east+')["waterway"~"^(river|canal|stream|tidal_channel)$"];way('+south+','+west+','+north+','+east+')["natural"="coastline"];);out geom;';
+ let err;
+ for(const url of API){
+  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),26000);
+  try{
+   const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:'data='+encodeURIComponent(q),signal:ctl.signal,cache:'no-store'});
+   if(!res.ok)throw Error('Water map HTTP '+res.status);
+   const data=await res.json();
+   if(!Array.isArray(data.elements))throw Error('Invalid water map response');
+   try{localStorage.setItem(key,JSON.stringify({t:Date.now(),e:data.elements}))}catch(_){}
+   return data.elements;
+  }catch(e){err=e}finally{clearTimeout(timer)}
+ }
+ throw Error('Water map unavailable: '+(err&&err.message?err.message:'all map servers failed'));
 }
 function parse(elements){polygons=[];rivers=[];coasts=[];for(const e of elements){if(e.type!=='way'||!Array.isArray(e.geometry)||e.geometry.length<2)continue;const pts=e.geometry.map(p=>L.latLng(+p.lat,+p.lon)),t=e.tags||{};if((t.natural==='water'||t.waterway==='riverbank')&&pts.length>3&&mapRef.distance(pts[0],pts[pts.length-1])<30)polygons.push(pts);else if(t.natural==='coastline')coasts.push(pts);else if(['river','canal','stream','tidal_channel'].includes(t.waterway))rivers.push(pts)}}
 function spawn(center){
