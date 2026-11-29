@@ -24,7 +24,7 @@
   let junctionOptions=[], junctionRouteDistance=Infinity, waitingForJunctionChoice=false;
   let committedJunctionNodeId=null, committedJunctionPoint=null;
   let townRoadGeometry=[];
-  let driveRevision=0, driveFacingBack=false, uTurnButton=null;
+  let driveRevision=0, driveFacingBack=false, uTurnButton=null,vehicleMode='car';
   let lastVisualPoint=null,lastVisualHeading=NaN;
 
   const style=document.createElement('style');
@@ -992,6 +992,17 @@
     syncVisibility();
     if(err)console.warn('MAX Drive start:',err);
   }
+  function setVehicleMode(mode){
+ vehicleMode=mode==='boat'||mode==='plane'?mode:'car';
+ const visible=vehicleMode==='car';
+ const toggle=(layer,show)=>{if(!layer)return;if(show){if(!mapRef.hasLayer(layer))layer.addTo(mapRef)}else if(mapRef.hasLayer(layer))mapRef.removeLayer(layer)};
+ toggle(routeLine,visible);
+ toggle(townRoadLayer,visible);
+ branchLines.forEach(layer=>toggle(layer,visible));
+ if(selectedBranchLine)toggle(selectedBranchLine,visible);
+ if(car){if(visible){if(!mapRef.hasLayer(car))car.addTo(mapRef);if(car._speedFlash&&!mapRef.hasLayer(car._speedFlash))car._speedFlash.addTo(mapRef)}else{if(mapRef.hasLayer(car))mapRef.removeLayer(car);if(car._speedFlash&&mapRef.hasLayer(car._speedFlash))mapRef.removeLayer(car._speedFlash)}}
+ if(visible&&routeLine)routeLine.bringToFront();
+}
   function stop(){
     if(window.Sho1re1Boat&&window.Sho1re1Boat.isActive&&window.Sho1re1Boat.isActive())window.Sho1re1Boat.stop();
     if(window.Sho1re1Plane&&window.Sho1re1Plane.isActive&&window.Sho1re1Plane.isActive()){
@@ -1001,7 +1012,7 @@
     driveRevision++;routeBusy=false;driveFacingBack=false;
     townRoadLoadStarted=false;
     if(uTurnButton){uTurnButton.dataset.reversed='false';uTurnButton.setAttribute('aria-pressed','false');uTurnButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg>';}
-    active=false;loading=false;cancelAnimationFrame(raf);raf=0;lastFrame=0;lastVisualPoint=null;lastVisualHeading=NaN;joyEnd();
+    active=false;loading=false;vehicleMode='car';cancelAnimationFrame(raf);raf=0;lastFrame=0;lastVisualPoint=null;lastVisualHeading=NaN;joyEnd();
     if(car){if(car._speedFlash)mapRef.removeLayer(car._speedFlash);mapRef.removeLayer(car);car=null}clearRoute();clearTurnCard();if(townRoadLayer&&mapRef.hasLayer(townRoadLayer))mapRef.removeLayer(townRoadLayer);townRoadLayer=null;restoreGpsMarker();
     committedJunctionNodeId=null;committedJunctionPoint=null;
     mapRef.stop();endMapRotation();cameraAngle=0;if(roadMapEnabled&&window.Sho1re1RoadMap){window.Sho1re1RoadMap.resetCamera();window.Sho1re1RoadMap.disable(mapRef)}roadMapEnabled=false;lastCameraBearing=null;
@@ -1018,5 +1029,5 @@
   const access=window.Sho1re1Pro;if(access){access.onChange(()=>{if(active&&!hasMaxAccess())stop();syncVisibility()});access.check().then(syncVisibility)}
   window.addEventListener('sho1re1:prochange',()=>{if(active&&!hasMaxAccess())stop();syncVisibility()});
   window.addEventListener('pagehide',stop);
-  window.Sho1re1Drive={start,stop,isActive:()=>active,getJoystick:()=>({x:joystick.x,y:joystick.y,active:joystick.active}),setStatus,getUI:()=>ui};
+  window.Sho1re1Drive={start,stop,isActive:()=>active,setVehicleMode,getJoystick:()=>({x:joystick.x,y:joystick.y,active:joystick.active}),setStatus,getUI:()=>ui};
 })();
