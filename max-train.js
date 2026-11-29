@@ -13,7 +13,7 @@ function key(p){return p.lat.toFixed(5)+','+p.lng.toFixed(5)}
 function status(s){const d=window.Sho1re1Drive;if(d&&d.setStatus)d.setStatus(s)}
 function project(p,a,b){const c=Math.cos(rad(p.lat)),xy=q=>({x:(q.lng-p.lng)*111320*c,y:(q.lat-p.lat)*110540}),A=xy(a),B=xy(b),dx=B.x-A.x,dy=B.y-A.y,den=dx*dx+dy*dy,t=den?Math.max(0,Math.min(1,-(A.x*dx+A.y*dy)/den)):0,x=A.x+t*dx,y=A.y+t*dy;return{point:L.latLng(p.lat+y/110540,p.lng+x/(111320*c)),distance:Math.hypot(x,y)}}
 async function load(center){
- const cacheKey='sho1re1_train_network_v1_'+center.lat.toFixed(1)+'_'+center.lng.toFixed(1);
+ const cacheKey='sho1re1_train_network_v2_'+center.lat.toFixed(1)+'_'+center.lng.toFixed(1);
  try{const v=JSON.parse(localStorage.getItem(cacheKey)||'null');if(v&&Date.now()-v.t<86400000&&Array.isArray(v.e))return v.e}catch(_){}
  const radius=45000,dy=radius/110540,dx=radius/(111320*Math.max(.15,Math.cos(rad(center.lat)))),s=center.lat-dy,w=center.lng-dx,n=center.lat+dy,e=center.lng+dx;
  const q='[out:json][timeout:28];(node('+s+','+w+','+n+','+e+')["railway"="station"];way('+s+','+w+','+n+','+e+')["railway"="station"];);out center;way('+s+','+w+','+n+','+e+')["railway"="rail"]["service"!="yard"]["disused"!="yes"]["abandoned"!="yes"];out geom;';
