@@ -47,7 +47,7 @@
       if (!isMax()) return;
       await addScript('./max-drive-osrm.js?v=20261129carrestore1');
       if (!isMax()) return;
-      await addScript('./max-plane.js?v=20261129airport1km1');
+      await addScript('./max-plane.js?v=20261129landing15s1');
       loaded = true;
     } catch (error) {
       console.warn('MAX Drive could not be initialized:', error);
