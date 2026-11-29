@@ -21,7 +21,7 @@
 
   const css = document.createElement('style');
   css.textContent = `
-    #sho1re1-drive-ui #sho1re1-plane-controls{position:absolute;left:16px;bottom:calc(275px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;pointer-events:auto;z-index:5}
+    #sho1re1-drive-ui #sho1re1-plane-controls{position:absolute;left:16px;bottom:calc(110px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;pointer-events:auto;z-index:5}
     #sho1re1-drive-ui #sho1re1-plane-speed{box-sizing:border-box;width:112px;height:42px;padding:0 12px;border:1px solid rgba(0,0,0,.12);border-radius:14px;background:rgba(255,255,255,.97);color:#111;font:750 13px Inter,system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.14);pointer-events:auto}
     #sho1re1-drive-ui #sho1re1-plane-controls:before{content:'FLIGHT SPEED · KM/H';position:absolute;left:2px;bottom:48px;color:#fff;text-shadow:0 1px 5px #000;font:800 9px Inter,system-ui,sans-serif;letter-spacing:.08em;white-space:nowrap;pointer-events:none}
     #sho1re1-drive-ui #sho1re1-plane-controls[hidden]{display:none}
