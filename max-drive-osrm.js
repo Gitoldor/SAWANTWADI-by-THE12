@@ -62,7 +62,7 @@
       backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)
     }
     #sho1re1-joy-base{
-      position:absolute;right:16px;bottom:calc(26px + env(safe-area-inset-bottom));
+      position:absolute;right:18px;bottom:calc(26px + env(safe-area-inset-bottom));
       width:142px;height:142px;border-radius:50%;
       border:1px solid rgba(0,0,0,.14);
       background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.98),rgba(255,255,255,.84) 62%,rgba(235,237,240,.94));
@@ -85,8 +85,8 @@
       pointer-events:none;will-change:left,top
     }
     #sho1re1-speed-gears{
-      position:absolute;right:20px;bottom:calc(184px + env(safe-area-inset-bottom));
-      display:flex;gap:8px;pointer-events:auto
+      position:absolute;left:16px;bottom:calc(26px + env(safe-area-inset-bottom));
+      display:flex;gap:9px;pointer-events:auto;z-index:5
     }
     #sho1re1-drive-ui button{
       color:#111;background:rgba(255,255,255,.94);
@@ -101,8 +101,8 @@
       background:#111;color:#fff;transform:scale(.95);
       box-shadow:0 2px 8px rgba(0,0,0,.16)
     }
-    #sho1re1-garage-button{position:absolute;right:20px;bottom:calc(266px + env(safe-area-inset-bottom));min-width:87px;height:34px;padding:0 13px;border-radius:999px;font-size:11px;letter-spacing:.035em;pointer-events:auto}
-    #sho1re1-garage-panel{position:absolute;right:14px;bottom:calc(310px + env(safe-area-inset-bottom));width:min(350px,calc(100vw - 28px));max-height:min(64vh,520px);overflow:auto;padding:14px;border:1px solid rgba(0,0,0,.1);border-radius:22px;background:rgba(255,255,255,.97);box-shadow:0 18px 55px rgba(0,0,0,.24);pointer-events:auto;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+    #sho1re1-garage-button{position:absolute;right:16px;top:calc(76px + env(safe-area-inset-top));min-width:92px;height:38px;padding:0 15px;border-radius:999px;font-size:11px;letter-spacing:.045em;pointer-events:auto;z-index:6}
+    #sho1re1-garage-panel{position:absolute;right:14px;top:calc(122px + env(safe-area-inset-top));width:min(350px,calc(100vw - 28px));max-height:min(62vh,520px);overflow:auto;padding:14px;border:1px solid rgba(0,0,0,.1);border-radius:22px;background:rgba(255,255,255,.97);box-shadow:0 18px 55px rgba(0,0,0,.24);pointer-events:auto;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
     #sho1re1-garage-panel[hidden]{display:none}
     #sho1re1-garage-panel h3{margin:0 0 5px;font:800 16px Inter,system-ui,sans-serif}
     #sho1re1-garage-panel p{margin:0 0 12px;color:#666;font:500 10px/1.5 Inter,system-ui,sans-serif}
@@ -113,8 +113,8 @@
     .sho1re1-garage-car button{min-width:86px;height:34px;padding:0 10px;border-radius:12px;font-size:10px}
     #sho1re1-garage-close{float:right;width:30px;height:30px;border-radius:50%;font-size:16px}
     #sho1re1-uturn{
-      position:absolute;right:20px;bottom:calc(224px + env(safe-area-inset-bottom));
-      min-width:87px;height:34px;padding:0 13px;border-radius:999px;
+      position:absolute;left:16px;top:calc(76px + env(safe-area-inset-top));
+      min-width:92px;height:38px;padding:0 14px;border-radius:999px;
       font-size:11px;letter-spacing:.035em;pointer-events:auto
     }
     #sho1re1-uturn[data-reversed="true"]{
@@ -146,6 +146,8 @@
     #sho1re1-drive-ui[hidden]{display:none}
     @media(max-width:380px){
       #sho1re1-joy-base{width:128px;height:128px;right:12px;bottom:calc(18px + env(safe-area-inset-bottom))}
+      #sho1re1-speed-gears{left:12px;bottom:calc(22px + env(safe-area-inset-bottom))}
+      #sho1re1-uturn{left:12px;top:calc(76px + env(safe-area-inset-top))}
       #sho1re1-joy-knob{width:52px;height:52px}
     }
     @media(prefers-reduced-motion:reduce){
@@ -371,7 +373,7 @@
     }
     function selectVehicle(v,until){
       if(v.price>0&&Number(until)<=Math.floor(Date.now()/1000)){setStatus('MAINTENANCE REQUIRED · PAY TO DRIVE THIS CAR');return}
-      if(window.Sho1re1Plane&&window.Sho1re1Plane.isActive())window.Sho1re1Plane.stop();
+      if(window.Sho1re1Plane&&window.Sho1re1Plane.isActive()&&window.Sho1re1Plane.stop()===false)return;
       activeVehicle={id:v.id,name:v.name,speedKmh:v.speed,price:v.price,maintenanceUntil:Number(until)};maintenanceExpiredShown=false;localStorage.setItem('sho1re1_garage_selected_v1',v.id);SPEED_MPS=Math.min(SPEED_MPS,v.speed/3.6);if(currentPoint)setCar(currentPoint,currentHeading);garagePanel.hidden=true;setStatus(v.name.toUpperCase()+' SELECTED · MAX '+v.speed+' KM/H');flashSpeed();
     }
     garageButton.addEventListener('click',()=>{garagePanel.hidden=!garagePanel.hidden;if(!garagePanel.hidden)refreshGarage()});
@@ -921,7 +923,10 @@
     if(err)console.warn('MAX Drive start:',err);
   }
   function stop(){
-    if(window.Sho1re1Plane&&window.Sho1re1Plane.isActive&&window.Sho1re1Plane.isActive())window.Sho1re1Plane.stop();
+    if(window.Sho1re1Plane&&window.Sho1re1Plane.isActive&&window.Sho1re1Plane.isActive()){
+      const planeStopped=window.Sho1re1Plane.stop();
+      if(planeStopped===false)return false;
+    }
     driveRevision++;routeBusy=false;driveFacingBack=false;
     townRoadLoadStarted=false;
     if(uTurnButton){uTurnButton.dataset.reversed='false';uTurnButton.setAttribute('aria-pressed','false');uTurnButton.textContent='↶ U-TURN';}
@@ -931,6 +936,7 @@
     mapRef.stop();endMapRotation();cameraAngle=0;if(roadMapEnabled&&window.Sho1re1RoadMap){window.Sho1re1RoadMap.resetCamera();window.Sho1re1RoadMap.disable(mapRef)}roadMapEnabled=false;lastCameraBearing=null;
     restoreMapInteractions();
     document.body.classList.remove('sho1re1-driving');if(ui)ui.hidden=true;syncVisibility();
+    return true;
   }
   mapRef.on('click',e=>{
     if(!active||!e||!e.latlng||(window.Sho1re1Plane&&window.Sho1re1Plane.isActive&&window.Sho1re1Plane.isActive()))return;
