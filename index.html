@@ -46,7 +46,7 @@ html, body{
 
 body{
   transition: transform .38s cubic-bezier(.2,.8,.2,1), opacity .38s ease;
-  will-change: transform, opacity;
+  /* Do not promote the entire page to a permanent GPU layer. */
   position: relative;
 }
 
