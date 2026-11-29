@@ -146,7 +146,7 @@ const server = http.createServer(async (req, res) => {
           "SELECT post_id,created_at FROM max_saved_posts WHERE email = ? COLLATE NOCASE ORDER BY created_at DESC",
           [identity.email]
         );
-        return send(res, 200, { success: true, maxActive: true, plan: "MAX_30D", saved: result[0]?.results || [] });
+        return send(res, 200, { success: true, maxActive: true, plan: String(membership.plan || "MAX_30D").trim().toUpperCase(), saved: result[0]?.results || [] });
       }
 
       const postId = typeof body.postId === "string" ? body.postId.trim() : "";
