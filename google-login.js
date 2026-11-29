@@ -265,15 +265,27 @@
         </iframe>
       </div>
       <div class="sho-login-shade" aria-hidden="true"></div>
+      <div class="sho-login-orbit" aria-hidden="true"><span></span><i></i></div>
       <section class="sho-login-content" role="dialog" aria-modal="true" aria-labelledby="sho-login-title">
-        <div class="sho-login-brand">S<span>HO1RE1</span></div>
+        <header class="sho-login-top">
+          <div class="sho-login-brand"><b>S</b><span>SHO1RE1</span></div>
+          <div class="sho-login-live"><i></i> A WORLD NEAR YOU</div>
+        </header>
         <div class="sho-login-spacer"></div>
-        <p class="sho-login-kicker">YOUR PLACE. YOUR PEOPLE.</p>
-        <h2 id="sho-login-title">The world starts<br>around you.</h2>
-        <p class="sho-login-copy">Sign in and make your place in the community.</p>
-        <div data-sho-google-button class="sho-google-button sho-login-google"></div>
-        <button type="button" class="sho-auth-later sho-login-later">Continue without signing in</button>
-        <p class="sho-login-footnote">A little closer to home.</p>
+        <div class="sho-login-intro">
+          <p class="sho-login-kicker"><span></span> DISCOVER. CONNECT. BELONG.</p>
+          <h2 id="sho-login-title">Your world.<br><em>In motion.</em></h2>
+          <p class="sho-login-copy">The places, people and moments that make it yours.</p>
+        </div>
+        <div class="sho-login-panel">
+          <div class="sho-login-panel-head">
+            <div><strong>Step into Sho1re1</strong><small>Your place is waiting.</small></div>
+            <div class="sho-login-arrow">↗</div>
+          </div>
+          <div data-sho-google-button class="sho-google-button sho-login-google"></div>
+          <button type="button" class="sho-auth-later sho-login-later">Explore without an account <span>→</span></button>
+        </div>
+        <p class="sho-login-footnote">MADE FOR THE WORLD AROUND YOU</p>
       </section>`;
     document.body.appendChild(overlay);
     renderButton(overlay.querySelector("[data-sho-google-button]"));
