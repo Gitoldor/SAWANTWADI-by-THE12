@@ -9,7 +9,7 @@
   function isMax() {
     const access = window.Sho1re1Pro;
     return !!(access && access.getCached() === true &&
-      /MAX/i.test(String(access.getPlanId() || '')));
+      ['MAX_30D', 'BUSINESS_MAX'].includes(String(access.getPlanId() || '').trim().toUpperCase()));
   }
 
   function addScript(src) {
