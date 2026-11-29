@@ -17,9 +17,7 @@
     "[tabindex]:not([tabindex='-1'])",
     "summary",
     ".card",
-    ".filter-chip",
-    ".leaflet-marker-icon",
-    ".custom-marker"
+    ".filter-chip"
   ].join(",");
 
   var activePointers = new Map();
@@ -29,6 +27,10 @@
   function closestControl(target) {
     if (!target || !target.closest) return null;
     var control = target.closest(selector);
+    /* Map panning, map surfaces and location markers should never bounce.
+       Keep tactile feedback on actual buttons placed over the map. */
+    var mapSurface = target.closest("#map, .leaflet-container");
+    if (mapSurface && (!control || !control.matches("button, input[type=button], input[type=submit], input[type=reset]"))) return null;
     if (!control || control.hasAttribute("disabled") ||
         control.getAttribute("aria-disabled") === "true") return null;
     if (control.closest("[data-no-tactile-feedback]")) return null;
