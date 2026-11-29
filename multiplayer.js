@@ -7,10 +7,10 @@
   let socket=null, roomId='', playerId='', sendTimer=0, localName='', remote=new Map(), markerLayer=null;
   const css = document.createElement('style');
   css.textContent = `
-    #sho-mp-launch{position:fixed;top:calc(56.25vw - 54px + env(safe-area-inset-top));right:12px;z-index:1000006;width:46px;height:46px;padding:0;display:grid;place-items:center;border:1px solid rgba(0,0,0,.12);border-radius:14px;background:rgba(255,255,255,.94);color:#111;box-shadow:0 8px 24px rgba(0,0,0,.2);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-size:0;line-height:0;cursor:pointer;transition:transform .2s ease,box-shadow .2s ease}
-    #sho-mp-launch:active{transform:scale(.9)}
-    #sho-mp-launch svg{width:23px;height:23px;display:block;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-    #sho-mp-modal{position:fixed;inset:0;z-index:1000010;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.58);backdrop-filter:blur(9px);font-family:Inter,system-ui,sans-serif}
+    #sho-mp-launch{position:fixed;top:calc(56.25vw - 58px + env(safe-area-inset-top));right:15px;z-index:1000006;width:58px;height:58px;padding:0;border:0;border-radius:24px;background:rgba(255,255,255,.92);color:#111;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 16px 40px rgba(0,0,0,.28),0 4px 10px rgba(0,0,0,.10);display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;transition:transform .42s cubic-bezier(.16,1.5,.3,1),background .25s ease,box-shadow .3s ease;will-change:transform}
+    #sho-mp-launch:hover{transform:translateY(-4px) scale(1.045);box-shadow:0 20px 45px rgba(0,0,0,.30),0 5px 12px rgba(0,0,0,.12)}
+    #sho-mp-launch:active{transform:scale(.78) rotate(-3deg);transition-duration:.12s}
+    #sho-mp-launch svg{width:24px;height:24px;display:block;stroke:#111;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}    #sho-mp-modal{position:fixed;inset:0;z-index:1000010;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.58);backdrop-filter:blur(9px);font-family:Inter,system-ui,sans-serif}
     #sho-mp-modal.open{display:flex}
     #sho-mp-card{width:min(370px,100%);padding:22px;border-radius:25px;background:#fff;color:#111;box-shadow:0 24px 80px rgba(0,0,0,.3)}
     #sho-mp-card h2{font-size:20px;font-weight:800;margin:0 0 6px}
