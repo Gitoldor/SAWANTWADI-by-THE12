@@ -7,7 +7,7 @@
   if (!mapRef || !window.L) return;
   window.__sho1re1MaxPlaneLoaded = true;
 
-  const AIRPORTROUTES_GEOSEARCH_URL = 'https://www.airportroutes.com/api/geosearch-airports/';
+  const AIRPORTS_API_INDIA_URL = 'https://airportsapi.com/api/countries/IN/airports';
   const OURAIRPORTS_RUNWAYS_URL = 'https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/runways.csv';
   const RUNWAY_CACHE_NAME = 'sho1re1-airportroutes-runways-v2';
   const RUNWAY_RADIUS = 150000;
@@ -119,35 +119,52 @@
     return allAirportRunways;
   }
   async function fetchAirportRoutes(center){
-    const url=new URL(AIRPORTROUTES_GEOSEARCH_URL);
-    url.searchParams.set('lat',String(center.lat));
-    url.searchParams.set('lng',String(center.lng));
-    url.searchParams.set('radius','150');
-    const response=await fetch(url.toString(),{mode:'cors',cache:'no-store'});
-    if(!response.ok)throw new Error('AirportRoutes HTTP '+response.status);
-    const data=await response.json();
-    const rows=Array.isArray(data)?data:(data.features||data.results||data.airports||data.data||[]);
-    const airports=rows.map(row=>{
-      const p=row.properties||row.airport||row;
-      const coords=row.geometry&&row.geometry.coordinates;
-      const ident=p.ident||p.icao||p.icao_code||p.icaoCode||p.airport_ident||p.code||'';
-      const lat=Number(p.latitude??p.lat??p.latitude_deg??(coords&&coords[1]));
-      const lng=Number(p.longitude??p.lng??p.lon??p.longitude_deg??(coords&&coords[0]));
-      return {ident:String(ident).toUpperCase(),name:p.name||p.airport_name||p.municipality||ident,lat,lng};
-    }).filter(a=>a.ident&&Number.isFinite(a.lat)&&Number.isFinite(a.lng));
-    if(!airports.length)throw new Error('AirportRoutes returned no usable nearby airports');
-    return airports;
+    const cacheKey='sho1re1_airportsapi_india_v1';
+    let airports=null;
+    try{
+      const saved=localStorage.getItem(cacheKey);
+      if(saved){
+        const parsed=JSON.parse(saved);
+        if(parsed&&Date.now()-parsed.savedAt<86400000&&Array.isArray(parsed.airports))airports=parsed.airports;
+      }
+    }catch(_){}
+    if(!airports){
+      const collected=[];
+      let next=AIRPORTS_API_INDIA_URL,pages=0;
+      while(next&&pages<40){
+        const response=await fetch(next,{mode:'cors',cache:'no-store'});
+        if(!response.ok)throw new Error('AirportsAPI HTTP '+response.status);
+        const payload=await response.json();
+        const records=Array.isArray(payload.data)?payload.data:[];
+        records.forEach(record=>{
+          const p=record.attributes||record;
+          const type=String(p.type||'').toLowerCase();
+          if(!['large_airport','medium_airport','small_airport'].includes(type))return;
+          const ident=String(p.icao_code||p.gps_code||p.code||'').trim().toUpperCase();
+          const lat=Number(p.latitude),lng=Number(p.longitude);
+          if(!ident||!Number.isFinite(lat)||!Number.isFinite(lng))return;
+          collected.push({ident,name:p.name||ident,lat,lng,type});
+        });
+        next=payload.links&&payload.links.next?payload.links.next:null;
+        pages++;
+      }
+      if(!collected.length)throw new Error('AirportsAPI returned no usable Indian airports');
+      airports=collected;
+      try{localStorage.setItem(cacheKey,JSON.stringify({savedAt:Date.now(),airports}))}catch(_){}
+    }
+    return airports.filter(a=>mapRef.distance(center,L.latLng(a.lat,a.lng))<=RUNWAY_RADIUS);
   }
   async function fetchRunways(center,force=false){
     if(!force&&Date.now()-lastAirportFetch<30000&&runways.length)return runways;
     lastAirportFetch=Date.now();
     const [all,airports]=await Promise.all([loadAirportRunwayData(),fetchAirportRoutes(center)]);
-    const byIdent=new Map(airports.map(a=>[a.ident,a]));
+    const byIdent=new Map();
+    airports.forEach(a=>{byIdent.set(a.ident,a);});
     const found=all.filter(r=>byIdent.has(r.airportIdent)).map(r=>{
       const airport=byIdent.get(r.airportIdent);
       return {...r,airportName:airport.name,airportLat:airport.lat,airportLng:airport.lng};
     });
-    if(!found.length)throw new Error('AirportRoutes found nearby airports, but no matching runway geometry was available');
+    if(!found.length)throw new Error('AirportsAPI found nearby airports, but no matching runway geometry was available');
     runways=found;
     if(airportLayer)mapRef.removeLayer(airportLayer);
     airportLayer=L.layerGroup();
