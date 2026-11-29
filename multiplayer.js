@@ -66,6 +66,7 @@
     if(data.type==='leave')removePlayer(data.id);
   }
   function connect(id,name){
+    if(!markerLayer){const m=getMap();if(m&&window.L)markerLayer=L.layerGroup().addTo(m);}
     roomId=id;localName=name;status('Connecting to server…');
     const ws=new WebSocket(API.replace(/^http/,'ws')+'/api/rooms/'+encodeURIComponent(id)+'/ws?name='+encodeURIComponent(name));
     socket=ws;
