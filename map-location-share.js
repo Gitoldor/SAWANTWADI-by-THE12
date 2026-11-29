@@ -15,13 +15,14 @@
   function showChoice(latlng){buildModal();pending=latlng;titleInput.value='';imageInput.value='';videoInput.value='';preview.removeAttribute('src');preview.classList.remove('show');videoPreview.pause();videoPreview.removeAttribute('src');videoPreview.load();videoPreview.classList.remove('show');modal.querySelector('.s1loc-fields').style.display='none';modal.querySelector('.s1loc-head').textContent='Share this location?';modal.querySelector('.s1loc-sub').textContent='Share instantly or add a title, photo or video.';modal.querySelector('.s1loc-host').style.display='none';modal.querySelector('.s1loc-note').style.display='none';modal.querySelector('.s1loc-cancel').textContent='Cancel';modal.querySelector('.s1loc-plain').style.display='';modal.querySelector('.s1loc-action').innerHTML='Customize <span class="s1loc-upgrade">Give money 😭🙏🏻</span>';modal.classList.add('open');checkCustomizationAccess();}
   function checkCustomizationAccess(){
     customizationAllowed=false;
+    var requestId=++accessCheckId;
     var button=modal.querySelector('.s1loc-action');
-    var upgrade=modal.querySelector('.s1loc-upgrade');
     button.disabled=true;
     button.classList.add('s1loc-locked');
     button.setAttribute('aria-disabled','true');
     button.title='Available to authorized account only';
     button.innerHTML='Customize <span class="s1loc-upgrade">Give money 😭🙏🏻</span>';
+    var upgrade=button.querySelector('.s1loc-upgrade');
     var auth=window.Sho1re1Auth;
     var profile=auth&&typeof auth.getUser==='function'?auth.getUser():null;
     var email=profile&&typeof profile.email==='string'?profile.email.trim().toLowerCase():'';
@@ -32,18 +33,19 @@
           body:JSON.stringify({email:email}),cache:'no-store'
         }).then(function(response){if(!response.ok)throw new Error('Access check failed');return response.json();})
         .then(function(data){
-          if(!modal||!modal.classList.contains('open'))return;
+          if(requestId!==accessCheckId||!modal||!modal.classList.contains('open'))return;
           customizationAllowed=data.success===true&&data.active===true;
           button.disabled=!customizationAllowed;
           button.classList.toggle('s1loc-locked',!customizationAllowed);
           button.setAttribute('aria-disabled',String(!customizationAllowed));
           button.title=customizationAllowed?'Customize this location':'Customization is not enabled for this account';
-          upgrade.style.display=customizationAllowed?'none':'';
+          var currentUpgrade=button.querySelector('.s1loc-upgrade');
+          if(currentUpgrade)currentUpgrade.style.display=customizationAllowed?'none':'';
         }).catch(function(){});
       }
     }
   function showCustomize(){modal.querySelector('.s1loc-fields').style.display='';modal.querySelector('.s1loc-head').textContent='Customize location';modal.querySelector('.s1loc-sub').textContent='Add a title, photo link and/or video link. All are optional.';modal.querySelector('.s1loc-host').style.display='';modal.querySelector('.s1loc-note').style.display='';modal.querySelector('.s1loc-cancel').textContent='Back';modal.querySelector('.s1loc-plain').style.display='none';modal.querySelector('.s1loc-action').textContent='Copy link';titleInput.focus();}
-  function closeModal(){if(modal)modal.classList.remove('open');pending=null;}
+  function closeModal(){accessCheckId++;customizationAllowed=false;if(modal)modal.classList.remove('open');pending=null;}
   function makeLink(ll,title,imageUrl,videoUrl){var u=new URL(location.href);u.searchParams.set('loc',ll.lat.toFixed(6)+','+ll.lng.toFixed(6));title?u.searchParams.set('t',title):u.searchParams.delete('t');imageUrl?u.searchParams.set('i',imageUrl):u.searchParams.delete('i');videoUrl?u.searchParams.set('v',videoUrl):u.searchParams.delete('v');var profile=window.Sho1re1Auth&&typeof window.Sho1re1Auth.getUser==='function'?window.Sho1re1Auth.getUser():null;var sharer=profile&&typeof profile.displayName==='string'?profile.displayName.trim().slice(0,32):'';sharer?u.searchParams.set('by',sharer):u.searchParams.delete('by');u.hash='';return u.toString();}
   function sharePlain(){if(!pending)return;var ll=pending,link=makeLink(ll,'','','');closeModal();copyText(link).then(function(){showToast('Location link copied');}).catch(function(){showToast('Clipboard unavailable');});}
   function customAction(){if(!pending)return;if(!customizationAllowed){showToast('Customization is not enabled for this account');return;}if(modal.querySelector('.s1loc-fields').style.display==='none'){showCustomize();return;}var title=titleInput.value.trim().slice(0,70),rawImage=imageInput.value.trim(),rawVideo=videoInput.value.trim(),imageUrl=safeImageUrl(rawImage),videoUrl=safeImageUrl(rawVideo);if(rawImage&&!imageUrl){showToast('Enter a valid http(s) photo link');return;}if(rawVideo&&!videoUrl){showToast('Enter a valid http(s) video link');return;}var link=makeLink(pending,title,imageUrl,videoUrl);copyText(link).then(function(){closeModal();showToast('Customized link copied');}).catch(function(){showToast('Clipboard unavailable');});}
