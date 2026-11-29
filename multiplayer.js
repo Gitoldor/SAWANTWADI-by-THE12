@@ -94,7 +94,11 @@
     const name=safeName();if(!name)return;
     $('sho-mp-create').disabled=true;status('Creating private server…');
     try{
-      const r=await fetch(API+'/api/rooms',{method:'POST'});
+      const auth=window.Sho1re1Auth;
+      const sessionToken=auth&&typeof auth.getSessionToken==='function'?auth.getSessionToken():'';
+      const credential=!sessionToken&&auth&&typeof auth.getCredential==='function'?auth.getCredential():'';
+      if(!sessionToken&&!credential)throw new Error('Sign in with your MAX account first.');
+      const r=await fetch(API+'/api/rooms',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionToken,credential})});
       const data=await r.json();if(!r.ok||!data.roomId)throw new Error(data.error||'Could not create server');
       const url=new URL(location.href);url.searchParams.set('server',data.roomId);
       $('sho-mp-share').style.display='block';$('sho-mp-share').innerHTML='<strong>INVITE LINK</strong><br>'+escapeHtml(url.href)+'<br><button class="sho-mp-action" id="sho-mp-copy">COPY INVITE LINK</button>';
