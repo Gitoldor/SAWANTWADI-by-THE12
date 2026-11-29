@@ -7,7 +7,9 @@
   let socket=null, roomId='', playerId='', sendTimer=0, localName='', remote=new Map(), markerLayer=null;
   const css = document.createElement('style');
   css.textContent = `
-    #sho-mp-launch{position:fixed;top:calc(16px + env(safe-area-inset-top));right:16px;z-index:1000006;border:1px solid rgba(0,0,0,.1);border-radius:999px;padding:11px 15px;background:rgba(255,255,255,.94);color:#111;font:800 11px Inter,system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 8px 24px rgba(0,0,0,.18);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+    #sho-mp-launch{position:fixed;top:calc(56.25vw - 54px + env(safe-area-inset-top));right:12px;z-index:1000006;width:46px;height:46px;padding:0;display:grid;place-items:center;border:1px solid rgba(0,0,0,.12);border-radius:14px;background:rgba(255,255,255,.94);color:#111;box-shadow:0 8px 24px rgba(0,0,0,.2);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-size:0;line-height:0;cursor:pointer;transition:transform .2s ease,box-shadow .2s ease}
+    #sho-mp-launch:active{transform:scale(.9)}
+    #sho-mp-launch svg{width:23px;height:23px;display:block;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
     #sho-mp-modal{position:fixed;inset:0;z-index:1000010;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.58);backdrop-filter:blur(9px);font-family:Inter,system-ui,sans-serif}
     #sho-mp-modal.open{display:flex}
     #sho-mp-card{width:min(370px,100%);padding:22px;border-radius:25px;background:#fff;color:#111;box-shadow:0 24px 80px rgba(0,0,0,.3)}
@@ -23,7 +25,7 @@
     .sho-mp-car svg{width:26px;height:40px;display:block}
   `;
   document.head.appendChild(css);
-  const launch=document.createElement('button');launch.id='sho-mp-launch';launch.type='button';launch.textContent='MULTIPLAYER';
+  const launch=document.createElement('button');launch.id='sho-mp-launch';launch.type='button';launch.setAttribute('aria-label','Multiplayer');launch.title='Multiplayer';launch.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>';
   const modal=document.createElement('div');modal.id='sho-mp-modal';
   modal.innerHTML='<section id="sho-mp-card"><h2>Multiplayer</h2><p>Create a private server and share its link. Friends open the same app, enter a name and join your live map.</p><input id="sho-mp-name" maxlength="24" autocomplete="nickname" placeholder="Your player name"><button class="sho-mp-action" id="sho-mp-create">CREATE SERVER</button><button class="sho-mp-action sho-mp-secondary" id="sho-mp-join">JOIN SERVER</button><div id="sho-mp-share"></div><div id="sho-mp-status"></div><button class="sho-mp-action sho-mp-secondary" id="sho-mp-close">CLOSE</button></section>';
   document.body.append(launch,modal);
@@ -81,9 +83,9 @@
     roomId=id;localName=name;status('Connecting to server…');
     const ws=new WebSocket(API.replace(/^http/,'ws')+'/api/rooms/'+encodeURIComponent(id)+'/ws?name='+encodeURIComponent(name));
     socket=ws;
-    ws.addEventListener('open',()=>{launch.textContent='IN SERVER';status('Connected · sharing your vehicle when Drive is active.');sendTimer=setInterval(sendState,100);$('sho-mp-share').style.display='block';});
+    ws.addEventListener('open',()=>{launch.title='Connected to multiplayer';launch.setAttribute('aria-label','Connected to multiplayer');status('Connected · sharing your vehicle when Drive is active.');sendTimer=setInterval(sendState,100);$('sho-mp-share').style.display='block';});
     ws.addEventListener('message',handleMessage);
-    ws.addEventListener('close',()=>{clearInterval(sendTimer);socket=null;launch.textContent='MULTIPLAYER';status('Disconnected from server.');});
+    ws.addEventListener('close',()=>{clearInterval(sendTimer);socket=null;launch.title='Multiplayer';launch.setAttribute('aria-label','Multiplayer');status('Disconnected from server.');});
     ws.addEventListener('error',()=>status('Connection failed. Check the server URL and internet connection.'));
   }
   async function create(){
