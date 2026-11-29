@@ -134,7 +134,7 @@ const server = http.createServer(async (req, res) => {
       );
       const membership = membershipResult[0]?.results?.[0] || {};
       const now = Math.floor(Date.now() / 1000);
-      const maxActive = membership.plan === "MAX_30D" &&
+      const maxActive = ["MAX_30D", "BUSINESS_MAX"].includes(String(membership.plan || "").trim().toUpperCase()) &&
         Number(membership.enabled) === 1 && Number(membership.expires_at) > now;
       if (!maxActive) {
         return send(res, 403, { success: false, maxActive: false, error: "Active MAX membership required" });
