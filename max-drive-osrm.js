@@ -440,26 +440,42 @@
     ui.addEventListener('touchend',e=>{if(touchY===null)return;const y=e.changedTouches[0].clientY;if(y-touchY>105)stop();touchY=null},{passive:true});
     window.addEventListener('keydown',e=>{if(active&&e.key==='Escape')stop()});
   }
+  function placeDriveButtonAboveRecenter(){
+    if(!driveButton||!document.body.classList.contains('sho-map-only')||active)return;
+    const recenter=document.querySelector('#map .sho-map-recenter-control')||
+      document.getElementById('sho1re1-recenter-button');
+    if(!recenter)return;
+    const r=recenter.getBoundingClientRect();
+    const h=driveButton.getBoundingClientRect().height||48;
+    const w=driveButton.offsetWidth||150;
+    driveButton.style.left=Math.max(8,Math.min(window.innerWidth-w-8,r.left+(r.width-w)/2))+'px';
+    driveButton.style.top=Math.max(8,r.top-h-8)+'px';
+    driveButton.style.bottom='auto';
+    driveButton.style.transform='none';
+  }
   function syncVisibility(){
     if(!driveButton)return;
     const show=document.body.classList.contains('sho-map-only')&&!active&&hasMaxAccess();
     driveButton.hidden=!show;driveButton.style.display=show?'block':'none';driveButton.setAttribute('aria-hidden',show?'false':'true');
     if(show){
-      const recenter=document.getElementById('sho1re1-recenter-button');
-      if(recenter){
-        const r=recenter.getBoundingClientRect();
-        const h=driveButton.getBoundingClientRect().height||48;
-        const w=driveButton.offsetWidth||150;
-        driveButton.style.left=Math.max(8,Math.min(window.innerWidth-w-8,r.left+(r.width-w)/2))+'px';
-        driveButton.style.top=Math.max(8,r.top-h-8)+'px';
-        driveButton.style.bottom='auto';
-        driveButton.style.transform='none';
+      // Wait until the carousel-collapse class has been applied and the
+      // Recenter control's 205px slide transform has reached its final position.
+      requestAnimationFrame(()=>requestAnimationFrame(placeDriveButtonAboveRecenter));
+      const recenter=document.querySelector('#map .sho-map-recenter-control')||
+        document.getElementById('sho1re1-recenter-button');
+      if(recenter&&!recenter.__shoDrivePositionHook){
+        recenter.__shoDrivePositionHook=true;
+        recenter.addEventListener('transitionend',e=>{
+          if(e.propertyName==='transform')placeDriveButtonAboveRecenter();
+        });
       }
+      clearTimeout(syncVisibility._settle);
+      syncVisibility._settle=setTimeout(placeDriveButtonAboveRecenter,1550);
     }else{
       driveButton.style.left='50%';driveButton.style.top='auto';driveButton.style.bottom='calc(22px + env(safe-area-inset-bottom))';driveButton.style.transform='translate(-50%,18px) scale(.96)';
     }
   }
-  window.addEventListener('resize',syncVisibility,{passive:true});
+  window.addEventListener('resize',()=>{syncVisibility();placeDriveButtonAboveRecenter()},{passive:true});
   function toggleUTurn(){
     if(!active||!currentPoint)return;
     driveFacingBack=!driveFacingBack;
