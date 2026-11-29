@@ -259,7 +259,7 @@
     if(active)return;
     const drive=window.Sho1re1Drive;
     if(!drive||!drive.isActive||!drive.isActive()){setStatus('START MAX DRIVE FIRST');return}
-    if(window.Sho1re1Train&&window.Sho1re1Train.isActive&&window.Sho1re1Train.isActive())window.Sho1re1Train.stop();
+
     ensureUI();active=true;hasTakenOff=false;hasLanded=false;lastProximityCheck=0;landingRequestBusy=false;controls.hidden=false;document.body.classList.add('sho1re1-plane-mode');stage='loading';setStatus('SEARCHING FOR NEAREST AIRPORT…');
     try{
       const center=mapRef.getCenter(),list=await fetchRunways(center,true),near=nearestRunway(center,list);
