@@ -7,12 +7,10 @@
   if (!mapRef || !window.L) return;
   window.__sho1re1MaxPlaneLoaded = true;
 
-  const OVERPASS_SERVERS = [
-    'https://overpass.kumi.systems/api/interpreter',
-    'https://overpass-api.de/api/interpreter',
-    'https://overpass.private.coffee/api/interpreter'
-  ];
+  const OURAIRPORTS_RUNWAYS_URL = 'https://davidmegginson.github.io/ourairports-data/runways.csv';
+  const RUNWAY_CACHE_NAME = 'sho1re1-ourairports-runways-v1';
   const RUNWAY_RADIUS = 150000;
+  let allAirportRunways = null;
   let active = false, raf = 0, lastFrame = 0, planeMarker = null;
   let airportLayer = null, routeLine = null, ui = null, status = null;
   let runways = [], currentRunway = null, route = [], routeIndex = 0;
@@ -66,39 +64,67 @@
     return best;
   }
   function setStatus(s){if(status)status.textContent=s}
-  function runwayName(tags){return tags.ref||tags.name||tags['aeroway:ref']||'Airport runway'}
+  function parseCSV(text){
+    const rows=[];let row=[],field='',quoted=false;
+    for(let i=0;i<text.length;i++){
+      const c=text[i];
+      if(quoted){
+        if(c==='"'&&text[i+1]==='"'){field+='"';i++}
+        else if(c==='"')quoted=false;
+        else field+=c;
+      }else if(c==='"')quoted=true;
+      else if(c===','){row.push(field);field=''}
+      else if(c==='\\n'){row.push(field.replace(/\\r$/,''));rows.push(row);row=[];field=''}
+      else field+=c;
+    }
+    if(field.length||row.length){row.push(field.replace(/\\r$/,''));rows.push(row)}
+    if(!rows.length)return [];
+    const headers=rows.shift().map(x=>x.trim());
+    return rows.map(values=>{const item={};headers.forEach((h,i)=>item[h]=(values[i]||'').trim());return item});
+  }
+  async function loadAirportRunwayData(){
+    if(allAirportRunways)return allAirportRunways;
+    const url=OURAIRPORTS_RUNWAYS_URL;
+    let response=null;
+    if(window.caches){
+      try{const cache=await caches.open(RUNWAY_CACHE_NAME);response=await cache.match(url)}catch(_){}
+    }
+    if(!response){
+      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
+      try{
+        response=await fetch(url,{mode:'cors',cache:'force-cache',signal:controller.signal});
+        if(!response.ok)throw new Error('OurAirports HTTP '+response.status);
+        if(window.caches){try{const cache=await caches.open(RUNWAY_CACHE_NAME);await cache.put(url,response.clone())}catch(_){}}
+      }finally{clearTimeout(timer)}
+    }
+    const csv=await response.text();
+    const records=parseCSV(csv);
+    if(!records.length||!('airport_ident'in records[0])||!('le_latitude_deg'in records[0]))throw new Error('OurAirports runway dataset format is invalid');
+    allAirportRunways=records.filter(r=>r.closed!=='1'&&r.airport_ident&&r.le_latitude_deg&&r.le_longitude_deg&&r.he_latitude_deg&&r.he_longitude_deg)
+      .map(r=>({
+        id:r.id,airportId:r.airport_ref,airportIdent:r.airport_ident,
+        name:r.airport_ident+' · RWY '+(r.le_ident||'?')+'/'+(r.he_ident||'?'),
+        ref:r.airport_ident,surface:r.surface||'',
+        lengthFt:Number(r.length_ft)||0,
+        points:[L.latLng(Number(r.le_latitude_deg),Number(r.le_longitude_deg)),L.latLng(Number(r.he_latitude_deg),Number(r.he_longitude_deg))]
+      })).filter(r=>r.points.every(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lng)));
+    if(!allAirportRunways.length)throw new Error('OurAirports contains no usable runway records');
+    return allAirportRunways;
+  }
   async function fetchRunways(center,force=false){
     if(!force&&Date.now()-lastAirportFetch<30000&&runways.length)return runways;
     lastAirportFetch=Date.now();
-    const q='[out:json][timeout:45];way(around:'+RUNWAY_RADIUS+','+center.lat+','+center.lng+')["aeroway"="runway"];out tags geom;';
-    const body='data='+encodeURIComponent(q);
-    let data=null,lastError=null;
-    for(const endpoint of OVERPASS_SERVERS){
-      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),18000);
-      try{
-        const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body,cache:'no-store',signal:controller.signal});
-        if(!response.ok)throw new Error('HTTP '+response.status);
-        data=await response.json();
-        if(!data||!Array.isArray(data.elements))throw new Error('Invalid airport data response');
-        break;
-      }catch(err){
-        lastError=err;
-      }finally{clearTimeout(timer)}
-    }
-    if(!data){
-      const reason=lastError&&lastError.name==='AbortError'?'servers timed out':(lastError&&lastError.message||'network/CORS error');
-      throw new Error('Airport data unavailable · '+reason+' · retry in a moment');
-    }
-    const found=(data.elements||[]).filter(x=>x.type==='way'&&x.geometry&&x.geometry.length>1).map(w=>({
-      id:w.id,name:runwayName(w.tags||{}),ref:(w.tags||{}).ref||'',surface:(w.tags||{}).surface||'',
-      points:w.geometry.map(p=>L.latLng(p.lat,p.lon))
-    }));
-    if(!found.length)throw new Error('No mapped airport runway found within 150 km');
+    const all=await loadAirportRunwayData();
+    const found=all.filter(r=>{
+      const mid=L.latLng((r.points[0].lat+r.points[1].lat)/2,(r.points[0].lng+r.points[1].lng)/2);
+      return mapRef.distance(center,mid)<=RUNWAY_RADIUS+(r.lengthFt?Math.min(r.lengthFt*.1524,5000):0);
+    });
+    if(!found.length)throw new Error('No OurAirports runway found within 150 km');
     runways=found;
     if(airportLayer)mapRef.removeLayer(airportLayer);
     airportLayer=L.layerGroup();
     found.forEach(r=>{
-      L.polyline(r.points,{color:'#17a7e8',weight:3,opacity:.65,dashArray:'7 8',interactive:false}).addTo(airportLayer);
+      L.polyline(r.points,{color:'#17a7e8',weight:3,opacity:.7,dashArray:'7 8',interactive:false}).addTo(airportLayer);
     });
     airportLayer.addTo(mapRef);
     return found;
