@@ -83,6 +83,37 @@ export default {
     if(request.method==="GET" && url.pathname==="/health") return json({ok:true,service:"Sho1re1 Multiplayer"});
     if(request.method==="OPTIONS") return new Response(null,{status:204,headers:cors});
     if(request.method==="POST" && url.pathname==="/api/rooms") {
+      let body;
+      try {
+        const raw=await request.text();
+        if(raw.length>5000) return json({error:"Request too large"},413);
+        body=JSON.parse(raw||"{}");
+      } catch (_) {
+        return json({error:"Valid membership credentials required"},400);
+      }
+      if((typeof body.sessionToken!=="string"||!body.sessionToken) &&
+         (typeof body.credential!=="string"||!body.credential)) {
+        return json({error:"Sign in with an active MAX account to create a server"},401);
+      }
+      let membership;
+      try {
+        const check=await fetch("https://sawantwadi-read-api.onrender.com/pro-status",{
+          method:"POST",
+          headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({
+            sessionToken:typeof body.sessionToken==="string"?body.sessionToken:"",
+            credential:typeof body.credential==="string"?body.credential:""
+          }),
+          cache:"no-store"
+        });
+        membership=await check.json();
+        if(!check.ok || membership.success!==true || membership.active!==true ||
+           !["MAX_30D","BUSINESS_MAX"].includes(String(membership.planId||"").trim().toUpperCase())) {
+          return json({error:"An active MAX membership is required to create a server"},403);
+        }
+      } catch (_) {
+        return json({error:"Could not verify MAX membership right now"},503);
+      }
       const id=crypto.randomUUID();
       const stub=env.ROOMS.get(env.ROOMS.idFromName(id));
       const response=await stub.fetch("https://room/create",{method:"POST"});
