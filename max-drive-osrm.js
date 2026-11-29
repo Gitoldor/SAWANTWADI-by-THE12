@@ -371,6 +371,7 @@
     }
     function selectVehicle(v,until){
       if(v.price>0&&Number(until)<=Math.floor(Date.now()/1000)){setStatus('MAINTENANCE REQUIRED · PAY TO DRIVE THIS CAR');return}
+      if(window.Sho1re1Plane&&window.Sho1re1Plane.isActive())window.Sho1re1Plane.stop();
       activeVehicle={id:v.id,name:v.name,speedKmh:v.speed,price:v.price,maintenanceUntil:Number(until)};maintenanceExpiredShown=false;localStorage.setItem('sho1re1_garage_selected_v1',v.id);SPEED_MPS=Math.min(SPEED_MPS,v.speed/3.6);if(currentPoint)setCar(currentPoint,currentHeading);garagePanel.hidden=true;setStatus(v.name.toUpperCase()+' SELECTED · MAX '+v.speed+' KM/H');flashSpeed();
     }
     garageButton.addEventListener('click',()=>{garagePanel.hidden=!garagePanel.hidden;if(!garagePanel.hidden)refreshGarage()});
@@ -791,6 +792,9 @@
   }
   function frame(now){
     if(!active)return;
+    if(window.Sho1re1Plane&&window.Sho1re1Plane.isActive&&window.Sho1re1Plane.isActive()){
+      raf=requestAnimationFrame(frame);return;
+    }
     // Cap expensive map/route work to 30 updates per second on mobile.
     // This is still smooth motion, while avoiding 60+ full map redraw cycles.
     if(lastFrame&&now-lastFrame<1000/30){raf=requestAnimationFrame(frame);return}
@@ -917,6 +921,7 @@
     if(err)console.warn('MAX Drive start:',err);
   }
   function stop(){
+    if(window.Sho1re1Plane&&window.Sho1re1Plane.isActive&&window.Sho1re1Plane.isActive())window.Sho1re1Plane.stop();
     driveRevision++;routeBusy=false;driveFacingBack=false;
     townRoadLoadStarted=false;
     if(uTurnButton){uTurnButton.dataset.reversed='false';uTurnButton.setAttribute('aria-pressed','false');uTurnButton.textContent='↶ U-TURN';}
@@ -928,7 +933,7 @@
     document.body.classList.remove('sho1re1-driving');if(ui)ui.hidden=true;syncVisibility();
   }
   mapRef.on('click',e=>{
-    if(!active||!e||!e.latlng)return;
+    if(!active||!e||!e.latlng||(window.Sho1re1Plane&&window.Sho1re1Plane.isActive&&window.Sho1re1Plane.isActive()))return;
     jumpCarToRoad(e.latlng);
   });
   buildUI();
@@ -936,5 +941,5 @@
   const access=window.Sho1re1Pro;if(access){access.onChange(()=>{if(active&&!hasMaxAccess())stop();syncVisibility()});access.check().then(syncVisibility)}
   window.addEventListener('sho1re1:prochange',()=>{if(active&&!hasMaxAccess())stop();syncVisibility()});
   window.addEventListener('pagehide',stop);
-  window.Sho1re1Drive={start,stop,isActive:()=>active};
+  window.Sho1re1Drive={start,stop,isActive:()=>active,getJoystick:()=>({x:joystick.x,y:joystick.y,active:joystick.active}),setStatus,getUI:()=>ui};
 })();
