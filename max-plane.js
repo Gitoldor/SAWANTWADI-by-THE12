@@ -15,7 +15,7 @@
   let active = false, raf = 0, lastFrame = 0, planeMarker = null;
   let airportLayer = null, routeLine = null, ui = null, status = null;
   let runways = [], currentRunway = null, route = [], routeIndex = 0;
-  let stage = 'idle', point = null, heading = 0, speedKmh = 360, altitude = 0;
+  let stage = 'idle', point = null, heading = 0, speedKmh = 360, altitude = 0, takeoffElapsed = 0;
   let joystick = {x:0,y:0,active:false}, lastAirportFetch = 0;
 
   const css = document.createElement('style');
@@ -227,8 +227,8 @@
   async function beginTakeoff(){
     if(!active||stage!=='grounded'||!currentRunway)return;
     const path=runwayTakeoffPath(currentRunway);
-    point=path.points[0];heading=path.heading;altitude=0;stage='takeoff';
-    setRoute(path.points,'takeoff');setStatus('TAKEOFF ROUTE · RUNWAY ROLL AND CLIMB-OUT');
+    point=path.points[0];heading=path.heading;altitude=0;takeoffElapsed=0;stage='takeoff';
+    setRoute(path.points,'takeoff');setStatus('AUTO TAKEOFF · ENGINE POWER INCREASING');
     ui.querySelector('[data-takeoff]').hidden=true;
   }
   async function beginLanding(){
@@ -259,11 +259,11 @@
       if(!near)throw new Error('No mapped airport runway found within 150 km');
       currentRunway=near.runway;
       const path=runwayTakeoffPath(currentRunway,center);
-      point=path.points[0];heading=path.heading;altitude=0;speedKmh=360;
+      point=path.points[0];heading=path.heading;altitude=0;takeoffElapsed=0;speedKmh=360;
       ui.querySelector('#sho1re1-plane-speed').value=String(speedKmh);
       setRoute(path.points,'takeoff');stage='takeoff';
       drawPlane();mapRef.setView(point,Math.max(14,mapRef.getZoom()),{animate:false});
-      setStatus('NEAREST AIRPORT · '+(currentRunway.airportName||currentRunway.airportIdent).toUpperCase()+' · '+currentRunway.name.toUpperCase()+' · TAKEOFF ROUTE');
+      setStatus('NEAREST AIRPORT · '+(currentRunway.airportName||currentRunway.airportIdent).toUpperCase()+' · AUTO TAKEOFF STARTING');
       lastFrame=0;raf=requestAnimationFrame(frame);
     }catch(err){setStatus(err.message||'AIRPORT SEARCH FAILED');stage='error';}
   }
@@ -272,7 +272,9 @@
     if(lastFrame&&now-lastFrame<1000/30){raf=requestAnimationFrame(frame);return}
     const dt=lastFrame?Math.min(.05,(now-lastFrame)/1000):0;lastFrame=now;
     if(stage==='takeoff'){
-      if(followRoute(dt,68)){
+      takeoffElapsed+=dt;
+      const takeoffSpeed=Math.min(180, takeoffElapsed*45);
+      if(followRoute(dt,Math.max(8,takeoffSpeed))){
         stage='free';route=[];if(routeLine){mapRef.removeLayer(routeLine);routeLine=null}
         altitude=1200;setStatus('AIRBORNE · FREE FLIGHT ENABLED');
       }
