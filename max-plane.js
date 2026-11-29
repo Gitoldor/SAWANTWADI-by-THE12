@@ -126,10 +126,10 @@
     }
     return routeIndex>=route.length-1;
   }
-  function runwayTakeoffPath(r){
+  function runwayTakeoffPath(r,origin){
     const pts=r.points.slice();
     const first=pts[0],last=pts[pts.length-1];
-    if(mapRef.distance(point,first)>mapRef.distance(point,last))pts.reverse();
+    if(mapRef.distance(origin||point,first)>mapRef.distance(origin||point,last))pts.reverse();
     const start=pts[0],end=pts[pts.length-1],dir=bearing(start,end);
     const climb=destination(end,dir,4500);
     return {points:[...pts,climb],heading:dir};
@@ -168,7 +168,7 @@
       const center=mapRef.getCenter(),list=await fetchRunways(center,true),near=nearestRunway(center,list);
       if(!near)throw new Error('No mapped airport runway found within 150 km');
       currentRunway=near.runway;
-      const path=runwayTakeoffPath(currentRunway);
+      const path=runwayTakeoffPath(currentRunway,center);
       point=path.points[0];heading=path.heading;altitude=0;speedKmh=360;
       ui.querySelector('#sho1re1-plane-speed').value=String(speedKmh);
       setRoute(path.points,'takeoff');stage='takeoff';
