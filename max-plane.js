@@ -17,7 +17,7 @@
   let airportLayer = null, routeLine = null, controls = null, speedInput = null, landButton = null;
   let runways = [], currentRunway = null, route = [], routeIndex = 0;
   let stage = 'idle', point = null, heading = 0, speedKmh = 360, altitude = 0, takeoffElapsed = 0, landingDeadline = 0;
-  let joystick = {x:0,y:0,active:false}, lastAirportFetch = 0;
+  let joystick = {x:0,y:0,active:false}, lastAirportFetch = 0, runwayFetchPromise = null;
 
   const css = document.createElement('style');
   css.textContent = `
@@ -154,23 +154,35 @@
   }
   async function fetchRunways(center,force=false){
     if(!force&&Date.now()-lastAirportFetch<30000&&runways.length)return runways;
+    if(runwayFetchPromise)return runwayFetchPromise;
     lastAirportFetch=Date.now();
-    const [all,airports]=await Promise.all([loadAirportRunwayData(),fetchAirportRoutes(center)]);
-    const byIdent=new Map();
-    airports.forEach(a=>{byIdent.set(a.ident,a);});
-    const found=all.filter(r=>byIdent.has(r.airportIdent)).map(r=>{
-      const airport=byIdent.get(r.airportIdent);
-      return {...r,airportName:airport.name,airportLat:airport.lat,airportLng:airport.lng};
-    });
-    if(!found.length)throw new Error('AirportsAPI found nearby airports, but no matching runway geometry was available');
-    runways=found;
-    if(airportLayer)mapRef.removeLayer(airportLayer);
-    airportLayer=L.layerGroup();
-    found.forEach(r=>{
-      L.polyline(r.points,{color:'#17a7e8',weight:3,opacity:.7,dashArray:'7 8',interactive:false}).addTo(airportLayer);
-    });
-    airportLayer.addTo(mapRef);
-    return found;
+
+    // Multiple plane/airport actions can request the same dataset at once.
+    // Share one in-flight fetch rather than duplicating dozens of pagination calls.
+    runwayFetchPromise=(async function(){
+      const [all,airports]=await Promise.all([loadAirportRunwayData(),fetchAirportRoutes(center)]);
+      const byIdent=new Map();
+      airports.forEach(a=>{byIdent.set(a.ident,a);});
+      const found=all.filter(r=>byIdent.has(r.airportIdent)).map(r=>{
+        const airport=byIdent.get(r.airportIdent);
+        return {...r,airportName:airport.name,airportLat:airport.lat,airportLng:airport.lng};
+      });
+      if(!found.length)throw new Error('AirportsAPI found nearby airports, but no matching runway geometry was available');
+      runways=found;
+      if(airportLayer)mapRef.removeLayer(airportLayer);
+      airportLayer=L.layerGroup();
+      found.forEach(r=>{
+        L.polyline(r.points,{color:'#17a7e8',weight:3,opacity:.7,dashArray:'7 8',interactive:false}).addTo(airportLayer);
+      });
+      airportLayer.addTo(mapRef);
+      return found;
+    })();
+
+    try {
+      return await runwayFetchPromise;
+    } finally {
+      runwayFetchPromise=null;
+    }
   }
   function ensureUI(){
     if(controls)return;
