@@ -45,9 +45,9 @@
       if (!isMax()) return;
       await addScript('./max-road-graph.js?v=20261128curvefix1');
       if (!isMax()) return;
-      await addScript('./max-drive-osrm.js?v=20261129basesession2');
+      await addScript('./max-drive-osrm.js?v=20261129controlmarker1');
       if (!isMax()) return;
-      await addScript('./max-plane.js?v=20261129landinglockux2');
+      await addScript('./max-plane.js?v=20261129controlmarker1');
       loaded = true;
     } catch (error) {
       console.warn('MAX Drive could not be initialized:', error);
