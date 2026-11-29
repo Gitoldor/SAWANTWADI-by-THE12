@@ -53,9 +53,20 @@
   function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
   function updatePlayer(p){
     if(!p||p.id===playerId)return;
+    let lat=Number(p.lat),lng=Number(p.lng),heading=Number(p.heading)||0;
+    // Snap remote cars to the same locally loaded Sawantwadi road geometry.
+    // Never snap planes, and never pull a car across a large gap to a wrong road.
+    if(p.vehicle!=='plane'){
+      const drive=window.Sho1re1Drive;
+      if(drive&&typeof drive.snapMultiplayerPosition==='function'){
+        const snapped=drive.snapMultiplayerPosition(lat,lng,heading);
+        if(snapped){lat=snapped.lat;lng=snapped.lng;heading=snapped.heading;}
+      }
+    }
+    const display={...p,lat,lng,heading};
     const m=remote.get(p.id);
-    if(m){m.setLatLng([p.lat,p.lng]);m.setIcon(iconFor(p));}
-    else {const marker=L.marker([p.lat,p.lng],{icon:iconFor(p),interactive:false,zIndexOffset:8000}).addTo(markerLayer);remote.set(p.id,marker);}
+    if(m){m.setLatLng([lat,lng]);m.setIcon(iconFor(display));}
+    else {const marker=L.marker([lat,lng],{icon:iconFor(display),interactive:false,zIndexOffset:8000}).addTo(markerLayer);remote.set(p.id,marker);}
   }
   function removePlayer(id){const m=remote.get(id);if(m){markerLayer.removeLayer(m);remote.delete(id);}}
   function handleMessage(event){
