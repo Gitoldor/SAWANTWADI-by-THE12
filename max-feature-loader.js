@@ -33,10 +33,15 @@
 
   async function sync() {
     if (!isMax()) {
+      if (window.Sho1re1Multiplayer && window.Sho1re1Multiplayer.setAccess) window.Sho1re1Multiplayer.setAccess(false);
       if (window.Sho1re1Drive && window.Sho1re1Drive.stop) window.Sho1re1Drive.stop();
       return;
     }
-    if (loaded || loading) return;
+    if (loaded) {
+      if (window.Sho1re1Multiplayer && window.Sho1re1Multiplayer.setAccess) window.Sho1re1Multiplayer.setAccess(true);
+      return;
+    }
+    if (loading) return;
     loading = true;
     try {
       // Load only the lightweight feature modules here. Large MapLibre
@@ -49,6 +54,9 @@
       if (!isMax()) return;
       await addScript('./max-plane.js?v=20261129vehicleisolation1');
       if (!isMax()) return;
+      await addScript('./multiplayer.js?v=20261130maxonly1');
+      if (!isMax()) return;
+      if (window.Sho1re1Multiplayer && window.Sho1re1Multiplayer.setAccess) window.Sho1re1Multiplayer.setAccess(true);
       loaded = true;
     } catch (error) {
       console.warn('MAX Drive could not be initialized:', error);
