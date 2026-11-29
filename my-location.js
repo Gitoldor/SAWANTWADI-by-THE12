@@ -36,6 +36,7 @@
   const button = document.createElement('button');
 
   button.type = 'button';
+  button.id = 'sho1re1-recenter-button';
   button.innerHTML = `
     <svg width="19" height="19" viewBox="0 0 24 24"
          fill="none" stroke="currentColor"
