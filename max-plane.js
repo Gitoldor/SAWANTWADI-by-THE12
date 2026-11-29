@@ -12,7 +12,8 @@
   const RUNWAY_CACHE_NAME = 'sho1re1-airportroutes-runways-v2';
   const RUNWAY_RADIUS = 150000;
   let allAirportRunways = null;
-  let active = false, raf = 0, lastFrame = 0, planeMarker = null;
+  let active = false, raf = 0, lastFrame = 0, planeMarker = null, landPromptMarker = null;
+  let hasTakenOff = false, hasLanded = false, lastProximityCheck = 0, landingRequestBusy = false;
   let airportLayer = null, routeLine = null, controls = null, speedInput = null, landButton = null;
   let runways = [], currentRunway = null, route = [], routeIndex = 0;
   let stage = 'idle', point = null, heading = 0, speedKmh = 360, altitude = 0, takeoffElapsed = 0;
@@ -20,10 +21,11 @@
 
   const css = document.createElement('style');
   css.textContent = `
-    #sho1re1-drive-ui #sho1re1-plane-controls{position:absolute;left:14px;bottom:calc(24px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;pointer-events:auto}
-    #sho1re1-drive-ui #sho1re1-plane-speed{width:104px;height:38px;padding:0 9px;border:1px solid rgba(0,0,0,.12);border-radius:12px;background:rgba(255,255,255,.96);color:#111;font:700 12px Inter,system-ui,sans-serif;pointer-events:auto}
-    #sho1re1-drive-ui #sho1re1-plane-land{height:38px;padding:0 13px;border:1px solid rgba(0,0,0,.12);border-radius:999px;background:rgba(255,255,255,.96);color:#111;font:800 10px Inter,system-ui,sans-serif;box-shadow:0 5px 16px rgba(0,0,0,.15);pointer-events:auto}
+    #sho1re1-drive-ui #sho1re1-plane-controls{position:absolute;left:16px;bottom:calc(26px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;pointer-events:auto;z-index:5}
+    #sho1re1-drive-ui #sho1re1-plane-speed{box-sizing:border-box;width:112px;height:42px;padding:0 12px;border:1px solid rgba(0,0,0,.12);border-radius:14px;background:rgba(255,255,255,.97);color:#111;font:750 13px Inter,system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.14);pointer-events:auto}
+    #sho1re1-drive-ui #sho1re1-plane-controls:before{content:'FLIGHT SPEED · KM/H';position:absolute;left:2px;bottom:48px;color:#fff;text-shadow:0 1px 5px #000;font:800 9px Inter,system-ui,sans-serif;letter-spacing:.08em;white-space:nowrap;pointer-events:none}
     #sho1re1-drive-ui #sho1re1-plane-controls[hidden]{display:none}
+    .sho1re1-plane-land-prompt{width:108px;height:34px;border:1px solid rgba(0,0,0,.12);border-radius:999px;background:rgba(255,255,255,.98);color:#111;font:850 10px Inter,system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 6px 20px rgba(0,0,0,.28);pointer-events:auto;cursor:pointer}
     body.sho1re1-plane-mode #sho1re1-joy-base:before{content:'FLY'}
     body.sho1re1-plane-mode #sho1re1-speed-gears,body.sho1re1-plane-mode #sho1re1-uturn{display:none!important}
     .sho1re1-plane-icon{width:38px;height:38px;display:grid;place-items:center;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));transform-origin:50% 50%}
@@ -176,11 +178,10 @@
     const host=drive&&drive.getUI?drive.getUI():document.querySelector('#sho1re1-drive-ui');
     if(!host)throw new Error('Start MAX Drive before selecting the plane');
     controls=document.createElement('div');controls.id='sho1re1-plane-controls';controls.hidden=true;
-    controls.innerHTML='<input id="sho1re1-plane-speed" type="number" min="0.1" step="any" value="360" aria-label="Flight speed in km/h"><button id="sho1re1-plane-land" type="button">LAND AT AIRPORT</button>';
+    controls.innerHTML='<input id="sho1re1-plane-speed" type="number" min="0.1" step="any" value="360" aria-label="Flight speed in km/h">';
     host.appendChild(controls);
-    speedInput=controls.querySelector('#sho1re1-plane-speed');landButton=controls.querySelector('#sho1re1-plane-land');
+    speedInput=controls.querySelector('#sho1re1-plane-speed');landButton=null;
     speedInput.addEventListener('change',()=>{const v=Number(speedInput.value);if(Number.isFinite(v)&&v>0)speedKmh=v;else speedInput.value=String(speedKmh)});
-    landButton.addEventListener('click',beginLanding);
   }
   function drawPlane(){
     if(!planeMarker){
@@ -223,11 +224,14 @@
     setStatus('HOLD JOYSTICK UP TO ACCELERATE · TAKEOFF WITHIN 15 SECONDS');
   }
   async function beginLanding(){
-    if(!active||stage!=='free')return;
-    setStatus('FINDING NEAREST AIRPORT RUNWAY…');
+    if(!active||stage!=='free'||landingRequestBusy)return;
+    landingRequestBusy=true;
+    setStatus('CHECKING NEAREST AIRPORT RUNWAY…');
     try{
       const list=await fetchRunways(point,true),near=nearestRunway(point,list);
       if(!near)throw new Error('No mapped airport runway found');
+      if(near.distance>10000)throw new Error('FLY CLOSER TO AN AIRPORT · LANDING PROMPT APPEARS WITHIN 10 KM');
+      if(landPromptMarker){mapRef.removeLayer(landPromptMarker);landPromptMarker=null}
       let pts=near.runway.points.slice();
       const first=pts[0],last=pts[pts.length-1];
       if(mapRef.distance(point,first)>mapRef.distance(point,last))pts.reverse();
@@ -240,12 +244,13 @@
       point=approach;mapRef.panTo(point,{animate:false});
       setStatus('AIRPORT APPROACH LOCKED · ALIGNING WITH RUNWAY');
     }catch(err){setStatus(err.message||'NO AIRPORT RUNWAY AVAILABLE')}
+    finally{landingRequestBusy=false}
   }
   async function start(){
     if(active)return;
     const drive=window.Sho1re1Drive;
     if(!drive||!drive.isActive||!drive.isActive()){setStatus('START MAX DRIVE FIRST');return}
-    ensureUI();active=true;controls.hidden=false;document.body.classList.add('sho1re1-plane-mode');stage='loading';setStatus('SEARCHING FOR NEAREST AIRPORT…');
+    ensureUI();active=true;hasTakenOff=false;hasLanded=false;lastProximityCheck=0;landingRequestBusy=false;controls.hidden=false;document.body.classList.add('sho1re1-plane-mode');stage='loading';setStatus('SEARCHING FOR NEAREST AIRPORT…');
     try{
       const center=mapRef.getCenter(),list=await fetchRunways(center,true),near=nearestRunway(center,list);
       if(!near)throw new Error('No mapped airport runway found within 150 km');
@@ -258,6 +263,23 @@
       setStatus('PARKED ON RUNWAY · HOLD JOYSTICK UP TO ACCELERATE');
       lastFrame=0;raf=requestAnimationFrame(frame);
     }catch(err){setStatus(err.message||'AIRPORT SEARCH FAILED');stage='error';}
+  }
+  async function refreshLandingPrompt(){
+    if(!active||stage!=='free'||landingRequestBusy)return;
+    try{
+      const list=await fetchRunways(point,true),near=nearestRunway(point,list);
+      if(!active||stage!=='free')return;
+      if(near&&near.distance<=10000){
+        if(!landPromptMarker){
+          const html='<button type="button" class="sho1re1-plane-land-prompt">LAND AT AIRPORT</button>';
+          landPromptMarker=L.marker(point,{icon:L.divIcon({className:'',html,iconSize:[108,34],iconAnchor:[54,58]}),interactive:true,zIndexOffset:12000}).addTo(mapRef);
+          landPromptMarker.on('click',e=>{if(e.originalEvent){e.originalEvent.preventDefault();e.originalEvent.stopPropagation()}beginLanding()});
+        }else landPromptMarker.setLatLng(point);
+        setStatus('AIRPORT NEARBY · LAND BUTTON ABOVE PLANE');
+      }else if(landPromptMarker){mapRef.removeLayer(landPromptMarker);landPromptMarker=null}
+    }catch(_){
+      if(landPromptMarker){mapRef.removeLayer(landPromptMarker);landPromptMarker=null}
+    }
   }
   function frame(now){
     if(!active)return;
@@ -275,6 +297,7 @@
           stage='free';route=[];
           if(routeLine){mapRef.removeLayer(routeLine);routeLine=null}
           altitude=300;
+          hasTakenOff=true;
           setStatus('AIRBORNE · FREE FLIGHT ENABLED');
         }
       }else if(takeoffElapsed===0){
@@ -284,13 +307,14 @@
       }
     }else if(stage==='landing'){
       if(followRoute(dt,Math.max(48,Math.min(85,speedKmh/3.6)))){
-        stage='grounded';altitude=0;route=[];if(routeLine){mapRef.removeLayer(routeLine);routeLine=null}
+        stage='grounded';altitude=0;hasLanded=true;route=[];if(routeLine){mapRef.removeLayer(routeLine);routeLine=null}
         const takeoffPath=runwayTakeoffPath(currentRunway,point);
         point=takeoffPath.points[0];heading=takeoffPath.heading;setRoute(takeoffPath.points,'takeoff');
         takeoffElapsed=0;
         setStatus('LANDED · HOLD JOYSTICK UP TO START TAKEOFF');
       }
     }else if(stage==='free'){
+      if(now-lastProximityCheck>12000){lastProximityCheck=now;refreshLandingPrompt()}
       const drive=window.Sho1re1Drive,joystick=drive&&drive.getJoystick?drive.getJoystick():{x:0,y:0,active:false};
       const turn=joystick.x;
       heading=(heading+turn*42*dt+360)%360;
@@ -299,17 +323,20 @@
       point=destination(point,heading,m);
       altitude=Math.max(300,Math.min(12000,altitude+(-joystick.y)*85*dt));
     }
-    if(point){drawPlane();mapRef.panTo(point,{animate:false})}
+    if(point){drawPlane();if(landPromptMarker)landPromptMarker.setLatLng(point);mapRef.panTo(point,{animate:false})}
     raf=requestAnimationFrame(frame);
   }
   function stop(){
-    if(!active)return;
+    if(!active)return true;
+    if(hasTakenOff&&!hasLanded){setStatus('LAND AT AN AIRPORT BEFORE EXITING THE PLANE');return false;}
     active=false;cancelAnimationFrame(raf);raf=0;lastFrame=0;stage='idle';joystick={x:0,y:0,active:false};
     if(planeMarker){mapRef.removeLayer(planeMarker);planeMarker=null}
+    if(landPromptMarker){mapRef.removeLayer(landPromptMarker);landPromptMarker=null}
     if(routeLine){mapRef.removeLayer(routeLine);routeLine=null}
     if(airportLayer){mapRef.removeLayer(airportLayer);airportLayer=null}
     if(controls){controls.hidden=true;controls.remove();controls=null;speedInput=null;landButton=null}
     document.body.classList.remove('sho1re1-plane-mode');
+    return true;
   }
-  window.Sho1re1Plane={start,stop,isActive:()=>active};
+  window.Sho1re1Plane={start,stop,isActive:()=>active,canExit:()=>!active||!hasTakenOff||hasLanded};
 })();
