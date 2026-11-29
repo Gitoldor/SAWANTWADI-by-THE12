@@ -45,13 +45,10 @@
       if (!isMax()) return;
       await addScript('./max-road-graph.js?v=20261128curvefix1');
       if (!isMax()) return;
-      await addScript('./max-drive-osrm.js?v=20261129vehicleisolation1');
+      await addScript('./max-drive-osrm.js?v=20261129carplaneonly1');
       if (!isMax()) return;
       await addScript('./max-plane.js?v=20261129vehicleisolation1');
       if (!isMax()) return;
-      await addScript('./max-boat.js?v=20261129riverguide1');
-      if (!isMax()) return;
-      await addScript('./max-train.js?v=20261129trainnetwork2');
       loaded = true;
     } catch (error) {
       console.warn('MAX Drive could not be initialized:', error);
