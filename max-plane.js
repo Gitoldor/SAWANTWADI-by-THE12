@@ -16,7 +16,7 @@
   let hasTakenOff = false, hasLanded = false, lastProximityCheck = 0, landingRequestBusy = false;
   let airportLayer = null, routeLine = null, controls = null, speedInput = null, landButton = null;
   let runways = [], currentRunway = null, route = [], routeIndex = 0;
-  let stage = 'idle', point = null, heading = 0, speedKmh = 360, altitude = 0, takeoffElapsed = 0;
+  let stage = 'idle', point = null, heading = 0, speedKmh = 360, altitude = 0, takeoffElapsed = 0, landingDeadline = 0;
   let joystick = {x:0,y:0,active:false}, lastAirportFetch = 0;
 
   const css = document.createElement('style');
@@ -211,6 +211,12 @@
     }
     return routeIndex>=route.length-1;
   }
+  function remainingRouteDistance(){
+    if(route.length<2||routeIndex>=route.length-1)return 0;
+    let distance=mapRef.distance(point,route[routeIndex+1]);
+    for(let i=routeIndex+1;i<route.length-1;i++)distance+=mapRef.distance(route[i],route[i+1]);
+    return distance;
+  }
   function runwayTakeoffPath(r,origin){
     const pts=r.points.slice();
     const first=pts[0],last=pts[pts.length-1];
@@ -233,7 +239,7 @@
     try{
       const list=await fetchRunways(point,true),near=nearestRunway(point,list);
       if(!near)throw new Error('No mapped airport runway found');
-      if(near.distance>1000)throw new Error('FLY CLOSER TO AN AIRPORT · LANDING PROMPT APPEARS WITHIN 10 KM');
+      if(near.distance>1000)throw new Error('FLY CLOSER TO AN AIRPORT · LANDING PROMPT APPEARS WITHIN 1 KM');
       if(landPromptMarker){mapRef.removeLayer(landPromptMarker);landPromptMarker=null}
       let pts=near.runway.points.slice();
       const first=pts[0],last=pts[pts.length-1];
@@ -244,7 +250,7 @@
       currentRunway=near.runway;stage='landing';altitude=Math.max(500,altitude);
       point=destination(approach,dir,0);heading=dir;
       setRoute([approach,mid,threshold,...pts.slice(1)],'landing');
-      point=approach;mapRef.panTo(point,{animate:false});
+      point=approach;landingDeadline=performance.now()+15000;mapRef.panTo(point,{animate:false});
       setStatus('AIRPORT APPROACH LOCKED · ALIGNING WITH RUNWAY');
     }catch(err){setStatus(err.message||'NO AIRPORT RUNWAY AVAILABLE')}
     finally{landingRequestBusy=false}
@@ -310,7 +316,11 @@
         setStatus('TAKEOFF PAUSED · HOLD JOYSTICK UP TO CONTINUE');
       }
     }else if(stage==='landing'){
-      if(followRoute(dt,Math.max(48,Math.min(85,speedKmh/3.6)))){
+      const remainingMs=landingDeadline-performance.now();
+      const remainingMeters=remainingRouteDistance();
+      const landingSpeed=remainingMs<=0?remainingMeters/Math.max(dt,.001):remainingMeters/Math.max(.001,remainingMs/1000);
+      if(followRoute(dt,landingSpeed)){
+        landingDeadline=0;
         stage='grounded';altitude=0;hasLanded=true;route=[];if(routeLine){mapRef.removeLayer(routeLine);routeLine=null}
         const takeoffPath=runwayTakeoffPath(currentRunway,point);
         point=takeoffPath.points[0];heading=takeoffPath.heading;setRoute(takeoffPath.points,'takeoff');
