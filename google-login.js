@@ -226,10 +226,15 @@
     overlay.innerHTML = `
       <section class="sho-auth-dialog" role="dialog" aria-modal="true" aria-labelledby="sho-name-title">
         <button class="sho-auth-close" type="button" aria-label="Close">×</button>
-        <div class="sho-auth-mark">S</div>
-        <p class="sho-auth-kicker">ONE LAST STEP</p>
+        <div class="sho-name-landscape" aria-hidden="true">
+          <div class="sho-name-sun"></div><div class="sho-name-ridge sho-name-ridge-back"></div>
+          <div class="sho-name-ridge sho-name-ridge-front"></div><div class="sho-name-water"></div>
+          <span class="sho-name-coordinate">15.63° N&nbsp; / &nbsp;73.82° E</span>
+          <span class="sho-name-place">SAWANTWADI · KONKAN</span>
+        </div>
+        <p class="sho-auth-kicker sho-name-kicker">YOUR STORY STARTS HERE</p>
         <h2 id="sho-name-title">What should we call you?</h2>
-        <p class="sho-auth-copy">Choose the name people will see on Sho1re1.</p>
+        <p class="sho-auth-copy">Give your place in Sho1re1 a name to remember.</p>
         <form id="sho-name-form">
           <input id="sho-display-name" maxlength="32" autocomplete="nickname" required placeholder="Your display name">
           <button class="sho-auth-primary" type="submit">Save my name</button>
