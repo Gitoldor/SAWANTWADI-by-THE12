@@ -7,7 +7,11 @@
   if (!mapRef || !window.L) return;
   window.__sho1re1MaxPlaneLoaded = true;
 
-  const OVERPASS = 'https://overpass-api.de/api/interpreter';
+  const OVERPASS_SERVERS = [
+    'https://overpass.kumi.systems/api/interpreter',
+    'https://overpass-api.de/api/interpreter',
+    'https://overpass.private.coffee/api/interpreter'
+  ];
   const RUNWAY_RADIUS = 150000;
   let active = false, raf = 0, lastFrame = 0, planeMarker = null;
   let airportLayer = null, routeLine = null, ui = null, status = null;
@@ -67,9 +71,24 @@
     if(!force&&Date.now()-lastAirportFetch<30000&&runways.length)return runways;
     lastAirportFetch=Date.now();
     const q='[out:json][timeout:45];way(around:'+RUNWAY_RADIUS+','+center.lat+','+center.lng+')["aeroway"="runway"];out tags geom;';
-    const response=await fetch(OVERPASS,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:'data='+encodeURIComponent(q),cache:'no-store'});
-    if(!response.ok)throw new Error('Airport data unavailable (HTTP '+response.status+')');
-    const data=await response.json();
+    const body='data='+encodeURIComponent(q);
+    let data=null,lastError=null;
+    for(const endpoint of OVERPASS_SERVERS){
+      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),18000);
+      try{
+        const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body,cache:'no-store',signal:controller.signal});
+        if(!response.ok)throw new Error('HTTP '+response.status);
+        data=await response.json();
+        if(!data||!Array.isArray(data.elements))throw new Error('Invalid airport data response');
+        break;
+      }catch(err){
+        lastError=err;
+      }finally{clearTimeout(timer)}
+    }
+    if(!data){
+      const reason=lastError&&lastError.name==='AbortError'?'servers timed out':(lastError&&lastError.message||'network/CORS error');
+      throw new Error('Airport data unavailable · '+reason+' · retry in a moment');
+    }
     const found=(data.elements||[]).filter(x=>x.type==='way'&&x.geometry&&x.geometry.length>1).map(w=>({
       id:w.id,name:runwayName(w.tags||{}),ref:(w.tags||{}).ref||'',surface:(w.tags||{}).surface||'',
       points:w.geometry.map(p=>L.latLng(p.lat,p.lon))
