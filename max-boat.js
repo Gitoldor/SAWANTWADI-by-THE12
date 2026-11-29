@@ -20,7 +20,7 @@ async function load(center){
  const key='sho1re1_boat_water_v2_'+center.lat.toFixed(2)+'_'+center.lng.toFixed(2);
  try{const v=JSON.parse(localStorage.getItem(key)||'null');if(v&&Date.now()-v.t<21600000&&Array.isArray(v.e))return v.e}catch(_){}
  const dy=RADIUS/110540,dx=RADIUS/(111320*Math.max(.15,Math.cos(rad(center.lat)))),south=center.lat-dy,west=center.lng-dx,north=center.lat+dy,east=center.lng+dx;
- const q='[out:json][timeout:22];(way('+south+','+west+','+north+','+east+')["waterway"="riverbank"];way('+south+','+west+','+north+','+east+')["waterway"~"^(river|tidal_channel)$"];way('+south+','+west+','+north+','+east+')["natural"="coastline"];);out geom;';
+ const q='[out:json][timeout:22];(way('+south+','+west+','+north+','+east+')["waterway"="riverbank"];way('+south+','+west+','+north+','+east+')["waterway"="river"];way('+south+','+west+','+north+','+east+')["natural"="coastline"];);out geom;';
  let err;
  for(const url of API){
   const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),26000);
@@ -35,7 +35,7 @@ async function load(center){
  }
  throw Error('Water map unavailable: '+(err&&err.message?err.message:'all map servers failed'));
 }
-function parse(elements){polygons=[];rivers=[];coasts=[];for(const e of elements){if(e.type!=='way'||!Array.isArray(e.geometry)||e.geometry.length<2)continue;const pts=e.geometry.map(p=>L.latLng(+p.lat,+p.lon)),t=e.tags||{};if((t.waterway==='riverbank')&&pts.length>3&&mapRef.distance(pts[0],pts[pts.length-1])<30)polygons.push(pts);else if(t.natural==='coastline')coasts.push(pts);else if(['river','tidal_channel'].includes(t.waterway))rivers.push(pts)}}
+function parse(elements){polygons=[];rivers=[];coasts=[];for(const e of elements){if(e.type!=='way'||!Array.isArray(e.geometry)||e.geometry.length<2)continue;const pts=e.geometry.map(p=>L.latLng(+p.lat,+p.lon)),t=e.tags||{};if((t.waterway==='riverbank')&&pts.length>3&&mapRef.distance(pts[0],pts[pts.length-1])<30)polygons.push(pts);else if(t.natural==='coastline')coasts.push(pts);else if(t.waterway==='river')rivers.push(pts)}}
 function spawn(center){
  let best=null;const add=(p,kind)=>{if(!p||!water(p))return;const d=mapRef.distance(center,p);if(!best||d<best.d)best={p,d,kind}};
  for(const poly of polygons){if(inside(center,poly)){add(center,'RIVER');continue}let edge=null;for(let i=1;i<poly.length;i++){const v=proj(center,poly[i-1],poly[i]);if(!edge||v.distance<edge.distance)edge=v}if(edge){const c=L.latLng(poly.reduce((a,p)=>a+p.lat,0)/poly.length,poly.reduce((a,p)=>a+p.lng,0)/poly.length),dist=Math.max(30,mapRef.distance(edge.point,c));for(let m=20;m<=220;m+=20){const f=Math.min(1,m/dist),p=L.latLng(edge.point.lat+(c.lat-edge.point.lat)*f,edge.point.lng+(c.lng-edge.point.lng)*f);if(inside(p,poly)){add(p,'WATER BODY');break}}}}
