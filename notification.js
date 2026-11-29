@@ -11,6 +11,27 @@ const API="https://sawantwadi-read-api.onrender.com/notifications",
 ========================= */
 
 function load(){
+  const CACHE_KEY="sho1re1_notifications_cache_v1";
+  const CACHE_TIME_KEY="sho1re1_notifications_cache_time_v1";
+  const CACHE_TTL=90000;
+  let snapshot=null;
+
+  try{
+    const cached=JSON.parse(localStorage.getItem(CACHE_KEY)||"null");
+    const savedAt=Number(localStorage.getItem(CACHE_TIME_KEY)||0);
+    if(Array.isArray(cached)){
+      snapshot={
+        items:cached,
+        fresh:savedAt>0&&Date.now()>=savedAt&&(Date.now()-savedAt)<CACHE_TTL
+      };
+    }
+  }catch(_){}
+
+  if(snapshot&&snapshot.fresh){
+    window.Sho1re1Notifications=snapshot.items;
+    start();
+    return;
+  }
 
   fetch(API,{cache:"no-store"})
     .then(response=>{
@@ -22,13 +43,17 @@ function load(){
         throw new Error("Invalid notification response");
       }
       window.Sho1re1Notifications=payload.notifications;
+      try{
+        localStorage.setItem(CACHE_KEY,JSON.stringify(payload.notifications));
+        localStorage.setItem(CACHE_TIME_KEY,String(Date.now()));
+      }catch(_){}
       start();
     })
     .catch(error=>{
-      console.warn("Sho1re1 notifications could not be loaded:",error);
-      window.Sho1re1Notifications=[];
+      console.warn("Sho1re1 notifications could not be refreshed:",error);
+      window.Sho1re1Notifications=snapshot?snapshot.items:[];
+      start();
     });
-
 }
 
 
@@ -1396,7 +1421,7 @@ function start(){
       window.Sho1re1DateTimer=
         setInterval(
           updateDate,
-          1000
+          60000
         );
 
     }
