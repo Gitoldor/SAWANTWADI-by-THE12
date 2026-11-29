@@ -34,7 +34,7 @@
     #sho1re1-drive-button{
       position:fixed;right:160px;left:auto;bottom:calc(380px + env(safe-area-inset-bottom));
       transform:translateY(18px) scale(.96);z-index:1000002;min-width:112px;height:42px;padding:0 16px;
-      border:1px solid rgba(0,0,0,.10);border-radius:999px;padding:13px 24px;
+      border:1px solid rgba(0,0,0,.10);border-radius:999px;padding:0 16px;
       background:rgba(255,255,255,.94);color:#111;
       font:800 13px Inter,system-ui,sans-serif;letter-spacing:.045em;
       box-shadow:0 10px 28px rgba(0,0,0,.20),inset 0 1px 0 rgba(255,255,255,.9);
@@ -945,7 +945,7 @@
     }
     driveRevision++;routeBusy=false;driveFacingBack=false;
     townRoadLoadStarted=false;
-    if(uTurnButton){uTurnButton.dataset.reversed='false';uTurnButton.setAttribute('aria-pressed','false');uTurnButton.textContent='↶ U-TURN';}
+    if(uTurnButton){uTurnButton.dataset.reversed='false';uTurnButton.setAttribute('aria-pressed','false');uTurnButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg>';}
     active=false;loading=false;cancelAnimationFrame(raf);raf=0;lastFrame=0;lastVisualPoint=null;lastVisualHeading=NaN;joyEnd();
     if(car){if(car._speedFlash)mapRef.removeLayer(car._speedFlash);mapRef.removeLayer(car);car=null}clearRoute();clearTurnCard();if(townRoadLayer&&mapRef.hasLayer(townRoadLayer))mapRef.removeLayer(townRoadLayer);townRoadLayer=null;restoreGpsMarker();
     committedJunctionNodeId=null;committedJunctionPoint=null;
