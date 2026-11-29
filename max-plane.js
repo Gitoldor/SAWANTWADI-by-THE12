@@ -85,16 +85,22 @@
   async function loadAirportRunwayData(){
     if(allAirportRunways)return allAirportRunways;
     const url=OURAIRPORTS_RUNWAYS_URL;
-    let response=null;
+    let response=null,cacheFresh=false;
     if(window.caches){
-      try{const cache=await caches.open(RUNWAY_CACHE_NAME);response=await cache.match(url)}catch(_){}
+      try{
+        const cachedAt=Number(localStorage.getItem('sho1re1_ourairports_cache_time')||0);
+        if(Date.now()-cachedAt<86400000){
+          const cache=await caches.open(RUNWAY_CACHE_NAME);
+          response=await cache.match(url);cacheFresh=!!response;
+        }
+      }catch(_){}
     }
     if(!response){
       const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
       try{
         response=await fetch(url,{mode:'cors',cache:'force-cache',signal:controller.signal});
         if(!response.ok)throw new Error('OurAirports HTTP '+response.status);
-        if(window.caches){try{const cache=await caches.open(RUNWAY_CACHE_NAME);await cache.put(url,response.clone())}catch(_){}}
+        if(window.caches){try{const cache=await caches.open(RUNWAY_CACHE_NAME);await cache.put(url,response.clone());localStorage.setItem('sho1re1_ourairports_cache_time',String(Date.now()))}catch(_){}}
       }finally{clearTimeout(timer)}
     }
     const csv=await response.text();
