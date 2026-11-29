@@ -354,5 +354,5 @@
     if(window.Sho1re1Drive&&window.Sho1re1Drive.setVehicleMode)window.Sho1re1Drive.setVehicleMode('car');
     return true;
   }
-  window.Sho1re1Plane={start,stop,isActive:()=>active,canExit:()=>!active||!hasTakenOff||hasLanded,getMarker:()=>planeMarker};
+  window.Sho1re1Plane={start,stop,isActive:()=>active,canExit:()=>!active||!hasTakenOff||hasLanded,getMarker:()=>planeMarker,getMultiplayerState:()=>({lat:point&&point.lat,lng:point&&point.lng,heading,speed:speedKmh,vehicle:"plane",mode:stage||"flight"})};
 })();
