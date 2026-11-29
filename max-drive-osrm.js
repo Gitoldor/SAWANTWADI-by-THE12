@@ -1025,5 +1025,5 @@
   const access=window.Sho1re1Pro;if(access){access.onChange(()=>{if(active&&!hasMaxAccess())stop();syncVisibility()});access.check().then(syncVisibility)}
   window.addEventListener('sho1re1:prochange',()=>{if(active&&!hasMaxAccess())stop();syncVisibility()});
   window.addEventListener('pagehide',stop);
-  window.Sho1re1Drive={start,stop,isActive:()=>active,setVehicleMode,getJoystick:()=>({x:joystick.x,y:joystick.y,active:joystick.active}),setStatus,getUI:()=>ui};
+  window.Sho1re1Drive={start,stop,isActive:()=>active,setVehicleMode,getJoystick:()=>({x:joystick.x,y:joystick.y,active:joystick.active}),setStatus,getUI:()=>ui,getMultiplayerState:()=>({lat:currentPoint&&currentPoint.lat,lng:currentPoint&&currentPoint.lng,heading:currentHeading,speed:activeVehicle&&activeVehicle.speedKmh||0,vehicle:activeVehicle&&activeVehicle.name||"car",mode:"driving"})};
 })();
