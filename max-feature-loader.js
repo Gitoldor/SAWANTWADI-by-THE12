@@ -51,7 +51,7 @@
       if (!isMax()) return;
       await addScript('./max-boat.js?v=20261129riverguide1');
       if (!isMax()) return;
-      await addScript('./max-train.js?v=20261129trainstation1');
+      await addScript('./max-train.js?v=20261129trainnetwork2');
       loaded = true;
     } catch (error) {
       console.warn('MAX Drive could not be initialized:', error);
