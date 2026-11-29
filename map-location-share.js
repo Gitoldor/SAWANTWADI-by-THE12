@@ -42,7 +42,6 @@
         }).catch(function(){});
       }
     }
-  }
   function showCustomize(){modal.querySelector('.s1loc-fields').style.display='';modal.querySelector('.s1loc-head').textContent='Customize location';modal.querySelector('.s1loc-sub').textContent='Add a title, photo link and/or video link. All are optional.';modal.querySelector('.s1loc-host').style.display='';modal.querySelector('.s1loc-note').style.display='';modal.querySelector('.s1loc-cancel').textContent='Back';modal.querySelector('.s1loc-plain').style.display='none';modal.querySelector('.s1loc-action').textContent='Copy link';titleInput.focus();}
   function closeModal(){if(modal)modal.classList.remove('open');pending=null;}
   function makeLink(ll,title,imageUrl,videoUrl){var u=new URL(location.href);u.searchParams.set('loc',ll.lat.toFixed(6)+','+ll.lng.toFixed(6));title?u.searchParams.set('t',title):u.searchParams.delete('t');imageUrl?u.searchParams.set('i',imageUrl):u.searchParams.delete('i');videoUrl?u.searchParams.set('v',videoUrl):u.searchParams.delete('v');var profile=window.Sho1re1Auth&&typeof window.Sho1re1Auth.getUser==='function'?window.Sho1re1Auth.getUser():null;var sharer=profile&&typeof profile.displayName==='string'?profile.displayName.trim().slice(0,32):'';sharer?u.searchParams.set('by',sharer):u.searchParams.delete('by');u.hash='';return u.toString();}
