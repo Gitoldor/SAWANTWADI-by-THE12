@@ -273,7 +273,7 @@
     const dt=lastFrame?Math.min(.05,(now-lastFrame)/1000):0;lastFrame=now;
     if(stage==='takeoff'){
       takeoffElapsed+=dt;
-      const takeoffSpeed=Math.min(180, takeoffElapsed*45);
+      const takeoffSpeed=Math.min(180, takeoffElapsed*22.5);
       if(followRoute(dt,Math.max(8,takeoffSpeed))){
         stage='free';route=[];if(routeLine){mapRef.removeLayer(routeLine);routeLine=null}
         altitude=1200;setStatus('AIRBORNE · FREE FLIGHT ENABLED');
