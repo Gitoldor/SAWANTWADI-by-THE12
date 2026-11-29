@@ -21,7 +21,7 @@
 
   const css = document.createElement('style');
   css.textContent = `
-    #sho1re1-drive-ui #sho1re1-plane-controls{position:absolute;left:16px;bottom:calc(26px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;pointer-events:auto;z-index:5}
+    #sho1re1-drive-ui #sho1re1-plane-controls{position:absolute;left:16px;bottom:calc(275px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;pointer-events:auto;z-index:5}
     #sho1re1-drive-ui #sho1re1-plane-speed{box-sizing:border-box;width:112px;height:42px;padding:0 12px;border:1px solid rgba(0,0,0,.12);border-radius:14px;background:rgba(255,255,255,.97);color:#111;font:750 13px Inter,system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.14);pointer-events:auto}
     #sho1re1-drive-ui #sho1re1-plane-controls:before{content:'FLIGHT SPEED · KM/H';position:absolute;left:2px;bottom:48px;color:#fff;text-shadow:0 1px 5px #000;font:800 9px Inter,system-ui,sans-serif;letter-spacing:.08em;white-space:nowrap;pointer-events:none}
     #sho1re1-drive-ui #sho1re1-plane-controls[hidden]{display:none}
@@ -186,8 +186,11 @@
   function drawPlane(){
     if(!planeMarker){
       const html='<div class="sho1re1-plane-icon"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 2 29 19 44 28 44 33 29 29 27 43 33 46 33 49 24 46 15 49 15 46 21 43 19 29 4 33 4 28 19 19Z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg></div>';
-      planeMarker=L.marker(point,{icon:L.divIcon({className:'',html,iconSize:[38,38],iconAnchor:[19,19]}),interactive:false,zIndexOffset:10000}).addTo(mapRef);
+      planeMarker=L.marker(point,{icon:L.divIcon({className:'',html,iconSize:[38,38],iconAnchor:[19,19]}),interactive:false,zIndexOffset:15000}).addTo(mapRef);
     }
+    if(!mapRef.hasLayer(planeMarker))planeMarker.addTo(mapRef);
+    planeMarker.setZIndexOffset(15000);
+    planeMarker.setOpacity(1);
     planeMarker.setLatLng(point);
     const el=planeMarker.getElement();if(el){const inner=el.querySelector('.sho1re1-plane-icon');if(inner)inner.style.transform='rotate('+heading+'deg)'}
   }
@@ -339,5 +342,5 @@
     document.body.classList.remove('sho1re1-plane-mode');
     return true;
   }
-  window.Sho1re1Plane={start,stop,isActive:()=>active,canExit:()=>!active||!hasTakenOff||hasLanded};
+  window.Sho1re1Plane={start,stop,isActive:()=>active,canExit:()=>!active||!hasTakenOff||hasLanded,getMarker:()=>planeMarker};
 })();
