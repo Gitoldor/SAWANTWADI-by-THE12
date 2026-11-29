@@ -52,9 +52,9 @@
       if (!isMax()) return;
       await addScript('./max-drive-osrm.js?v=20261130strictmax1');
       if (!isMax()) return;
-      await addScript('./max-plane.js?v=20261129vehicleisolation1');
+      await addScript('./max-plane.js?v=20261130airportdedupe1');
       if (!isMax()) return;
-      await addScript('./multiplayer.js?v=20261130maxonly2');
+      await addScript('./multiplayer.js?v=20261130state-dedupe1');
       if (!isMax()) return;
       if (window.Sho1re1Multiplayer && window.Sho1re1Multiplayer.setAccess) window.Sho1re1Multiplayer.setAccess(true);
       loaded = true;
