@@ -1,4 +1,4 @@
-/* Sho1re1 MAX free boat — OSM mapped sea, rivers and lakes. */
+/* Sho1re1 MAX free boat — OSM mapped sea and rivers only. */
 (() => {
 'use strict';
 if(window.__sho1re1MaxBoatLoaded)return;
@@ -20,7 +20,7 @@ async function load(center){
  const key='sho1re1_boat_water_v2_'+center.lat.toFixed(2)+'_'+center.lng.toFixed(2);
  try{const v=JSON.parse(localStorage.getItem(key)||'null');if(v&&Date.now()-v.t<21600000&&Array.isArray(v.e))return v.e}catch(_){}
  const dy=RADIUS/110540,dx=RADIUS/(111320*Math.max(.15,Math.cos(rad(center.lat)))),south=center.lat-dy,west=center.lng-dx,north=center.lat+dy,east=center.lng+dx;
- const q='[out:json][timeout:22];(way('+south+','+west+','+north+','+east+')["natural"="water"];way('+south+','+west+','+north+','+east+')["waterway"="riverbank"];way('+south+','+west+','+north+','+east+')["waterway"~"^(river|canal|stream|tidal_channel)$"];way('+south+','+west+','+north+','+east+')["natural"="coastline"];);out geom;';
+ const q='[out:json][timeout:22];(way('+south+','+west+','+north+','+east+')["waterway"="riverbank"];way('+south+','+west+','+north+','+east+')["waterway"~"^(river|tidal_channel)$"];way('+south+','+west+','+north+','+east+')["natural"="coastline"];);out geom;';
  let err;
  for(const url of API){
   const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),26000);
@@ -35,10 +35,10 @@ async function load(center){
  }
  throw Error('Water map unavailable: '+(err&&err.message?err.message:'all map servers failed'));
 }
-function parse(elements){polygons=[];rivers=[];coasts=[];for(const e of elements){if(e.type!=='way'||!Array.isArray(e.geometry)||e.geometry.length<2)continue;const pts=e.geometry.map(p=>L.latLng(+p.lat,+p.lon)),t=e.tags||{};if((t.natural==='water'||t.waterway==='riverbank')&&pts.length>3&&mapRef.distance(pts[0],pts[pts.length-1])<30)polygons.push(pts);else if(t.natural==='coastline')coasts.push(pts);else if(['river','canal','stream','tidal_channel'].includes(t.waterway))rivers.push(pts)}}
+function parse(elements){polygons=[];rivers=[];coasts=[];for(const e of elements){if(e.type!=='way'||!Array.isArray(e.geometry)||e.geometry.length<2)continue;const pts=e.geometry.map(p=>L.latLng(+p.lat,+p.lon)),t=e.tags||{};if((t.waterway==='riverbank')&&pts.length>3&&mapRef.distance(pts[0],pts[pts.length-1])<30)polygons.push(pts);else if(t.natural==='coastline')coasts.push(pts);else if(['river','tidal_channel'].includes(t.waterway))rivers.push(pts)}}
 function spawn(center){
  let best=null;const add=(p,kind)=>{if(!p||!water(p))return;const d=mapRef.distance(center,p);if(!best||d<best.d)best={p,d,kind}};
- for(const poly of polygons){if(inside(center,poly)){add(center,'WATER BODY');continue}let edge=null;for(let i=1;i<poly.length;i++){const v=proj(center,poly[i-1],poly[i]);if(!edge||v.distance<edge.distance)edge=v}if(edge){const c=L.latLng(poly.reduce((a,p)=>a+p.lat,0)/poly.length,poly.reduce((a,p)=>a+p.lng,0)/poly.length),dist=Math.max(30,mapRef.distance(edge.point,c));for(let m=20;m<=220;m+=20){const f=Math.min(1,m/dist),p=L.latLng(edge.point.lat+(c.lat-edge.point.lat)*f,edge.point.lng+(c.lng-edge.point.lng)*f);if(inside(p,poly)){add(p,'WATER BODY');break}}}}
+ for(const poly of polygons){if(inside(center,poly)){add(center,'RIVER');continue}let edge=null;for(let i=1;i<poly.length;i++){const v=proj(center,poly[i-1],poly[i]);if(!edge||v.distance<edge.distance)edge=v}if(edge){const c=L.latLng(poly.reduce((a,p)=>a+p.lat,0)/poly.length,poly.reduce((a,p)=>a+p.lng,0)/poly.length),dist=Math.max(30,mapRef.distance(edge.point,c));for(let m=20;m<=220;m+=20){const f=Math.min(1,m/dist),p=L.latLng(edge.point.lat+(c.lat-edge.point.lat)*f,edge.point.lng+(c.lng-edge.point.lng)*f);if(inside(p,poly)){add(p,'WATER BODY');break}}}}
  const r=nearest(center,rivers);if(r&&r.distance<RADIUS)add(r.point,'RIVER / CANAL');
  const c=nearest(center,coasts);if(c&&c.distance<RADIUS)add(dest(c.point,(c.bearing+90)%360,45),'SEA');
  return best;
@@ -51,7 +51,7 @@ function start(){
  if(active||loading)return;const d=window.Sho1re1Drive;if(!d||!d.isActive||!d.isActive()){status('START MAX DRIVE FIRST');return}
  if(window.Sho1re1Plane&&window.Sho1re1Plane.isActive&&window.Sho1re1Plane.isActive()&&window.Sho1re1Plane.stop()===false){status('LAND THE PLANE BEFORE SWITCHING TO THE BOAT');return}
  ui();loading=true;status('SEARCHING FOR NEAREST WATER BODY…');const center=mapRef.getCenter();
- load(center).then(data=>{if(!loading)return;parse(data);if(!polygons.length&&!rivers.length&&!coasts.length)throw Error('No mapped water found nearby');const v=spawn(center);if(!v)throw Error('No mapped sea, river or lake within 50 km');point=v.p;heading=0;speed=35;input.value='35';active=true;loading=false;controls.hidden=false;document.body.classList.add('sho1re1-boat-mode');draw();mapRef.setView(point,Math.max(14,mapRef.getZoom()),{animate:false});status('BOAT SPAWNED ON '+v.kind+' · HOLD JOYSTICK UP TO SAIL');last=0;raf=requestAnimationFrame(frame)}).catch(e=>{loading=false;status(e.message||'WATER MAP SEARCH FAILED')});
+ load(center).then(data=>{if(!loading)return;parse(data);if(!polygons.length&&!rivers.length&&!coasts.length)throw Error('No mapped water found nearby');const v=spawn(center);if(!v)throw Error('No mapped sea or river within 35 km');point=v.p;heading=0;speed=35;input.value='35';active=true;loading=false;controls.hidden=false;document.body.classList.add('sho1re1-boat-mode');draw();mapRef.setView(point,Math.max(14,mapRef.getZoom()),{animate:false});status('BOAT SPAWNED ON '+v.kind+' · HOLD JOYSTICK UP TO SAIL');last=0;raf=requestAnimationFrame(frame)}).catch(e=>{loading=false;status(e.message||'WATER MAP SEARCH FAILED')});
 }
 function frame(now){if(!active)return;if(last&&now-last<1000/30){raf=requestAnimationFrame(frame);return}const dt=last?Math.min(.05,(now-last)/1000):0;last=now;const d=window.Sho1re1Drive,j=d&&d.getJoystick?d.getJoystick():{x:0,y:0,active:false};if(j.active){const throttle=Math.max(0,Math.min(1,-j.y));if(throttle>.05){const r=nearest(point,rivers);if(r&&r.distance<115){const diff=((r.bearing-heading+540)%360)-180,tangent=Math.abs(diff)<90?r.bearing:(r.bearing+180)%360;turn((tangent+j.x*38+360)%360,95*dt)}else heading=(heading+j.x*58*dt+360)%360;const next=dest(point,heading,speed/3.6*throttle*dt);if(water(next)){point=next;if(now-lastMsg>2500){status(r&&r.distance<115?'CONNECTED RIVER · SAILING':'OPEN WATER · SAILING');lastMsg=now}}else if(now-lastMsg>1200){status('WATER EDGE · TURN BACK TOWARD OPEN WATER');lastMsg=now}}else if(Math.abs(j.x)>.08)heading=(heading+j.x*58*dt+360)%360}draw();mapRef.panTo(point,{animate:false});raf=requestAnimationFrame(frame)}
 function stop(){if(loading){loading=false;status('BOAT SEARCH CANCELLED')}if(!active){if(controls)controls.hidden=true;return true}active=false;cancelAnimationFrame(raf);raf=0;last=0;if(marker){mapRef.removeLayer(marker);marker=null}if(controls)controls.hidden=true;document.body.classList.remove('sho1re1-boat-mode');return true}
