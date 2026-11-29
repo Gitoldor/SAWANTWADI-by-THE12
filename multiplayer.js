@@ -4,7 +4,7 @@
   if (window.__sho1re1MultiplayerLoaded) return;
   window.__sho1re1MultiplayerLoaded = true;
   const API = 'https://sho1re1-multiplayer.sho1re1.workers.dev';
-  let socket=null, roomId='', playerId='', sendTimer=0, localName='', remote=new Map(), markerLayer=null;
+  let socket=null, roomId='', playerId='', sendTimer=0, localName='', remote=new Map(), markerLayer=null, lastSentState=null, lastSentAt=0;
   const css = document.createElement('style');
   css.textContent = `
     #sho-mp-launch{position:fixed;top:calc(56.25vw - 58px + env(safe-area-inset-top));right:15px;z-index:1000006;width:58px;height:58px;padding:0;border:0;border-radius:24px;background:rgba(255,255,255,.92);color:#111;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 16px 40px rgba(0,0,0,.28),0 4px 10px rgba(0,0,0,.10);display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;transition:transform .42s cubic-bezier(.16,1.5,.3,1),background .25s ease,box-shadow .3s ease;will-change:transform}
@@ -47,7 +47,22 @@
   function sendState(){
     if(!socket||socket.readyState!==WebSocket.OPEN)return;
     const s=currentState();if(!s||!Number.isFinite(Number(s.lat))||!Number.isFinite(Number(s.lng)))return;
+
+    const now=Date.now();
+    if(lastSentState){
+      const lat=Number(s.lat),lng=Number(s.lng),oldLat=Number(lastSentState.lat),oldLng=Number(lastSentState.lng);
+      const meters=Math.hypot((lat-oldLat)*111320,(lng-oldLng)*111320*Math.cos(lat*Math.PI/180));
+      const heading=Number(s.heading)||0,oldHeading=Number(lastSentState.heading)||0;
+      const headingChange=Math.abs(((heading-oldHeading+540)%360)-180);
+      const vehicleChanged=s.vehicle!==lastSentState.vehicle;
+      // Keep smooth live updates while moving, but do not broadcast the same
+      // stationary position ten times per second. Send a 1s heartbeat instead.
+      if(meters<0.5&&headingChange<2&& !vehicleChanged && now-lastSentAt<1000)return;
+    }
+
     socket.send(JSON.stringify({type:'state',state:s}));
+    lastSentState={...s};
+    lastSentAt=now;
   }
   function iconFor(p){
     const plane=p.vehicle==='plane';
@@ -85,9 +100,9 @@
     roomId=id;localName=name;status('Connecting to server…');
     const ws=new WebSocket(API.replace(/^http/,'ws')+'/api/rooms/'+encodeURIComponent(id)+'/ws?name='+encodeURIComponent(name));
     socket=ws;
-    ws.addEventListener('open',()=>{launch.title='Connected to multiplayer';launch.setAttribute('aria-label','Connected to multiplayer');status('Connected · sharing your vehicle when Drive is active.');sendTimer=setInterval(sendState,100);$('sho-mp-share').style.display='block';});
+    ws.addEventListener('open',()=>{lastSentState=null;lastSentAt=0;launch.title='Connected to multiplayer';launch.setAttribute('aria-label','Connected to multiplayer');status('Connected · sharing your vehicle when Drive is active.');sendTimer=setInterval(sendState,100);$('sho-mp-share').style.display='block';});
     ws.addEventListener('message',handleMessage);
-    ws.addEventListener('close',()=>{clearInterval(sendTimer);socket=null;launch.title='Multiplayer';launch.setAttribute('aria-label','Multiplayer');status('Disconnected from server.');});
+    ws.addEventListener('close',()=>{clearInterval(sendTimer);lastSentState=null;lastSentAt=0;socket=null;launch.title='Multiplayer';launch.setAttribute('aria-label','Multiplayer');status('Disconnected from server.');});
     ws.addEventListener('error',()=>status('Connection failed. Check the server URL and internet connection.'));
   }
   async function create(){
