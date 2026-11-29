@@ -7,7 +7,7 @@
   if (!mapRef || !window.L) return;
   window.__sho1re1MaxPlaneLoaded = true;
 
-  const OURAIRPORTS_RUNWAYS_URL = 'https://davidmegginson.github.io/ourairports-data/runways.csv';
+  const OURAIRPORTS_RUNWAYS_URL = 'https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/runways.csv';
   const RUNWAY_CACHE_NAME = 'sho1re1-ourairports-runways-v1';
   const RUNWAY_RADIUS = 150000;
   let allAirportRunways = null;
