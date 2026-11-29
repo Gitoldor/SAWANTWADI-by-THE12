@@ -32,9 +32,9 @@
     /* Sho1re1's native white-glass control language: restrained, rounded,
        black typography, soft shadows and the same Inter type system. */
     #sho1re1-drive-button{
-      position:fixed;right:160px;left:auto;bottom:calc(380px + env(safe-area-inset-bottom));
-      transform:translateY(18px) scale(.96);z-index:1000002;min-width:112px;height:42px;padding:0 16px;
-      border:1px solid rgba(0,0,0,.10);border-radius:999px;padding:0 16px;
+      position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));
+      transform:translate(-50%,18px) scale(.96);z-index:1000002;
+      border:1px solid rgba(0,0,0,.10);border-radius:999px;padding:13px 24px;
       background:rgba(255,255,255,.94);color:#111;
       font:800 13px Inter,system-ui,sans-serif;letter-spacing:.045em;
       box-shadow:0 10px 28px rgba(0,0,0,.20),inset 0 1px 0 rgba(255,255,255,.9);
@@ -44,16 +44,16 @@
       cursor:pointer;touch-action:manipulation;
     }
     body.sho-map-only #sho1re1-drive-button{
-      opacity:1;pointer-events:auto;transform:translateY(0) scale(1)
+      opacity:1;pointer-events:auto;transform:translate(-50%,0) scale(1)
     }
-    #sho1re1-drive-button:active{transform:translateY(1px) scale(.96);box-shadow:0 4px 12px rgba(0,0,0,.16)}
+    #sho1re1-drive-button:active{transform:translate(-50%,1px) scale(.96);box-shadow:0 4px 12px rgba(0,0,0,.16)}
     #sho1re1-drive-ui{
       position:fixed;inset:0;z-index:1000003;pointer-events:none;
       font-family:Inter,system-ui,sans-serif;color:#111
     }
     #sho1re1-drive-status{display:none!important}
     .sho1re1-drive-marker-instructions{
-      max-width:min(240px,calc(100vw - 42px));padding:7px 11px!important;
+      width:150px!important;max-width:calc(100vw - 42px)!important;padding:7px 11px!important;
       border:1px solid rgba(0,0,0,.12)!important;border-radius:14px!important;
       background:rgba(255,255,255,.96)!important;color:#111!important;
       box-shadow:0 6px 20px rgba(0,0,0,.22)!important;
@@ -62,7 +62,7 @@
     }
     .sho1re1-drive-marker-instructions:before{display:none!important}
     #sho1re1-joy-base{
-      position:absolute;right:14px;bottom:calc(275px + env(safe-area-inset-bottom));
+      position:absolute;right:14px;bottom:calc(110px + env(safe-area-inset-bottom));
       width:142px;height:142px;border-radius:50%;
       border:1px solid rgba(0,0,0,.14);
       background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.98),rgba(255,255,255,.84) 62%,rgba(235,237,240,.94));
@@ -85,7 +85,7 @@
       pointer-events:none;will-change:left,top
     }
     #sho1re1-speed-gears{
-      position:absolute;left:16px;bottom:calc(275px + env(safe-area-inset-bottom));
+      position:absolute;left:16px;bottom:calc(110px + env(safe-area-inset-bottom));
       display:flex;gap:9px;pointer-events:auto;z-index:5
     }
     #sho1re1-drive-ui button{
@@ -101,7 +101,7 @@
       background:#111;color:#fff;transform:scale(.95);
       box-shadow:0 2px 8px rgba(0,0,0,.16)
     }
-    #sho1re1-garage-button{position:absolute;left:16px;bottom:calc(330px + env(safe-area-inset-bottom));width:42px;height:42px;padding:0;border-radius:14px;font-size:0;pointer-events:auto;z-index:6;display:grid;place-items:center}
+    #sho1re1-garage-button{position:absolute;left:16px;bottom:calc(165px + env(safe-area-inset-bottom));width:42px;height:42px;padding:0;border-radius:14px;font-size:0;pointer-events:auto;z-index:6;display:grid;place-items:center}
     #sho1re1-garage-button svg{width:21px;height:21px;display:block}
     #sho1re1-garage-panel{position:absolute;left:14px;bottom:calc(382px + env(safe-area-inset-bottom));width:min(350px,calc(100vw - 28px));max-height:min(62vh,520px);overflow:auto;padding:14px;border:1px solid rgba(0,0,0,.1);border-radius:22px;background:rgba(255,255,255,.97);box-shadow:0 18px 55px rgba(0,0,0,.24);pointer-events:auto;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
     #sho1re1-garage-panel[hidden]{display:none}
@@ -114,7 +114,7 @@
     .sho1re1-garage-car button{min-width:86px;height:34px;padding:0 10px;border-radius:12px;font-size:10px}
     #sho1re1-garage-close{float:right;width:30px;height:30px;border-radius:50%;font-size:16px}
     #sho1re1-uturn{
-      position:absolute;right:64px;bottom:calc(430px + env(safe-area-inset-bottom));
+      position:absolute;right:64px;bottom:calc(265px + env(safe-area-inset-bottom));
       width:42px;height:42px;padding:0;border-radius:14px;
       font-size:0;pointer-events:auto;display:grid;place-items:center
     }
@@ -147,11 +147,10 @@
     #sho1re1-speed-actions [data-speed-cancel]{background:#f0f0f1!important;color:#222!important;box-shadow:none!important}
     #sho1re1-drive-ui[hidden]{display:none}
     @media(max-width:380px){
-      #sho1re1-joy-base{width:128px;height:128px;right:12px;bottom:calc(275px + env(safe-area-inset-bottom))}
-      #sho1re1-speed-gears{left:12px;bottom:calc(275px + env(safe-area-inset-bottom))}
-      #sho1re1-uturn{right:55px;bottom:calc(415px + env(safe-area-inset-bottom))}
-      #sho1re1-garage-button{left:12px;bottom:calc(330px + env(safe-area-inset-bottom))}
-      #sho1re1-drive-button{right:150px;bottom:calc(380px + env(safe-area-inset-bottom))}
+      #sho1re1-joy-base{width:128px;height:128px;right:12px;bottom:calc(110px + env(safe-area-inset-bottom))}
+      #sho1re1-speed-gears{left:12px;bottom:calc(110px + env(safe-area-inset-bottom))}
+      #sho1re1-uturn{right:55px;bottom:calc(250px + env(safe-area-inset-bottom))}
+      #sho1re1-garage-button{left:12px;bottom:calc(165px + env(safe-area-inset-bottom))}
       #sho1re1-joy-knob{width:52px;height:52px}
     }
     @media(prefers-reduced-motion:reduce){
