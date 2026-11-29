@@ -7,8 +7,10 @@
   const CACHE_MS = 10000;
   let cached = null;
   let cachedPlanId = null;
+  let cachedIdentity = null;
   let checkedAt = 0;
   let pending = null;
+  let pendingIdentity = null;
   const listeners = new Set();
 
   function authContext() {
@@ -32,9 +34,16 @@
     } catch (_) { return null; }
   }
 
-  function publish(active, planId) {
+  function currentIdentity() {
+    const ctx = authContext();
+    const user = getUser(ctx);
+    return user && user.email ? String(user.sub || user.email).trim().toLowerCase() : null;
+  }
+
+  function publish(active, planId, identity) {
     cached = active === true;
     cachedPlanId = cached ? (typeof planId === "string" ? planId : null) : null;
+    cachedIdentity = identity || null;
     checkedAt = Date.now();
     listeners.forEach(function (fn) { try { fn(cached); } catch (_) {} });
     try { root.dispatchEvent(new CustomEvent("sho1re1:prochange", { detail: { active: cached } })); } catch (_) {}
@@ -42,25 +51,29 @@
   }
 
   function check(force) {
-    if (pending) return pending;
-    if (!force && cached !== null && Date.now() - checkedAt < CACHE_MS) {
-      return Promise.resolve(cached);
-    }
-
     const ctx = authContext();
     const user = getUser(ctx);
-    if (!user) return Promise.resolve(publish(false));
+    const identity = user && user.email ? String(user.sub || user.email).trim().toLowerCase() : null;
+    if (pending) {
+      if (pendingIdentity === identity) return pending;
+      return pending.then(function () { return check(true); }, function () { return check(true); });
+    }
+    if (!force && cached !== null && cachedIdentity === identity && Date.now() - checkedAt < CACHE_MS) {
+      return Promise.resolve(cached);
+    }
+    if (!user) return Promise.resolve(publish(false, null, null));
 
     let sessionToken = "";
     try { sessionToken = ctx.auth && ctx.auth.getSessionToken ? ctx.auth.getSessionToken() : ""; } catch (_) {}
     let credential = "";
     if (!sessionToken) {
       try { credential = ctx.auth && ctx.auth.getCredential ? ctx.auth.getCredential() : ""; } catch (_) {}
-      if (!credential) return Promise.resolve(publish(false));
+      if (!credential) return Promise.resolve(publish(false, null, identity));
     }
 
     const requestedEmail = String(user.email || "").trim().toLowerCase();
     const requestedIdentity = String(user.sub || requestedEmail);
+    const requestIdentityKey = requestedIdentity.trim().toLowerCase();
 
     const sessionPromise = sessionToken ? Promise.resolve(sessionToken) : fetch(API.replace("/pro-status", "/auth-session"), {
       method: "POST",
@@ -76,6 +89,7 @@
       return result.sessionToken;
     });
 
+    pendingIdentity = requestIdentityKey;
     pending = sessionPromise.then(function (token) {
       return fetch(API, {
         method: "POST",
@@ -91,13 +105,16 @@
       const latestUser = getUser(latest);
       const latestIdentity = latestUser && String(latestUser.sub || String(latestUser.email || "").trim().toLowerCase());
       if (!latestUser || String(latestUser.email || "").trim().toLowerCase() !== requestedEmail || latestIdentity !== requestedIdentity) {
-        return publish(false);
+        return publish(false, null, null);
       }
-      return publish(result && result.success === true && result.active === true, result && result.planId);
+      return publish(result && result.success === true && result.active === true, result && result.planId, requestIdentityKey);
     }).catch(function () {
-      return publish(false);
+      return publish(false, null, requestIdentityKey);
     }).finally(function () {
-      pending = null;
+      if (pendingIdentity === requestIdentityKey) {
+        pending = null;
+        pendingIdentity = null;
+      }
     });
 
     return pending;
@@ -116,8 +133,8 @@
     check: function () { return check(false); },
     refresh: function () { return check(true); },
     onChange: onChange,
-    getCached: function () { return cached; },
-    getPlanId: function () { return cachedPlanId; }
+    getCached: function () { return cached === true && cachedIdentity === currentIdentity(); },
+    getPlanId: function () { return cachedIdentity === currentIdentity() ? cachedPlanId : null; }
   };
 
   // All feature modules receive the same result when identity or credentials change.
