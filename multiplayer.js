@@ -1,0 +1,107 @@
+/* Sho1re1 Multiplayer — optional live layer; leaves the existing map and vehicle logic intact. */
+(() => {
+  'use strict';
+  if (window.__sho1re1MultiplayerLoaded) return;
+  window.__sho1re1MultiplayerLoaded = true;
+  const API = 'https://sho1re1-multiplayer.sho1re1.workers.dev';
+  let socket=null, roomId='', playerId='', sendTimer=0, localName='', remote=new Map(), markerLayer=null;
+  const css = document.createElement('style');
+  css.textContent = `
+    #sho-mp-launch{position:fixed;top:calc(16px + env(safe-area-inset-top));right:16px;z-index:1000006;border:1px solid rgba(0,0,0,.1);border-radius:999px;padding:11px 15px;background:rgba(255,255,255,.94);color:#111;font:800 11px Inter,system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 8px 24px rgba(0,0,0,.18);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+    #sho-mp-modal{position:fixed;inset:0;z-index:1000010;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.58);backdrop-filter:blur(9px);font-family:Inter,system-ui,sans-serif}
+    #sho-mp-modal.open{display:flex}
+    #sho-mp-card{width:min(370px,100%);padding:22px;border-radius:25px;background:#fff;color:#111;box-shadow:0 24px 80px rgba(0,0,0,.3)}
+    #sho-mp-card h2{font-size:20px;font-weight:800;margin:0 0 6px}
+    #sho-mp-card p{font-size:12px;line-height:1.5;color:#666;margin:0 0 16px}
+    #sho-mp-name{width:100%;height:46px;padding:0 14px;border:1px solid #ddd;border-radius:13px;font:600 14px Inter,system-ui,sans-serif;outline:none;margin:0 0 12px}
+    .sho-mp-action{width:100%;height:44px;border:0;border-radius:13px;background:#111;color:#fff;font:800 12px Inter,system-ui,sans-serif;margin-top:8px}
+    .sho-mp-secondary{background:#f0f0f0;color:#111}
+    #sho-mp-status{font-size:11px;color:#666;margin-top:12px;min-height:16px}
+    #sho-mp-share{display:none;margin-top:12px;padding:12px;border-radius:13px;background:#f4f4f4;overflow-wrap:anywhere;font-size:11px;color:#333}
+    .sho-mp-player{background:rgba(255,255,255,.96);border:1px solid rgba(0,0,0,.18);border-radius:12px;padding:4px 7px;box-shadow:0 3px 12px rgba(0,0,0,.2);white-space:nowrap;font:800 10px Inter,system-ui,sans-serif;color:#111;text-align:center}
+    .sho-mp-car{width:28px;height:42px;display:grid;place-items:center;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45));transform-origin:50% 50%}
+    .sho-mp-car svg{width:26px;height:40px;display:block}
+  `;
+  document.head.appendChild(css);
+  const launch=document.createElement('button');launch.id='sho-mp-launch';launch.type='button';launch.textContent='MULTIPLAYER';
+  const modal=document.createElement('div');modal.id='sho-mp-modal';
+  modal.innerHTML='<section id="sho-mp-card"><h2>Multiplayer</h2><p>Create a private server and share its link. Friends open the same app, enter a name and join your live map.</p><input id="sho-mp-name" maxlength="24" autocomplete="nickname" placeholder="Your player name"><button class="sho-mp-action" id="sho-mp-create">CREATE SERVER</button><button class="sho-mp-action sho-mp-secondary" id="sho-mp-join">JOIN SERVER</button><div id="sho-mp-share"></div><div id="sho-mp-status"></div><button class="sho-mp-action sho-mp-secondary" id="sho-mp-close">CLOSE</button></section>';
+  document.body.append(launch,modal);
+  const $=id=>document.getElementById(id);
+  const status=t=>{$('sho-mp-status').textContent=t};
+  function open(){modal.classList.add('open');$('sho-mp-name').value=localStorage.getItem('sho1re1_mp_name')||'';}
+  function close(){modal.classList.remove('open');}
+  function safeName(){const n=$('sho-mp-name').value.trim().slice(0,24);if(!n){status('Enter a player name first.');return '';}localName=n;try{localStorage.setItem('sho1re1_mp_name',n)}catch(_){}return n;}
+  function getMap(){try{return typeof map!=='undefined'?map:window.map||null}catch(_){return window.map||null}}
+  function currentState(){
+    const plane=window.Sho1re1Plane;
+    if(plane&&plane.isActive&&plane.isActive()&&plane.getMultiplayerState)return plane.getMultiplayerState();
+    const drive=window.Sho1re1Drive;
+    if(drive&&drive.isActive&&drive.isActive()&&drive.getMultiplayerState)return drive.getMultiplayerState();
+    return null;
+  }
+  function sendState(){
+    if(!socket||socket.readyState!==WebSocket.OPEN)return;
+    const s=currentState();if(!s||!Number.isFinite(Number(s.lat))||!Number.isFinite(Number(s.lng)))return;
+    socket.send(JSON.stringify({type:'state',state:s}));
+  }
+  function iconFor(p){
+    const plane=p.vehicle==='plane';
+    const svg=plane?'<svg viewBox="0 0 24 40" aria-hidden="true"><path d="M12 1 15 14 22 20 22 24 14 22 14 35 18 38 18 40 12 38 6 40 6 38 10 35 10 22 2 24 2 20 9 14Z" fill="#111" stroke="#fff" stroke-width="1.2"/></svg>':'<svg viewBox="0 0 24 40" aria-hidden="true"><path d="M7 2 Q12 -1 17 2 L21 10 L22 30 Q22 37 12 38 Q2 37 2 30 L3 10Z" fill="#111" stroke="#fff" stroke-width="1.4"/><path d="M6 10 Q12 7 18 10 L18 17 L6 17Z" fill="#b9d7e8"/><path d="M6 25 L18 25 L18 31 Q12 34 6 31Z" fill="#555"/></svg>';
+    return L.divIcon({className:'',html:'<div class="sho-mp-car" style="transform:rotate('+Number(p.heading||0)+'deg)">'+svg+'</div><div class="sho-mp-player">'+escapeHtml(p.name)+' · '+escapeHtml(p.vehicle||'car')+'</div>',iconSize:[112,65],iconAnchor:[56,23]});
+  }
+  function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+  function updatePlayer(p){
+    if(!p||p.id===playerId)return;
+    const m=remote.get(p.id);
+    if(m){m.setLatLng([p.lat,p.lng]);m.setIcon(iconFor(p));}
+    else {const marker=L.marker([p.lat,p.lng],{icon:iconFor(p),interactive:false,zIndexOffset:8000}).addTo(markerLayer);remote.set(p.id,marker);}
+  }
+  function removePlayer(id){const m=remote.get(id);if(m){markerLayer.removeLayer(m);remote.delete(id);}}
+  function handleMessage(event){
+    let data;try{data=JSON.parse(event.data)}catch(_){return;}
+    if(data.type==='welcome'){playerId=data.playerId;(data.players||[]).forEach(updatePlayer);status('Connected · server '+roomId.slice(0,8));}
+    if(data.type==='join')status((data.player&&data.player.name||'A player')+' joined.');
+    if(data.type==='state')updatePlayer(data.player);
+    if(data.type==='leave')removePlayer(data.id);
+  }
+  function connect(id,name){
+    roomId=id;localName=name;status('Connecting to server…');
+    const ws=new WebSocket(API.replace(/^http/,'ws')+'/api/rooms/'+encodeURIComponent(id)+'/ws?name='+encodeURIComponent(name));
+    socket=ws;
+    ws.addEventListener('open',()=>{launch.textContent='IN SERVER';status('Connected · sharing your vehicle when Drive is active.');sendTimer=setInterval(sendState,100);$('sho-mp-share').style.display='block';});
+    ws.addEventListener('message',handleMessage);
+    ws.addEventListener('close',()=>{clearInterval(sendTimer);socket=null;launch.textContent='MULTIPLAYER';status('Disconnected from server.');});
+    ws.addEventListener('error',()=>status('Connection failed. Check the server URL and internet connection.'));
+  }
+  async function create(){
+    const name=safeName();if(!name)return;
+    $('sho-mp-create').disabled=true;status('Creating private server…');
+    try{
+      const r=await fetch(API+'/api/rooms',{method:'POST'});
+      const data=await r.json();if(!r.ok||!data.roomId)throw new Error(data.error||'Could not create server');
+      const url=new URL(location.href);url.searchParams.set('server',data.roomId);
+      $('sho-mp-share').style.display='block';$('sho-mp-share').innerHTML='<strong>INVITE LINK</strong><br>'+escapeHtml(url.href)+'<br><button class="sho-mp-action" id="sho-mp-copy">COPY INVITE LINK</button>';
+      $('sho-mp-copy').onclick=()=>{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(url.href).then(()=>status('Invite link copied.')).catch(()=>status('Copy failed; select the link above.'));};
+      connect(data.roomId,name);
+      history.replaceState({},'',url.href);
+    }catch(e){status(e.message||'Could not create server.');}
+    finally{$('sho-mp-create').disabled=false;}
+  }
+  function join(){
+    const name=safeName();if(!name)return;
+    const id=new URL(location.href).searchParams.get('server')||roomId;
+    if(!id){status('Open an invite link or create a server first.');return;}
+    if(socket)socket.close();
+    if(!markerLayer)markerLayer=L.layerGroup().addTo(getMap());
+    connect(id,name);
+  }
+  launch.addEventListener('click',open);
+  $('sho-mp-close').addEventListener('click',close);
+  $('sho-mp-create').addEventListener('click',create);
+  $('sho-mp-join').addEventListener('click',join);
+  const invite=new URL(location.href).searchParams.get('server');
+  if(invite){open();status('Invite detected · enter your name to join.');$('sho-mp-create').style.display='none';$('sho-mp-join').textContent='JOIN THIS SERVER';}
+  window.addEventListener('pagehide',()=>{clearInterval(sendTimer);if(socket)socket.close();});
+  window.Sho1re1Multiplayer={open,join,disconnect:()=>{if(socket)socket.close();remote.forEach(m=>markerLayer&&markerLayer.removeLayer(m));remote.clear();}};
+})();
