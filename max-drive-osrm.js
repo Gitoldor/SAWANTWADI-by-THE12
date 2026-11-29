@@ -21,6 +21,7 @@
   let roadMapEnabled=false, lastCameraBearing=null, rotationWrapper=null, cameraAngle=0;
   let townRoadLayer=null,townRoadLoadStarted=false,branchRenderer=null;
   let mapInteractionState=null, lastSteerRouteAt=0, selectedBranch=null, selectedBranchLine=null, selectedBranchCommit=false;
+  let roadJumpBusy=false;
   let junctionOptions=[], junctionRouteDistance=Infinity, waitingForJunctionChoice=false;
   let committedJunctionNodeId=null, committedJunctionPoint=null;
   let townRoadGeometry=[];
@@ -261,7 +262,7 @@
     const preferredHeading=hasTownRoad?road.heading:null;
     clearRoute();
     routeBusy=false;
-    joyEnd();
+    roadJumpBusy=true;
     lastHeading=null;lastRouteAt=0;lastSteerRouteAt=0;
     committedJunctionNodeId=null;committedJunctionPoint=null;
     selectedBranch=null;selectedBranchLine=null;selectedBranchCommit=false;
@@ -287,10 +288,12 @@
       lastVisualPoint=null;lastVisualHeading=NaN;
       setCar(currentPoint,currentHeading);
       mapRef.panTo(currentPoint,{animate:false});
-      setStatus('CAR MOVED TO SELECTED ROAD · PUSH DRIVE TO MOVE');
+      roadJumpBusy=false;
+      setStatus(joystick.active?'ROAD SELECTED · KEEP HOLDING DRIVE':'CAR MOVED TO SELECTED ROAD · PUSH DRIVE TO MOVE');
     }catch(err){
       if(!active||revision!==driveRevision)return;
       console.warn('MAX tapped-road snap:',err);
+      roadJumpBusy=false;
       setStatus('NO DRIVABLE ROAD FOUND · TAP CLOSER TO A ROAD');
       return;
     }
@@ -777,6 +780,7 @@
     if(lastFrame&&now-lastFrame<1000/30){raf=requestAnimationFrame(frame);return}
     if(!lastFrame)lastFrame=now;
     const dt=Math.min(.05,(now-lastFrame)/1000);lastFrame=now;
+    if(roadJumpBusy){raf=requestAnimationFrame(frame);return;}
     if(activeVehicle.price>0&&Number(activeVehicle.maintenanceUntil)<=Math.floor(Date.now()/1000)){
       if(!maintenanceExpiredShown){joyEnd();clearRoute();setStatus('MAINTENANCE EXPIRED · PAY TO DRIVE THIS CAR');maintenanceExpiredShown=true;}
       raf=requestAnimationFrame(frame);return;
@@ -809,12 +813,16 @@
   }
   function lockMapInteractions(){
     if(mapInteractionState)return;
-    mapInteractionState={dragging:!!(mapRef.dragging&&mapRef.dragging.enabled&&mapRef.dragging.enabled())};
+    const container=mapRef.getContainer();
+    mapInteractionState={dragging:!!(mapRef.dragging&&mapRef.dragging.enabled&&mapRef.dragging.enabled()),touchAction:container.style.touchAction};
+    // Keep browser gesture arbitration from cancelling a second finger's road tap.
+    container.style.touchAction='none';
     if(mapRef.dragging&&mapRef.dragging.disable)mapRef.dragging.disable();
   }
   function restoreMapInteractions(){
     if(!mapInteractionState)return;
     if(mapInteractionState.dragging&&mapRef.dragging&&mapRef.dragging.enable)mapRef.dragging.enable();
+    mapRef.getContainer().style.touchAction=mapInteractionState.touchAction||'';
     mapInteractionState=null;
   }
   function hideGpsMarker(){
