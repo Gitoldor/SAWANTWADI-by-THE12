@@ -32,8 +32,8 @@
     /* Sho1re1's native white-glass control language: restrained, rounded,
        black typography, soft shadows and the same Inter type system. */
     #sho1re1-drive-button{
-      position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));
-      transform:translate(-50%,18px) scale(.96);z-index:1000002;
+      position:fixed;right:160px;left:auto;bottom:calc(380px + env(safe-area-inset-bottom));
+      transform:translateY(18px) scale(.96);z-index:1000002;min-width:112px;height:42px;padding:0 16px;
       border:1px solid rgba(0,0,0,.10);border-radius:999px;padding:13px 24px;
       background:rgba(255,255,255,.94);color:#111;
       font:800 13px Inter,system-ui,sans-serif;letter-spacing:.045em;
@@ -44,25 +44,25 @@
       cursor:pointer;touch-action:manipulation;
     }
     body.sho-map-only #sho1re1-drive-button{
-      opacity:1;pointer-events:auto;transform:translate(-50%,0) scale(1)
+      opacity:1;pointer-events:auto;transform:translateY(0) scale(1)
     }
-    #sho1re1-drive-button:active{transform:translate(-50%,1px) scale(.96);box-shadow:0 4px 12px rgba(0,0,0,.16)}
+    #sho1re1-drive-button:active{transform:translateY(1px) scale(.96);box-shadow:0 4px 12px rgba(0,0,0,.16)}
     #sho1re1-drive-ui{
       position:fixed;inset:0;z-index:1000003;pointer-events:none;
       font-family:Inter,system-ui,sans-serif;color:#111
     }
-    #sho1re1-drive-status{
-      position:absolute;top:calc(72px + env(safe-area-inset-top));left:50%;
-      transform:translateX(-50%);max-width:calc(100vw - 36px);
-      overflow:hidden;text-overflow:ellipsis;padding:9px 15px;
-      border:1px solid rgba(0,0,0,.10);border-radius:999px;
-      background:rgba(255,255,255,.94);color:#111;
-      font-size:10px;font-weight:800;letter-spacing:.035em;white-space:nowrap;
-      box-shadow:0 7px 22px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.95);
-      backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)
+    #sho1re1-drive-status{display:none!important}
+    .sho1re1-drive-marker-instructions{
+      max-width:min(240px,calc(100vw - 42px));padding:7px 11px!important;
+      border:1px solid rgba(0,0,0,.12)!important;border-radius:14px!important;
+      background:rgba(255,255,255,.96)!important;color:#111!important;
+      box-shadow:0 6px 20px rgba(0,0,0,.22)!important;
+      font:800 10px/1.35 Inter,system-ui,sans-serif!important;
+      white-space:normal!important;text-align:center;pointer-events:none
     }
+    .sho1re1-drive-marker-instructions:before{display:none!important}
     #sho1re1-joy-base{
-      position:absolute;right:18px;bottom:calc(26px + env(safe-area-inset-bottom));
+      position:absolute;right:14px;bottom:calc(275px + env(safe-area-inset-bottom));
       width:142px;height:142px;border-radius:50%;
       border:1px solid rgba(0,0,0,.14);
       background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.98),rgba(255,255,255,.84) 62%,rgba(235,237,240,.94));
@@ -85,7 +85,7 @@
       pointer-events:none;will-change:left,top
     }
     #sho1re1-speed-gears{
-      position:absolute;left:16px;bottom:calc(26px + env(safe-area-inset-bottom));
+      position:absolute;left:16px;bottom:calc(275px + env(safe-area-inset-bottom));
       display:flex;gap:9px;pointer-events:auto;z-index:5
     }
     #sho1re1-drive-ui button{
@@ -101,8 +101,9 @@
       background:#111;color:#fff;transform:scale(.95);
       box-shadow:0 2px 8px rgba(0,0,0,.16)
     }
-    #sho1re1-garage-button{position:absolute;right:16px;top:calc(116px + env(safe-area-inset-top));min-width:92px;height:38px;padding:0 15px;border-radius:999px;font-size:11px;letter-spacing:.045em;pointer-events:auto;z-index:6}
-    #sho1re1-garage-panel{position:absolute;right:14px;top:calc(162px + env(safe-area-inset-top));width:min(350px,calc(100vw - 28px));max-height:min(62vh,520px);overflow:auto;padding:14px;border:1px solid rgba(0,0,0,.1);border-radius:22px;background:rgba(255,255,255,.97);box-shadow:0 18px 55px rgba(0,0,0,.24);pointer-events:auto;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+    #sho1re1-garage-button{position:absolute;left:16px;bottom:calc(330px + env(safe-area-inset-bottom));width:42px;height:42px;padding:0;border-radius:14px;font-size:0;pointer-events:auto;z-index:6;display:grid;place-items:center}
+    #sho1re1-garage-button svg{width:21px;height:21px;display:block}
+    #sho1re1-garage-panel{position:absolute;left:14px;bottom:calc(382px + env(safe-area-inset-bottom));width:min(350px,calc(100vw - 28px));max-height:min(62vh,520px);overflow:auto;padding:14px;border:1px solid rgba(0,0,0,.1);border-radius:22px;background:rgba(255,255,255,.97);box-shadow:0 18px 55px rgba(0,0,0,.24);pointer-events:auto;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
     #sho1re1-garage-panel[hidden]{display:none}
     #sho1re1-garage-panel h3{margin:0 0 5px;font:800 16px Inter,system-ui,sans-serif}
     #sho1re1-garage-panel p{margin:0 0 12px;color:#666;font:500 10px/1.5 Inter,system-ui,sans-serif}
@@ -113,10 +114,11 @@
     .sho1re1-garage-car button{min-width:86px;height:34px;padding:0 10px;border-radius:12px;font-size:10px}
     #sho1re1-garage-close{float:right;width:30px;height:30px;border-radius:50%;font-size:16px}
     #sho1re1-uturn{
-      position:absolute;left:16px;top:calc(116px + env(safe-area-inset-top));
-      min-width:92px;height:38px;padding:0 14px;border-radius:999px;
-      font-size:11px;letter-spacing:.035em;pointer-events:auto
+      position:absolute;right:64px;bottom:calc(430px + env(safe-area-inset-bottom));
+      width:42px;height:42px;padding:0;border-radius:14px;
+      font-size:0;pointer-events:auto;display:grid;place-items:center
     }
+    #sho1re1-uturn svg{width:21px;height:21px;display:block}
     #sho1re1-uturn[data-reversed="true"]{
       background:#111;color:#fff;border-color:#111;
       box-shadow:0 0 0 2px rgba(255,255,255,.72),0 5px 16px rgba(0,0,0,.2)
@@ -145,9 +147,11 @@
     #sho1re1-speed-actions [data-speed-cancel]{background:#f0f0f1!important;color:#222!important;box-shadow:none!important}
     #sho1re1-drive-ui[hidden]{display:none}
     @media(max-width:380px){
-      #sho1re1-joy-base{width:128px;height:128px;right:12px;bottom:calc(18px + env(safe-area-inset-bottom))}
-      #sho1re1-speed-gears{left:12px;bottom:calc(22px + env(safe-area-inset-bottom))}
-      #sho1re1-uturn{left:12px;top:calc(116px + env(safe-area-inset-top))}
+      #sho1re1-joy-base{width:128px;height:128px;right:12px;bottom:calc(275px + env(safe-area-inset-bottom))}
+      #sho1re1-speed-gears{left:12px;bottom:calc(275px + env(safe-area-inset-bottom))}
+      #sho1re1-uturn{right:55px;bottom:calc(415px + env(safe-area-inset-bottom))}
+      #sho1re1-garage-button{left:12px;bottom:calc(330px + env(safe-area-inset-bottom))}
+      #sho1re1-drive-button{right:150px;bottom:calc(380px + env(safe-area-inset-bottom))}
       #sho1re1-joy-knob{width:52px;height:52px}
     }
     @media(prefers-reduced-motion:reduce){
@@ -161,7 +165,19 @@
     const a=window.Sho1re1Pro;
     return !!(a&&a.getCached()===true&&/MAX/i.test(String(a.getPlanId()||'')));
   }
-  function setStatus(v){if(status)status.textContent=v;}
+  function setStatus(v){
+    if(status)status.textContent=String(v||'');
+    let marker=null;
+    try{if(window.Sho1re1Plane&&window.Sho1re1Plane.isActive&&window.Sho1re1Plane.isActive()&&window.Sho1re1Plane.getMarker)marker=window.Sho1re1Plane.getMarker()}catch(_){}
+    marker=marker||car;
+    if(!marker)return;
+    const message=String(v||'');
+    try{
+      if(marker.getTooltip())marker.setTooltipContent(message);
+      else marker.bindTooltip(message,{permanent:true,direction:'top',offset:[0,-28],className:'sho1re1-drive-marker-instructions',opacity:.98});
+      if(!marker.isTooltipOpen())marker.openTooltip();
+    }catch(_){}
+  }
   function junctionGraphReady(){
     const graph=window.Sho1re1RoadGraph;
     if(!graph||!currentPoint)return false;
@@ -310,7 +326,7 @@
     if(ui)return;
     driveButton=document.createElement('button');driveButton.id='sho1re1-drive-button';driveButton.type='button';driveButton.textContent='START DRIVE';driveButton.hidden=true;document.body.appendChild(driveButton);
     ui=document.createElement('div');ui.id='sho1re1-drive-ui';ui.hidden=true;
-    ui.innerHTML='<div id="sho1re1-drive-status">READY</div><button id="sho1re1-garage-button" type="button">GARAGE</button><section id="sho1re1-garage-panel" hidden><button id="sho1re1-garage-close" type="button" aria-label="Close garage">×</button><h3>Car Garage</h3><p>Free vehicles stay available. Paid cars unlock once, then need manual monthly maintenance at the same price. Expired cars cannot be driven.</p><div id="sho1re1-garage-list">Loading garage…</div></section><button id="sho1re1-uturn" type="button" data-reversed="false" aria-label="Turn the car around" aria-pressed="false">↶ U-TURN</button><div id="sho1re1-speed-gears"><button class="sho1re1-gear" type="button" data-gear="up" aria-label="Increase speed">＋</button><button class="sho1re1-gear" type="button" data-gear="down" aria-label="Decrease speed">−</button></div><section id="sho1re1-speed-popup" hidden role="dialog" aria-modal="true" aria-labelledby="sho1re1-speed-title"><h3 id="sho1re1-speed-title">Set custom speed</h3><p>Enter a speed in metres per second.</p><input id="sho1re1-speed-value" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 25"><div id="sho1re1-speed-actions"><button type="button" data-speed-cancel>Cancel</button><button type="button" data-speed-apply>Apply</button></div></section><div id="sho1re1-joy-base" aria-label="Driving joystick"><div id="sho1re1-joy-knob"></div></div>';
+    ui.innerHTML='<div id="sho1re1-drive-status">READY</div><button id="sho1re1-garage-button" type="button" aria-label="Open garage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M8 21v-7h8v7M8 10h8"/></svg></button><section id="sho1re1-garage-panel" hidden><button id="sho1re1-garage-close" type="button" aria-label="Close garage">×</button><h3>Car Garage</h3><p>Free vehicles stay available. Paid cars unlock once, then need manual monthly maintenance at the same price. Expired cars cannot be driven.</p><div id="sho1re1-garage-list">Loading garage…</div></section><button id="sho1re1-uturn" type="button" data-reversed="false" aria-label="Turn the car around" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg></button><div id="sho1re1-speed-gears"><button class="sho1re1-gear" type="button" data-gear="up" aria-label="Increase speed">＋</button><button class="sho1re1-gear" type="button" data-gear="down" aria-label="Decrease speed">−</button></div><section id="sho1re1-speed-popup" hidden role="dialog" aria-modal="true" aria-labelledby="sho1re1-speed-title"><h3 id="sho1re1-speed-title">Set custom speed</h3><p>Enter a speed in metres per second.</p><input id="sho1re1-speed-value" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 25"><div id="sho1re1-speed-actions"><button type="button" data-speed-cancel>Cancel</button><button type="button" data-speed-apply>Apply</button></div></section><div id="sho1re1-joy-base" aria-label="Driving joystick"><div id="sho1re1-joy-knob"></div></div>';
     document.body.appendChild(ui);status=ui.querySelector('#sho1re1-drive-status');joystickBase=ui.querySelector('#sho1re1-joy-base');joystickKnob=ui.querySelector('#sho1re1-joy-knob');uTurnButton=ui.querySelector('#sho1re1-uturn');uTurnButton.addEventListener('click',toggleUTurn);
     const garageButton=ui.querySelector('#sho1re1-garage-button'),garagePanel=ui.querySelector('#sho1re1-garage-panel'),garageList=ui.querySelector('#sho1re1-garage-list');
     const garageAuthPayload=()=>new Promise((resolve,reject)=>{
@@ -443,7 +459,7 @@
     if(uTurnButton){
       uTurnButton.dataset.reversed=driveFacingBack?'true':'false';
       uTurnButton.setAttribute('aria-pressed',driveFacingBack?'true':'false');
-      uTurnButton.textContent=driveFacingBack?'↻ U-TURN':'↶ U-TURN';
+      uTurnButton.innerHTML=driveFacingBack?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 10 5 5-5 5"/><path d="M20 15H10a6 6 0 0 1 0-12h2"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg>';
     }
     setCar(currentPoint,currentHeading);
     lastVisualPoint=L.latLng(currentPoint.lat,currentPoint.lng);lastVisualHeading=currentHeading;
@@ -872,7 +888,7 @@
       currentPoint=mapRef.getCenter();
       currentHeading=0;driveFacingBack=false;
       lastVisualPoint=L.latLng(currentPoint.lat,currentPoint.lng);lastVisualHeading=currentHeading;
-      if(uTurnButton){uTurnButton.dataset.reversed='false';uTurnButton.setAttribute('aria-pressed','false');uTurnButton.textContent='↶ U-TURN';}
+      if(uTurnButton){uTurnButton.dataset.reversed='false';uTurnButton.setAttribute('aria-pressed','false');uTurnButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg>';}
       active=true;loading=false;ui.hidden=false;
       setCar(currentPoint,currentHeading);
       if(roadMap){roadMap.setCamera(0,42);lastCameraBearing=0;}
