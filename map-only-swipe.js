@@ -33,7 +33,7 @@
     #map .sho-map-recenter-control {
       transition:
         transform var(--sho-map-slide-duration) var(--sho-map-slide-ease) !important;
-      will-change: transform;
+      /* Avoid a permanent compositing layer for this small control. */
     }
     body.sho-map-only #map .sho-map-recenter-control {
       transform: translate3d(0, 205px, 0) !important;
@@ -49,7 +49,7 @@
       transition:
         transform var(--sho-map-slide-duration) var(--sho-map-slide-ease),
         opacity var(--sho-map-slide-duration) var(--sho-map-slide-ease) !important;
-      will-change: transform, opacity;
+      /* Keep controls in normal compositing until a transition occurs. */
     }
 
     /* Let the shared swipe transition own the AI button's transform. */
