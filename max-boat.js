@@ -81,6 +81,7 @@ function placeBoat(event){
 function start(){
  if(active||loading||selecting)return;const d=window.Sho1re1Drive;if(!d||!d.isActive||!d.isActive()){status('START MAX DRIVE FIRST');return}
  if(window.Sho1re1Plane&&window.Sho1re1Plane.isActive&&window.Sho1re1Plane.isActive()&&window.Sho1re1Plane.stop()===false){status('LAND THE PLANE BEFORE SWITCHING TO THE BOAT');return}
+ if(window.Sho1re1Train&&window.Sho1re1Train.isActive&&window.Sho1re1Train.isActive())window.Sho1re1Train.stop();
  ui();loading=true;status('LOADING SEA & RIVER MAP…');const center=mapRef.getCenter();
  load(center).then(data=>{if(!loading)return;parse(data);if(!rivers.length&&!coasts.length)throw Error('No mapped sea or river data found nearby');loading=false;selecting=true;mapRef.on('click',placeBoat);status('TAP YOUR CHOSEN SEA OR RIVER LOCATION TO SPAWN THE BOAT · LAKES NOT ALLOWED')}).catch(e=>{loading=false;status(e.message||'WATER MAP SEARCH FAILED')});
 }
