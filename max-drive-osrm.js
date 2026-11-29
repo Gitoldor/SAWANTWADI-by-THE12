@@ -388,8 +388,29 @@
     }
     function selectVehicle(v,until){
       if(v.price>0&&Number(until)<=Math.floor(Date.now()/1000)){setStatus('MAINTENANCE REQUIRED · PAY TO DRIVE THIS CAR');return}
-      if(window.Sho1re1Plane&&window.Sho1re1Plane.isActive()&&window.Sho1re1Plane.stop()===false)return;
-      activeVehicle={id:v.id,name:v.name,speedKmh:v.speed,price:v.price,maintenanceUntil:Number(until)};maintenanceExpiredShown=false;localStorage.setItem('sho1re1_garage_selected_v1',v.id);SPEED_MPS=Math.min(SPEED_MPS,v.speed/3.6);if(currentPoint)setCar(currentPoint,currentHeading);garagePanel.hidden=true;setStatus(v.name.toUpperCase()+' SELECTED · MAX '+v.speed+' KM/H');flashSpeed();
+      const returningFromPlane=!!(window.Sho1re1Plane&&window.Sho1re1Plane.isActive&&window.Sho1re1Plane.isActive());
+      if(returningFromPlane&&window.Sho1re1Plane.stop()===false)return;
+      activeVehicle={id:v.id,name:v.name,speedKmh:v.speed,price:v.price,maintenanceUntil:Number(until)};
+      maintenanceExpiredShown=false;
+      localStorage.setItem('sho1re1_garage_selected_v1',v.id);
+      SPEED_MPS=Math.min(SPEED_MPS,v.speed/3.6);
+      if(currentPoint){
+        // Plane flight temporarily pauses the car simulation; it must not
+        // discard its route, junction state, position, or marker. Put the
+        // map back over that exact saved car position when switching back.
+        setCar(currentPoint,currentHeading);
+        if(returningFromPlane){
+          lastVisualPoint=L.latLng(currentPoint.lat,currentPoint.lng);
+          lastVisualHeading=currentHeading;
+          mapRef.stop();
+          mapRef.setView(currentPoint,Math.max(17,mapRef.getZoom()),{animate:false});
+          if(window.Sho1re1RoadMap&&window.Sho1re1RoadMap.setCamera)
+            window.Sho1re1RoadMap.setCamera(cameraAngle,42);
+        }
+      }
+      garagePanel.hidden=true;
+      setStatus((returningFromPlane?'CAR RESTORED · ':'')+v.name.toUpperCase()+' SELECTED · MAX '+v.speed+' KM/H');
+      flashSpeed();
     }
     garageButton.addEventListener('click',()=>{garagePanel.hidden=!garagePanel.hidden;if(!garagePanel.hidden)refreshGarage()});
     ui.querySelector('#sho1re1-garage-close').addEventListener('click',()=>garagePanel.hidden=true);
