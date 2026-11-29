@@ -2917,9 +2917,12 @@ searchBtn.onclick = () => {
   }
 };
 
+let searchFilterTimer = null;
 searchInput.oninput = (e) => {
   searchQuery = e.target.value.toLowerCase().trim();
-  applyFilters();
+  clearTimeout(searchFilterTimer);
+  // Filtering rebuilds cards and clustered markers; coalesce rapid keystrokes.
+  searchFilterTimer = setTimeout(applyFilters, searchQuery ? 110 : 0);
 };
 
 function applyFilters() {
