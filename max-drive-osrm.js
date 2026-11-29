@@ -167,7 +167,7 @@
   function setStatus(v){
     if(status)status.textContent=String(v||'');
     let marker=null;
-    try{if(window.Sho1re1Plane&&window.Sho1re1Plane.isActive&&window.Sho1re1Plane.isActive()&&window.Sho1re1Plane.getMarker)marker=window.Sho1re1Plane.getMarker();if(!marker&&window.Sho1re1Boat&&window.Sho1re1Boat.isActive&&window.Sho1re1Boat.isActive()&&window.Sho1re1Boat.getMarker)marker=window.Sho1re1Boat.getMarker()}catch(_){}
+    try{if(window.Sho1re1Plane&&window.Sho1re1Plane.isActive&&window.Sho1re1Plane.isActive()&&window.Sho1re1Plane.getMarker)marker=window.Sho1re1Plane.getMarker();if(!marker&&window.Sho1re1Boat&&window.Sho1re1Boat.isActive&&window.Sho1re1Boat.isActive()&&window.Sho1re1Boat.getMarker)marker=window.Sho1re1Boat.getMarker();if(!marker&&window.Sho1re1Train&&window.Sho1re1Train.isActive&&window.Sho1re1Train.isActive()&&window.Sho1re1Train.getMarker)marker=window.Sho1re1Train.getMarker()}catch(_){}
     marker=marker||car;
     if(!marker)return;
     const message=String(v||'');
@@ -393,6 +393,8 @@
       const returningFromPlane=!!(window.Sho1re1Plane&&window.Sho1re1Plane.isActive&&window.Sho1re1Plane.isActive());
       const returningFromBoat=!!(window.Sho1re1Boat&&window.Sho1re1Boat.isActive&&window.Sho1re1Boat.isActive());
       if(returningFromBoat&&window.Sho1re1Boat.stop()===false)return;
+      const returningFromTrain=!!(window.Sho1re1Train&&window.Sho1re1Train.isActive&&window.Sho1re1Train.isActive());
+      if(returningFromTrain&&window.Sho1re1Train.stop()===false)return;
       if(returningFromPlane&&window.Sho1re1Plane.stop()===false)return;
       activeVehicle={id:v.id,name:v.name,speedKmh:v.speed,price:v.price,maintenanceUntil:Number(until)};
       maintenanceExpiredShown=false;
@@ -865,7 +867,7 @@
   }
   function frame(now){
     if(!active)return;
-    if((window.Sho1re1Plane&&window.Sho1re1Plane.isActive&&window.Sho1re1Plane.isActive())||(window.Sho1re1Boat&&window.Sho1re1Boat.isActive&&window.Sho1re1Boat.isActive())){
+    if((window.Sho1re1Plane&&window.Sho1re1Plane.isActive&&window.Sho1re1Plane.isActive())||(window.Sho1re1Boat&&window.Sho1re1Boat.isActive&&window.Sho1re1Boat.isActive())||(window.Sho1re1Train&&window.Sho1re1Train.isActive&&window.Sho1re1Train.isActive())){
       raf=requestAnimationFrame(frame);return;
     }
     // Cap expensive map/route work to 30 updates per second on mobile.
