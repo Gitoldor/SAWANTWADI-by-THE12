@@ -831,7 +831,7 @@
   function restoreGpsMarker(){document.querySelectorAll('[data-drive-hidden="1"]').forEach(el=>{el.style.opacity='';delete el.dataset.driveHidden})}
   async function start(){
     if(active||loading)return;
-    loading=true;buildUI();ui.hidden=false;setStatus('VERIFYING MAX ACCESS…');
+    loading=true;roadJumpBusy=false;buildUI();ui.hidden=false;setStatus('VERIFYING MAX ACCESS…');
     const graph=window.Sho1re1RoadGraph;
     const graphWarm=graph&&graph.preload?graph.preload().catch(()=>null):Promise.resolve(null);
     const roadMap=window.Sho1re1RoadMap;
@@ -906,7 +906,7 @@
     if(err)console.warn('MAX Drive start:',err);
   }
   function stop(){
-    driveRevision++;routeBusy=false;driveFacingBack=false;
+    driveRevision++;routeBusy=false;roadJumpBusy=false;driveFacingBack=false;
     townRoadLoadStarted=false;
     if(uTurnButton){uTurnButton.dataset.reversed='false';uTurnButton.setAttribute('aria-pressed','false');uTurnButton.textContent='↶ U-TURN';}
     active=false;loading=false;cancelAnimationFrame(raf);raf=0;lastFrame=0;lastVisualPoint=null;lastVisualHeading=NaN;joyEnd();
