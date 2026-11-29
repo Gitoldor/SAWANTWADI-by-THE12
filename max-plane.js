@@ -7,8 +7,9 @@
   if (!mapRef || !window.L) return;
   window.__sho1re1MaxPlaneLoaded = true;
 
+  const AIRPORTROUTES_GEOSEARCH_URL = 'https://www.airportroutes.com/api/geosearch-airports/';
   const OURAIRPORTS_RUNWAYS_URL = 'https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/runways.csv';
-  const RUNWAY_CACHE_NAME = 'sho1re1-ourairports-runways-v1';
+  const RUNWAY_CACHE_NAME = 'sho1re1-airportroutes-runways-v2';
   const RUNWAY_RADIUS = 150000;
   let allAirportRunways = null;
   let active = false, raf = 0, lastFrame = 0, planeMarker = null;
@@ -117,15 +118,36 @@
     if(!allAirportRunways.length)throw new Error('OurAirports contains no usable runway records');
     return allAirportRunways;
   }
+  async function fetchAirportRoutes(center){
+    const url=new URL(AIRPORTROUTES_GEOSEARCH_URL);
+    url.searchParams.set('lat',String(center.lat));
+    url.searchParams.set('lng',String(center.lng));
+    url.searchParams.set('radius','150');
+    const response=await fetch(url.toString(),{mode:'cors',cache:'no-store'});
+    if(!response.ok)throw new Error('AirportRoutes HTTP '+response.status);
+    const data=await response.json();
+    const rows=Array.isArray(data)?data:(data.features||data.results||data.airports||data.data||[]);
+    const airports=rows.map(row=>{
+      const p=row.properties||row.airport||row;
+      const coords=row.geometry&&row.geometry.coordinates;
+      const ident=p.ident||p.icao||p.icao_code||p.icaoCode||p.airport_ident||p.code||'';
+      const lat=Number(p.latitude??p.lat??p.latitude_deg??(coords&&coords[1]));
+      const lng=Number(p.longitude??p.lng??p.lon??p.longitude_deg??(coords&&coords[0]));
+      return {ident:String(ident).toUpperCase(),name:p.name||p.airport_name||p.municipality||ident,lat,lng};
+    }).filter(a=>a.ident&&Number.isFinite(a.lat)&&Number.isFinite(a.lng));
+    if(!airports.length)throw new Error('AirportRoutes returned no usable nearby airports');
+    return airports;
+  }
   async function fetchRunways(center,force=false){
     if(!force&&Date.now()-lastAirportFetch<30000&&runways.length)return runways;
     lastAirportFetch=Date.now();
-    const all=await loadAirportRunwayData();
-    const found=all.filter(r=>{
-      const mid=L.latLng((r.points[0].lat+r.points[1].lat)/2,(r.points[0].lng+r.points[1].lng)/2);
-      return mapRef.distance(center,mid)<=RUNWAY_RADIUS+(r.lengthFt?Math.min(r.lengthFt*.1524,5000):0);
+    const [all,airports]=await Promise.all([loadAirportRunwayData(),fetchAirportRoutes(center)]);
+    const byIdent=new Map(airports.map(a=>[a.ident,a]));
+    const found=all.filter(r=>byIdent.has(r.airportIdent)).map(r=>{
+      const airport=byIdent.get(r.airportIdent);
+      return {...r,airportName:airport.name,airportLat:airport.lat,airportLng:airport.lng};
     });
-    if(!found.length)throw new Error('No OurAirports runway found within 150 km');
+    if(!found.length)throw new Error('AirportRoutes found nearby airports, but no matching runway geometry was available');
     runways=found;
     if(airportLayer)mapRef.removeLayer(airportLayer);
     airportLayer=L.layerGroup();
@@ -224,7 +246,7 @@
       ui.querySelector('#sho1re1-plane-speed').value=String(speedKmh);
       setRoute(path.points,'takeoff');stage='takeoff';
       drawPlane();mapRef.setView(point,Math.max(14,mapRef.getZoom()),{animate:false});
-      setStatus('NEAREST AIRPORT · '+currentRunway.name.toUpperCase()+' · TAKEOFF ROUTE');
+      setStatus('NEAREST AIRPORT · '+(currentRunway.airportName||currentRunway.airportIdent).toUpperCase()+' · '+currentRunway.name.toUpperCase()+' · TAKEOFF ROUTE');
       lastFrame=0;raf=requestAnimationFrame(frame);
     }catch(err){setStatus(err.message||'AIRPORT SEARCH FAILED');stage='error';}
   }
