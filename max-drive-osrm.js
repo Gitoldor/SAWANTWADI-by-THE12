@@ -317,10 +317,22 @@
       if(!user||!user.email)return reject(new Error('Sign in with Google to use your cloud garage.'));
       const identity={email:String(user.email).trim().toLowerCase(),sub:String(user.sub||''),name:String(user.displayName||user.googleName||user.email.split('@')[0])};
       if(sessionToken)return resolve({...identity,sessionToken});
+      const finishWithCredential=async value=>{
+        if(!value)throw new Error('Google sign-in could not be refreshed.');
+        try{
+          const response=await fetch('https://sawantwadi-read-api.onrender.com/auth-session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({credential:value}),cache:'no-store'});
+          const result=await response.json().catch(()=>({}));
+          if(response.ok&&result.success===true&&result.sessionToken){
+            try{if(auth&&auth.setSessionToken)auth.setSessionToken(result.sessionToken,result.expiresAt)}catch(_){}
+            return {...identity,sessionToken:result.sessionToken};
+          }
+        }catch(_){}
+        return {...identity,credential:value};
+      };
       try{credential=auth&&auth.getCredential?auth.getCredential():''}catch(_){}
-      if(credential)return resolve({...identity,credential});
+      if(credential)return finishWithCredential(credential).then(resolve,reject);
       if(!auth||typeof auth.requestCredential!=='function')return reject(new Error('Your saved sign-in needs refreshing. Please try again.'));
-      let done=false;const finish=value=>{if(done)return;done=true;clearTimeout(timer);value?resolve({...identity,credential:value}):reject(new Error('Google sign-in could not be refreshed.'))};
+      let done=false;const finish=value=>{if(done)return;done=true;clearTimeout(timer);finishWithCredential(value).then(resolve,reject)};
       const timer=setTimeout(()=>finish(''),45000);try{auth.requestCredential(value=>finish(value||''))}catch(_){finish('')}
     });
     async function garageRequest(path,body={}){const auth=await garageAuthPayload();const response=await fetch(GARAGE_API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,...auth}),cache:'no-store'});const data=await response.json().catch(()=>({}));if(!response.ok||!data.success)throw new Error(data.error||'Garage request failed');return data}
