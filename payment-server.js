@@ -135,6 +135,38 @@ async function verifyGoogleCredential(token) {
   };
 }
 
+// Garage accepts the same long-lived Sho1re1 app session used by PRO and Cloud Saves.
+// The read API validates the signed session against the supplied account email.
+async function verifyGarageIdentity(body) {
+  if (body && body.credential) return verifyGoogleCredential(body.credential);
+  const email = String(body && body.email || "").trim().toLowerCase();
+  const sessionToken = String(body && body.sessionToken || "");
+  if (!email || !sessionToken || sessionToken.length > 12000) {
+    throw Object.assign(new Error("Saved Sho1re1 sign-in required"), { status: 401 });
+  }
+  let response;
+  try {
+    response = await fetch("https://sawantwadi-read-api.onrender.com/pro-status", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ email, sessionToken }),
+      cache: "no-store"
+    });
+  } catch (_) {
+    throw Object.assign(new Error("Could not validate your saved Sho1re1 session. Check your connection."), { status: 503 });
+  }
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || result.success !== true ||
+      (result.email && String(result.email).trim().toLowerCase() !== email)) {
+    throw Object.assign(new Error("Your saved Sho1re1 session expired. Please sign in again."), { status: 401 });
+  }
+  return {
+    sub: String(body.sub || email),
+    email,
+    name: String(body.name || email.split("@")[0]).slice(0, 80)
+  };
+}
+
 function signContinuation(data) {
   const payload = Buffer.from(JSON.stringify(data)).toString("base64url");
   const signature = crypto.createHmac("sha256", FAMGATEWAY_API_KEY).update(payload).digest("base64url");
@@ -238,13 +270,13 @@ const server = http.createServer(async (req, res) => {
     await ensureSchema();
     if (req.method === "POST" && url.pathname === "/api/garage") {
       const body = await readBody(req);
-      const identity = await verifyGoogleCredential(body.credential);
+      const identity = await verifyGarageIdentity(body);
       const rows = await queryD1("SELECT vehicle_id,unlocked_at,maintenance_until,updated_at FROM sho1re1_garage_vehicles WHERE email=? COLLATE NOCASE ORDER BY unlocked_at ASC",[identity.email]);
       const now=Math.floor(Date.now()/1000);
       return send(res,200,{success:true,email:identity.email,cars:GARAGE_CARS,owned:rows.map(row=>({vehicleId:row.vehicle_id,unlockedAt:Number(row.unlocked_at),maintenanceUntil:Number(row.maintenance_until),active:Number(row.maintenance_until)>now}))});
     }
     if (req.method === "POST" && url.pathname === "/api/garage/orders") {
-      const body=await readBody(req),identity=await verifyGoogleCredential(body.credential);
+      const body=await readBody(req),identity=await verifyGarageIdentity(body);
       const vehicleId=String(body.vehicleId||""),action=String(body.action||""),vehicle=GARAGE_CARS[vehicleId];
       if(!vehicle||!["unlock","maintenance"].includes(action))return send(res,400,{success:false,error:"Invalid garage purchase"});
       const owned=await queryD1("SELECT vehicle_id FROM sho1re1_garage_vehicles WHERE email=? COLLATE NOCASE AND vehicle_id=? LIMIT 1",[identity.email,vehicleId]);
