@@ -32,7 +32,7 @@
     /* Sho1re1's native white-glass control language: restrained, rounded,
        black typography, soft shadows and the same Inter type system. */
     #sho1re1-drive-button{
-      position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));
+      position:fixed;left:50%;top:auto;bottom:calc(22px + env(safe-area-inset-bottom));
       transform:translate(-50%,18px) scale(.96);z-index:1000002;
       border:1px solid rgba(0,0,0,.10);border-radius:999px;padding:13px 24px;
       background:rgba(255,255,255,.94);color:#111;
@@ -444,7 +444,22 @@
     if(!driveButton)return;
     const show=document.body.classList.contains('sho-map-only')&&!active&&hasMaxAccess();
     driveButton.hidden=!show;driveButton.style.display=show?'block':'none';driveButton.setAttribute('aria-hidden',show?'false':'true');
+    if(show){
+      const recenter=document.getElementById('sho1re1-recenter-button');
+      if(recenter){
+        const r=recenter.getBoundingClientRect();
+        const h=driveButton.getBoundingClientRect().height||48;
+        const w=driveButton.offsetWidth||150;
+        driveButton.style.left=Math.max(8,Math.min(window.innerWidth-w-8,r.left+(r.width-w)/2))+'px';
+        driveButton.style.top=Math.max(8,r.top-h-8)+'px';
+        driveButton.style.bottom='auto';
+        driveButton.style.transform='none';
+      }
+    }else{
+      driveButton.style.left='50%';driveButton.style.top='auto';driveButton.style.bottom='calc(22px + env(safe-area-inset-bottom))';driveButton.style.transform='translate(-50%,18px) scale(.96)';
+    }
   }
+  window.addEventListener('resize',syncVisibility,{passive:true});
   function toggleUTurn(){
     if(!active||!currentPoint)return;
     driveFacingBack=!driveFacingBack;
