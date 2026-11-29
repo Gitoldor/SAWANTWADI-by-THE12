@@ -291,6 +291,8 @@
     }else if(stage==='landing'){
       if(followRoute(dt,Math.max(48,Math.min(85,speedKmh/3.6)))){
         stage='grounded';altitude=0;route=[];if(routeLine){mapRef.removeLayer(routeLine);routeLine=null}
+        const takeoffPath=runwayTakeoffPath(currentRunway,point);
+        point=takeoffPath.points[0];heading=takeoffPath.heading;setRoute(takeoffPath.points,'takeoff');
         takeoffElapsed=0;
         setStatus('LANDED · HOLD JOYSTICK UP TO START TAKEOFF');
       }
