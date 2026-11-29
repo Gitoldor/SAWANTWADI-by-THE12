@@ -233,7 +233,7 @@
     try{
       const list=await fetchRunways(point,true),near=nearestRunway(point,list);
       if(!near)throw new Error('No mapped airport runway found');
-      if(near.distance>10000)throw new Error('FLY CLOSER TO AN AIRPORT · LANDING PROMPT APPEARS WITHIN 10 KM');
+      if(near.distance>1000)throw new Error('FLY CLOSER TO AN AIRPORT · LANDING PROMPT APPEARS WITHIN 10 KM');
       if(landPromptMarker){mapRef.removeLayer(landPromptMarker);landPromptMarker=null}
       let pts=near.runway.points.slice();
       const first=pts[0],last=pts[pts.length-1];
@@ -272,7 +272,7 @@
     try{
       const list=await fetchRunways(point,true),near=nearestRunway(point,list);
       if(!active||stage!=='free')return;
-      if(near&&near.distance<=10000){
+      if(near&&near.distance<=1000){
         if(!landPromptMarker){
           const html='<button type="button" class="sho1re1-plane-land-prompt">LAND AT AIRPORT</button>';
           landPromptMarker=L.marker(point,{icon:L.divIcon({className:'',html,iconSize:[108,34],iconAnchor:[54,58]}),interactive:true,zIndexOffset:12000}).addTo(mapRef);
