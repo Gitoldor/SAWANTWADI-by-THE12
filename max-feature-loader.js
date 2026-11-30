@@ -50,7 +50,7 @@
       if (!isMax()) return;
       await addScript('./max-road-graph.js?v=20261128curvefix1');
       if (!isMax()) return;
-      await addScript('./max-drive-osrm.js?v=20261130stopcleanup3');
+      await addScript('./max-drive-osrm.js?v=20261130smoothstart1');
       if (!isMax()) return;
       await addScript('./max-plane.js?v=20261130toruswrap1');
       if (!isMax()) return;
