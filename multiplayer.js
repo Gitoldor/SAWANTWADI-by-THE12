@@ -4,7 +4,7 @@
   if (window.__sho1re1MultiplayerLoaded) return;
   window.__sho1re1MultiplayerLoaded = true;
   const API = 'https://sho1re1-multiplayer.sho1re1.workers.dev';
-  let socket=null, roomId='', playerId='', clientId='', sendTimer=0, reconnectTimer=0, reconnectAttempts=0, connectGeneration=0, intentionalClose=false, localName='', remote=new Map(), markerLayer=null, lastSentState=null, lastSentAt=0, geoWatchId=null, footPosition=null;
+  let socket=null, roomId='', playerId='', clientId='', sendTimer=0, reconnectTimer=0, reconnectAttempts=0, connectGeneration=0, intentionalClose=false, localName='', remote=new Map(), markerLayer=null, lastSentState=null, lastSentAt=0, geoWatchId=null, footPosition=null, walkMode=false, walkPosition=null, walkX=0, walkY=0, walkTimer=0;
   const css = document.createElement('style');
   css.textContent = `
     #sho-mp-launch{position:fixed;top:calc(56.25vw - 58px + env(safe-area-inset-top));right:15px;z-index:1000006;width:58px;height:58px;padding:0;border:0;border-radius:24px;background:rgba(255,255,255,.92);color:#111;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 16px 40px rgba(0,0,0,.28),0 4px 10px rgba(0,0,0,.10);display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;transition:transform .42s cubic-bezier(.16,1.5,.3,1),background .25s ease,box-shadow .3s ease;will-change:transform}
@@ -23,14 +23,21 @@
     .sho-mp-player{position:absolute;left:0;top:43px;width:112px;box-sizing:border-box;background:rgba(255,255,255,.96);border:1px solid rgba(0,0,0,.18);border-radius:12px;padding:4px 7px;box-shadow:0 3px 12px rgba(0,0,0,.2);white-space:nowrap;font:800 10px Inter,system-ui,sans-serif;color:#111;text-align:center}
     .sho-mp-car{position:absolute;left:42px;top:1px;width:28px;height:42px;display:grid;place-items:center;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45));transform-origin:50% 50%}
     .sho-mp-car svg{width:26px;height:40px;display:block}
+    #sho-walk-pad{position:fixed;left:22px;bottom:calc(28px + env(safe-area-inset-bottom));z-index:1000008;width:124px;height:124px;border-radius:50%;background:rgba(255,255,255,.78);border:1px solid rgba(0,0,0,.18);box-shadow:0 8px 28px rgba(0,0,0,.2);backdrop-filter:blur(12px);touch-action:none;display:none;align-items:center;justify-content:center;user-select:none}
+    #sho-walk-pad.active{display:flex}
+    #sho-walk-stick{width:48px;height:48px;border-radius:50%;background:#111;box-shadow:0 3px 12px rgba(0,0,0,.3);transform:translate(0,0);pointer-events:none}
+    #sho-walk-exit{position:fixed;left:22px;bottom:calc(164px + env(safe-area-inset-bottom));z-index:1000008;display:none;border:0;border-radius:12px;background:#111;color:#fff;padding:10px 14px;font:800 11px Inter,system-ui,sans-serif}
+    #sho-walk-exit.active{display:block}
   `;
   document.head.appendChild(css);
   const launch=document.createElement('button');launch.id='sho-mp-launch';launch.type='button';launch.setAttribute('aria-label','Multiplayer');launch.title='Multiplayer';launch.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>';
   const modal=document.createElement('div');modal.id='sho-mp-modal';
-  modal.innerHTML='<section id="sho-mp-card"><h2>Multiplayer</h2><p>Create a private server and share its link. Friends open the same app, enter a name and join your live map.</p><input id="sho-mp-name" maxlength="24" autocomplete="nickname" placeholder="Your player name"><button class="sho-mp-action" id="sho-mp-create">CREATE SERVER</button><button class="sho-mp-action sho-mp-secondary" id="sho-mp-join">JOIN SERVER</button><div id="sho-mp-share"></div><div id="sho-mp-status"></div><button class="sho-mp-action sho-mp-secondary" id="sho-mp-close">CLOSE</button></section>';
+  modal.innerHTML='<section id="sho-mp-card"><h2>Multiplayer</h2><p>Create a private server and share its link. Friends open the same app, enter a name and join your live map.</p><input id="sho-mp-name" maxlength="24" autocomplete="nickname" placeholder="Your player name"><button class="sho-mp-action" id="sho-mp-create">CREATE SERVER</button><button class="sho-mp-action sho-mp-secondary" id="sho-mp-join">JOIN SERVER</button><button class="sho-mp-action sho-mp-secondary" id="sho-mp-walk">START WALK MODE</button><div id="sho-mp-share"></div><div id="sho-mp-status"></div><button class="sho-mp-action sho-mp-secondary" id="sho-mp-close">CLOSE</button></section>';
   launch.hidden = true;
   css.textContent += '\n    #sho-mp-launch[hidden]{display:none!important}\n  ';
   document.body.append(launch,modal);
+  const walkPad=document.createElement('div');walkPad.id='sho-walk-pad';walkPad.innerHTML='<div id="sho-walk-stick"></div>';
+  const walkExit=document.createElement('button');walkExit.id='sho-walk-exit';walkExit.type='button';walkExit.textContent='EXIT WALK';document.body.append(walkPad,walkExit);
   const $=id=>document.getElementById(id);
   const status=t=>{$('sho-mp-status').textContent=t};
   function getClientId(){try{let id=localStorage.getItem('sho1re1_mp_client_id');if(!/^[a-f0-9-]{36}$/i.test(id||'')){id=crypto.randomUUID();localStorage.setItem('sho1re1_mp_client_id',id);}return id;}catch(_){return crypto.randomUUID();}}
@@ -43,6 +50,7 @@
     if(plane&&plane.isActive&&plane.isActive()&&plane.getMultiplayerState)return plane.getMultiplayerState();
     const drive=window.Sho1re1Drive;
     if(drive&&drive.isActive&&drive.isActive()&&drive.getMultiplayerState)return drive.getMultiplayerState();
+    if(walkMode&&walkPosition)return {...walkPosition,vehicle:'person',mode:'walking'};
     return footPosition;
   }
   function startLocationSharing(){
@@ -57,6 +65,36 @@
         status('Connected · '+(messages[err&&err.code]||'Waiting for location permission.'));
       },{enableHighAccuracy:false,maximumAge:3000,timeout:15000});
     }catch(_){status('Connected · location sharing could not start.');}
+  }
+  function startWalkMode(){
+    if(walkMode)return;
+    const m=getMap(),start=footPosition||(m&&m.getCenter?m.getCenter():null);
+    if(!start){status('Map is not ready yet.');return;}
+    walkPosition={lat:Number(start.lat),lng:Number(start.lng),heading:0,speed:0,vehicle:'person',mode:'walking'};
+    walkMode=true;
+    if(geoWatchId!==null&&navigator.geolocation)try{navigator.geolocation.clearWatch(geoWatchId)}catch(_){}
+    geoWatchId=null;footPosition=null;
+    walkPad.classList.add('active');walkExit.classList.add('active');close();
+    status('Walk mode active · move with the joystick.');
+  }
+  function stopWalkMode(){
+    walkMode=false;walkX=0;walkY=0;clearInterval(walkTimer);walkTimer=0;
+    walkPad.classList.remove('active');walkExit.classList.remove('active');
+    const stick=document.getElementById('sho-walk-stick');if(stick)stick.style.transform='translate(0,0)';
+    if(socket&&socket.readyState===WebSocket.OPEN)startLocationSharing();
+  }
+  function moveWalk(){
+    if(!walkMode||!walkPosition)return;
+    const magnitude=Math.hypot(walkX,walkY);if(magnitude<.12)return;
+    const m=getMap();if(!m)return;
+    const heading=(Math.atan2(walkX,-walkY)*180/Math.PI+360)%360;
+    const distance=1.45*.05*Math.min(1,magnitude),rad=heading*Math.PI/180;
+    const lat=walkPosition.lat+Math.cos(rad)*distance/111320;
+    const lngScale=Math.max(.15,Math.cos(walkPosition.lat*Math.PI/180));
+    let lng=walkPosition.lng+Math.sin(rad)*distance/(111320*lngScale);
+    if(lng>180)lng-=360;if(lng< -180)lng+=360;
+    walkPosition={lat:Math.max(-85,Math.min(85,lat)),lng,heading,speed:1.45,vehicle:'person',mode:'walking'};
+    if(m.panTo)m.panTo([walkPosition.lat,walkPosition.lng],{animate:false});
   }
   function stopLocationSharing(){
     if(geoWatchId!==null&&navigator.geolocation)try{navigator.geolocation.clearWatch(geoWatchId)}catch(_){}
@@ -144,7 +182,7 @@
       reconnectAttempts=0;clearTimeout(reconnectTimer);lastSentState=null;lastSentAt=0;
       launch.title='Connected to multiplayer';launch.setAttribute('aria-label','Connected to multiplayer');
       status('Connected · sharing your location with this server.');
-      startLocationSharing();
+      if(!walkMode)startLocationSharing();
       clearInterval(sendTimer);sendTimer=setInterval(sendState,250);
       $('sho-mp-share').style.display='block';
     });
@@ -167,7 +205,7 @@
   function disconnect(manual=true){
     intentionalClose=manual;connectGeneration++;clearTimeout(reconnectTimer);clearInterval(sendTimer);
     const old=socket;socket=null;if(old)try{old.close(1000,'Client disconnect')}catch(_){}
-    lastSentState=null;lastSentAt=0;stopLocationSharing();
+    lastSentState=null;lastSentAt=0;stopLocationSharing();stopWalkMode();
     remote.forEach(entry=>markerLayer&&markerLayer.removeLayer(entry.marker||entry));remote.clear();
     if(manual){roomId='';playerId='';status('Disconnected.');}
   }
@@ -199,6 +237,13 @@
   $('sho-mp-close').addEventListener('click',close);
   $('sho-mp-create').addEventListener('click',create);
   $('sho-mp-join').addEventListener('click',join);
+  $('sho-mp-walk').addEventListener('click',startWalkMode);
+  walkExit.addEventListener('click',stopWalkMode);
+  const updateWalkPad=e=>{const r=walkPad.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),limit=39,len=Math.hypot(dx,dy),scale=len>limit?limit/len:1;walkX=dx/limit;walkY=dy/limit;document.getElementById('sho-walk-stick').style.transform='translate('+dx*scale+'px,'+dy*scale+'px)'};
+  walkPad.addEventListener('pointerdown',e=>{if(!walkMode)return;walkPad.setPointerCapture(e.pointerId);updateWalkPad(e);if(!walkTimer)walkTimer=setInterval(moveWalk,50)});
+  walkPad.addEventListener('pointermove',e=>{if(walkPad.hasPointerCapture(e.pointerId))updateWalkPad(e)});
+  const releaseWalk=()=>{walkX=0;walkY=0;document.getElementById('sho-walk-stick').style.transform='translate(0,0)';clearInterval(walkTimer);walkTimer=0};
+  walkPad.addEventListener('pointerup',releaseWalk);walkPad.addEventListener('pointercancel',releaseWalk);
   const invite=new URL(location.href).searchParams.get('server');
   if(invite){open();status('Invite detected · enter your name to join.');$('sho-mp-create').style.display='none';$('sho-mp-join').textContent='JOIN THIS SERVER';}
   window.addEventListener('online',()=>{if(roomId&&!socket)scheduleReconnect(connectGeneration);});
@@ -210,5 +255,5 @@
     if(!enabled){close();disconnect(true);launch.title='Multiplayer';launch.setAttribute('aria-label','Multiplayer');}
     else if(invite){open();status('MAX invite detected · enter your name to join.');}
   }
-  window.Sho1re1Multiplayer={open,join,setAccess,disconnect:()=>disconnect(true)};
+  window.Sho1re1Multiplayer={open,join,setAccess,disconnect:()=>disconnect(true),startWalkMode,stopWalkMode,isWalking:()=>walkMode};
 })();
