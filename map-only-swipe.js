@@ -216,7 +216,7 @@
     const driving = !!(drive && drive.isActive && drive.isActive());
     const mapOnly = document.body.classList.contains('sho-map-only');
     const driveControl = event.target instanceof Element &&
-      event.target.closest('#sho1re1-drive-ui, #sho1re1-drive-button, #sho-map-restore-handle');
+      event.target.closest('#sho1re1-drive-ui, #sho1re1-drive-button');
     if (driving) {
       // Drive locks map panning, so accept the carousel-return swipe from the
       // whole screen. This also works when the gesture starts above the old
