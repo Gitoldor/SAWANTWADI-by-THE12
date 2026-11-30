@@ -52,7 +52,7 @@
       if (!isMax()) return;
       await addScript('./max-drive-osrm.js?v=20261130strictmax1');
       if (!isMax()) return;
-      await addScript('./max-plane.js?v=20261130airportdedupe1');
+      await addScript('./max-plane.js?v=20261130toruswrap1');
       if (!isMax()) return;
       await addScript('./multiplayer.js?v=20261130state-dedupe1');
       if (!isMax()) return;
