@@ -3,8 +3,27 @@
 const API="https://sawantwadi-read-api.onrender.com/notifications",
       START=5000,
       INTERVAL=1000,
-      MAX=3;
+      MAX=3,
+      SEEN_KEY="sho1re1_notifications_seen_v1";
 
+function notificationKey(item){
+  if(!item)return "";
+  const id=item.id==null?"":String(item.id);
+  const revision=String(item.updated_at||item.updatedAt||item.created_at||item.createdAt||item.message||"");
+  if(id)return "id:"+id+":"+revision;
+  return "content:"+[item.title,item.message,item.link,item.image].map(value=>String(value||"").trim()).join("|");
+}
+
+function readSeenNotifications(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(SEEN_KEY)||"[]");
+    return new Set(Array.isArray(saved)?saved.map(String):[]);
+  }catch(_){return new Set();}
+}
+
+function saveSeenNotifications(seen){
+  try{localStorage.setItem(SEEN_KEY,JSON.stringify(Array.from(seen).slice(-100)));}catch(_){}
+}
 
 /* =========================
    LOAD DATA FROM D1
@@ -921,29 +940,14 @@ function start(){
      NOTIFICATION SOUND
   ========================= */
 
-  const notifyAudio=
-    new Audio(
-      "https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3"
-    );
-
-
-  notifyAudio.volume=.05;
-
-
-  function playNotificationSound(){
-
-    notifyAudio.currentTime=0;
-
-    notifyAudio.play().catch(()=>{});
-
-  }
-
-
   const data=
     window.Sho1re1Notifications;
 
 
   if(!data?.length)return;
+
+  const seenNotifications=readSeenNotifications();
+  const highlights=data.filter(item=>!seenNotifications.has(notificationKey(item))).slice(0,MAX);
 
 
   /* =========================
@@ -1015,6 +1019,9 @@ function start(){
 
 
   root.append(stack);
+
+  const unreadDot=trigger.querySelector("span");
+  if(unreadDot)unreadDot.hidden=highlights.length===0;
 
 
   hint.textContent=
@@ -1159,13 +1166,21 @@ function start(){
      SHOW HIGHLIGHTS
   ========================= */
 
+  if(!highlights.length){
+    trigger.classList.add("show");
+    hint.classList.add("show");
+    return;
+  }
+
   setTimeout(()=>{
 
-    data.forEach((d,i)=>{
+    if(opened)return;
+
+    highlights.forEach((d,i)=>{
 
       setTimeout(()=>{
 
-        if(dismissed)return;
+        if(dismissed||opened)return;
 
         const c=
           card(
@@ -1177,11 +1192,6 @@ function start(){
         cards.unshift(c);
 
         stack.prepend(c);
-
-
-        /* SOUND */
-
-        playNotificationSound();
 
 
         requestAnimationFrame(()=>{
@@ -1253,7 +1263,7 @@ function start(){
     ========================= */
 
     const end=
-      data.length*
+      highlights.length*
       INTERVAL+
       700;
 
@@ -1302,6 +1312,7 @@ function start(){
         trigger.classList.add("show");
 
         hint.classList.add("show");
+        if(unreadDot)unreadDot.hidden=true;
 
       },450);
 
@@ -1497,7 +1508,9 @@ function start(){
 
 
     opened=true;
-
+    data.forEach(item=>seenNotifications.add(notificationKey(item)));
+    saveSeenNotifications(seenNotifications);
+    if(unreadDot)unreadDot.hidden=true;
 
     build();
 
