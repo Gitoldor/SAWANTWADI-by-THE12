@@ -34,7 +34,7 @@
   };
 
   function iconFor(label) {
-    const value = label.toLowerCase().replace(/\\s+/g, " ").trim();
+    const value = label.toLowerCase().replace(/\s+/g, " ").trim();
     if (/^(×|✕|✖|\+|＋|−|-)$/u.test(value)) return null;
     if (/cancel|close|dismiss/.test(value)) return "close";
     if (/back|previous/.test(value)) return "back";
@@ -70,7 +70,7 @@
     if (button.disabled && !button.textContent.trim()) return;
     if (button.querySelector("svg, img, canvas, video")) return;
 
-    const label = (button.textContent || "").replace(/\\s+/g, " ").trim();
+    const label = (button.textContent || "").replace(/\s+/g, " ").trim();
     if (!label) return;
     const icon = iconFor(label);
     if (!icon) return;
