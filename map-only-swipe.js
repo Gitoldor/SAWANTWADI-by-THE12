@@ -187,11 +187,17 @@
     if (document.body.classList.contains('sho-map-only')) {
       if (!onRestore) return;
     } else {
-      // Map canvas, Leaflet controls, buttons, links, inputs and page edge zones
-      // are excluded so native map interactions remain unaffected.
+      // While MAX Drive is active, an upward pull anywhere on the cards/filter
+      // surface exits Drive, including when the gesture begins on a card button.
+      // Normal taps still work; only a deliberate vertical drag is intercepted.
+      const drive = window.Sho1re1Drive;
+      const driving = !!(drive && drive.isActive && drive.isActive());
       if (!inOverlay(event.target)) return;
-      if (event.target.closest('button, input, textarea, select, a, .swipe-zone')) return;
-      if (event.clientY < window.innerHeight * .14 || event.clientY > window.innerHeight * .92) return;
+      if (!driving) {
+        // Outside Drive, keep buttons, links, inputs and page-edge gestures native.
+        if (event.target.closest('button, input, textarea, select, a, .swipe-zone')) return;
+        if (event.clientY < window.innerHeight * .14 || event.clientY > window.innerHeight * .92) return;
+      }
     }
 
     startX = event.clientX;
@@ -222,10 +228,16 @@
     pointerId = null;
     if (Math.abs(dy) < 75 || Math.abs(dy) < Math.abs(dx) * 1.35) return;
 
-    if (!trackingRestore && dy > 0) {
-      document.body.classList.add('sho-map-only');
-    } else if (trackingRestore && dy < 0) {
+    if (trackingRestore && dy < 0) {
       restoreCardsAndExitDrive();
+    } else if (!trackingRestore && dy < -75) {
+      const drive = window.Sho1re1Drive;
+      if (drive && drive.isActive && drive.isActive()) {
+        event.preventDefault();
+        restoreCardsAndExitDrive();
+      }
+    } else if (!trackingRestore && dy > 0) {
+      document.body.classList.add('sho-map-only');
     }
   }
 
