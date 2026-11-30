@@ -33,7 +33,8 @@
   document.body.append(launch,modal);
   const $=id=>document.getElementById(id);
   const status=t=>{$('sho-mp-status').textContent=t};
-  function getClientId(){try{let id=localStorage.getItem('sho1re1_mp_client_id');if(!/^[a-f0-9-]{36}$/i.test(id||'')){id=crypto.randomUUID();localStorage.setItem('sho1re1_mp_client_id',id);}return id;}catch(_){return crypto.randomUUID();}}\n  function open(){modal.classList.add('open');$('sho-mp-name').value=localStorage.getItem('sho1re1_mp_name')||'';}
+  function getClientId(){try{let id=localStorage.getItem('sho1re1_mp_client_id');if(!/^[a-f0-9-]{36}$/i.test(id||'')){id=crypto.randomUUID();localStorage.setItem('sho1re1_mp_client_id',id);}return id;}catch(_){return crypto.randomUUID();}}
+  function open(){modal.classList.add('open');$('sho-mp-name').value=localStorage.getItem('sho1re1_mp_name')||'';}
   function close(){modal.classList.remove('open');}
   function safeName(){const n=$('sho-mp-name').value.trim().slice(0,24);if(!n){status('Enter a player name first.');return '';}localName=n;try{localStorage.setItem('sho1re1_mp_name',n)}catch(_){}return n;}
   function getMap(){try{return typeof map!=='undefined'?map:window.map||null}catch(_){return window.map||null}}
