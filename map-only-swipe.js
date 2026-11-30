@@ -122,6 +122,34 @@
       opacity: 1;
       pointer-events: auto;
     }
+
+    /* Drive starts in map-only mode, so the real carousel is off-screen and
+       cannot receive a swipe. Reuse its former bottom-screen footprint as a
+       transparent swipe surface. Drive's own controls sit above this layer. */
+    body.sho-map-only.sho1re1-driving #sho-map-restore-handle {
+      left: 0;
+      bottom: 0;
+      width: 100vw;
+      height: 240px;
+      transform: none;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      opacity: 1;
+      pointer-events: auto;
+      touch-action: none;
+      z-index: 1000001;
+    }
+    body.sho-map-only.sho1re1-driving #sho-map-restore-handle::before {
+      position: absolute;
+      left: 50%;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+    }
+
     body:not(.sho-map-only) #sho-map-restore-handle { display: none; }
 
     @media (prefers-reduced-motion: reduce) {
@@ -248,5 +276,13 @@
   document.addEventListener('pointerdown', onPointerDown, { passive: true, capture: true });
   document.addEventListener('pointerup', onPointerUp, { passive: true, capture: true });
   document.addEventListener('pointercancel', cancelPointer, { passive: true, capture: true });
-  restore.addEventListener('click', restoreCardsAndExitDrive);
+  restore.addEventListener('click', event => {
+    const drive = window.Sho1re1Drive;
+    const wideDriveSurface = !!(drive && drive.isActive && drive.isActive() &&
+      document.body.classList.contains('sho-map-only'));
+    // In Drive mode the transparent 240px surface is for swipes only.
+    // Keep a tap on the small visible bottom handle as the explicit fallback.
+    if (wideDriveSurface && event.clientY < window.innerHeight - 52) return;
+    restoreCardsAndExitDrive();
+  });
 })();
