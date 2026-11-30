@@ -486,7 +486,7 @@
       maintenanceExpiredShown=false;SPEED_MPS=5/3.6;
       if(ui)ui.classList.add('sho1re1-walking');
       if(exitVehicleButton)exitVehicleButton.hidden=true;
-      if(garagePanel)garagePanel.hidden=true;
+      const garagePanelEl=ui&&ui.querySelector('#sho1re1-garage-panel');if(garagePanelEl)garagePanelEl.hidden=true;
       setCar(currentPoint,currentHeading);
       lastVisualPoint=L.latLng(currentPoint.lat,currentPoint.lng);lastVisualHeading=currentHeading;
       if(roadMapEnabled&&window.Sho1re1RoadMap)window.Sho1re1RoadMap.setCamera(currentHeading,42);
