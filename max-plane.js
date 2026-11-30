@@ -47,10 +47,20 @@
     return L.latLng(lat2*180/Math.PI,lng2*180/Math.PI);
   }
   function lineDistance(p,a,b){
+    const world=window.Sho1re1World;
+    if(world&&world.distanceToSegment)return world.distanceToSegment(p,a,b);
     const cos=Math.cos(rad(p.lat)),xy=q=>({x:(q.lng-p.lng)*111320*cos,y:(q.lat-p.lat)*110540});
     const A=xy(a),B=xy(b),dx=B.x-A.x,dy=B.y-A.y,den=dx*dx+dy*dy;
     const t=den?Math.max(0,Math.min(1,-(A.x*dx+A.y*dy)/den)):0;
     return Math.hypot(A.x+t*dx,A.y+t*dy);
+  }
+  function worldDistance(a,b){
+    const world=window.Sho1re1World;
+    return world&&world.distance?world.distance(a,b):mapRef.distance(a,b);
+  }
+  function visualPoint(p){
+    const world=window.Sho1re1World;
+    return world&&world.nearestCopy?world.nearestCopy(p):p;
   }
   function nearestRunway(p,list){
     let best=null,distance=Infinity;
@@ -150,7 +160,7 @@
       airports=collected;
       try{localStorage.setItem(cacheKey,JSON.stringify({savedAt:Date.now(),airports}))}catch(_){}
     }
-    return airports.filter(a=>mapRef.distance(center,L.latLng(a.lat,a.lng))<=RUNWAY_RADIUS);
+    return airports.filter(a=>worldDistance(center,L.latLng(a.lat,a.lng))<=RUNWAY_RADIUS);
   }
   async function fetchRunways(center,force=false){
     if(!force&&Date.now()-lastAirportFetch<30000&&runways.length)return runways;
@@ -172,7 +182,7 @@
       if(airportLayer)mapRef.removeLayer(airportLayer);
       airportLayer=L.layerGroup();
       found.forEach(r=>{
-        L.polyline(r.points,{color:'#17a7e8',weight:3,opacity:.7,dashArray:'7 8',interactive:false}).addTo(airportLayer);
+        L.polyline(window.Sho1re1World?window.Sho1re1World.unwrapPath(r.points):r.points,{color:'#17a7e8',weight:3,opacity:.7,dashArray:'7 8',interactive:false}).addTo(airportLayer);
       });
       airportLayer.addTo(mapRef);
       return found;
@@ -198,16 +208,16 @@
   function drawPlane(){
     if(!planeMarker){
       const html='<div class="sho1re1-plane-icon"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 2 29 19 44 28 44 33 29 29 27 43 33 46 33 49 24 46 15 49 15 46 21 43 19 29 4 33 4 28 19 19Z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg></div>';
-      planeMarker=L.marker(point,{icon:L.divIcon({className:'',html,iconSize:[38,38],iconAnchor:[19,19]}),interactive:false,zIndexOffset:15000}).addTo(mapRef);
+      planeMarker=L.marker(visualPoint(point),{icon:L.divIcon({className:'',html,iconSize:[38,38],iconAnchor:[19,19]}),interactive:false,zIndexOffset:15000}).addTo(mapRef);
     }
     if(!mapRef.hasLayer(planeMarker))planeMarker.addTo(mapRef);
     planeMarker.setZIndexOffset(15000);
     planeMarker.setOpacity(1);
-    planeMarker.setLatLng(point);
+    planeMarker.setLatLng(visualPoint(point));
     const el=planeMarker.getElement();if(el){const inner=el.querySelector('.sho1re1-plane-icon');if(inner)inner.style.transform='rotate('+heading+'deg)'}
   }
   function setRoute(points,kind){
-    route=points.map(p=>L.latLng(p.lat,p.lng));routeIndex=0;
+    route=window.Sho1re1World?window.Sho1re1World.unwrapPath(points):points.map(p=>L.latLng(p.lat,p.lng));routeIndex=0;
     if(routeLine)mapRef.removeLayer(routeLine);
     routeLine=L.polyline(route,{color:kind==='landing'?'#19a66a':'#078cff',weight:5,opacity:.9,dashArray:'9 7',interactive:false}).addTo(mapRef);
   }
@@ -232,7 +242,7 @@
   function runwayTakeoffPath(r,origin){
     const pts=r.points.slice();
     const first=pts[0],last=pts[pts.length-1];
-    if(mapRef.distance(origin||point,first)>mapRef.distance(origin||point,last))pts.reverse();
+    if(worldDistance(origin||point,first)>worldDistance(origin||point,last))pts.reverse();
     const start=pts[0],end=pts[pts.length-1],dir=bearing(start,end);
     const climb=destination(end,dir,4500);
     return {points:[...pts,climb],heading:dir};
@@ -255,7 +265,7 @@
       if(landPromptMarker){mapRef.removeLayer(landPromptMarker);landPromptMarker=null}
       let pts=near.runway.points.slice();
       const first=pts[0],last=pts[pts.length-1];
-      if(mapRef.distance(point,first)>mapRef.distance(point,last))pts.reverse();
+      if(worldDistance(point,first)>worldDistance(point,last))pts.reverse();
       const threshold=pts[0],far=pts[pts.length-1],dir=bearing(threshold,far);
       const approach=destination(threshold,(dir+180)%360,5000);
       const mid=destination(threshold,(dir+180)%360,1800);
@@ -274,7 +284,7 @@
 
     ensureUI();active=true;hasTakenOff=false;hasLanded=false;lastProximityCheck=0;landingRequestBusy=false;controls.hidden=false;document.body.classList.add('sho1re1-plane-mode');stage='loading';setStatus('SEARCHING FOR NEAREST AIRPORT…');
     try{
-      const center=mapRef.getCenter(),list=await fetchRunways(center,true),near=nearestRunway(center,list);
+      const rawCenter=mapRef.getCenter(),center=window.Sho1re1World?window.Sho1re1World.canonical(rawCenter):rawCenter,list=await fetchRunways(center,true),near=nearestRunway(center,list);
       if(!near)throw new Error('No mapped airport runway found within 150 km');
       currentRunway=near.runway;
       const path=runwayTakeoffPath(currentRunway,center);
@@ -294,9 +304,9 @@
       if(near&&near.distance<=1000){
         if(!landPromptMarker){
           const html='<button type="button" class="sho1re1-plane-land-prompt">LAND AT AIRPORT</button>';
-          landPromptMarker=L.marker(point,{icon:L.divIcon({className:'',html,iconSize:[108,34],iconAnchor:[54,58]}),interactive:true,zIndexOffset:12000}).addTo(mapRef);
+          landPromptMarker=L.marker(visualPoint(point),{icon:L.divIcon({className:'',html,iconSize:[108,34],iconAnchor:[54,58]}),interactive:true,zIndexOffset:12000}).addTo(mapRef);
           landPromptMarker.on('click',e=>{if(e.originalEvent){e.originalEvent.preventDefault();e.originalEvent.stopPropagation()}beginLanding()});
-        }else landPromptMarker.setLatLng(point);
+        }else landPromptMarker.setLatLng(visualPoint(point));
         setStatus('AIRPORT NEARBY · LAND BUTTON ABOVE PLANE');
       }else if(landPromptMarker){mapRef.removeLayer(landPromptMarker);landPromptMarker=null}
     }catch(_){
@@ -347,10 +357,10 @@
       heading=(heading+turn*42*dt+360)%360;
       const forward=Math.max(.15,Math.min(1.8,1-joystick.y*.55));
       const m=speedKmh/3.6*forward*dt;
-      point=destination(point,heading,m);
+      point=window.Sho1re1World?window.Sho1re1World.move(point,heading,m):destination(point,heading,m);
       altitude=Math.max(300,Math.min(12000,altitude+(-joystick.y)*85*dt));
     }
-    if(point){drawPlane();if(landPromptMarker)landPromptMarker.setLatLng(point);mapRef.panTo(point,{animate:false})}
+    if(point){drawPlane();if(landPromptMarker)landPromptMarker.setLatLng(visualPoint(point));mapRef.panTo(visualPoint(point),{animate:false})}
     raf=requestAnimationFrame(frame);
   }
   function stop(){
@@ -366,5 +376,5 @@
     if(window.Sho1re1Drive&&window.Sho1re1Drive.setVehicleMode)window.Sho1re1Drive.setVehicleMode('car');
     return true;
   }
-  window.Sho1re1Plane={start,stop,isActive:()=>active,canExit:()=>!active||!hasTakenOff||hasLanded,getMarker:()=>planeMarker,getMultiplayerState:()=>({lat:point&&point.lat,lng:point&&point.lng,heading,speed:speedKmh,vehicle:"plane",mode:stage||"flight"})};
+  window.Sho1re1Plane={start,stop,isActive:()=>active,canExit:()=>!active||!hasTakenOff||hasLanded,getMarker:()=>planeMarker,getMultiplayerState:()=>{const p=point&&window.Sho1re1World?window.Sho1re1World.canonical(point):point;return {lat:p&&p.lat,lng:p&&p.lng,heading,speed:speedKmh,vehicle:"plane",mode:stage||"flight"}}};
 })();
