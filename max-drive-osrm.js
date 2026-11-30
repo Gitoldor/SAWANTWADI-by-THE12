@@ -321,6 +321,8 @@
   }
   let garageCars={},ownedCars=[];
   const GARAGE_API='https://sho1re1-payments.onrender.com/api/garage';
+  const GARAGE_CACHE_KEY='sho1re1_garage_cloud_cache_v2';
+  let garageRefreshPromise=null,garageLastSync=0;
   function buildUI(){
     if(ui)return;
     driveButton=document.createElement('button');driveButton.id='sho1re1-drive-button';driveButton.type='button';driveButton.textContent='START DRIVE';driveButton.hidden=true;document.body.appendChild(driveButton);
@@ -350,9 +352,18 @@
       if(credential)return finishWithCredential(credential).then(resolve,reject);
       if(!auth||typeof auth.requestCredential!=='function')return reject(new Error('Your saved sign-in needs refreshing. Please try again.'));
       let done=false;const finish=value=>{if(done)return;done=true;clearTimeout(timer);finishWithCredential(value).then(resolve,reject)};
-      const timer=setTimeout(()=>finish(''),45000);try{auth.requestCredential(value=>finish(value||''))}catch(_){finish('')}
+      const timer=setTimeout(()=>finish(''),12000);try{auth.requestCredential(value=>finish(value||''))}catch(_){finish('')}
     });
-    async function garageRequest(path,body={}){const auth=await garageAuthPayload();const response=await fetch(GARAGE_API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,...auth}),cache:'no-store'});const data=await response.json().catch(()=>({}));if(!response.ok||!data.success)throw new Error(data.error||'Garage request failed');return data}
+    async function garageRequest(path,body={}){
+      const auth=await garageAuthPayload(),controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+      try{
+        const response=await fetch(GARAGE_API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,...auth}),cache:'no-store',signal:controller.signal});
+        const data=await response.json().catch(()=>({}));
+        if(!response.ok||!data.success)throw new Error(data.error||(response.status===503?'Garage server is waking up. Try again shortly.':'Garage request failed'));
+        return data;
+      }catch(err){if(err.name==='AbortError')throw new Error('Garage server took too long to respond. Your saved garage is still available; tap to retry.');throw err}
+      finally{clearTimeout(timer)}
+    }
     const garageDate=s=>new Date(s*1000).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
     function renderGarage(){
       const now=Math.floor(Date.now()/1000),free=[{id:'free_scooty',name:'Free Scooty',speed:70,price:0},{id:'free_car',name:'Free Car',speed:120,price:0},{id:'free_plane',name:'Free Plane',speed:0,price:0}],paid=Object.entries(garageCars).map(([id,v])=>({id,name:v.name,speed:v.speedKmh,price:v.amount}));
@@ -370,10 +381,38 @@
         row.append(info,action);garageList.appendChild(row);
       });
     }
-    async function refreshGarage(){
-      garageList.textContent='Loading your cloud garage…';
-      try{const data=await garageRequest('');garageCars=data.cars||{};ownedCars=data.owned||[];const saved=localStorage.getItem('sho1re1_garage_selected_v1'),selected=ownedCars.find(x=>x.vehicleId===saved&&x.active);if(selected&&garageCars[saved]){const c=garageCars[saved];activeVehicle={id:saved,name:c.name,speedKmh:c.speedKmh,price:c.amount}}renderGarage()}
-      catch(err){garageCars={};ownedCars=[];renderGarage();const note=document.createElement('small');note.textContent='Cloud garage unavailable: '+(err.message||'sign in required');note.style.cssText='display:block;padding:8px 0;color:#777;font:600 10px Inter,system-ui,sans-serif';garageList.prepend(note)}
+    function loadGarageCache(){
+      try{
+        const raw=localStorage.getItem(GARAGE_CACHE_KEY);if(!raw)return false;
+        const saved=JSON.parse(raw);const email=String(window.Sho1re1Auth?.getUser?.()?.email||'').trim().toLowerCase();
+        if(!saved||saved.email!==email||!saved.data)return false;
+        garageCars=saved.data.cars||{};ownedCars=Array.isArray(saved.data.owned)?saved.data.owned:[];
+        const selected=ownedCars.find(x=>x.vehicleId===localStorage.getItem('sho1re1_garage_selected_v1')&&x.active);
+        if(selected&&garageCars[selected.vehicleId]){const v=garageCars[selected.vehicleId];activeVehicle={id:selected.vehicleId,name:v.name,speedKmh:v.speedKmh,price:v.amount}}
+        renderGarage();return true;
+      }catch(_){return false}
+    }
+    async function refreshGarage(force=false){
+      if(garageRefreshPromise)return garageRefreshPromise;
+      if(!force&&Date.now()-garageLastSync<15000&&loadGarageCache())return;
+      const hasCache=loadGarageCache();
+      if(!hasCache)garageList.textContent='Connecting to cloud garage…';
+      else{const hint=document.createElement('small');hint.textContent='Refreshing cloud garage…';hint.style.cssText='display:block;padding:6px 0;color:#888;font:600 10px Inter,system-ui,sans-serif';garageList.appendChild(hint)}
+      garageRefreshPromise=(async()=>{
+        try{
+          const data=await garageRequest('');garageCars=data.cars||{};ownedCars=data.owned||[];garageLastSync=Date.now();
+          try{const email=String(window.Sho1re1Auth?.getUser?.()?.email||'').trim().toLowerCase();localStorage.setItem(GARAGE_CACHE_KEY,JSON.stringify({email,savedAt:garageLastSync,data:{cars:garageCars,owned:ownedCars}}))}catch(_){}
+          const saved=localStorage.getItem('sho1re1_garage_selected_v1'),selected=ownedCars.find(x=>x.vehicleId===saved&&x.active);
+          if(selected&&garageCars[saved]){const v=garageCars[saved];activeVehicle={id:saved,name:v.name,speedKmh:v.speedKmh,price:v.amount}}
+          renderGarage();
+        }catch(err){
+          if(!hasCache){garageCars={};ownedCars=[];renderGarage()}
+          const note=document.createElement('small');note.textContent=(hasCache?'Cloud sync delayed · showing saved garage. ':'Cloud garage unavailable. ')+(err.message||'Please retry.');note.style.cssText='display:block;padding:8px 0;color:#777;font:600 10px Inter,system-ui,sans-serif';
+          const retry=document.createElement('button');retry.type='button';retry.textContent='RETRY';retry.style.cssText='margin:4px 0;padding:7px 12px;border-radius:9px';retry.addEventListener('click',()=>{garageLastSync=0;refreshGarage(true)});
+          garageList.prepend(note);garageList.appendChild(retry);
+        }finally{garageRefreshPromise=null}
+      })();
+      return garageRefreshPromise;
     }
     async function buyGarageVehicle(vehicle,action){
       const paymentTab=window.open('about:blank','_blank');
@@ -412,9 +451,9 @@
       setStatus(((returningFromPlane)?'CAR RESTORED · ':'')+v.name.toUpperCase()+' SELECTED · MAX '+v.speed+' KM/H');
       flashSpeed();
     }
-    garageButton.addEventListener('click',()=>{garagePanel.hidden=!garagePanel.hidden;if(!garagePanel.hidden)refreshGarage()});
+    garageButton.addEventListener('click',()=>{garagePanel.hidden=!garagePanel.hidden;if(!garagePanel.hidden){loadGarageCache();refreshGarage()}});
     ui.querySelector('#sho1re1-garage-close').addEventListener('click',()=>garagePanel.hidden=true);
-    window.addEventListener('focus',()=>{if(active&&!garagePanel.hidden)refreshGarage()});
+    window.addEventListener('focus',()=>{if(active&&!garagePanel.hidden&&Date.now()-garageLastSync>30000)refreshGarage(true)});
     driveButton.addEventListener('click',start);
     joystickBase.addEventListener('pointerdown',joyStart);joystickBase.addEventListener('pointermove',joyMove);joystickBase.addEventListener('pointerup',joyEnd);joystickBase.addEventListener('pointercancel',joyEnd);joystickBase.addEventListener('lostpointercapture',joyEnd);
     const gearPanel=ui.querySelector('#sho1re1-speed-gears');
