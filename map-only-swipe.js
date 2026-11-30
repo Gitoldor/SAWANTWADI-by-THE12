@@ -212,14 +212,22 @@
     if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return;
 
     const onRestore = event.target === restore || restore.contains(event.target);
-    if (document.body.classList.contains('sho-map-only')) {
-      if (!onRestore) return;
+    const drive = window.Sho1re1Drive;
+    const driving = !!(drive && drive.isActive && drive.isActive());
+    const mapOnly = document.body.classList.contains('sho-map-only');
+    if (mapOnly) {
+      if (!onRestore) {
+        // The cards are intentionally translated off-screen in map-only mode.
+        // Their former bottom 240px footprint remains the Drive swipe surface.
+        // Leave actual Drive controls (joystick, gears, garage, buttons) untouched.
+        const driveControl = event.target instanceof Element &&
+          event.target.closest('#sho1re1-drive-ui button, #sho1re1-drive-ui input, #sho1re1-drive-ui section, #sho1re1-joy-base, #sho1re1-speed-gears');
+        if (!driving || event.clientY < window.innerHeight - 240 || driveControl) return;
+      }
     } else {
       // While MAX Drive is active, an upward pull anywhere on the cards/filter
       // surface exits Drive, including when the gesture begins on a card button.
       // Normal taps still work; only a deliberate vertical drag is intercepted.
-      const drive = window.Sho1re1Drive;
-      const driving = !!(drive && drive.isActive && drive.isActive());
       if (!inOverlay(event.target)) return;
       if (!driving) {
         // Outside Drive, keep buttons, links, inputs and page-edge gestures native.
@@ -238,7 +246,9 @@
   function restoreCardsAndExitDrive() {
     const drive = window.Sho1re1Drive;
     const wasDriving = !!(drive && drive.isActive && drive.isActive());
-    if (wasDriving && drive.stop) drive.stop();
+    // A plane in flight deliberately refuses to exit until it lands. Never
+    // restore the normal map UI while Drive/Plane is still active.
+    if (wasDriving && drive.stop && drive.stop() === false) return false;
     document.body.classList.remove('sho-map-only');
     if (wasDriving) {
       // Let the carousel and map controls return before restoring the live GPS view.
@@ -246,6 +256,7 @@
         if (typeof window.Sho1re1LocateMe === 'function') window.Sho1re1LocateMe();
       }, 100);
     }
+    return true;
   }
 
   function onPointerUp(event) {
