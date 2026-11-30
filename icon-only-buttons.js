@@ -106,6 +106,8 @@
     const observer = new MutationObserver(records => {
       for (const record of records) {
         if (record.type === "childList") {
+          const parentButton = record.target instanceof Element && record.target.closest("button");
+          if (parentButton) convert(parentButton);
           record.addedNodes.forEach(node => {
             if (node.nodeType === 1) scan(node);
           });
