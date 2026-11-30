@@ -1001,14 +1001,25 @@
   async function start(){
     if(active||loading)return;
     loading=true;buildUI();ui.hidden=false;setStatus('VERIFYING MAX ACCESS…');
+    if(!hasMaxAccess()){
+      const access=window.Sho1re1Pro;
+      try{
+        if(access&&typeof access.refresh==='function')await access.refresh();
+      }catch(err){
+        loading=false;
+        if(ui)ui.hidden=true;
+        setStatus('MAX ACCESS CHECK FAILED · TRY AGAIN');
+        console.warn('MAX Drive access refresh:',err);
+        syncVisibility();
+        return;
+      }
+      if(!hasMaxAccess()){loading=false;ui.hidden=true;syncVisibility();return}
+    }
+    // Do not download MapLibre or query the road graph until MAX access is confirmed.
     const graph=window.Sho1re1RoadGraph;
     const graphWarm=graph&&graph.preload?graph.preload().catch(()=>null):Promise.resolve(null);
     const roadMap=window.Sho1re1RoadMap;
     const mapWarm=roadMap&&roadMap.preload?roadMap.preload().then(()=>({ok:true})).catch(error=>({error})):Promise.resolve({ok:true});
-    if(!hasMaxAccess()){
-      const a=window.Sho1re1Pro;if(a)await a.refresh();
-      if(!hasMaxAccess()){loading=false;ui.hidden=true;syncVisibility();return}
-    }
     setStatus('LOADING ROAD MAP…');
     const [mapResult]=await Promise.all([mapWarm,graphWarm]);
     if(mapResult.error){failStart('MAP LAYER FAILED',mapResult.error);return}
