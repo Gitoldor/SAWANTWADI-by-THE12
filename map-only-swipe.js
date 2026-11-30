@@ -215,25 +215,20 @@
     const drive = window.Sho1re1Drive;
     const driving = !!(drive && drive.isActive && drive.isActive());
     const mapOnly = document.body.classList.contains('sho-map-only');
-    if (mapOnly) {
-      if (!onRestore) {
-        // The cards are intentionally translated off-screen in map-only mode.
-        // Their former bottom 240px footprint remains the Drive swipe surface.
-        // Leave actual Drive controls (joystick, gears, garage, buttons) untouched.
-        const driveControl = event.target instanceof Element &&
-          event.target.closest('#sho1re1-drive-ui button, #sho1re1-drive-ui input, #sho1re1-drive-ui section, #sho1re1-joy-base, #sho1re1-speed-gears');
-        if (!driving || event.clientY < window.innerHeight - 240 || driveControl) return;
-      }
+    const driveControl = event.target instanceof Element &&
+      event.target.closest('#sho1re1-drive-ui, #sho1re1-drive-button, #sho-map-restore-handle');
+    if (driving) {
+      // Drive locks map panning, so accept the carousel-return swipe from the
+      // whole screen. This also works when the gesture starts above the old
+      // 240px bottom handle, while keeping every Drive control interactive.
+      if (driveControl) return;
+    } else if (mapOnly) {
+      if (!onRestore) return;
     } else {
-      // While MAX Drive is active, an upward pull anywhere on the cards/filter
-      // surface exits Drive, including when the gesture begins on a card button.
-      // Normal taps still work; only a deliberate vertical drag is intercepted.
       if (!inOverlay(event.target)) return;
-      if (!driving) {
-        // Outside Drive, keep buttons, links, inputs and page-edge gestures native.
-        if (event.target.closest('button, input, textarea, select, a, .swipe-zone')) return;
-        if (event.clientY < window.innerHeight * .14 || event.clientY > window.innerHeight * .92) return;
-      }
+      // Outside Drive, keep buttons, links, inputs and page-edge gestures native.
+      if (event.target.closest('button, input, textarea, select, a, .swipe-zone')) return;
+      if (event.clientY < window.innerHeight * .14 || event.clientY > window.innerHeight * .92) return;
     }
 
     startX = event.clientX;
