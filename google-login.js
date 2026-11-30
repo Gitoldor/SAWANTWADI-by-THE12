@@ -7,6 +7,7 @@
   const STORAGE_KEY = "sho1re1_google_profile_v1";
   const CREDENTIAL_STORAGE_KEY = "sho1re1_google_credential_session_v1";
   const APP_SESSION_KEY = "sho1re1_persistent_session_v1";
+  const GUEST_CHOICE_KEY = "sho1re1_guest_explore_v1";
   let user = readUser();
   let credential = readSessionCredential();
   let ready = false;
@@ -91,6 +92,7 @@
     const data = decodeCredential(credential);
     if (!data || !data.sub) { credential = ""; return; }
     saveSessionCredential(credential, data);
+    try { localStorage.removeItem(GUEST_CHOICE_KEY); } catch (_) {}
     credentialWaiters.forEach(fn => { try { fn(credential); } catch (_) {} });
     credentialWaiters.clear();
     window.dispatchEvent(new CustomEvent("sho1re1:credential", { detail: { email: data.email || "" } }));
@@ -255,7 +257,9 @@
     setTimeout(() => input.focus(), 80);
   }
   function showWelcome() {
-    if (user || document.getElementById("sho-login-overlay")) return;
+    let choseGuest = false;
+    try { choseGuest = localStorage.getItem(GUEST_CHOICE_KEY) === "1"; } catch (_) {}
+    if (user || choseGuest || document.getElementById("sho-login-overlay")) return;
     const overlay = document.createElement("div");
     overlay.id = "sho-login-overlay";
     overlay.className = "sho-auth-overlay";
@@ -290,7 +294,10 @@
       </section>`;
     document.body.appendChild(overlay);
     renderButton(overlay.querySelector("[data-sho-google-button]"));
-    overlay.querySelector(".sho-auth-later").addEventListener("click", closeWelcome);
+    overlay.querySelector(".sho-auth-later").addEventListener("click", () => {
+      try { localStorage.setItem(GUEST_CHOICE_KEY, "1"); } catch (_) {}
+      closeWelcome();
+    });
   }
   function signOut() {
     credential = "";
@@ -298,6 +305,7 @@
       sessionStorage.removeItem(CREDENTIAL_STORAGE_KEY);
       localStorage.removeItem(APP_SESSION_KEY);
       localStorage.removeItem("sho1re1_app_session_v1");
+      localStorage.removeItem(GUEST_CHOICE_KEY);
     } catch (_) {}
     saveUser(null);
     if (ready && google.accounts.id.disableAutoSelect) google.accounts.id.disableAutoSelect();
