@@ -57,7 +57,7 @@
       const vehicleChanged=s.vehicle!==lastSentState.vehicle;
       // Keep smooth live updates while moving, but do not broadcast the same
       // stationary position ten times per second. Send a 1s heartbeat instead.
-      if(meters<0.5&&headingChange<2&& !vehicleChanged && now-lastSentAt<1000)return;
+      if(meters<1.25&&headingChange<3&&!vehicleChanged&&now-lastSentAt<2000)return;
     }
 
     socket.send(JSON.stringify({type:'state',state:s}));
@@ -75,21 +75,30 @@
     const rawLat=Number(p.lat),rawLng=Number(p.lng);
     if(!Number.isFinite(rawLat)||!Number.isFinite(rawLng)||Math.abs(rawLat)>90||Math.abs(rawLng)>180)return;
     let lat=rawLat,lng=rawLng,heading=Number(p.heading)||0;
-    // Snap remote cars to the same locally loaded Sawantwadi road geometry.
-    // Never snap planes, and never pull a car across a large gap to a wrong road.
-    if(p.vehicle!=='plane'){
+    const existing=remote.get(p.id);
+    // Road snapping is comparatively expensive: do it on first sight and at
+    // most once per second, not for every network packet.
+    if(p.vehicle!=='plane'&&(!existing||Date.now()-(existing.lastSnapAt||0)>1000)){
       const drive=window.Sho1re1Drive;
       if(drive&&typeof drive.snapMultiplayerPosition==='function'){
         const snapped=drive.snapMultiplayerPosition(lat,lng,heading);
         if(snapped){lat=snapped.lat;lng=snapped.lng;heading=snapped.heading;}
       }
+      if(existing)existing.lastSnapAt=Date.now();
     }
-    const display={...p,lat,lng,heading};
-    const m=remote.get(p.id);
-    if(m){m.setLatLng([lat,lng]);m.setIcon(iconFor(display));}
-    else {const marker=L.marker([lat,lng],{icon:iconFor(display),interactive:false,zIndexOffset:8000}).addTo(markerLayer);remote.set(p.id,marker);}
+    const visualKey=[p.name,p.vehicle||'car',Math.round(heading/5)].join('|');
+    if(existing){
+      existing.marker.setLatLng([lat,lng]);
+      if(existing.visualKey!==visualKey){
+        existing.marker.setIcon(iconFor({...p,lat,lng,heading}));
+        existing.visualKey=visualKey;
+      }
+    } else {
+      const marker=L.marker([lat,lng],{icon:iconFor({...p,lat,lng,heading}),interactive:false,zIndexOffset:8000}).addTo(markerLayer);
+      remote.set(p.id,{marker,visualKey,lastSnapAt:Date.now()});
+    }
   }
-  function removePlayer(id){const m=remote.get(id);if(m){markerLayer.removeLayer(m);remote.delete(id);}}
+  function removePlayer(id){const entry=remote.get(id);if(entry){markerLayer.removeLayer(entry.marker||entry);remote.delete(id);}}
   function handleMessage(event){
     let data;try{data=JSON.parse(event.data)}catch(_){return;}
     if(data.type==='welcome'){playerId=data.playerId;(data.players||[]).forEach(updatePlayer);status('Connected · server '+roomId.slice(0,8));}
@@ -117,7 +126,7 @@
       reconnectAttempts=0;clearTimeout(reconnectTimer);lastSentState=null;lastSentAt=0;
       launch.title='Connected to multiplayer';launch.setAttribute('aria-label','Connected to multiplayer');
       status('Connected · sharing your vehicle when Drive is active.');
-      clearInterval(sendTimer);sendTimer=setInterval(sendState,150);
+      clearInterval(sendTimer);sendTimer=setInterval(sendState,250);
       $('sho-mp-share').style.display='block';
     });
     ws.addEventListener('message',event=>{if(generation===connectGeneration&&socket===ws)handleMessage(event);});
@@ -140,7 +149,7 @@
     intentionalClose=manual;connectGeneration++;clearTimeout(reconnectTimer);clearInterval(sendTimer);
     const old=socket;socket=null;if(old)try{old.close(1000,'Client disconnect')}catch(_){}
     lastSentState=null;lastSentAt=0;
-    remote.forEach(m=>markerLayer&&markerLayer.removeLayer(m));remote.clear();
+    remote.forEach(entry=>markerLayer&&markerLayer.removeLayer(entry.marker||entry));remote.clear();
     if(manual){roomId='';playerId='';status('Disconnected.');}
   }
   async function create(){
