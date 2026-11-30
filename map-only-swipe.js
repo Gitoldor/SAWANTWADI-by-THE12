@@ -292,11 +292,13 @@
     const drive = window.Sho1re1Drive;
     if (!drive || !drive.isActive || !drive.isActive()) { driveTouchStart = null; return; }
     const target = event.target;
-    if (!(target instanceof Element) || !(
-      target.closest('#carousel, #filterContainer') ||
-      (document.body.classList.contains('sho-map-only') && event.touches[0].clientY > window.innerHeight - 240)
-    )) { driveTouchStart = null; return; }
-    if (target.closest('#sho1re1-drive-ui button, #sho1re1-joy-base, #sho1re1-speed-gears')) {
+    if (!(target instanceof Element)) { driveTouchStart = null; return; }
+
+    // While Drive is active, the carousel is visually hidden and the map is
+    // locked. Treat an upward one-finger swipe anywhere outside Drive controls
+    // as the explicit "bring carousel back / exit Drive" gesture. Do not rely
+    // on the browser reporting the hidden carousel as the event target.
+    if (target.closest('#sho1re1-drive-ui, #sho1re1-drive-button, #sho1re1-garage-panel, button, input, textarea, select, a')) {
       driveTouchStart = null; return;
     }
     driveTouchStart = { y: event.touches[0].clientY, x: event.touches[0].clientX };
