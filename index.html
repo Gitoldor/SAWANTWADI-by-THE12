@@ -2274,16 +2274,56 @@ document.addEventListener('pointercancel', () => { hActive = false; });
 /* =========================
 MAP INITIALIZATION & UI EVENTS
 ========================= */
+// Use an unbounded Web-Mercator projection so the same flat world can repeat
+// in both directions. Tile rows are wrapped by the repeating tile layer below.
+const infiniteMercatorProjection = {
+  project(latlng) {
+    const d = Math.PI / 180;
+    const lat = latlng.lat * d;
+    return L.point(6378137 * latlng.lng * d, 6378137 * Math.log(Math.tan(Math.PI / 4 + lat / 2)));
+  },
+  unproject(point) {
+    const d = 180 / Math.PI;
+    return L.latLng((2 * Math.atan(Math.exp(point.y / 6378137)) - Math.PI / 2) * d, point.x / 6378137 * d);
+  }
+};
+const infiniteMercator = L.extend({}, L.CRS.EPSG3857, {
+  infinite: true,
+  projection: infiniteMercatorProjection
+});
+
 const map = L.map('map', {
+  crs: infiniteMercator,
   zoomControl: false,
   attributionControl: false,
   preferCanvas: true,
   doubleClickZoom: false,
-  // Repeat the same Web-Mercator world horizontally instead of stopping at its edges.
   worldCopyJump: true,
-  minZoom: 0,
   maxBounds: null
 }).setView([15.9041, 73.8219], 15);
+
+// Keep at least one repeated world tile matrix larger than the map viewport.
+// This prevents zooming out far enough to expose black/empty space around it.
+function updateWorldMinZoom() {
+  const size = map.getSize();
+  const minZoom = Math.max(0, Math.ceil(Math.log2(Math.max(size.x, size.y) / 256)));
+  map.setMinZoom(minZoom);
+}
+updateWorldMinZoom();
+map.on('resize', updateWorldMinZoom);
+
+// Tile URLs repeat both X and Y tile coordinates, producing a flat 2D loop.
+const RepeatingWorldTileLayer = L.TileLayer.extend({
+  getTileUrl(coords) {
+    const tileCount = Math.pow(2, coords.z);
+    const wrappedY = ((coords.y % tileCount) + tileCount) % tileCount;
+    return L.TileLayer.prototype.getTileUrl.call(this, {
+      x: coords.x,
+      y: wrappedY,
+      z: coords.z
+    });
+  }
+});
 // Wait until map movement settles before requesting more tiles. Keep a small
 // buffer so panning stays smooth without downloading a large off-screen area.
 const tileEfficiency = {
@@ -2292,9 +2332,9 @@ const tileEfficiency = {
   keepBuffer: 1,
   detectRetina: false
 };
-const normalMap = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { ...tileEfficiency, maxZoom: 20, noWrap: false });
-const satelliteMap = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { ...tileEfficiency, maxZoom: 19, noWrap: false });
-const darkMap = L.tileLayer('https://{s.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { ...tileEfficiency, maxZoom: 20, noWrap: false });
+const normalMap = new RepeatingWorldTileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { ...tileEfficiency, maxZoom: 20, noWrap: false });
+const satelliteMap = new RepeatingWorldTileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { ...tileEfficiency, maxZoom: 19, noWrap: false });
+const darkMap = new RepeatingWorldTileLayer('https://{s.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { ...tileEfficiency, maxZoom: 20, noWrap: false });
 
 satelliteMap.addTo(map);
 
