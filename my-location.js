@@ -19,6 +19,23 @@
   let userLocation = null;
   let userMarker = null;
   let accuracyCircle = null;
+  let driveHidden = false;
+  function applyDriveVisibility() {
+    if (userMarker) {
+      const element = userMarker.getElement && userMarker.getElement();
+      if (element) element.classList.add('sho1re1-live-user-marker');
+      if (typeof userMarker.setOpacity === 'function') userMarker.setOpacity(driveHidden ? 0 : 1);
+    }
+    if (accuracyCircle) {
+      const path = accuracyCircle.getElement && accuracyCircle.getElement();
+      if (path) path.classList.add('sho1re1-user-accuracy');
+      accuracyCircle.setStyle({opacity: driveHidden ? 0 : 1,fillOpacity: driveHidden ? 0 : 0.10});
+    }
+  }
+  function setDriveHidden(hidden) {
+    driveHidden = hidden === true;
+    applyDriveVisibility();
+  }
 
   const THRESHOLD = 40;
   const reduceMotion = window.matchMedia &&
@@ -163,6 +180,7 @@
       accuracyCircle.setRadius(accuracy);
     }
 
+    applyDriveVisibility();
     updateButton();
   }
 
@@ -256,5 +274,6 @@
   }
 
   window.Sho1re1LocateMe = recenter;
+  window.Sho1re1MyLocation = {setDriveHidden,getLocation:()=>userLocation};
 
 })();
