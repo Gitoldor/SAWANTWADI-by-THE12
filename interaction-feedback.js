@@ -20,6 +20,24 @@
     ".filter-chip"
   ].join(",");
 
+  /* Keep keyboard focus visible without changing the touch-first appearance. */
+  if (!document.getElementById("sho1re1-accessibility-focus-style")) {
+    var focusStyle = document.createElement("style");
+    focusStyle.id = "sho1re1-accessibility-focus-style";
+    focusStyle.textContent = `
+      :where(button, a[href], input, select, textarea, [role="button"], [tabindex]):focus-visible {
+        outline: 2px solid currentColor !important;
+        outline-offset: 3px !important;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        :where(button, a[href], input, select, textarea, [role="button"], [tabindex]) {
+          scroll-behavior: auto !important;
+        }
+      }
+    `;
+    document.head.appendChild(focusStyle);
+  }
+
   var activePointers = new Map();
   var animations = new WeakMap();
   var lastHapticAt = 0;
@@ -53,8 +71,11 @@
     }
   }
 
+  var reduceMotion = false;
+  try { reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (_) {}
+
   function press(element) {
-    if (!element || typeof element.animate !== "function") return;
+    if (reduceMotion || !element || typeof element.animate !== "function") return;
     cancelAnimation(element);
     var base = currentScale(element);
     try {
@@ -67,7 +88,7 @@
   }
 
   function release(element) {
-    if (!element || typeof element.animate !== "function") return;
+    if (reduceMotion || !element || typeof element.animate !== "function") return;
     var from = currentScale(element);
     cancelAnimation(element);
     try {
