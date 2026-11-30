@@ -4,7 +4,7 @@
   if (window.__sho1re1MultiplayerLoaded) return;
   window.__sho1re1MultiplayerLoaded = true;
   const API = 'https://sho1re1-multiplayer.sho1re1.workers.dev';
-  let socket=null, roomId='', playerId='', clientId='', sendTimer=0, reconnectTimer=0, reconnectAttempts=0, connectGeneration=0, intentionalClose=false, localName='', remote=new Map(), markerLayer=null, lastSentState=null, lastSentAt=0;
+  let socket=null, roomId='', playerId='', clientId='', sendTimer=0, reconnectTimer=0, reconnectAttempts=0, connectGeneration=0, intentionalClose=false, localName='', remote=new Map(), markerLayer=null, lastSentState=null, lastSentAt=0, geoWatchId=null, footPosition=null;
   const css = document.createElement('style');
   css.textContent = `
     #sho-mp-launch{position:fixed;top:calc(56.25vw - 58px + env(safe-area-inset-top));right:15px;z-index:1000006;width:58px;height:58px;padding:0;border:0;border-radius:24px;background:rgba(255,255,255,.92);color:#111;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 16px 40px rgba(0,0,0,.28),0 4px 10px rgba(0,0,0,.10);display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;transition:transform .42s cubic-bezier(.16,1.5,.3,1),background .25s ease,box-shadow .3s ease;will-change:transform}
@@ -43,7 +43,24 @@
     if(plane&&plane.isActive&&plane.isActive()&&plane.getMultiplayerState)return plane.getMultiplayerState();
     const drive=window.Sho1re1Drive;
     if(drive&&drive.isActive&&drive.isActive()&&drive.getMultiplayerState)return drive.getMultiplayerState();
-    return null;
+    return footPosition;
+  }
+  function startLocationSharing(){
+    if(!navigator.geolocation){status('Connected · this browser does not support location sharing.');return;}
+    if(geoWatchId!==null)return;
+    try{
+      geoWatchId=navigator.geolocation.watchPosition(pos=>{
+        const c=pos&&pos.coords;if(!c||!Number.isFinite(c.latitude)||!Number.isFinite(c.longitude))return;
+        footPosition={lat:c.latitude,lng:c.longitude,heading:Number.isFinite(c.heading)?c.heading:0,speed:0,vehicle:'person',mode:'walking'};
+      },err=>{
+        const messages={1:'Location permission denied · allow location to appear on the map.',2:'Location unavailable · checking again…',3:'Location timed out · checking again…'};
+        status('Connected · '+(messages[err&&err.code]||'Waiting for location permission.'));
+      },{enableHighAccuracy:false,maximumAge:3000,timeout:15000});
+    }catch(_){status('Connected · location sharing could not start.');}
+  }
+  function stopLocationSharing(){
+    if(geoWatchId!==null&&navigator.geolocation)try{navigator.geolocation.clearWatch(geoWatchId)}catch(_){}
+    geoWatchId=null;footPosition=null;
   }
   function sendState(){
     if(!socket||socket.readyState!==WebSocket.OPEN)return;
@@ -66,8 +83,8 @@
     lastSentAt=now;
   }
   function iconFor(p){
-    const plane=p.vehicle==='plane';
-    const svg=plane?'<svg viewBox="0 0 24 40" aria-hidden="true"><path d="M12 1 15 14 22 20 22 24 14 22 14 35 18 38 18 40 12 38 6 40 6 38 10 35 10 22 2 24 2 20 9 14Z" fill="#111" stroke="#fff" stroke-width="1.2"/></svg>':'<svg viewBox="0 0 24 40" aria-hidden="true"><path d="M7 2 Q12 -1 17 2 L21 10 L22 30 Q22 37 12 38 Q2 37 2 30 L3 10Z" fill="#111" stroke="#fff" stroke-width="1.4"/><path d="M6 10 Q12 7 18 10 L18 17 L6 17Z" fill="#b9d7e8"/><path d="M6 25 L18 25 L18 31 Q12 34 6 31Z" fill="#555"/></svg>';
+    const plane=p.vehicle==='plane',person=p.vehicle==='person';
+    const svg=person?'<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="11" r="6" fill="#111" stroke="#fff" stroke-width="1.5"/><path d="M9 35v-5c0-7 4-11 11-11s11 4 11 11v5Z" fill="#111" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>':plane?'<svg viewBox="0 0 24 40" aria-hidden="true"><path d="M12 1 15 14 22 20 22 24 14 22 14 35 18 38 18 40 12 38 6 40 6 38 10 35 10 22 2 24 2 20 9 14Z" fill="#111" stroke="#fff" stroke-width="1.2"/></svg>':'<svg viewBox="0 0 24 40" aria-hidden="true"><path d="M7 2 Q12 -1 17 2 L21 10 L22 30 Q22 37 12 38 Q2 37 2 30 L3 10Z" fill="#111" stroke="#fff" stroke-width="1.4"/><path d="M6 10 Q12 7 18 10 L18 17 L6 17Z" fill="#b9d7e8"/><path d="M6 25 L18 25 L18 31 Q12 34 6 31Z" fill="#555"/></svg>';
     return L.divIcon({className:'',html:'<div style="position:relative;width:112px;height:65px"><div class="sho-mp-car" style="transform:rotate('+Number(p.heading||0)+'deg)">'+svg+'</div><div class="sho-mp-player">'+escapeHtml(p.name)+' · '+escapeHtml(p.vehicle||'car')+'</div></div>',iconSize:[112,65],iconAnchor:[56,23]});
   }
   function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -79,7 +96,7 @@
     const existing=remote.get(p.id);
     // Road snapping is comparatively expensive: do it on first sight and at
     // most once per second, not for every network packet.
-    if(p.vehicle!=='plane'&&(!existing||Date.now()-(existing.lastSnapAt||0)>1000)){
+    if(p.vehicle!=='plane'&&p.vehicle!=='person'&&(!existing||Date.now()-(existing.lastSnapAt||0)>1000)){
       const drive=window.Sho1re1Drive;
       if(drive&&typeof drive.snapMultiplayerPosition==='function'){
         const snapped=drive.snapMultiplayerPosition(lat,lng,heading);
@@ -102,7 +119,7 @@
   function removePlayer(id){const entry=remote.get(id);if(entry){markerLayer.removeLayer(entry.marker||entry);remote.delete(id);}}
   function handleMessage(event){
     let data;try{data=JSON.parse(event.data)}catch(_){return;}
-    if(data.type==='welcome'){playerId=data.playerId;const fresh=new Set((data.players||[]).map(p=>p&&p.id).filter(Boolean));remote.forEach((entry,id)=>{if(!fresh.has(id))removePlayer(id);});(data.players||[]).forEach(updatePlayer);status('Connected · server '+roomId.slice(0,8));}
+    if(data.type==='welcome'){playerId=data.playerId;const fresh=new Set((data.players||[]).map(p=>p&&p.id).filter(Boolean));remote.forEach((entry,id)=>{if(!fresh.has(id))removePlayer(id);});(data.players||[]).forEach(updatePlayer);status('Connected · sharing your location.');}
     if(data.type==='join')status((data.player&&data.player.name||'A player')+' joined.');
     if(data.type==='state')updatePlayer(data.player);
     if(data.type==='leave')removePlayer(data.id);
@@ -126,7 +143,8 @@
       if(generation!==connectGeneration||socket!==ws){ws.close();return;}
       reconnectAttempts=0;clearTimeout(reconnectTimer);lastSentState=null;lastSentAt=0;
       launch.title='Connected to multiplayer';launch.setAttribute('aria-label','Connected to multiplayer');
-      status('Connected · sharing your vehicle when Drive is active.');
+      status('Connected · sharing your location with this server.');
+      startLocationSharing();
       clearInterval(sendTimer);sendTimer=setInterval(sendState,250);
       $('sho-mp-share').style.display='block';
     });
@@ -149,7 +167,7 @@
   function disconnect(manual=true){
     intentionalClose=manual;connectGeneration++;clearTimeout(reconnectTimer);clearInterval(sendTimer);
     const old=socket;socket=null;if(old)try{old.close(1000,'Client disconnect')}catch(_){}
-    lastSentState=null;lastSentAt=0;
+    lastSentState=null;lastSentAt=0;stopLocationSharing();
     remote.forEach(entry=>markerLayer&&markerLayer.removeLayer(entry.marker||entry));remote.clear();
     if(manual){roomId='';playerId='';status('Disconnected.');}
   }
