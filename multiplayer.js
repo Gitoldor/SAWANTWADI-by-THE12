@@ -4,7 +4,7 @@
   if (window.__sho1re1MultiplayerLoaded) return;
   window.__sho1re1MultiplayerLoaded = true;
   const API = 'https://sho1re1-multiplayer.sho1re1.workers.dev';
-  let socket=null, roomId='', playerId='', sendTimer=0, reconnectTimer=0, reconnectAttempts=0, connectGeneration=0, intentionalClose=false, localName='', remote=new Map(), markerLayer=null, lastSentState=null, lastSentAt=0;
+  let socket=null, roomId='', playerId='', clientId='', sendTimer=0, reconnectTimer=0, reconnectAttempts=0, connectGeneration=0, intentionalClose=false, localName='', remote=new Map(), markerLayer=null, lastSentState=null, lastSentAt=0;
   const css = document.createElement('style');
   css.textContent = `
     #sho-mp-launch{position:fixed;top:calc(56.25vw - 58px + env(safe-area-inset-top));right:15px;z-index:1000006;width:58px;height:58px;padding:0;border:0;border-radius:24px;background:rgba(255,255,255,.92);color:#111;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 16px 40px rgba(0,0,0,.28),0 4px 10px rgba(0,0,0,.10);display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;transition:transform .42s cubic-bezier(.16,1.5,.3,1),background .25s ease,box-shadow .3s ease;will-change:transform}
@@ -33,7 +33,7 @@
   document.body.append(launch,modal);
   const $=id=>document.getElementById(id);
   const status=t=>{$('sho-mp-status').textContent=t};
-  function open(){modal.classList.add('open');$('sho-mp-name').value=localStorage.getItem('sho1re1_mp_name')||'';}
+  function getClientId(){try{let id=localStorage.getItem('sho1re1_mp_client_id');if(!/^[a-f0-9-]{36}$/i.test(id||'')){id=crypto.randomUUID();localStorage.setItem('sho1re1_mp_client_id',id);}return id;}catch(_){return crypto.randomUUID();}}\n  function open(){modal.classList.add('open');$('sho-mp-name').value=localStorage.getItem('sho1re1_mp_name')||'';}
   function close(){modal.classList.remove('open');}
   function safeName(){const n=$('sho-mp-name').value.trim().slice(0,24);if(!n){status('Enter a player name first.');return '';}localName=n;try{localStorage.setItem('sho1re1_mp_name',n)}catch(_){}return n;}
   function getMap(){try{return typeof map!=='undefined'?map:window.map||null}catch(_){return window.map||null}}
@@ -101,7 +101,7 @@
   function removePlayer(id){const entry=remote.get(id);if(entry){markerLayer.removeLayer(entry.marker||entry);remote.delete(id);}}
   function handleMessage(event){
     let data;try{data=JSON.parse(event.data)}catch(_){return;}
-    if(data.type==='welcome'){playerId=data.playerId;(data.players||[]).forEach(updatePlayer);status('Connected · server '+roomId.slice(0,8));}
+    if(data.type==='welcome'){playerId=data.playerId;const fresh=new Set((data.players||[]).map(p=>p&&p.id).filter(Boolean));remote.forEach((entry,id)=>{if(!fresh.has(id))removePlayer(id);});(data.players||[]).forEach(updatePlayer);status('Connected · server '+roomId.slice(0,8));}
     if(data.type==='join')status((data.player&&data.player.name||'A player')+' joined.');
     if(data.type==='state')updatePlayer(data.player);
     if(data.type==='leave')removePlayer(data.id);
@@ -111,14 +111,14 @@
     if(!markerLayer){const m=getMap();if(m&&window.L)markerLayer=L.layerGroup().addTo(m);}
     intentionalClose=true;clearTimeout(reconnectTimer);clearInterval(sendTimer);
     if(socket){const old=socket;socket=null;try{old.close(1000,'Replacing connection')}catch(_){}}
-    intentionalClose=false;roomId=id;localName=name;reconnectAttempts=0;
+    intentionalClose=false;roomId=id;localName=name;clientId=getClientId();reconnectAttempts=0;
     openSocket(++connectGeneration);
   }
   function openSocket(generation){
     if(!roomId||!localName||generation!==connectGeneration)return;
     status(reconnectAttempts?'Reconnecting…':'Connecting to server…');
     let ws;
-    try{ws=new WebSocket(API.replace(/^http/,'ws')+'/api/rooms/'+encodeURIComponent(roomId)+'/ws?name='+encodeURIComponent(localName));}
+    try{ws=new WebSocket(API.replace(/^http/,'ws')+'/api/rooms/'+encodeURIComponent(roomId)+'/ws?name='+encodeURIComponent(localName)+'&clientId='+encodeURIComponent(clientId));}
     catch(_){scheduleReconnect(generation);return;}
     socket=ws;
     ws.addEventListener('open',()=>{
