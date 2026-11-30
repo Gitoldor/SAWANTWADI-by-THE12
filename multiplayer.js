@@ -85,7 +85,7 @@
   function iconFor(p){
     const plane=p.vehicle==='plane',person=p.vehicle==='person';
     const svg=person?'<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="11" r="6" fill="#111" stroke="#fff" stroke-width="1.5"/><path d="M9 35v-5c0-7 4-11 11-11s11 4 11 11v5Z" fill="#111" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>':plane?'<svg viewBox="0 0 24 40" aria-hidden="true"><path d="M12 1 15 14 22 20 22 24 14 22 14 35 18 38 18 40 12 38 6 40 6 38 10 35 10 22 2 24 2 20 9 14Z" fill="#111" stroke="#fff" stroke-width="1.2"/></svg>':'<svg viewBox="0 0 24 40" aria-hidden="true"><path d="M7 2 Q12 -1 17 2 L21 10 L22 30 Q22 37 12 38 Q2 37 2 30 L3 10Z" fill="#111" stroke="#fff" stroke-width="1.4"/><path d="M6 10 Q12 7 18 10 L18 17 L6 17Z" fill="#b9d7e8"/><path d="M6 25 L18 25 L18 31 Q12 34 6 31Z" fill="#555"/></svg>';
-    return L.divIcon({className:'',html:'<div style="position:relative;width:112px;height:65px"><div class="sho-mp-car" style="transform:rotate('+Number(p.heading||0)+'deg)">'+svg+'</div><div class="sho-mp-player">'+escapeHtml(p.name)+' · '+escapeHtml(p.vehicle||'car')+'</div></div>',iconSize:[112,65],iconAnchor:[56,23]});
+    return L.divIcon({className:'',html:'<div style="position:relative;width:112px;height:65px"><div class="sho-mp-car" style="transform:rotate('+Number(p.heading||0)+'deg)">'+svg+'</div><div class="sho-mp-player">'+escapeHtml(p.name)+' · '+escapeHtml(person?'on foot':p.vehicle||'car')+'</div></div>',iconSize:[112,65],iconAnchor:[56,23]});
   }
   function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
   function updatePlayer(p){
