@@ -225,7 +225,7 @@
     if(route.length<2)return false;
     let remaining=metersPerSecond*dt;
     while(remaining>0&&routeIndex<route.length-1){
-      const a=point,b=route[routeIndex+1],d=mapRef.distance(a,b);
+      const a=point,b=route[routeIndex+1],d=worldDistance(a,b);
       if(d<.5){routeIndex++;continue}
       if(remaining>=d){point=b;remaining-=d;routeIndex++}
       else{const t=remaining/d;point=L.latLng(a.lat+(b.lat-a.lat)*t,a.lng+(b.lng-a.lng)*t);remaining=0}
@@ -235,8 +235,8 @@
   }
   function remainingRouteDistance(){
     if(route.length<2||routeIndex>=route.length-1)return 0;
-    let distance=mapRef.distance(point,route[routeIndex+1]);
-    for(let i=routeIndex+1;i<route.length-1;i++)distance+=mapRef.distance(route[i],route[i+1]);
+    let distance=worldDistance(point,route[routeIndex+1]);
+    for(let i=routeIndex+1;i<route.length-1;i++)distance+=worldDistance(route[i],route[i+1]);
     return distance;
   }
   function runwayTakeoffPath(r,origin){
@@ -272,7 +272,7 @@
       currentRunway=near.runway;stage='landing';altitude=Math.max(500,altitude);
       point=destination(approach,dir,0);heading=dir;
       setRoute([approach,mid,threshold,...pts.slice(1)],'landing');
-      point=approach;landingDeadline=performance.now()+15000;mapRef.panTo(point,{animate:false});
+      point=approach;landingDeadline=performance.now()+15000;mapRef.panTo(visualPoint(point),{animate:false});
       setStatus('AIRPORT APPROACH LOCKED · ALIGNING WITH RUNWAY');
     }catch(err){setStatus(err.message||'NO AIRPORT RUNWAY AVAILABLE')}
     finally{landingRequestBusy=false}
@@ -291,7 +291,7 @@
       point=path.points[0];heading=path.heading;altitude=0;takeoffElapsed=0;speedKmh=360;
       speedInput.value=String(speedKmh);
       setRoute(path.points,'takeoff');stage='grounded';takeoffElapsed=0;
-      drawPlane();if(window.Sho1re1Drive&&window.Sho1re1Drive.setVehicleMode)window.Sho1re1Drive.setVehicleMode('plane');mapRef.setView(point,Math.max(14,mapRef.getZoom()),{animate:false});
+      drawPlane();if(window.Sho1re1Drive&&window.Sho1re1Drive.setVehicleMode)window.Sho1re1Drive.setVehicleMode('plane');mapRef.setView(visualPoint(point),Math.max(14,mapRef.getZoom()),{animate:false});
       setStatus('PARKED ON RUNWAY · HOLD JOYSTICK UP TO ACCELERATE');
       lastFrame=0;raf=requestAnimationFrame(frame);
     }catch(err){setStatus(err.message||'AIRPORT SEARCH FAILED');stage='error';}
