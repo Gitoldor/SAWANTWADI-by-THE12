@@ -20,8 +20,8 @@
     .sho-mp-secondary{background:#f0f0f0;color:#111}
     #sho-mp-status{font-size:11px;color:#666;margin-top:12px;min-height:16px}
     #sho-mp-share{display:none;margin-top:12px;padding:12px;border-radius:13px;background:#f4f4f4;overflow-wrap:anywhere;font-size:11px;color:#333}
-    .sho-mp-player{background:rgba(255,255,255,.96);border:1px solid rgba(0,0,0,.18);border-radius:12px;padding:4px 7px;box-shadow:0 3px 12px rgba(0,0,0,.2);white-space:nowrap;font:800 10px Inter,system-ui,sans-serif;color:#111;text-align:center}
-    .sho-mp-car{width:28px;height:42px;display:grid;place-items:center;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45));transform-origin:50% 50%}
+    .sho-mp-player{position:absolute;left:0;top:43px;width:112px;box-sizing:border-box;background:rgba(255,255,255,.96);border:1px solid rgba(0,0,0,.18);border-radius:12px;padding:4px 7px;box-shadow:0 3px 12px rgba(0,0,0,.2);white-space:nowrap;font:800 10px Inter,system-ui,sans-serif;color:#111;text-align:center}
+    .sho-mp-car{position:absolute;left:42px;top:1px;width:28px;height:42px;display:grid;place-items:center;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45));transform-origin:50% 50%}
     .sho-mp-car svg{width:26px;height:40px;display:block}
   `;
   document.head.appendChild(css);
@@ -68,7 +68,7 @@
   function iconFor(p){
     const plane=p.vehicle==='plane';
     const svg=plane?'<svg viewBox="0 0 24 40" aria-hidden="true"><path d="M12 1 15 14 22 20 22 24 14 22 14 35 18 38 18 40 12 38 6 40 6 38 10 35 10 22 2 24 2 20 9 14Z" fill="#111" stroke="#fff" stroke-width="1.2"/></svg>':'<svg viewBox="0 0 24 40" aria-hidden="true"><path d="M7 2 Q12 -1 17 2 L21 10 L22 30 Q22 37 12 38 Q2 37 2 30 L3 10Z" fill="#111" stroke="#fff" stroke-width="1.4"/><path d="M6 10 Q12 7 18 10 L18 17 L6 17Z" fill="#b9d7e8"/><path d="M6 25 L18 25 L18 31 Q12 34 6 31Z" fill="#555"/></svg>';
-    return L.divIcon({className:'',html:'<div class="sho-mp-car" style="transform:rotate('+Number(p.heading||0)+'deg)">'+svg+'</div><div class="sho-mp-player">'+escapeHtml(p.name)+' · '+escapeHtml(p.vehicle||'car')+'</div>',iconSize:[112,65],iconAnchor:[56,23]});
+    return L.divIcon({className:'',html:'<div style="position:relative;width:112px;height:65px"><div class="sho-mp-car" style="transform:rotate('+Number(p.heading||0)+'deg)">'+svg+'</div><div class="sho-mp-player">'+escapeHtml(p.name)+' · '+escapeHtml(p.vehicle||'car')+'</div></div>',iconSize:[112,65],iconAnchor:[56,23]});
   }
   function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
   function updatePlayer(p){
