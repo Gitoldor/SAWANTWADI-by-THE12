@@ -4,7 +4,7 @@
   if (window.__sho1re1MultiplayerLoaded) return;
   window.__sho1re1MultiplayerLoaded = true;
   const API = 'https://sho1re1-multiplayer.sho1re1.workers.dev';
-  let socket=null, roomId='', playerId='', sendTimer=0, localName='', remote=new Map(), markerLayer=null, lastSentState=null, lastSentAt=0;
+  let socket=null, roomId='', playerId='', sendTimer=0, reconnectTimer=0, reconnectAttempts=0, connectGeneration=0, intentionalClose=false, localName='', remote=new Map(), markerLayer=null, lastSentState=null, lastSentAt=0;
   const css = document.createElement('style');
   css.textContent = `
     #sho-mp-launch{position:fixed;top:calc(56.25vw - 58px + env(safe-area-inset-top));right:15px;z-index:1000006;width:58px;height:58px;padding:0;border:0;border-radius:24px;background:rgba(255,255,255,.92);color:#111;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 16px 40px rgba(0,0,0,.28),0 4px 10px rgba(0,0,0,.10);display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;transition:transform .42s cubic-bezier(.16,1.5,.3,1),background .25s ease,box-shadow .3s ease;will-change:transform}
@@ -71,8 +71,10 @@
   }
   function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
   function updatePlayer(p){
-    if(!p||p.id===playerId)return;
-    let lat=Number(p.lat),lng=Number(p.lng),heading=Number(p.heading)||0;
+    if(!p||!p.id||p.id===playerId)return;
+    const rawLat=Number(p.lat),rawLng=Number(p.lng);
+    if(!Number.isFinite(rawLat)||!Number.isFinite(rawLng)||Math.abs(rawLat)>90||Math.abs(rawLng)>180)return;
+    let lat=rawLat,lng=rawLng,heading=Number(p.heading)||0;
     // Snap remote cars to the same locally loaded Sawantwadi road geometry.
     // Never snap planes, and never pull a car across a large gap to a wrong road.
     if(p.vehicle!=='plane'){
@@ -96,14 +98,50 @@
     if(data.type==='leave')removePlayer(data.id);
   }
   function connect(id,name){
+    if(!id||!name)return;
     if(!markerLayer){const m=getMap();if(m&&window.L)markerLayer=L.layerGroup().addTo(m);}
-    roomId=id;localName=name;status('Connecting to server…');
-    const ws=new WebSocket(API.replace(/^http/,'ws')+'/api/rooms/'+encodeURIComponent(id)+'/ws?name='+encodeURIComponent(name));
+    intentionalClose=true;clearTimeout(reconnectTimer);clearInterval(sendTimer);
+    if(socket){const old=socket;socket=null;try{old.close(1000,'Replacing connection')}catch(_){}}
+    intentionalClose=false;roomId=id;localName=name;reconnectAttempts=0;
+    openSocket(++connectGeneration);
+  }
+  function openSocket(generation){
+    if(!roomId||!localName||generation!==connectGeneration)return;
+    status(reconnectAttempts?'Reconnecting…':'Connecting to server…');
+    let ws;
+    try{ws=new WebSocket(API.replace(/^http/,'ws')+'/api/rooms/'+encodeURIComponent(roomId)+'/ws?name='+encodeURIComponent(localName));}
+    catch(_){scheduleReconnect(generation);return;}
     socket=ws;
-    ws.addEventListener('open',()=>{lastSentState=null;lastSentAt=0;launch.title='Connected to multiplayer';launch.setAttribute('aria-label','Connected to multiplayer');status('Connected · sharing your vehicle when Drive is active.');sendTimer=setInterval(sendState,100);$('sho-mp-share').style.display='block';});
-    ws.addEventListener('message',handleMessage);
-    ws.addEventListener('close',()=>{clearInterval(sendTimer);lastSentState=null;lastSentAt=0;socket=null;launch.title='Multiplayer';launch.setAttribute('aria-label','Multiplayer');status('Disconnected from server.');});
-    ws.addEventListener('error',()=>status('Connection failed. Check the server URL and internet connection.'));
+    ws.addEventListener('open',()=>{
+      if(generation!==connectGeneration||socket!==ws){ws.close();return;}
+      reconnectAttempts=0;clearTimeout(reconnectTimer);lastSentState=null;lastSentAt=0;
+      launch.title='Connected to multiplayer';launch.setAttribute('aria-label','Connected to multiplayer');
+      status('Connected · sharing your vehicle when Drive is active.');
+      clearInterval(sendTimer);sendTimer=setInterval(sendState,150);
+      $('sho-mp-share').style.display='block';
+    });
+    ws.addEventListener('message',event=>{if(generation===connectGeneration&&socket===ws)handleMessage(event);});
+    ws.addEventListener('close',()=>{
+      if(generation!==connectGeneration||socket!==ws)return;
+      clearInterval(sendTimer);socket=null;lastSentState=null;lastSentAt=0;
+      launch.title='Multiplayer';launch.setAttribute('aria-label','Multiplayer');
+      if(!intentionalClose)scheduleReconnect(generation);
+    });
+    ws.addEventListener('error',()=>{if(generation===connectGeneration&&socket===ws)status('Connection interrupted · retrying…');});
+  }
+  function scheduleReconnect(generation){
+    if(intentionalClose||generation!==connectGeneration||!roomId)return;
+    clearTimeout(reconnectTimer);
+    const delay=Math.min(15000,800*Math.pow(2,Math.min(reconnectAttempts++,4)))+Math.floor(Math.random()*350);
+    status('Connection lost · reconnecting in '+Math.ceil(delay/1000)+'s…');
+    reconnectTimer=setTimeout(()=>openSocket(generation),delay);
+  }
+  function disconnect(manual=true){
+    intentionalClose=manual;connectGeneration++;clearTimeout(reconnectTimer);clearInterval(sendTimer);
+    const old=socket;socket=null;if(old)try{old.close(1000,'Client disconnect')}catch(_){}
+    lastSentState=null;lastSentAt=0;
+    remote.forEach(m=>markerLayer&&markerLayer.removeLayer(m));remote.clear();
+    if(manual){roomId='';playerId='';status('Disconnected.');}
   }
   async function create(){
     const name=safeName();if(!name)return;
@@ -127,8 +165,6 @@
     const name=safeName();if(!name)return;
     const id=new URL(location.href).searchParams.get('server')||roomId;
     if(!id){status('Open an invite link or create a server first.');return;}
-    if(socket)socket.close();
-    if(!markerLayer)markerLayer=L.layerGroup().addTo(getMap());
     connect(id,name);
   }
   launch.addEventListener('click',open);
@@ -137,11 +173,14 @@
   $('sho-mp-join').addEventListener('click',join);
   const invite=new URL(location.href).searchParams.get('server');
   if(invite){open();status('Invite detected · enter your name to join.');$('sho-mp-create').style.display='none';$('sho-mp-join').textContent='JOIN THIS SERVER';}
-  window.addEventListener('pagehide',()=>{clearInterval(sendTimer);if(socket)socket.close();});
+  window.addEventListener('online',()=>{if(roomId&&!socket)scheduleReconnect(connectGeneration);});
+  window.addEventListener('offline',()=>{if(roomId)status('Offline · waiting for connection…');});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&roomId&&!socket)scheduleReconnect(connectGeneration);});
+  window.addEventListener('pagehide',()=>disconnect(true));
   function setAccess(enabled){
     launch.hidden = enabled !== true;
-    if(!enabled){close();if(socket)socket.close();clearInterval(sendTimer);socket=null;remote.forEach(m=>markerLayer&&markerLayer.removeLayer(m));remote.clear();launch.title='Multiplayer';launch.setAttribute('aria-label','Multiplayer');}
+    if(!enabled){close();disconnect(true);launch.title='Multiplayer';launch.setAttribute('aria-label','Multiplayer');}
     else if(invite){open();status('MAX invite detected · enter your name to join.');}
   }
-  window.Sho1re1Multiplayer={open,join,setAccess,disconnect:()=>{if(socket)socket.close();remote.forEach(m=>markerLayer&&markerLayer.removeLayer(m));remote.clear();}};
+  window.Sho1re1Multiplayer={open,join,setAccess,disconnect:()=>disconnect(true)};
 })();
