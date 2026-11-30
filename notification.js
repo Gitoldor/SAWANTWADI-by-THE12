@@ -1169,10 +1169,10 @@ function start(){
   if(!highlights.length){
     trigger.classList.add("show");
     hint.classList.add("show");
-    return;
   }
 
-  setTimeout(()=>{
+  if(highlights.length){
+    setTimeout(()=>{
 
     if(opened)return;
 
@@ -1320,7 +1320,8 @@ function start(){
     },end);
 
 
-  },START);
+    },START);
+  }
 
 
   /* =========================
