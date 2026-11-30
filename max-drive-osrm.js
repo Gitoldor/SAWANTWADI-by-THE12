@@ -228,7 +228,14 @@
     pane.style.pointerEvents='auto';
     // Keep the original OSM geometry for accurate tap-to-road snapping,
     // but draw a lightly simplified copy to reduce Canvas vertices.
-    const displayLines=lines.map(line=>simplifyTownLine(line,3.0)).filter(line=>line.length>1);
+    const world=window.Sho1re1World;
+    const reference=mapRef.getCenter();
+    const displayLines=lines.map(line=>{
+      const path=world&&world.unwrapPath
+        ?world.unwrapPath(line,reference).map(p=>[p.lat,p.lng])
+        :line;
+      return simplifyTownLine(path,3.0);
+    }).filter(line=>line.length>1);
     const renderer=L.canvas({pane:paneName});
     townRoadLayer=L.polyline(displayLines,{
       pane:paneName,renderer,color:'#078cff',weight:7,opacity:.96,
@@ -244,10 +251,12 @@
   }
   function nearestTownRoadSegment(point,preferredHeading=currentHeading){
     if(!point||!townRoadGeometry.length)return null;
-    const cos=Math.cos(point.lat*Math.PI/180),toXY=p=>({
-      x:(Number(p[1])-point.lng)*111320*cos,
-      y:(Number(p[0])-point.lat)*110540
-    });
+    const cos=Math.cos(point.lat*Math.PI/180),world=window.Sho1re1World;
+    const toXY=p=>{
+      const raw={lat:Number(p[0]),lng:Number(p[1])};
+      const near=world&&world.nearestCopy?world.nearestCopy(raw,point):raw;
+      return {x:(near.lng-point.lng)*111320*cos,y:(near.lat-point.lat)*110540};
+    };
     let best=null,bestSq=Infinity;
     for(const line of townRoadGeometry){
       if(!Array.isArray(line)||line.length<2)continue;
@@ -261,8 +270,8 @@
         const x=A.x+t*dx,y=A.y+t*dy,sq=x*x+y*y;
         if(sq>=bestSq)continue;
         const near=L.latLng(
-          Number(a[0])+(Number(b[0])-Number(a[0]))*t,
-          Number(a[1])+(Number(b[1])-Number(a[1]))*t
+          point.lat+(A.y+dy*t)/110540,
+          point.lng+(A.x+dx*t)/(111320*cos)
         );
         bestSq=sq;
         best={point:near,distance:Math.sqrt(sq),bearing:bearing(
@@ -1049,9 +1058,7 @@
       // Start at the current map centre; the user chooses any blue road.
       activeVehicle={id:'on_foot',name:'On Foot',speedKmh:5,price:0,maintenanceUntil:Infinity};maintenanceExpiredShown=false;
       SPEED_MPS=Math.min(SPEED_MPS,120/3.6);
-      const rawCenter=mapRef.getCenter();
-      currentPoint=window.Sho1re1World&&window.Sho1re1World.canonical
-        ?window.Sho1re1World.canonical(rawCenter):rawCenter;
+      currentPoint=mapRef.getCenter();
       currentHeading=0;driveFacingBack=false;
       lastVisualPoint=null;lastVisualHeading=NaN;
       joystickHeadingBase=currentHeading;
