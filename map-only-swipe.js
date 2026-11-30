@@ -233,7 +233,6 @@
     } else if (!trackingRestore && dy < -75) {
       const drive = window.Sho1re1Drive;
       if (drive && drive.isActive && drive.isActive()) {
-        event.preventDefault();
         restoreCardsAndExitDrive();
       }
     } else if (!trackingRestore && dy > 0) {
