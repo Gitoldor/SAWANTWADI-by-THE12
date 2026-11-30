@@ -78,7 +78,6 @@
     }
     #sho1re1-drive-ui.sho1re1-walking #sho1re1-joy-base:before{content:'WALK'}
     #sho1re1-drive-ui.sho1re1-walking #sho1re1-speed-gears,
-    #sho1re1-drive-ui.sho1re1-walking #sho1re1-uturn,
     #sho1re1-drive-ui.sho1re1-walking #sho1re1-exit-vehicle{display:none!important}
     #sho1re1-exit-vehicle{position:absolute;right:18px;bottom:calc(265px + env(safe-area-inset-bottom));min-height:42px;padding:0 15px;border-radius:14px;font-size:10px;letter-spacing:.04em;pointer-events:auto;z-index:7}
     #sho1re1-joy-knob{
