@@ -2554,10 +2554,10 @@ function renderMapAndCarousel() {
       if (targetMarker) {
         // Reveal the exact marker even when it is buried inside a dense cluster.
         clusterLayer.zoomToShowLayer(targetMarker, () => {
-          map.panTo([place.lat, place.lng], { animate: true, duration: 0.45 });
+          map.panTo(Sho1re1World.nearestCopy([place.lat, place.lng]), { animate: true, duration: 0.45 });
         });
       } else {
-        map.flyTo([place.lat, place.lng], 16, { animate: true, duration: 0.8 });
+        map.flyTo(Sho1re1World.nearestCopy([place.lat, place.lng]), 16, { animate: true, duration: 0.8 });
       }
     };
 
@@ -2585,7 +2585,7 @@ function renderMapAndCarousel() {
       iconAnchor: [markerWidth / 2, markerHeight / 2]
     });
 
-    const marker = L.marker([place.lat, place.lng], { icon: customIcon, place: place });
+    const marker = L.marker(Sho1re1World.nearestCopy([place.lat, place.lng]), { icon: customIcon, place: place });
     
 
     marker.on('click', (e) => {
