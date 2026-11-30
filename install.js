@@ -1,5 +1,49 @@
 (() => {
   let deferredPrompt = null;
+  let userEngaged = false;
+  let noticeTimer = null;
+
+  const DISMISS_KEY = "sho1re1_install_dismissed_at_v1";
+  const DISMISS_TTL = 14 * 24 * 60 * 60 * 1000;
+
+  function isStandalone() {
+    try {
+      return !!(window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+        navigator.standalone === true;
+    } catch (_) { return false; }
+  }
+
+  function wasRecentlyDismissed() {
+    try {
+      const dismissedAt = Number(localStorage.getItem(DISMISS_KEY) || 0);
+      if (!dismissedAt) return false;
+      if (Date.now() - dismissedAt < DISMISS_TTL) return true;
+      localStorage.removeItem(DISMISS_KEY);
+    } catch (_) {}
+    return false;
+  }
+
+  function rememberDismissal() {
+    try { localStorage.setItem(DISMISS_KEY, String(Date.now())); } catch (_) {}
+  }
+
+  function scheduleNotice() {
+    if (!deferredPrompt || !userEngaged || noticeTimer || isStandalone() || wasRecentlyDismissed()) return;
+    noticeTimer = setTimeout(() => {
+      noticeTimer = null;
+      if (document.hidden || document.getElementById("sho-login-overlay")) return;
+      createNotice();
+    }, 12000);
+  }
+
+  function markEngaged() {
+    if (userEngaged) return;
+    userEngaged = true;
+    scheduleNotice();
+  }
+
+  document.addEventListener("pointerdown", markEngaged, { once: true, capture: true, passive: true });
+  document.addEventListener("keydown", markEngaged, { once: true, capture: true });
 
   const style = document.createElement("style");
 
@@ -221,6 +265,7 @@
           result.outcome
         );
 
+        if (result && result.outcome === "dismissed") rememberDismissal();
         deferredPrompt = null;
 
         hideNotice();
@@ -232,11 +277,8 @@
 
         hideNotice();
 
-        // Don't show it again during this session
-        sessionStorage.setItem(
-          "pwa-install-dismissed",
-          "true"
-        );
+        // Respect the choice across sessions instead of asking again on every reopen.
+        rememberDismissal();
       });
   }
 
@@ -264,15 +306,8 @@
 
       deferredPrompt = event;
 
-      if (
-        sessionStorage.getItem(
-          "pwa-install-dismissed"
-        )
-      ) {
-        return;
-      }
-
-      createNotice();
+      if (wasRecentlyDismissed() || isStandalone()) return;
+      scheduleNotice();
     }
   );
 
@@ -282,6 +317,7 @@
     () => {
 
       deferredPrompt = null;
+      try { localStorage.removeItem(DISMISS_KEY); } catch (_) {}
 
       hideNotice();
 
