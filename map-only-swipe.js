@@ -282,6 +282,44 @@
   document.addEventListener('pointerdown', onPointerDown, { passive: true, capture: true });
   document.addEventListener('pointerup', onPointerUp, { passive: true, capture: true });
   document.addEventListener('pointercancel', cancelPointer, { passive: true, capture: true });
+
+  // Android WebViews can cancel Pointer Events when the carousel's own
+  // horizontal/vertical touch handling takes over. Keep a touch-event fallback
+  // so an upward carousel pull always exits Drive, not just reveals the cards.
+  let driveTouchStart = null;
+  document.addEventListener('touchstart', event => {
+    if (!event.touches || event.touches.length !== 1) { driveTouchStart = null; return; }
+    const drive = window.Sho1re1Drive;
+    if (!drive || !drive.isActive || !drive.isActive()) { driveTouchStart = null; return; }
+    const target = event.target;
+    if (!(target instanceof Element) || !(
+      target.closest('#carousel, #filterContainer') ||
+      (document.body.classList.contains('sho-map-only') && event.touches[0].clientY > window.innerHeight - 240)
+    )) { driveTouchStart = null; return; }
+    if (target.closest('#sho1re1-drive-ui button, #sho1re1-joy-base, #sho1re1-speed-gears')) {
+      driveTouchStart = null; return;
+    }
+    driveTouchStart = { y: event.touches[0].clientY, x: event.touches[0].clientX };
+  }, { passive: true, capture: true });
+  document.addEventListener('touchend', event => {
+    if (!driveTouchStart || !event.changedTouches || !event.changedTouches.length) return;
+    const touch = event.changedTouches[0];
+    const dy = touch.clientY - driveTouchStart.y;
+    const dx = touch.clientX - driveTouchStart.x;
+    driveTouchStart = null;
+    if (dy < -70 && Math.abs(dy) > Math.abs(dx) * 1.25) {
+      const drive = window.Sho1re1Drive;
+      if (drive && drive.isActive && drive.isActive()) {
+        const stopped = drive.stop && drive.stop();
+        if (stopped !== false) {
+          document.body.classList.remove('sho-map-only');
+          if (typeof window.Sho1re1LocateMe === 'function') window.Sho1re1LocateMe();
+        }
+      }
+    }
+  }, { passive: true, capture: true });
+  document.addEventListener('touchcancel', () => { driveTouchStart = null; }, { passive: true, capture: true });
+
   restore.addEventListener('click', event => {
     const drive = window.Sho1re1Drive;
     const wideDriveSurface = !!(drive && drive.isActive && drive.isActive() &&
