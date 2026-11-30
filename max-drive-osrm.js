@@ -8,7 +8,7 @@
   if (!mapRef || !window.L) return;
 
   let SPEED_MPS = 15; // live speed; gear taps adjust without a fixed upper limit
-  let activeVehicle={id:'free_car',name:'Free Car',speedKmh:120,price:0,maintenanceUntil:Infinity};
+  let activeVehicle={id:'on_foot',name:'On Foot',speedKmh:5,price:0,maintenanceUntil:Infinity};
   let maintenanceExpiredShown=false;
   const ROUTE_LOOKAHEAD_METERS = 1800;
   const ROUTER = 'https://valhalla1.openstreetmap.de';
@@ -76,6 +76,9 @@
       color:rgba(0,0,0,.34);font-size:10px;font-weight:800;letter-spacing:.16em;
       pointer-events:none
     }
+    #sho1re1-drive-ui.sho1re1-walking #sho1re1-joy-base:before{content:'WALK'}
+    #sho1re1-drive-ui.sho1re1-walking #sho1re1-speed-gears,
+    #sho1re1-drive-ui.sho1re1-walking #sho1re1-uturn{display:none!important}
     #sho1re1-joy-knob{
       position:absolute;left:50%;top:50%;width:56px;height:56px;
       transform:translate(-50%,-50%);border-radius:50%;
@@ -269,7 +272,7 @@
     return best;
   }
   async function jumpCarToRoad(point){
-    if(!active||!point)return;
+    if(!active||!point)return false;
     const revision=++driveRevision;
     const target=L.latLng(point.lat,point.lng);
     const road=nearestTownRoadSegment(target);
@@ -298,26 +301,27 @@
         if(!hasTownRoad)throw err;
         snapped={point:snapOrigin,distance:road.distance,heading:road.heading};
       }
-      if(!active||revision!==driveRevision)return;
+      if(!active||revision!==driveRevision)return false;
       currentPoint=snapped.point;
       currentHeading=snapped.heading;
       lastVisualPoint=null;lastVisualHeading=NaN;
       setCar(currentPoint,currentHeading);
       mapRef.panTo(currentPoint,{animate:false});
-      setStatus('CAR MOVED TO SELECTED ROAD · PUSH DRIVE TO MOVE');
+      setStatus('CAR PICKED UP · PUSH DRIVE TO MOVE');
     }catch(err){
       if(!active||revision!==driveRevision)return;
       console.warn('MAX tapped-road snap:',err);
       setStatus('NO DRIVABLE ROAD FOUND · TAP CLOSER TO A ROAD');
-      return;
+      return false;
     }
-    if(!active||revision!==driveRevision)return;
+    if(!active||revision!==driveRevision)return false;
     const graph=window.Sho1re1RoadGraph;
     if(graph&&graph.refresh){
       graph.refresh(currentPoint).then(()=>{
         if(active&&revision===driveRevision)refreshJunctionChoices();
       }).catch(err=>console.warn('MAX tapped-road junction refresh:',err));
     }else refreshJunctionChoices();
+    return true;
   }
   let garageCars={},ownedCars=[];
   const GARAGE_API='https://sho1re1-payments.onrender.com/api/garage';
@@ -388,7 +392,7 @@
         if(!saved||saved.email!==email||!saved.data)return false;
         garageCars=saved.data.cars||{};ownedCars=Array.isArray(saved.data.owned)?saved.data.owned:[];
         const selected=ownedCars.find(x=>x.vehicleId===localStorage.getItem('sho1re1_garage_selected_v1')&&x.active);
-        if(selected&&garageCars[selected.vehicleId]){const v=garageCars[selected.vehicleId];activeVehicle={id:selected.vehicleId,name:v.name,speedKmh:v.speedKmh,price:v.amount}}
+        if(selected&&garageCars[selected.vehicleId]&&(!active||!isWalkingMode())){const v=garageCars[selected.vehicleId];activeVehicle={id:selected.vehicleId,name:v.name,speedKmh:v.speedKmh,price:v.amount}}
         renderGarage();return true;
       }catch(_){return false}
     }
@@ -425,14 +429,21 @@
         let attempts=0;const poll=async()=>{if(!active||attempts++>=120)return;try{const result=await garageRequest('/verify',{orderId:order.orderId,continuationToken:order.continuationToken});if(result.status==='paid'){localStorage.removeItem('sho1re1_garage_pending_v1');await refreshGarage();setStatus(action==='unlock'?'CAR UNLOCKED · READY TO SPAWN':'MAINTENANCE PAID · CAR READY');return}}catch(err){console.warn('Garage payment verify:',err)}setTimeout(poll,5000)};setTimeout(poll,2500);
       }catch(err){if(paymentTab)paymentTab.close();setStatus(err.message||'GARAGE PAYMENT FAILED')}
     }
-    function selectVehicle(v,until){
+    async function selectVehicle(v,until){
       if(v.price>0&&Number(until)<=Math.floor(Date.now()/1000)){setStatus('MAINTENANCE REQUIRED · PAY TO DRIVE THIS CAR');return}
       const returningFromPlane=!!(window.Sho1re1Plane&&window.Sho1re1Plane.isActive&&window.Sho1re1Plane.isActive());
       if(returningFromPlane&&window.Sho1re1Plane.stop()===false)return;
+      const wasWalking=isWalkingMode(),previousVehicle=activeVehicle;
       activeVehicle={id:v.id,name:v.name,speedKmh:v.speed,price:v.price,maintenanceUntil:Number(until)};
       maintenanceExpiredShown=false;
+      if(ui)ui.classList.remove('sho1re1-walking');
+      if(wasWalking&&currentPoint){
+        clearRoute();lastHeading=null;lastRouteAt=0;lastSteerRouteAt=0;
+        const roadFound=await jumpCarToRoad(currentPoint);
+        if(!roadFound){activeVehicle=previousVehicle;if(ui)ui.classList.add('sho1re1-walking');setCar(currentPoint,currentHeading);setStatus('WALK CLOSER TO A ROAD TO PICK UP THIS VEHICLE');garagePanel.hidden=true;return;}
+      }
       localStorage.setItem('sho1re1_garage_selected_v1',v.id);
-      SPEED_MPS=Math.min(SPEED_MPS,v.speed/3.6);
+      SPEED_MPS=Math.min(Math.max(SPEED_MPS,8),v.speed/3.6);
       if(currentPoint){
         // Plane flight temporarily pauses the car simulation; it must not
         // discard its route, junction state, position, or marker. Put the
@@ -674,12 +685,16 @@
     rotationWrapper.remove();rotationWrapper=null;
   }
   function vehicleMarkerIcon(){
+    const walker=activeVehicle&&activeVehicle.id==='on_foot';
     const scooter=activeVehicle&&activeVehicle.id==='free_scooty';
-    const html=scooter
+    const html=walker
+      ?'<div style="width:38px;height:58px;display:grid;place-items:center;filter:drop-shadow(0 4px 6px #0008)"><svg viewBox="0 0 40 58" width="38" height="54" aria-label="Person walking"><circle cx="20" cy="10" r="6" fill="#17191d" stroke="#fff" stroke-width="1.5"/><path d="M13 19Q20 16 27 19L29 35 25 37 24 28 23 43 31 53 26 56 18 46 14 56 9 54 14 41 15 29 12 37 7 35Z" fill="#078cff" stroke="#17191d" stroke-width="1.8" stroke-linejoin="round"/><path d="m13 22-7 11M27 22l7 11" fill="none" stroke="#17191d" stroke-width="3" stroke-linecap="round"/></svg></div>'
+      :scooter
       ?'<div style="width:38px;height:58px;transform:rotate(0deg);transform-origin:50% 50%;transition:transform 180ms ease;filter:drop-shadow(0 4px 5px #0008)"><svg viewBox="0 0 38 58" width="38" height="58" aria-label="Scooter"><ellipse cx="19" cy="49" rx="5" ry="7" fill="#17191d"/><ellipse cx="19" cy="9" rx="4.5" ry="6.5" fill="#17191d"/><path d="M12 12L8 8M26 12L30 8" stroke="#17191d" stroke-width="2.2" stroke-linecap="round"/><path d="M8 8H30" stroke="#17191d" stroke-width="3.2" stroke-linecap="round"/><path d="M13 16Q19 12 25 16L27 29Q27 35 23 39L24 44H14L15 39Q11 35 11 29Z" fill="#f7f8fa" stroke="#17191d" stroke-width="1.8"/><path d="M14 17Q19 14 24 17L24 25H14Z" fill="#078cff" stroke="#17191d" stroke-width="1.2"/><path d="M14 29H24L22 36H16Z" fill="#252a31"/><path d="M15 39H23" stroke="#17191d" stroke-width="2.8" stroke-linecap="round"/><path d="M15 45L13 48M23 45L25 48" stroke="#17191d" stroke-width="2" stroke-linecap="round"/><circle cx="19" cy="12" r="2" fill="#fff"/><path d="M15 3H23" stroke="#f7d66b" stroke-width="2.5" stroke-linecap="round"/></svg></div>'
       :'<div style="width:34px;height:52px;transform:rotate(0deg);transition:transform 180ms ease;filter:drop-shadow(0 5px 7px #0009)"><svg viewBox="0 0 34 52" width="34" height="52"><path d="M8 3Q17 -1 26 3L31 14V43Q31 49 25 49H9Q3 49 3 43V14Z" fill="#f8fafc" stroke="#17191d" stroke-width="2"/><path d="M8 13Q17 8 26 13L28 26H6Z" fill="#536579"/><path d="M7 34H27V43H7Z" fill="#b8c5d3"/><rect x="0" y="15" width="4" height="10" rx="2" fill="#17191d"/><rect x="30" y="15" width="4" height="10" rx="2" fill="#17191d"/></svg></div>';
     return L.divIcon({className:'sho1re1-drive-car',html,iconSize:[42,58],iconAnchor:[21,29]});
   }
+  function isWalkingMode(){return !!(activeVehicle&&activeVehicle.id==='on_foot');}
   function setCar(p,angle){
     if(!car){
       car=L.marker(p,{icon:vehicleMarkerIcon(),zIndexOffset:5000,interactive:false}).addTo(mapRef);
@@ -912,19 +927,32 @@
       if(!maintenanceExpiredShown){joyEnd();clearRoute();setStatus('MAINTENANCE EXPIRED · PAY TO DRIVE THIS CAR');maintenanceExpiredShown=true;}
       raf=requestAnimationFrame(frame);return;
     }
-    const throttle=Math.max(0,Math.min(1,-joystick.y));
-    if(!selectedBranch&&junctionOptions.length&&junctionRouteDistance<=42&&!waitingForJunctionChoice){
-      waitingForJunctionChoice=true;
-      setStatus('JUNCTION AHEAD · CAR PAUSED · CHOOSE A BLUE ROAD');
+    if(isWalkingMode()){
+      const amount=Math.min(1,Math.hypot(joystick.x,joystick.y));
+      if(amount>.12&&currentPoint){
+        const offset=Math.atan2(joystick.x,-joystick.y)*180/Math.PI;
+        const direction=(currentHeading+offset+360)%360;
+        currentPoint=destination(currentPoint,direction,(5/3.6)*amount*dt);
+        if(angleDifference(currentHeading,direction)>1.5)currentHeading=direction;
+        if(roadMapEnabled&&window.Sho1re1RoadMap&&(lastCameraBearing===null||angleDifference(lastCameraBearing,currentHeading)>4)){
+          window.Sho1re1RoadMap.setCamera(currentHeading,42);lastCameraBearing=currentHeading;
+        }
+      }
+    }else{
+      const throttle=Math.max(0,Math.min(1,-joystick.y));
+      if(!selectedBranch&&junctionOptions.length&&junctionRouteDistance<=42&&!waitingForJunctionChoice){
+        waitingForJunctionChoice=true;
+        setStatus('JUNCTION AHEAD · CAR PAUSED · CHOOSE A BLUE ROAD');
+      }
+      if(selectedBranch&&throttle>.35&&!selectedBranchCommit&&!routeBusy){selectedBranchCommit=true;const chosen=selectedBranch;chooseTurn(chosen.bearing,chosen.point,chosen);}
+      if(!selectedBranch&&!waitingForJunctionChoice&&throttle>.16&&routePoints.length>1&&!routeBusy){
+        routeDistance=Math.min(routeTotal,routeDistance+Math.min(SPEED_MPS,(activeVehicle.speedKmh||120)/3.6)*throttle*dt);
+        const at=pointAt(routeDistance);currentPoint=at.point;currentHeading=at.angle;
+        if(now-lastJunctionRefresh>300){refreshJunctionChoices();lastJunctionRefresh=now;}
+        if(routeDistance>=routeTotal-8){clearRoute();setStatus('LOADING ROAD AHEAD…');requestRoute(true)}
+      }else if(!selectedBranch&&!waitingForJunctionChoice&&throttle>.16&&routePoints.length===0&&!routeBusy){requestRoute(true)}
+      if(!selectedBranch&&!waitingForJunctionChoice&&throttle>.16&&Math.abs(joystick.x)>.34&&routePoints.length>1&&!routeBusy&&now-lastSteerRouteAt>950){lastSteerRouteAt=now;clearRoute();requestRoute(true)}
     }
-    if(selectedBranch&&throttle>.35&&!selectedBranchCommit&&!routeBusy){selectedBranchCommit=true;const chosen=selectedBranch;chooseTurn(chosen.bearing,chosen.point,chosen);}
-    if(!selectedBranch&&!waitingForJunctionChoice&&throttle>.16&&routePoints.length>1&&!routeBusy){
-      routeDistance=Math.min(routeTotal,routeDistance+Math.min(SPEED_MPS,(activeVehicle.speedKmh||120)/3.6)*throttle*dt);
-      const at=pointAt(routeDistance);currentPoint=at.point;currentHeading=at.angle;
-      if(now-lastJunctionRefresh>300){refreshJunctionChoices();lastJunctionRefresh=now;}
-      if(routeDistance>=routeTotal-8){clearRoute();setStatus('LOADING ROAD AHEAD…');requestRoute(true)}
-    }else if(!selectedBranch&&!waitingForJunctionChoice&&throttle>.16&&routePoints.length===0&&!routeBusy){requestRoute(true)}
-    if(!selectedBranch&&!waitingForJunctionChoice&&throttle>.16&&Math.abs(joystick.x)>.34&&routePoints.length>1&&!routeBusy&&now-lastSteerRouteAt>950){lastSteerRouteAt=now;clearRoute();requestRoute(true)}
     // Avoid repeatedly asking Leaflet to redraw an unchanged map while
     // the joystick is idle. During movement, keep the same per-frame follow.
     if(currentPoint&&(!lastVisualPoint||
@@ -973,19 +1001,20 @@
     try{
       // Drive mode is map-based now: never request or imitate device GPS.
       // Start at the current map centre; the user chooses any blue road.
-      activeVehicle={id:'free_car',name:'Free Car',speedKmh:120,price:0,maintenanceUntil:Infinity};maintenanceExpiredShown=false;
+      activeVehicle={id:'on_foot',name:'On Foot',speedKmh:5,price:0,maintenanceUntil:Infinity};maintenanceExpiredShown=false;
       SPEED_MPS=Math.min(SPEED_MPS,120/3.6);
       currentPoint=mapRef.getCenter();
       currentHeading=0;driveFacingBack=false;
       lastVisualPoint=L.latLng(currentPoint.lat,currentPoint.lng);lastVisualHeading=currentHeading;
       if(uTurnButton){uTurnButton.dataset.reversed='false';uTurnButton.setAttribute('aria-pressed','false');uTurnButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg>';}
-      active=true;loading=false;ui.hidden=false;
+      active=true;loading=false;ui.hidden=false;ui.classList.add('sho1re1-walking');
+      if(window.Sho1re1Multiplayer&&window.Sho1re1Multiplayer.setManualMovement)window.Sho1re1Multiplayer.setManualMovement(true);
       setCar(currentPoint,currentHeading);
       if(roadMap){roadMap.setCamera(0,42);lastCameraBearing=0;}
       cameraAngle=0;mapRef.setView(currentPoint,Math.max(17,mapRef.getZoom()),{animate:false});
       lockMapInteractions();
       document.body.classList.add('sho1re1-driving');
-      setStatus('TAP ANY ROAD ON THE MAP TO MOVE THE CAR THERE');
+      setStatus('WALK MODE · USE THE JOYSTICK · OPEN GARAGE TO PICK UP A VEHICLE');
       if(graph){
         // The full-town blue overlay is an optional local enhancement only.
         // The map-tap snap and live junction graph work at any map location.
@@ -998,15 +1027,15 @@
               if(!active)return;
               const lines=graph.getTownRoadLines();
               if(lines&&lines.length)drawTownRoadLayer(lines);
-              setStatus('SAWANTWADI BLUE ROADS READY · TAP ANY MAP ROAD');
+              setStatus(isWalkingMode()?'WALK MODE · OPEN GARAGE TO PICK UP A VEHICLE':'SAWANTWADI BLUE ROADS READY · TAP ANY MAP ROAD');
             }).catch(err=>{
               townRoadLoadStarted=false;
               console.warn('MAX Sawantwadi road overlay:',err);
-              if(active)setStatus('MAP ROAD SNAP READY · TAP ANY ROAD');
+              if(active)setStatus(isWalkingMode()?'WALK MODE · OPEN GARAGE TO PICK UP A VEHICLE':'MAP ROAD SNAP READY · TAP ANY ROAD');
             });
           }
         }else{
-          setStatus('GLOBAL ROAD SNAP READY · TAP ANY ROAD');
+          setStatus('WALK MODE · USE THE JOYSTICK · OPEN GARAGE TO PICK UP A VEHICLE');
         }
         graph.refresh(currentPoint).then(()=>{
           if(!active)return;
@@ -1047,7 +1076,7 @@
     driveRevision++;routeBusy=false;driveFacingBack=false;
     townRoadLoadStarted=false;
     if(uTurnButton){uTurnButton.dataset.reversed='false';uTurnButton.setAttribute('aria-pressed','false');uTurnButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg>';}
-    active=false;loading=false;vehicleMode='car';cancelAnimationFrame(raf);raf=0;lastFrame=0;lastVisualPoint=null;lastVisualHeading=NaN;joyEnd();
+    active=false;loading=false;vehicleMode='car';cancelAnimationFrame(raf);raf=0;lastFrame=0;lastVisualPoint=null;lastVisualHeading=NaN;joyEnd();if(window.Sho1re1Multiplayer&&window.Sho1re1Multiplayer.setManualMovement)window.Sho1re1Multiplayer.setManualMovement(false);
     if(car){if(car._speedFlash)mapRef.removeLayer(car._speedFlash);mapRef.removeLayer(car);car=null}clearRoute();clearTurnCard();if(townRoadLayer&&mapRef.hasLayer(townRoadLayer))mapRef.removeLayer(townRoadLayer);townRoadLayer=null;restoreGpsMarker();
     committedJunctionNodeId=null;committedJunctionPoint=null;
     mapRef.stop();endMapRotation();cameraAngle=0;if(roadMapEnabled&&window.Sho1re1RoadMap){window.Sho1re1RoadMap.resetCamera();window.Sho1re1RoadMap.disable(mapRef)}roadMapEnabled=false;lastCameraBearing=null;
@@ -1056,7 +1085,7 @@
     return true;
   }
   mapRef.on('click',e=>{
-    if(!active||!e||!e.latlng||(window.Sho1re1Plane&&window.Sho1re1Plane.isActive&&window.Sho1re1Plane.isActive()))return;
+    if(!active||isWalkingMode()||!e||!e.latlng||(window.Sho1re1Plane&&window.Sho1re1Plane.isActive&&window.Sho1re1Plane.isActive()))return;
     jumpCarToRoad(e.latlng);
   });
   buildUI();
@@ -1064,5 +1093,5 @@
   const access=window.Sho1re1Pro;if(access){access.onChange(()=>{if(active&&!hasMaxAccess())stop();syncVisibility()});access.check().then(syncVisibility)}
   window.addEventListener('sho1re1:prochange',()=>{if(active&&!hasMaxAccess())stop();syncVisibility()});
   window.addEventListener('pagehide',stop);
-  window.Sho1re1Drive={start,stop,isActive:()=>active,setVehicleMode,getJoystick:()=>({x:joystick.x,y:joystick.y,active:joystick.active}),setStatus,getUI:()=>ui,getMultiplayerState:()=>({lat:currentPoint&&currentPoint.lat,lng:currentPoint&&currentPoint.lng,heading:currentHeading,speed:activeVehicle&&activeVehicle.speedKmh||0,vehicle:activeVehicle&&activeVehicle.name||"car",mode:"driving"}),snapMultiplayerPosition:(lat,lng,heading)=>{const p=L.latLng(Number(lat),Number(lng));if(!Number.isFinite(p.lat)||!Number.isFinite(p.lng)||!townRoadGeometry.length)return null;const road=nearestTownRoadSegment(p,Number(heading)||0);if(!road||road.distance>18)return null;return {lat:road.point.lat,lng:road.point.lng,heading:road.heading};}};
+  window.Sho1re1Drive={start,stop,isActive:()=>active,setVehicleMode,getJoystick:()=>({x:joystick.x,y:joystick.y,active:joystick.active}),setStatus,getUI:()=>ui,getMultiplayerState:()=>({lat:currentPoint&&currentPoint.lat,lng:currentPoint&&currentPoint.lng,heading:currentHeading,speed:isWalkingMode()?5:(activeVehicle&&activeVehicle.speedKmh||0),vehicle:isWalkingMode()?'person':(activeVehicle&&activeVehicle.name||'car'),mode:isWalkingMode()?'walking':'driving'}),snapMultiplayerPosition:(lat,lng,heading)=>{const p=L.latLng(Number(lat),Number(lng));if(!Number.isFinite(p.lat)||!Number.isFinite(p.lng)||!townRoadGeometry.length)return null;const road=nearestTownRoadSegment(p,Number(heading)||0);if(!road||road.distance>18)return null;return {lat:road.point.lat,lng:road.point.lng,heading:road.heading};}};
 })();
