@@ -1026,7 +1026,7 @@
   }
   async function start(){
     if(active||loading)return;
-    loading=true;buildUI();ui.hidden=false;setStatus('VERIFYING MAX ACCESS…');
+    loading=true;buildUI();ui.hidden=false;ui.removeAttribute('hidden');ui.style.removeProperty('display');ui.style.removeProperty('pointer-events');setStatus('VERIFYING MAX ACCESS…');
     if(!hasMaxAccess()){
       const access=window.Sho1re1Pro;
       try{
@@ -1147,12 +1147,44 @@
     driveRevision++;routeBusy=false;driveFacingBack=false;
     townRoadLoadStarted=false;
     if(uTurnButton){uTurnButton.dataset.reversed='false';uTurnButton.setAttribute('aria-pressed','false');uTurnButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg>';}
-    active=false;loading=false;if(exitVehicleButton)exitVehicleButton.hidden=true;vehicleMode='car';cancelAnimationFrame(raf);raf=0;lastFrame=0;lastVisualPoint=null;lastVisualHeading=NaN;joyEnd();if(window.Sho1re1Multiplayer&&window.Sho1re1Multiplayer.setManualMovement)window.Sho1re1Multiplayer.setManualMovement(false);
-    if(car){if(car._speedFlash)mapRef.removeLayer(car._speedFlash);mapRef.removeLayer(car);car=null}clearRoute();clearTurnCard();if(townRoadLayer&&mapRef.hasLayer(townRoadLayer))mapRef.removeLayer(townRoadLayer);townRoadLayer=null;restoreGpsMarker();
+    active=false;loading=false;vehicleMode='car';cancelAnimationFrame(raf);raf=0;lastFrame=0;lastVisualPoint=null;lastVisualHeading=NaN;joyEnd();
+    if(exitVehicleButton)exitVehicleButton.hidden=true;
+    if(garagePanel)garagePanel.hidden=true;
+    const speedPopup=ui&&ui.querySelector('#sho1re1-speed-popup');if(speedPopup)speedPopup.hidden=true;
+    if(ui){
+      ui.classList.remove('sho1re1-walking');
+      ui.hidden=true;
+      ui.setAttribute('hidden','');
+      ui.style.setProperty('display','none','important');
+      ui.style.setProperty('pointer-events','none','important');
+    }
+    if(window.Sho1re1Multiplayer&&window.Sho1re1Multiplayer.setManualMovement)window.Sho1re1Multiplayer.setManualMovement(false);
+
+    // Remove every layer in the dedicated Drive marker pane as well as the
+    // cached player marker. This catches orphaned walk markers left by a
+    // vehicle switch or an interrupted animation.
+    if(car){
+      if(car._speedFlash&&mapRef.hasLayer(car._speedFlash))mapRef.removeLayer(car._speedFlash);
+      if(mapRef.hasLayer(car))mapRef.removeLayer(car);
+      car=null;
+    }
+    const drivePane=mapRef.getPane('sho1re1DriveMarkerPane');
+    if(drivePane){
+      mapRef.eachLayer(layer=>{
+        if(layer&&layer.options&&layer.options.pane==='sho1re1DriveMarkerPane'&&mapRef.hasLayer(layer)){
+          try{mapRef.removeLayer(layer)}catch(_){}
+        }
+      });
+      drivePane.replaceChildren();
+    }
+    clearRoute();clearTurnCard();if(townRoadLayer&&mapRef.hasLayer(townRoadLayer))mapRef.removeLayer(townRoadLayer);townRoadLayer=null;restoreGpsMarker();
     committedJunctionNodeId=null;committedJunctionPoint=null;
     mapRef.stop();endMapRotation();cameraAngle=0;if(roadMapEnabled&&window.Sho1re1RoadMap){window.Sho1re1RoadMap.resetCamera();window.Sho1re1RoadMap.disable(mapRef)}roadMapEnabled=false;lastCameraBearing=null;
     restoreMapInteractions();
-    document.body.classList.remove('sho1re1-driving');if(ui)ui.hidden=true;syncVisibility();
+    document.body.classList.remove('sho1re1-driving','sho1re1-walking');
+    document.body.classList.remove('sho-map-only');
+    if(ui){ui.hidden=true;ui.setAttribute('hidden','');ui.style.setProperty('display','none','important');}
+    syncVisibility();
     return true;
   }
   mapRef.on('click',e=>{
