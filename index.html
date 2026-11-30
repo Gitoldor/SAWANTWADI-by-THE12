@@ -2274,43 +2274,160 @@ document.addEventListener('pointercancel', () => { hActive = false; });
 /* =========================
 MAP INITIALIZATION & UI EVENTS
 ========================= */
-// Keep Leaflet's stable Web-Mercator CRS; horizontal copies are handled by Leaflet.
+// A flat toroidal world: one continuous Web-Mercator coordinate space with
+// both X and Y periodic. Unlike a globe, it remains a flat map at every zoom.
+const WORLD_RADIUS = 6378137;
+const WORLD_PERIOD = 2 * Math.PI * WORLD_RADIUS;
+const WORLD_HALF = WORLD_PERIOD / 2;
+const periodicMercatorProjection = L.extend({}, L.Projection.SphericalMercator, {
+  project(latlng) {
+    const d = Math.PI / 180;
+    const lat = Math.max(-89.999999, Math.min(89.999999, Number(latlng.lat))) * d;
+    return L.point(WORLD_RADIUS * Number(latlng.lng) * d,
+      WORLD_RADIUS * Math.log(Math.tan(Math.PI / 4 + lat / 2)));
+  },
+  unproject(point) {
+    const d = 180 / Math.PI;
+    const y = Number(point.y) / WORLD_RADIUS;
+    const lat = y >= 0
+      ? Math.PI / 2 - 2 * Math.atan(Math.exp(-y))
+      : -Math.PI / 2 + 2 * Math.atan(Math.exp(y));
+    return L.latLng(lat * d, Number(point.x) / WORLD_RADIUS * d);
+  }
+});
+const periodicWorldCRS = L.extend({}, L.CRS.EPSG3857, {
+  code: 'EPSG:3857-TORUS',
+  infinite: true,
+  projection: periodicMercatorProjection
+});
 const map = L.map('map', {
+  crs: periodicWorldCRS,
   zoomControl: false,
   attributionControl: false,
   preferCanvas: true,
   doubleClickZoom: false,
-  worldCopyJump: true,
+  worldCopyJump: false,
   minZoom: 0,
   maxBounds: null
 }).setView([15.9041, 73.8219], 15);
 
-// Prevent zooming out far enough to expose the map container behind the tiles.
+function wrapWorldMeter(value) {
+  return ((value + WORLD_HALF) % WORLD_PERIOD + WORLD_PERIOD) % WORLD_PERIOD - WORLD_HALF;
+}
+function nearestWorldMeter(value, reference) {
+  return value + Math.round((reference - value) / WORLD_PERIOD) * WORLD_PERIOD;
+}
+const Sho1re1World = {
+  period: WORLD_PERIOD,
+  project(value) {
+    const ll = Array.isArray(value) ? L.latLng(Number(value[0]), Number(value[1])) : L.latLng(value.lat, value.lng);
+    return periodicMercatorProjection.project(ll);
+  },
+  unproject(point) {
+    return periodicMercatorProjection.unproject(point);
+  },
+  canonical(value) {
+    const p = this.project(value);
+    return this.unproject({ x: wrapWorldMeter(p.x), y: wrapWorldMeter(p.y) });
+  },
+  nearestCopy(value, reference) {
+    const p = this.project(value);
+    const center = this.project(reference || map.getCenter());
+    return this.unproject({
+      x: nearestWorldMeter(p.x, center.x),
+      y: nearestWorldMeter(p.y, center.y)
+    });
+  },
+  unwrapPath(values, reference) {
+    let previous = reference ? this.project(reference) : this.project(map.getCenter());
+    return values.map(value => {
+      const p = this.project(value);
+      p.x = nearestWorldMeter(p.x, previous.x);
+      p.y = nearestWorldMeter(p.y, previous.y);
+      previous = p;
+      return this.unproject(p);
+    });
+  },
+  move(value, heading, meters) {
+    const p = this.project(value), angle = Number(heading) * Math.PI / 180, distance = Number(meters) || 0;
+    p.x = wrapWorldMeter(p.x + Math.sin(angle) * distance);
+    p.y = wrapWorldMeter(p.y + Math.cos(angle) * distance);
+    return this.unproject(p);
+  },
+  distance(a, b) {
+    const p = this.project(a), q = this.project(this.nearestCopy(b, a));
+    return Math.hypot(q.x - p.x, q.y - p.y);
+  },
+  distanceToSegment(point, start, end) {
+    const p = this.project(point), path = this.unwrapPath([start, end], point);
+    const a = this.project(path[0]), b = this.project(path[1]);
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+    return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+  }
+};
+window.Sho1re1World = Sho1re1World;
+
+// Rebase the camera after crossing a seam. The tile matrix and all world
+// markers are periodic, so this changes coordinates but not the visible map.
+let rebasingWorldCenter = false;
+function rebaseWorldCenter() {
+  if (rebasingWorldCenter) return;
+  const center = Sho1re1World.project(map.getCenter());
+  const x = wrapWorldMeter(center.x), y = wrapWorldMeter(center.y);
+  if (Math.abs(center.x - x) < 0.01 && Math.abs(center.y - y) < 0.01) return;
+  rebasingWorldCenter = true;
+  map.setView(Sho1re1World.unproject({ x, y }), map.getZoom(), { animate: false });
+  rebasingWorldCenter = false;
+}
+
+// Keep at least one complete world wider and taller than the viewport.
 function updateWorldMinZoom() {
   const size = map.getSize();
   if (!size.x || !size.y) return;
-  const minZoom = Math.max(0, Math.ceil(Math.log2(Math.max(size.x, size.y) / 256)));
-  map.setMinZoom(minZoom);
+  map.setMinZoom(Math.max(0, Math.ceil(Math.log2(Math.max(size.x, size.y) / 256))));
 }
 map.whenReady(updateWorldMinZoom);
 map.on('resize', updateWorldMinZoom);
+map.on('moveend', rebaseWorldCenter);
 
-// Wait until map movement settles before requesting more tiles. Keep a small
-// buffer so panning stays smooth without downloading a large off-screen area.
-// Extend the standard Leaflet tile layer to repeat tile rows vertically.
-// The native Leaflet CRS and renderer remain untouched for stability.
+// One logical marker per post. Its position is moved to the nearest periodic
+// image as the camera moves; content, IDs, saves and API data stay singular.
+function syncWorldPostMarkers() {
+  if (!window.Sho1re1World || !markerMap || !markerMap.size) return;
+  markerMap.forEach(marker => {
+    const place = marker.options && marker.options.place;
+    if (!place || !Number.isFinite(Number(place.lat)) || !Number.isFinite(Number(place.lng))) return;
+    const target = Sho1re1World.nearestCopy([Number(place.lat), Number(place.lng)]);
+    const current = marker.getLatLng();
+    if (Math.abs(current.lat - target.lat) > 1e-7 || Math.abs(current.lng - target.lng) > 1e-7) {
+      marker.setLatLng(target);
+    }
+  });
+}
+let worldMarkerSyncFrame = 0;
+function queueWorldPostMarkerSync() {
+  if (worldMarkerSyncFrame) return;
+  worldMarkerSyncFrame = requestAnimationFrame(() => {
+    worldMarkerSyncFrame = 0;
+    syncWorldPostMarkers();
+  });
+}
+map.on('moveend zoomend', queueWorldPostMarkerSync);
+
+// Repeat both tile axes using modulo coordinates. This is one map matrix,
+// not separately fetched or rendered duplicate map instances.
 const TwoWayRepeatingTileLayer = L.TileLayer.extend({
   getTileUrl(coords) {
     const tileCount = Math.pow(2, coords.z);
-    const wrappedY = ((coords.y % tileCount) + tileCount) % tileCount;
+    const wrap = value => ((value % tileCount) + tileCount) % tileCount;
     return L.TileLayer.prototype.getTileUrl.call(this, {
-      x: coords.x,
-      y: wrappedY,
+      x: wrap(coords.x),
+      y: wrap(coords.y),
       z: coords.z
     });
   }
 });
-
 const tileEfficiency = {
   updateWhenIdle: true,
   updateWhenZooming: false,
