@@ -2274,7 +2274,16 @@ document.addEventListener('pointercancel', () => { hActive = false; });
 /* =========================
 MAP INITIALIZATION & UI EVENTS
 ========================= */
-const map = L.map('map', { zoomControl: false, attributionControl: false, preferCanvas: true, doubleClickZoom: false }).setView([15.9041, 73.8219], 15);
+const map = L.map('map', {
+  zoomControl: false,
+  attributionControl: false,
+  preferCanvas: true,
+  doubleClickZoom: false,
+  // Repeat the same Web-Mercator world horizontally instead of stopping at its edges.
+  worldCopyJump: true,
+  minZoom: 0,
+  maxBounds: null
+}).setView([15.9041, 73.8219], 15);
 // Wait until map movement settles before requesting more tiles. Keep a small
 // buffer so panning stays smooth without downloading a large off-screen area.
 const tileEfficiency = {
@@ -2283,9 +2292,9 @@ const tileEfficiency = {
   keepBuffer: 1,
   detectRetina: false
 };
-const normalMap = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { ...tileEfficiency, maxZoom: 20 });
-const satelliteMap = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { ...tileEfficiency, maxZoom: 19 });
-const darkMap = L.tileLayer('https://{s.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { ...tileEfficiency, maxZoom: 20 });
+const normalMap = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { ...tileEfficiency, maxZoom: 20, noWrap: false });
+const satelliteMap = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { ...tileEfficiency, maxZoom: 19, noWrap: false });
+const darkMap = L.tileLayer('https://{s.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { ...tileEfficiency, maxZoom: 20, noWrap: false });
 
 satelliteMap.addTo(map);
 
