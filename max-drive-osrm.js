@@ -78,7 +78,9 @@
     }
     #sho1re1-drive-ui.sho1re1-walking #sho1re1-joy-base:before{content:'WALK'}
     #sho1re1-drive-ui.sho1re1-walking #sho1re1-speed-gears,
-    #sho1re1-drive-ui.sho1re1-walking #sho1re1-uturn{display:none!important}
+    #sho1re1-drive-ui.sho1re1-walking #sho1re1-uturn,
+    #sho1re1-drive-ui.sho1re1-walking #sho1re1-exit-vehicle{display:none!important}
+    #sho1re1-exit-vehicle{position:absolute;right:18px;bottom:calc(265px + env(safe-area-inset-bottom));min-height:42px;padding:0 15px;border-radius:14px;font-size:10px;letter-spacing:.04em;pointer-events:auto;z-index:7}
     #sho1re1-joy-knob{
       position:absolute;left:50%;top:50%;width:56px;height:56px;
       transform:translate(-50%,-50%);border-radius:50%;
@@ -331,9 +333,9 @@
     if(ui)return;
     driveButton=document.createElement('button');driveButton.id='sho1re1-drive-button';driveButton.type='button';driveButton.textContent='START DRIVE';driveButton.hidden=true;document.body.appendChild(driveButton);
     ui=document.createElement('div');ui.id='sho1re1-drive-ui';ui.hidden=true;
-    ui.innerHTML='<div id="sho1re1-drive-status">READY</div><button id="sho1re1-garage-button" type="button" aria-label="Open garage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M8 21v-7h8v7M8 10h8"/></svg></button><section id="sho1re1-garage-panel" hidden><button id="sho1re1-garage-close" type="button" aria-label="Close garage">×</button><h3>Vehicle Garage</h3><p>Free vehicles are always available. Paid cars unlock once, then need manual monthly maintenance at the same price. Expired cars cannot be driven.</p><div id="sho1re1-garage-list">Loading garage…</div></section><button id="sho1re1-uturn" type="button" data-reversed="false" aria-label="Turn the car around" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg></button><div id="sho1re1-speed-gears"><button class="sho1re1-gear" type="button" data-gear="up" aria-label="Increase speed">＋</button><button class="sho1re1-gear" type="button" data-gear="down" aria-label="Decrease speed">−</button></div><section id="sho1re1-speed-popup" hidden role="dialog" aria-modal="true" aria-labelledby="sho1re1-speed-title"><h3 id="sho1re1-speed-title">Set custom speed</h3><p>Enter a speed in metres per second.</p><input id="sho1re1-speed-value" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 25"><div id="sho1re1-speed-actions"><button type="button" data-speed-cancel>Cancel</button><button type="button" data-speed-apply>Apply</button></div></section><div id="sho1re1-joy-base" aria-label="Driving joystick"><div id="sho1re1-joy-knob"></div></div>';
+    ui.innerHTML='<div id="sho1re1-drive-status">READY</div><button id="sho1re1-garage-button" type="button" aria-label="Open garage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M8 21v-7h8v7M8 10h8"/></svg></button><button id="sho1re1-exit-vehicle" type="button">EXIT VEHICLE</button><section id="sho1re1-garage-panel" hidden><button id="sho1re1-garage-close" type="button" aria-label="Close garage">×</button><h3>Vehicle Garage</h3><p>Free vehicles are always available. Paid cars unlock once, then need manual monthly maintenance at the same price. Expired cars cannot be driven.</p><div id="sho1re1-garage-list">Loading garage…</div></section><button id="sho1re1-uturn" type="button" data-reversed="false" aria-label="Turn the car around" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg></button><div id="sho1re1-speed-gears"><button class="sho1re1-gear" type="button" data-gear="up" aria-label="Increase speed">＋</button><button class="sho1re1-gear" type="button" data-gear="down" aria-label="Decrease speed">−</button></div><section id="sho1re1-speed-popup" hidden role="dialog" aria-modal="true" aria-labelledby="sho1re1-speed-title"><h3 id="sho1re1-speed-title">Set custom speed</h3><p>Enter a speed in metres per second.</p><input id="sho1re1-speed-value" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 25"><div id="sho1re1-speed-actions"><button type="button" data-speed-cancel>Cancel</button><button type="button" data-speed-apply>Apply</button></div></section><div id="sho1re1-joy-base" aria-label="Driving joystick"><div id="sho1re1-joy-knob"></div></div>';
     document.body.appendChild(ui);status=ui.querySelector('#sho1re1-drive-status');joystickBase=ui.querySelector('#sho1re1-joy-base');joystickKnob=ui.querySelector('#sho1re1-joy-knob');uTurnButton=ui.querySelector('#sho1re1-uturn');uTurnButton.addEventListener('click',toggleUTurn);
-    const garageButton=ui.querySelector('#sho1re1-garage-button'),garagePanel=ui.querySelector('#sho1re1-garage-panel'),garageList=ui.querySelector('#sho1re1-garage-list');
+    const garageButton=ui.querySelector('#sho1re1-garage-button'),garagePanel=ui.querySelector('#sho1re1-garage-panel'),garageList=ui.querySelector('#sho1re1-garage-list'),exitVehicleButton=ui.querySelector('#sho1re1-exit-vehicle');
     const garageAuthPayload=()=>new Promise((resolve,reject)=>{
       const auth=window.Sho1re1Auth;let user=null,sessionToken='',credential='';
       try{user=auth&&auth.getUser?auth.getUser():null;sessionToken=auth&&auth.getSessionToken?auth.getSessionToken():''}catch(_){}
@@ -459,9 +461,26 @@
         }
       }
       garagePanel.hidden=true;
+      if(exitVehicleButton)exitVehicleButton.hidden=false;
       setStatus(((returningFromPlane)?'CAR RESTORED · ':'')+v.name.toUpperCase()+' SELECTED · MAX '+v.speed+' KM/H');
       flashSpeed();
     }
+    function exitVehicle(){
+      if(!active||isWalkingMode()||!currentPoint)return;
+      joyEnd();driveRevision++;routeBusy=false;clearRoute();clearTurnCard();
+      lastHeading=null;lastRouteAt=0;lastSteerRouteAt=0;selectedBranch=null;waitingForJunctionChoice=false;
+      activeVehicle={id:'on_foot',name:'On Foot',speedKmh:5,price:0,maintenanceUntil:Infinity};
+      maintenanceExpiredShown=false;SPEED_MPS=5/3.6;
+      if(ui)ui.classList.add('sho1re1-walking');
+      if(exitVehicleButton)exitVehicleButton.hidden=true;
+      if(garagePanel)garagePanel.hidden=true;
+      setCar(currentPoint,currentHeading);
+      lastVisualPoint=L.latLng(currentPoint.lat,currentPoint.lng);lastVisualHeading=currentHeading;
+      if(roadMapEnabled&&window.Sho1re1RoadMap)window.Sho1re1RoadMap.setCamera(currentHeading,42);
+      setStatus('ON FOOT · WALK FREELY · OPEN GARAGE TO ENTER A VEHICLE');
+    }
+    exitVehicleButton.addEventListener('click',exitVehicle);
+    exitVehicleButton.hidden=true;
     garageButton.addEventListener('click',()=>{garagePanel.hidden=!garagePanel.hidden;if(!garagePanel.hidden){loadGarageCache();refreshGarage()}});
     ui.querySelector('#sho1re1-garage-close').addEventListener('click',()=>garagePanel.hidden=true);
     window.addEventListener('focus',()=>{if(active&&!garagePanel.hidden&&Date.now()-garageLastSync>30000)refreshGarage(true)});
@@ -1007,7 +1026,7 @@
       currentHeading=0;driveFacingBack=false;
       lastVisualPoint=L.latLng(currentPoint.lat,currentPoint.lng);lastVisualHeading=currentHeading;
       if(uTurnButton){uTurnButton.dataset.reversed='false';uTurnButton.setAttribute('aria-pressed','false');uTurnButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg>';}
-      active=true;loading=false;ui.hidden=false;ui.classList.add('sho1re1-walking');
+      active=true;loading=false;ui.hidden=false;ui.classList.add('sho1re1-walking');if(exitVehicleButton)exitVehicleButton.hidden=true;
       if(window.Sho1re1Multiplayer&&window.Sho1re1Multiplayer.setManualMovement)window.Sho1re1Multiplayer.setManualMovement(true);
       setCar(currentPoint,currentHeading);
       if(roadMap){roadMap.setCamera(0,42);lastCameraBearing=0;}
@@ -1076,7 +1095,7 @@
     driveRevision++;routeBusy=false;driveFacingBack=false;
     townRoadLoadStarted=false;
     if(uTurnButton){uTurnButton.dataset.reversed='false';uTurnButton.setAttribute('aria-pressed','false');uTurnButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg>';}
-    active=false;loading=false;vehicleMode='car';cancelAnimationFrame(raf);raf=0;lastFrame=0;lastVisualPoint=null;lastVisualHeading=NaN;joyEnd();if(window.Sho1re1Multiplayer&&window.Sho1re1Multiplayer.setManualMovement)window.Sho1re1Multiplayer.setManualMovement(false);
+    active=false;loading=false;if(exitVehicleButton)exitVehicleButton.hidden=true;vehicleMode='car';cancelAnimationFrame(raf);raf=0;lastFrame=0;lastVisualPoint=null;lastVisualHeading=NaN;joyEnd();if(window.Sho1re1Multiplayer&&window.Sho1re1Multiplayer.setManualMovement)window.Sho1re1Multiplayer.setManualMovement(false);
     if(car){if(car._speedFlash)mapRef.removeLayer(car._speedFlash);mapRef.removeLayer(car);car=null}clearRoute();clearTurnCard();if(townRoadLayer&&mapRef.hasLayer(townRoadLayer))mapRef.removeLayer(townRoadLayer);townRoadLayer=null;restoreGpsMarker();
     committedJunctionNodeId=null;committedJunctionPoint=null;
     mapRef.stop();endMapRotation();cameraAngle=0;if(roadMapEnabled&&window.Sho1re1RoadMap){window.Sho1re1RoadMap.resetCamera();window.Sho1re1RoadMap.disable(mapRef)}roadMapEnabled=false;lastCameraBearing=null;
