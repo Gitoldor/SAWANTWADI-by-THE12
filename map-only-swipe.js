@@ -217,13 +217,13 @@
     const mapOnly = document.body.classList.contains('sho-map-only');
     const driveControl = event.target instanceof Element &&
       event.target.closest('#sho1re1-drive-ui, #sho1re1-drive-button');
-    if (driving) {
-      // Drive locks map panning, so accept the carousel-return swipe from the
-      // whole screen. This also works when the gesture starts above the old
-      // 240px bottom handle, while keeping every Drive control interactive.
-      if (driveControl) return;
-    } else if (mapOnly) {
-      if (!onRestore) return;
+
+    // Keep the original map-only gesture contract: the hidden carousel is
+    // represented by the full-width restore surface at the bottom. A pull
+    // beginning there restores cards and exits Drive; map/joystick gestures
+    // elsewhere are not reinterpreted as carousel gestures.
+    if (driving || mapOnly) {
+      if (!mapOnly || !onRestore || driveControl) return;
     } else {
       if (!inOverlay(event.target)) return;
       // Outside Drive, keep buttons, links, inputs and page-edge gestures native.
@@ -294,11 +294,14 @@
     const target = event.target;
     if (!(target instanceof Element)) { driveTouchStart = null; return; }
 
-    // While Drive is active, the carousel is visually hidden and the map is
-    // locked. Treat an upward one-finger swipe anywhere outside Drive controls
-    // as the explicit "bring carousel back / exit Drive" gesture. Do not rely
-    // on the browser reporting the hidden carousel as the event target.
-    if (target.closest('#sho1re1-drive-ui, #sho1re1-drive-button, #sho1re1-garage-panel, button, input, textarea, select, a')) {
+    // The restore handle is a transparent full-width swipe surface in Drive.
+    // Allow that button itself through this fallback (the previous generic
+    // button exclusion accidentally disabled Android's touch fallback there).
+    const onRestoreSurface = target === restore || restore.contains(target);
+    if (!onRestoreSurface && target.closest('#sho1re1-drive-ui, #sho1re1-drive-button, #sho1re1-garage-panel, button, input, textarea, select, a')) {
+      driveTouchStart = null; return;
+    }
+    if (!onRestoreSurface && !target.closest('#carousel, #filterContainer')) {
       driveTouchStart = null; return;
     }
     driveTouchStart = { y: event.touches[0].clientY, x: event.touches[0].clientX };
