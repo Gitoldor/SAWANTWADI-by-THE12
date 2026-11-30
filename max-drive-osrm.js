@@ -332,7 +332,7 @@
     if(ui)return;
     driveButton=document.createElement('button');driveButton.id='sho1re1-drive-button';driveButton.type='button';driveButton.textContent='START DRIVE';driveButton.hidden=true;document.body.appendChild(driveButton);
     ui=document.createElement('div');ui.id='sho1re1-drive-ui';ui.hidden=true;
-    ui.innerHTML='<div id="sho1re1-drive-status">READY</div><button id="sho1re1-garage-button" type="button" aria-label="Open garage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M8 21v-7h8v7M8 10h8"/></svg></button><button id="sho1re1-exit-vehicle" type="button">EXIT VEHICLE</button><section id="sho1re1-garage-panel" hidden><button id="sho1re1-garage-close" type="button" aria-label="Close garage">×</button><h3>Vehicle Garage</h3><p>Free vehicles are always available. Paid cars unlock once, then need manual monthly maintenance at the same price. Expired cars cannot be driven.</p><div id="sho1re1-garage-list">Loading garage…</div></section><button id="sho1re1-uturn" type="button" data-reversed="false" aria-label="Turn the car around" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg></button><div id="sho1re1-speed-gears"><button class="sho1re1-gear" type="button" data-gear="up" aria-label="Increase speed">＋</button><button class="sho1re1-gear" type="button" data-gear="down" aria-label="Decrease speed">−</button></div><section id="sho1re1-speed-popup" hidden role="dialog" aria-modal="true" aria-labelledby="sho1re1-speed-title"><h3 id="sho1re1-speed-title">Set custom speed</h3><p>Enter a speed in metres per second.</p><input id="sho1re1-speed-value" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 25"><div id="sho1re1-speed-actions"><button type="button" data-speed-cancel>Cancel</button><button type="button" data-speed-apply>Apply</button></div></section><div id="sho1re1-joy-base" aria-label="Driving joystick"><div id="sho1re1-joy-knob"></div></div>';
+    ui.innerHTML='<div id="sho1re1-drive-status">READY</div><button id="sho1re1-garage-button" type="button" aria-label="Open garage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M8 21v-7h8v7M8 10h8"/></svg></button><button id="sho1re1-exit-vehicle" type="button">EXIT VEHICLE</button><section id="sho1re1-garage-panel" hidden><button id="sho1re1-garage-close" type="button" aria-label="Close garage">×</button><h3>Vehicle Garage</h3><p>Free vehicles are always available. Paid cars unlock once, then need manual monthly maintenance at the same price. Expired cars cannot be driven.</p><div id="sho1re1-garage-list">Loading garage…</div></section><button id="sho1re1-uturn" type="button" data-reversed="false" aria-label="Turn the car around" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg></button><div id="sho1re1-speed-gears"><button class="sho1re1-gear" type="button" data-gear="up" aria-label="Increase speed">＋</button><button class="sho1re1-gear" type="button" data-gear="down" aria-label="Decrease speed">−</button></div><section id="sho1re1-speed-popup" hidden role="dialog" aria-modal="true" aria-labelledby="sho1re1-speed-title"><h3 id="sho1re1-speed-title">Set custom speed</h3><p>Enter a speed in km/h.</p><input id="sho1re1-speed-value" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 25"><div id="sho1re1-speed-actions"><button type="button" data-speed-cancel>Cancel</button><button type="button" data-speed-apply>Apply</button></div></section><div id="sho1re1-joy-base" aria-label="Driving joystick"><div id="sho1re1-joy-knob"></div></div>';
     document.body.appendChild(ui);status=ui.querySelector('#sho1re1-drive-status');joystickBase=ui.querySelector('#sho1re1-joy-base');joystickKnob=ui.querySelector('#sho1re1-joy-knob');uTurnButton=ui.querySelector('#sho1re1-uturn');uTurnButton.addEventListener('click',toggleUTurn);
     const garageButton=ui.querySelector('#sho1re1-garage-button'),garagePanel=ui.querySelector('#sho1re1-garage-panel'),garageList=ui.querySelector('#sho1re1-garage-list'),exitVehicleButton=ui.querySelector('#sho1re1-exit-vehicle');
     const garageAuthPayload=()=>new Promise((resolve,reject)=>{
@@ -492,7 +492,7 @@
     let holdTimer=0,suppressGearClick=false;
     const closeSpeedPopup=()=>{speedPopup.hidden=true;};
     const openSpeedPopup=()=>{
-      speedInput.value=String(SPEED_MPS);
+      speedInput.value=String(Math.round(SPEED_MPS*3.6*10)/10);
       speedPopup.hidden=false;
       speedInput.focus();
       speedInput.select();
@@ -511,7 +511,7 @@
       const value=Number(raw);
       if(!raw||!Number.isFinite(value)||value<=0){speedInput.setCustomValidity('Enter a finite number greater than zero.');speedInput.reportValidity();return;}
       speedInput.setCustomValidity('');
-      SPEED_MPS=Math.min(value,(activeVehicle.speedKmh||120)/3.6);
+      SPEED_MPS=Math.min(value/3.6,(activeVehicle.speedKmh||120)/3.6);
       closeSpeedPopup();
       flashSpeed();
     });
@@ -1037,6 +1037,7 @@
       lastVisualPoint=L.latLng(currentPoint.lat,currentPoint.lng);lastVisualHeading=currentHeading;
       if(uTurnButton){uTurnButton.dataset.reversed='false';uTurnButton.setAttribute('aria-pressed','false');uTurnButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg>';}
       active=true;loading=false;ui.hidden=false;ui.classList.add('sho1re1-walking');if(exitVehicleButton)exitVehicleButton.hidden=true;
+      hideGpsMarker();
       if(window.Sho1re1Multiplayer&&window.Sho1re1Multiplayer.setManualMovement)window.Sho1re1Multiplayer.setManualMovement(true);
       setCar(currentPoint,currentHeading);
       if(roadMap){roadMap.setCamera(0,42);lastCameraBearing=0;}
