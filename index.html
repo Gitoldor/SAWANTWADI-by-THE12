@@ -2297,15 +2297,29 @@ map.on('resize', updateWorldMinZoom);
 
 // Wait until map movement settles before requesting more tiles. Keep a small
 // buffer so panning stays smooth without downloading a large off-screen area.
+// Extend the standard Leaflet tile layer to repeat tile rows vertically.
+// The native Leaflet CRS and renderer remain untouched for stability.
+const TwoWayRepeatingTileLayer = L.TileLayer.extend({
+  getTileUrl(coords) {
+    const tileCount = Math.pow(2, coords.z);
+    const wrappedY = ((coords.y % tileCount) + tileCount) % tileCount;
+    return L.TileLayer.prototype.getTileUrl.call(this, {
+      x: coords.x,
+      y: wrappedY,
+      z: coords.z
+    });
+  }
+});
+
 const tileEfficiency = {
   updateWhenIdle: true,
   updateWhenZooming: false,
   keepBuffer: 1,
   detectRetina: false
 };
-const normalMap = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { ...tileEfficiency, maxZoom: 20, noWrap: false });
-const satelliteMap = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { ...tileEfficiency, maxZoom: 19, noWrap: false });
-const darkMap = L.tileLayer('https://{s.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { ...tileEfficiency, maxZoom: 20, noWrap: false });
+const normalMap = new TwoWayRepeatingTileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { ...tileEfficiency, maxZoom: 20, noWrap: false });
+const satelliteMap = new TwoWayRepeatingTileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { ...tileEfficiency, maxZoom: 19, noWrap: false });
+const darkMap = new TwoWayRepeatingTileLayer('https://{s.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { ...tileEfficiency, maxZoom: 20, noWrap: false });
 
 satelliteMap.addTo(map);
 
