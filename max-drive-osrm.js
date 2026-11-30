@@ -1069,12 +1069,25 @@
   }
   function failStart(label, err){
     loading=false;
+    if(err)console.warn('MAX Drive start:',err);
+    // Once Drive has entered its active state, never hide the controls because
+    // an optional camera/road-graph enhancement failed during startup.
+    if(active){
+      if(ui)ui.hidden=false;
+      document.body.classList.add('sho1re1-driving');
+      setStatus('DRIVE ACTIVE · SOME MAP ENHANCEMENTS UNAVAILABLE');
+      if(!raf) { lastFrame=0; raf=requestAnimationFrame(frame); }
+      return;
+    }
     setStatus(label);
-    if(roadMapEnabled&&window.Sho1re1RoadMap)window.Sho1re1RoadMap.disable(mapRef);
+    if(roadMapEnabled&&window.Sho1re1RoadMap) {
+      try { window.Sho1re1RoadMap.disable(mapRef); } catch (_) {}
+    }
     roadMapEnabled=false;
+    restoreMapInteractions();
+    document.body.classList.remove('sho1re1-driving');
     if(ui)ui.hidden=true;
     syncVisibility();
-    if(err)console.warn('MAX Drive start:',err);
   }
   function setVehicleMode(mode){
  vehicleMode=mode==='plane'?'plane':'car';
