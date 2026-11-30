@@ -41,7 +41,7 @@
       box-shadow:0 10px 28px rgba(0,0,0,.20),inset 0 1px 0 rgba(255,255,255,.9);
       backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
       opacity:0;pointer-events:none;
-      transition:opacity .24s ease,transform .28s cubic-bezier(.16,1,.3,1),box-shadow .2s ease;
+      transition:opacity .24s ease,transform .72s cubic-bezier(.22,1,.36,1),box-shadow .2s ease;
       cursor:pointer;touch-action:manipulation;
     }
     body.sho-map-only #sho1re1-drive-button{
@@ -549,12 +549,25 @@
       document.getElementById('sho1re1-recenter-button');
     if(!recenter)return;
     const r=recenter.getBoundingClientRect();
-    const h=driveButton.getBoundingClientRect().height||48;
+    const current=driveButton.getBoundingClientRect();
+    const h=current.height||48;
     const w=driveButton.offsetWidth||150;
-    driveButton.style.left=Math.max(8,Math.min(window.innerWidth-w-8,r.left+(r.width-w)/2))+'px';
-    driveButton.style.top=Math.max(8,r.top-h-8)+'px';
+    const left=Math.max(8,Math.min(window.innerWidth-w-8,r.left+(r.width-w)/2));
+    const top=Math.max(8,r.top-h-8);
+    // FLIP the button from its original bottom position to the final slot.
+    // Keeping the visual offset in transform makes the move one continuous
+    // glide instead of an abrupt top/left reposition.
+    const dx=current.width?current.left-left:0;
+    const dy=current.height?current.top-top:0;
+    driveButton.style.left=left+'px';
+    driveButton.style.top=top+'px';
     driveButton.style.bottom='auto';
-    driveButton.style.transform='none';
+    driveButton.style.transform='translate('+dx+'px,'+dy+'px)';
+    void driveButton.offsetWidth;
+    requestAnimationFrame(()=>{
+      if(!driveButton||active||!document.body.classList.contains('sho-map-only'))return;
+      driveButton.style.transform='translate(0,0)';
+    });
   }
   function syncVisibility(){
     if(!driveButton)return;
