@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#090b10">
+<title>Sho1re1 — Flight Lab</title>
+<link href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--glass:rgba(14,17,23,.72);--line:rgba(255,255,255,.13);--muted:#aab2c0}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#090b10;color:#fff;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;touch-action:none}
+#map{position:absolute;inset:0;background:#151a22}
+.maplibregl-ctrl-attrib,.maplibregl-ctrl-logo{display:none!important}
+#vignette{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(3,5,9,.35),transparent 26%,transparent 68%,rgba(3,5,9,.38))}
+header{position:absolute;top:calc(14px + env(safe-area-inset-top));left:16px;right:16px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+.brand{font-size:11px;letter-spacing:.2em;font-weight:900;text-shadow:0 2px 12px #000}.brand span{display:block;margin-top:4px;color:#b4bdcb;font-size:9px;letter-spacing:.14em;font-weight:600}
+.pill{pointer-events:auto;border:1px solid var(--line);border-radius:999px;background:var(--glass);backdrop-filter:blur(16px);padding:10px 13px;font-size:10px;font-weight:800;letter-spacing:.08em;color:#fff}
+.hud{position:absolute;top:calc(72px + env(safe-area-inset-top));left:16px;display:flex;gap:8px;pointer-events:none}
+.metric{min-width:78px;padding:10px 12px;border:1px solid var(--line);border-radius:15px;background:var(--glass);backdrop-filter:blur(16px)}
+.metric small{display:block;color:var(--muted);font-size:8px;font-weight:800;letter-spacing:.16em}.metric strong{display:block;margin-top:4px;font-size:19px;letter-spacing:-.04em}.metric em{font-style:normal;font-size:9px;color:#aeb7c5}
+#pilot{position:absolute;left:50%;top:51%;width:74px;height:100px;transform:translate(-50%,-50%);pointer-events:none;filter:drop-shadow(0 12px 12px rgba(0,0,0,.45))}
+#pilot .shadow{position:absolute;left:17px;top:67px;width:42px;height:14px;border-radius:50%;background:rgba(0,0,0,.35);filter:blur(7px);transform:scale(1.35)}
+#pilot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#pilot .altitude-line{position:absolute;left:36px;top:68px;height:var(--line-height,25px);border-left:1px dashed rgba(255,255,255,.6)}
+#center-label{position:absolute;left:50%;top:calc(51% + 62px);transform:translateX(-50%);font-size:8px;letter-spacing:.2em;font-weight:900;color:#fff;text-shadow:0 2px 8px #000;white-space:nowrap;pointer-events:none}
+#controls{position:absolute;left:16px;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+#stick{width:142px;height:142px;flex:none;border:1px solid rgba(255,255,255,.22);border-radius:50%;background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.16),rgba(15,19,27,.72) 68%);box-shadow:0 16px 40px #0007,inset 0 1px #ffffff24;backdrop-filter:blur(12px);position:relative;touch-action:none}
+#stick:before{content:"FLIGHT";position:absolute;inset:0;display:grid;place-items:center;color:#ffffff65;font-size:9px;font-weight:900;letter-spacing:.18em}
+#knob{position:absolute;left:50%;top:50%;width:54px;height:54px;transform:translate(-50%,-50%);border-radius:50%;border:1px solid #ffffff55;background:linear-gradient(145deg,#f7f9fc,#9da8b8);box-shadow:0 6px 18px #0009,inset 0 1px #fff;pointer-events:none}
+.right-controls{display:flex;flex-direction:column;align-items:flex-end;gap:9px}
+.control-row{display:flex;gap:8px}
+.ctrl{min-width:58px;height:48px;border:1px solid var(--line);border-radius:15px;background:var(--glass);color:#fff;font-size:11px;font-weight:900;backdrop-filter:blur(14px);box-shadow:0 8px 22px #0005;touch-action:manipulation}
+.ctrl:active,.pill:active{transform:scale(.95);background:#fff;color:#111}
+.ctrl span{display:block;color:#9ca8b8;font-size:8px;letter-spacing:.1em;margin-top:3px}
+#gps{padding:0 14px}
+#notice{position:absolute;left:50%;top:calc(50% + 112px);transform:translateX(-50%);padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:#090d15b8;color:#dce4ef;font-size:9px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .25s}
+#notice.show{opacity:1}
+#loading{position:absolute;inset:0;display:grid;place-items:center;background:#090b10;z-index:5;transition:opacity .4s}
+#loading.hide{opacity:0;pointer-events:none}
+.loadbox{text-align:center}.spinner{width:30px;height:30px;border:2px solid #ffffff22;border-top-color:#fff;border-radius:50%;margin:0 auto 14px;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:370px){#stick{width:122px;height:122px}#knob{width:48px;height:48px}.metric{min-width:68px;padding:8px 9px}.ctrl{min-width:52px}}
+</style>
+</head>
+<body>
+<div id="map"></div><div id="vignette"></div>
+<header><div class="brand">SHO1RE1 <span>FLIGHT LAB · EXPERIMENT 01</span></div><button class="pill" id="exit">EXIT LAB</button></header>
+<div class="hud">
+ <div class="metric"><small>ALTITUDE</small><strong id="alt">120</strong><em>m AGL</em></div>
+ <div class="metric"><small>AIRSPEED</small><strong id="speed">42</strong><em>km/h</em></div>
+ <div class="metric"><small>MODE</small><strong id="mode" style="font-size:13px;margin-top:9px">CRUISE</strong></div>
+</div>
+<div id="pilot">
+ <div class="shadow"></div><div class="altitude-line"></div>
+ <svg viewBox="0 0 74 100" aria-hidden="true"><defs><linearGradient id="wing" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#8d9aab"/></linearGradient></defs>
+ <path d="M37 3 C40 3 42 13 43 26 L68 47 Q72 51 67 53 L44 48 L43 76 L55 85 Q58 89 53 90 L38 86 L21 90 Q16 89 19 85 L31 76 L30 48 L7 53 Q2 51 6 47 L31 26 C32 13 34 3 37 3Z" fill="url(#wing)" stroke="#fff" stroke-width="1.2"/>
+ <path d="M37 9 L38 79" stroke="#5e6b7c" stroke-width="1.4" opacity=".65"/><path d="M31 34 L43 34" stroke="#69788b" stroke-width="2"/>
+ <path d="M33 17 Q37 10 41 17" fill="none" stroke="#fff" stroke-width="2" opacity=".8"/>
+ </svg>
+</div><div id="center-label">YOU · ABOVE THE WORLD</div>
+<div id="notice"></div>
+<div id="controls">
+ <div id="stick"><div id="knob"></div></div>
+ <div class="right-controls">
+  <div class="control-row"><button class="ctrl" id="up">▲<span>CLIMB</span></button><button class="ctrl" id="down">▼<span>DESCEND</span></button></div>
+  <div class="control-row"><button class="ctrl" id="slower">−<span>SLOW</span></button><button class="ctrl" id="faster">+<span>FASTER</span></button></div>
+  <div class="control-row"><button class="ctrl" id="gps">◎<span>MY GPS</span></button></div>
+ </div>
+</div>
+<div id="loading"><div class="loadbox"><div class="spinner"></div><div style="font-size:10px;letter-spacing:.18em;font-weight:800">BUILDING YOUR WORLD</div><div style="margin-top:7px;color:#8c96a5;font-size:9px">Loading terrain and 3D camera</div></div></div>
+<script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id);
+let map,altitude=120,airspeed=42,heading=0,stick={x:0,y:0},position={lng:73.82,lat:15.90},lastFrame=0,noticeTimer=0;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function notice(msg){$('notice').textContent=msg;$('notice').classList.add('show');clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('notice').classList.remove('show'),2200)}
+function updateHud(){$('alt').textContent=Math.round(altitude);$('speed').textContent=Math.round(airspeed);$('mode').textContent=altitude>500?'HIGH FLIGHT':airspeed<15?'HOVER':'CRUISE';$('pilot').style.setProperty('--line-height',clamp(altitude/7,16,90)+'px')}
+function setCamera(animate=false){if(!map)return;const pitch=clamp(66+Math.log10(altitude/120+1)*5,66,78);const opts={center:[position.lng,position.lat],zoom:16.1,pitch,bearing:heading,duration:animate?450:0,essential:true};if(animate)map.easeTo(opts);else map.jumpTo(opts)}
+function move(dt){if(!map)return;const forward=-stick.y,side=stick.x;if(Math.abs(forward)+Math.abs(side)<.06)return;const speed=(airspeed/3600)*dt*1.25;const rad=heading*Math.PI/180;const east=(side*Math.cos(rad)+forward*Math.sin(rad))*speed;const north=(forward*Math.cos(rad)-side*Math.sin(rad))*speed;const latScale=111320,lngScale=111320*Math.cos(position.lat*Math.PI/180);position.lat+=north/latScale;position.lng+=east/lngScale;const targetHeading=(Math.atan2(east,north)*180/Math.PI+360)%360;if(Math.abs(side)>.18)heading=(heading+(side*42*dt/1000)+360)%360;setCamera(false)}
+function loop(t){if(!lastFrame)lastFrame=t;const dt=Math.min(50,t-lastFrame);lastFrame=t;move(dt);requestAnimationFrame(loop)}
+function setupStick(){const base=$('stick'),knob=$('knob');let active=false,pid=null;function update(e){const r=base.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,max=r.width*.32,len=Math.hypot(dx,dy),k=len>max?max/len:1;stick.x=clamp(dx*k/max,-1,1);stick.y=clamp(dy*k/max,-1,1);knob.style.left='calc(50% + '+dx*k+'px)';knob.style.top='calc(50% + '+dy*k+'px)'}function end(){active=false;pid=null;stick={x:0,y:0};knob.style.left='50%';knob.style.top='50%'}base.addEventListener('pointerdown',e=>{active=true;pid=e.pointerId;base.setPointerCapture(pid);update(e)});base.addEventListener('pointermove',e=>{if(active&&e.pointerId===pid)update(e)});base.addEventListener('pointerup',end);base.addEventListener('pointercancel',end)}
+function bindHold(id,fn){const el=$(id);let timer;const start=e=>{e.preventDefault();fn();timer=setInterval(fn,180)};const stop=()=>clearInterval(timer);el.addEventListener('pointerdown',start);['pointerup','pointercancel','pointerleave'].forEach(n=>el.addEventListener(n,stop))}
+function init(){if(!window.maplibregl){notice('Map engine failed to load');$('loading').classList.add('hide');return}
+map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:[position.lng,position.lat],zoom:16.1,pitch:72,bearing:0,antialias:false,attributionControl:false,interactive:true,dragRotate:true,touchPitch:true,cooperativeGestures:false});
+map.on('load',()=>{try{map.addSource('sho-terrain',{type:'raster-dem',tiles:['https://demotiles.maplibre.org/terrain-tiles/{z}/{x}/{y}.png'],tileSize:256,encoding:'terrarium',maxzoom:12});map.setTerrain({source:'sho-terrain',exaggeration:1.25});map.setSky({});}catch(e){console.warn('Terrain unavailable; keeping pitched 3D map',e)};setCamera(false);$('loading').classList.add('hide');setTimeout(()=>$('loading').remove(),500);notice('Move the joystick to fly over the map')});
+map.on('error',e=>console.warn('Map tile/style issue:',e.error||e));
+setupStick();bindHold('up',()=>{altitude=clamp(altitude+18,20,3000);updateHud();setCamera(false)});bindHold('down',()=>{altitude=clamp(altitude-18,20,3000);updateHud();setCamera(false)});
+$('faster').onclick=()=>{airspeed=clamp(airspeed+5,5,180);updateHud()};$('slower').onclick=()=>{airspeed=clamp(airspeed-5,5,180);updateHud()};
+$('gps').onclick=()=>{if(!navigator.geolocation){notice('GPS is not available');return}notice('Finding your GPS position…');navigator.geolocation.getCurrentPosition(p=>{position={lng:p.coords.longitude,lat:p.coords.latitude};setCamera(true);notice('Flight repositioned to your GPS')},()=>notice('GPS permission or signal unavailable'),{enableHighAccuracy:true,timeout:12000,maximumAge:10000})};
+$('exit').onclick=()=>{location.href='./index.html'};
+window.addEventListener('keydown',e=>{if(['ArrowUp','w','W'].includes(e.key))stick.y=-1;if(['ArrowDown','s','S'].includes(e.key))stick.y=1;if(['ArrowLeft','a','A'].includes(e.key))stick.x=-1;if(['ArrowRight','d','D'].includes(e.key))stick.x=1;if(e.key===' ')altitude=clamp(altitude+50,20,3000);updateHud()});
+window.addEventListener('keyup',e=>{if(['ArrowUp','w','W','ArrowDown','s','S'].includes(e.key))stick.y=0;if(['ArrowLeft','a','A','ArrowRight','d','D'].includes(e.key))stick.x=0});
+if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>{position={lng:p.coords.longitude,lat:p.coords.latitude};if(map)setCamera(true)},()=>{},{enableHighAccuracy:false,timeout:5000,maximumAge:60000});
+updateHud();requestAnimationFrame(loop);
+}
+init();
+})();
+</script>
+</body></html>
