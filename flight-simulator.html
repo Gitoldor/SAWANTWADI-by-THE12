@@ -234,7 +234,11 @@ $('gear').addEventListener('click',()=>{if(sim.onGround&&sim.gearDown){notice('L
 $('level').addEventListener('click',()=>{sim.roll=0;sim.pitch=0;stick.x=0;stick.y=0;knob.style.left='50%';knob.style.top='50%';notice('Wings level · attitude stabilized')});
 $('cam').addEventListener('click',()=>{sim.cameraMode=(sim.cameraMode+1)%3;$('cam').querySelector('span').textContent=['CHASE','COCKPIT','SIDE'][sim.cameraMode];notice(['Chase camera','Cockpit camera','Cinematic side camera'][sim.cameraMode])});
 $('pause').addEventListener('click',()=>{if(crashed)return;paused=!paused;document.body.classList.toggle('paused',paused);$('pause').textContent=paused?'RESUME':'PAUSE';});
-$('restart').addEventListener('click',restartFlight);$('exit').addEventListener('click',()=>location.href='./multiplayer-game.html');
+$('restart').addEventListener('click',restartFlight);$('exit').addEventListener('click',()=>{
+ const params=new URLSearchParams(location.search),u=new URL('./multiplayer-game.html',location.href);
+ for(const key of ['server','name'])if(params.has(key))u.searchParams.set(key,params.get(key));
+ location.href=u.href;
+});
 $('gps').addEventListener('click',()=>{if(!navigator.geolocation){notice('GPS unavailable');return}notice('Finding your GPS position…');navigator.geolocation.getCurrentPosition(p=>{const lat=p.coords.latitude,lng=p.coords.longitude;location.replace(location.pathname+'?lat='+encodeURIComponent(lat.toFixed(6))+'&lng='+encodeURIComponent(lng.toFixed(6)))},()=>notice('GPS permission or signal unavailable'),{enableHighAccuracy:true,timeout:12000,maximumAge:10000})});
 window.addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='w')stick.y=-1;if(e.key==='ArrowDown'||e.key==='s')stick.y=1;if(e.key==='ArrowLeft'||e.key==='a')stick.x=-1;if(e.key==='ArrowRight'||e.key==='d')stick.x=1;if(e.key==='Shift')sim.throttle=clamp(sim.throttle+.01,0,1);if(e.key==='Control')sim.throttle=clamp(sim.throttle-.01,0,1);if(e.key.toLowerCase()==='f')setFlaps((sim.flaps+1)%3);if(e.key.toLowerCase()==='g')setGear(!sim.gearDown);if(e.key.toLowerCase()==='c')$('cam').click();if(e.key==='Escape')$('pause').click();$('throttle').value=Math.round(sim.throttle*100)});
 window.addEventListener('keyup',e=>{if(['ArrowUp','w','ArrowDown','s'].includes(e.key))stick.y=0;if(['ArrowLeft','a','ArrowRight','d'].includes(e.key))stick.x=0})}
