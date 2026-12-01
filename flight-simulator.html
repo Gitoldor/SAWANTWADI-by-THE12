@@ -316,12 +316,13 @@ function updatePhysics(dt){
  const fuelFlow=.42+sim.engineRPM*2.6+(afterburner?3.4:0);sim.fuelKg=Math.max(0,sim.fuelKg-fuelFlow*dt);
  if(sim.fuelKg<=0){sim.engineRPM=Math.max(0,sim.engineRPM-dt*.08);if(sim.engineRPM<.02)notice('FUEL EXHAUSTED · ENGINE FLAMEOUT')}
  sim.vs=sim.vy;
+ sim.x+=sim.vx*dt;sim.z+=sim.vz*dt;
  const ground=elevationAt(sim.x,sim.z),agl=sim.y-ground;
  if(sim.onGround){
   sim.y=ground+2.1;sim.vy=0;sim.vs=0;
   if(sim.speed>72&&sim.pitch>.075&&liftMagnitude>mass*9.80665*.84){sim.onGround=false;sim.y=ground+3.8;sim.vy=2.1;sim.vs=2.1;notice('ROTATE · LIFT-OFF')}
  }else{
-  sim.x+=sim.vx*dt;sim.z+=sim.vz*dt;sim.y+=sim.vy*dt;
+  sim.y+=sim.vy*dt;
   const newGround=elevationAt(sim.x,sim.z),newAgl=sim.y-newGround;
   if(newAgl<18&&sim.gearDown&&sim.speed>65&&sim.vy<0)sim.vy+=Math.min(2.2,(18-newAgl)*.2)*dt;
   if(newAgl<3.5&&sim.vy<0){
