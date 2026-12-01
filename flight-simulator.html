@@ -233,7 +233,7 @@ function setFlaps(value){if(value>sim.flaps&&sim.speed>115){notice('FLAP OVERSPE
 function setGear(down){sim.gearDown=down;if(controlModel.gear)controlModel.gear.visible=down;$('gear').querySelector('span').textContent=down?'DOWN':'UP'}
 function toggleGear(){if(sim.onGround&&sim.gearDown){notice('Landing gear stays down on the runway');return}if(!sim.onGround&&sim.speed>125&&sim.gearDown){notice('GEAR OVERSPEED · REDUCE BELOW 450 KM/H');return}setGear(!sim.gearDown);notice('Landing gear '+(sim.gearDown?'down':'retracted'))}
 function crash(title,detail){if(crashed)return;crashed=true;paused=true;$('crashTitle').textContent=title;$('crashText').textContent=detail;$('crash').hidden=false;document.body.classList.add('paused')}
-function restartFlight(){crashed=false;paused=false;checkpointIndex=0;checkpointScore=0;checkpoints.forEach((g,i)=>g.material.emissiveIntensity=i===0?1.5:.8);document.body.classList.remove('paused');$('crash').hidden=true;sim.x=runwayStart.x;sim.y=runwayY+2.1;sim.z=runwayStart.z;sim.yaw=runwayHeading;sim.pitch=0;sim.roll=0;sim.pitchRate=0;sim.rollRate=0;sim.yawRate=0;sim.aoa=0;sim.lift=0;sim.speed=0;sim.vx=0;sim.vy=0;sim.vz=0;sim.vs=0;sim.trim=0;sim.throttle=1;sim.engineRPM=.58;sim.fuelKg=3200;sim.onGround=true;sim.brake=false;sim.stall=false;sim.gLoad=1;sim.autopilot=false;sim.targetAltitude=900;sim.targetHeading=runwayHeading;rudderInput=0;stick.x=0;stick.y=0;stick.active=false;stick.pointer=null;$('knob').style.left='50%';$('knob').style.top='50%';$('autopilot').querySelector('span').textContent='OFF';setFlaps(1);setGear(true);plane.position.set(runwayStart.x,sim.y,runwayStart.z);plane.rotation.set(0,runwayHeading,0,'YXZ');$('throttle').value=100;$('throttleValue').textContent='100%';$('brake').querySelector('span').textContent='OFF';$('pause').textContent='PAUSE';notice('Full afterburner ready · pull back near 240–260 km/h')}
+function restartFlight(){crashed=false;paused=false;checkpointIndex=0;checkpointScore=0;checkpoints.forEach((g,i)=>g.material.emissiveIntensity=i===0?1.5:.8);document.body.classList.remove('paused');$('crash').hidden=true;sim.x=runwayStart.x;sim.y=runwayY+2.1;sim.z=runwayStart.z;sim.yaw=runwayHeading;sim.pitch=0;sim.roll=0;sim.pitchRate=0;sim.rollRate=0;sim.yawRate=0;sim.aoa=0;sim.lift=0;sim.speed=0;sim.vx=0;sim.vy=0;sim.vz=0;sim.vs=0;sim.trim=0;sim.throttle=1;sim.engineRPM=.58;sim.fuelKg=3200;sim.onGround=true;sim.brake=false;sim.stall=false;sim.gLoad=1;sim.autopilot=false;sim.targetAltitude=900;sim.targetHeading=runwayHeading;rudderInput=0;stick.x=0;stick.y=0;stick.active=false;stick.pointer=null;$('knob').style.left='50%';$('knob').style.top='50%';$('autopilot').querySelector('span').textContent='OFF';setFlaps(1);setGear(true);plane.position.set(runwayStart.x,sim.y,runwayStart.z);plane.rotation.set(0,runwayHeading,0,'YXZ');$('throttle').value=100;$('throttleValue').textContent='100%';$('brake').querySelector('span').textContent='OFF';$('pause').textContent='PAUSE';notice('Full afterburner · assisted rotation near 235 km/h')}
 async function loadBuildings(){const lat=origin.lat+(-sim.z/111320),lng=origin.lng+sim.x/(111320*Math.cos(origin.lat*Math.PI/180)),south=lat-.018,north=lat+.018,west=lng-.018,east=lng+.018;
 const q='[out:json][timeout:12];way["building"]('+south+','+west+','+north+','+east+');out center tags;';
 try{const res=await fetch('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q),{signal:AbortSignal.timeout(14000)});if(!res.ok)throw new Error('building service unavailable');const data=await res.json(),elements=(data.elements||[]).slice(0,260),mat=new THREE.MeshStandardMaterial({color:0xb7c2c9,roughness:.94}),geo=new THREE.BoxGeometry(1,1,1),mesh=new THREE.InstancedMesh(geo,mat,Math.max(1,elements.length)),dummy=new THREE.Object3D();let count=0;
@@ -261,6 +261,11 @@ function updatePhysics(dt){
    const desiredPitch=clamp(altErr*.00055-sim.vs*.027,-.20,.20);
    elevator=clamp((desiredPitch-sim.pitch)*2.5-sim.pitchRate*1.15,-.7,.7);
   }
+ }
+ // Takeoff rotation assistance: once at takeoff power and speed, smoothly raise the nose to a safe rotation attitude.
+ if(sim.onGround&&sim.throttle>.85&&sim.speed>48){
+  const rotationCommand=clamp((.20-sim.pitch)*3.6,0,.72);
+  elevator=Math.max(elevator,rotationCommand);
  }
  const atmosphereAlt=Math.max(0,sim.y-runwayY),rho=1.225*Math.exp(-atmosphereAlt/8500),windX=sim.windX+Math.sin(gameTime*.21)*.9,windZ=sim.windZ+Math.cos(gameTime*.17)*.7;
  const wind=v3(windX,Math.sin(gameTime*1.7)*.45,windZ),velocity=v3(sim.vx,sim.vy,sim.vz),airVelocity=velocity.clone().sub(wind);
@@ -334,7 +339,7 @@ function updatePhysics(dt){
  const ground=elevationAt(sim.x,sim.z),agl=sim.y-ground;
  if(sim.onGround){
   sim.y=ground+2.1;sim.vy=0;sim.vs=0;
-  if(sim.speed>62&&sim.pitch>.075&&liftMagnitude>mass*9.80665*.38){sim.onGround=false;sim.y=ground+4.2;sim.vy=Math.max(sim.vy,5.5);sim.vs=sim.vy;notice('ROTATE · LIFT-OFF')}
+  if(sim.speed>65&&sim.pitch>.13&&liftMagnitude>mass*9.80665*.62){sim.onGround=false;sim.y=ground+4.2;sim.vy=Math.max(sim.vy,6.5);sim.vs=sim.vy;notice('ROTATE · LIFT-OFF')}
  }else{
   sim.y+=sim.vy*dt;
   const newGround=elevationAt(sim.x,sim.z),newAgl=sim.y-newGround;
@@ -395,7 +400,7 @@ const params=new URLSearchParams(location.search),qlat=Number(params.get('lat'))
  $('mission').textContent=(selected.name||selected.airport+' RUNWAY')+' · '+(selected.length/1000).toFixed(2)+' KM · '+selected.surface+' · OURAIRPORTS · FLATNESS VERIFIED';
  $('networkStatus').textContent=mpRoom?'CONNECTING TO SERVER…':'OPEN FROM MAIN MAP SERVER';
  $('loading').classList.add('hide');setTimeout(()=>$('loading').remove(),550);
- notice('Full afterburner ready · pull back near 240–260 km/h');loadBuildings();connectMultiplayer();animate()}
+ notice('Full afterburner · assisted rotation near 235 km/h');loadBuildings();connectMultiplayer();animate()}
 window.addEventListener('pagehide',()=>{clearTimeout(mpReconnectTimer);if(mpSocket)mpSocket.close()});
 initialize().catch(e=>{console.error(e);$('loadTitle').textContent='AIRPORT UNAVAILABLE';$('loadSub').textContent=e.message||'No suitable flat airport found';$('networkStatus').textContent='NO AIRCRAFT SPAWNED';});
 })();
