@@ -48,7 +48,7 @@
     if(!roomId)return;const url=new URL('./flight-simulator.html',location.href);url.searchParams.set('server',roomId);url.searchParams.set('name',localName||localStorage.getItem('sho1re1_mp_name')||'Pilot');
     const pos=latestGpsPosition||(window.Sho1re1MyLocation&&window.Sho1re1MyLocation.getLocation&&window.Sho1re1MyLocation.getLocation());
     if(pos&&Number.isFinite(Number(pos.lat))&&Number.isFinite(Number(pos.lng))){url.searchParams.set('lat',Number(pos.lat).toFixed(6));url.searchParams.set('lng',Number(pos.lng).toFixed(6))}
-    url.searchParams.set('v','20261202aero4');location.href=url.href;
+    url.searchParams.set('v','20261202aero5');location.href=url.href;
   });document.getElementById('sho-mp-card').appendChild(openFlight);
   const status=t=>{$('sho-mp-status').textContent=t};
   function getClientId(){try{let id=localStorage.getItem('sho1re1_mp_client_id');if(!/^[a-f0-9-]{36}$/i.test(id||'')){id=crypto.randomUUID();localStorage.setItem('sho1re1_mp_client_id',id);}return id;}catch(_){return crypto.randomUUID();}}
