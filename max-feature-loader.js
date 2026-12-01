@@ -50,11 +50,11 @@
       if (!isMax()) return;
       await addScript('./max-road-graph.js?v=20261128curvefix1');
       if (!isMax()) return;
-      await addScript('./max-drive-osrm.js?v=20261130smoothstart1');
+      await addScript('./max-drive-osrm.js?v=20261201aircombat1');
       if (!isMax()) return;
-      await addScript('./max-plane.js?v=20261130toruswrap1');
+      await addScript('./max-plane.js?v=20261201aircombat1');
       if (!isMax()) return;
-      await addScript('./multiplayer.js?v=20261130walkdrive2');
+      await addScript('./multiplayer.js?v=20261201aircombat1');
       if (!isMax()) return;
       if (window.Sho1re1Multiplayer && window.Sho1re1Multiplayer.setAccess) window.Sho1re1Multiplayer.setAccess(true);
       loaded = true;
