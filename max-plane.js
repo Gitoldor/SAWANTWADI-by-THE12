@@ -363,10 +363,11 @@
     if(point){drawPlane();if(landPromptMarker)landPromptMarker.setLatLng(visualPoint(point));mapRef.panTo(visualPoint(point),{animate:false})}
     raf=requestAnimationFrame(frame);
   }
-  function takeDown(){
+  function takeDown(respawnAt){
     if(!active||!point)return false;
-    const downPoint=window.Sho1re1World?window.Sho1re1World.canonical(point):point;
-    const downHeading=heading;
+    const ownPoint=window.Sho1re1World?window.Sho1re1World.canonical(point):point;
+    const downPoint=respawnAt&&Number.isFinite(Number(respawnAt.lat))&&Number.isFinite(Number(respawnAt.lng))?{lat:Number(respawnAt.lat),lng:Number(respawnAt.lng)}:ownPoint;
+    const downHeading=respawnAt&&Number.isFinite(Number(respawnAt.heading))?Number(respawnAt.heading):heading;
     active=false;cancelAnimationFrame(raf);raf=0;lastFrame=0;stage='shot-down';
     if(planeMarker){mapRef.removeLayer(planeMarker);planeMarker=null}
     if(landPromptMarker){mapRef.removeLayer(landPromptMarker);landPromptMarker=null}
