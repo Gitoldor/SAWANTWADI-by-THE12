@@ -339,7 +339,17 @@ function updatePhysics(dt){
  const ground=elevationAt(sim.x,sim.z),agl=sim.y-ground;
  if(sim.onGround){
   sim.y=ground+2.1;sim.vy=0;sim.vs=0;
-  if(sim.speed>65&&sim.pitch>.13&&liftMagnitude>mass*9.80665*.62){sim.onGround=false;sim.y=ground+4.2;sim.vy=Math.max(sim.vy,6.5);sim.vs=sim.vy;notice('ROTATE · LIFT-OFF')}
+  const runwaySpeed=Math.hypot(sim.vx,sim.vz);
+  // Reliable assisted takeoff: use actual ground-roll speed, not an aerodynamic lift estimate that can trap the jet at runway height.
+  if(sim.throttle>=.70&&runwaySpeed>=58){
+   sim.onGround=false;
+   sim.pitch=Math.max(sim.pitch,.22);
+   sim.pitchRate=Math.max(sim.pitchRate,.18);
+   sim.y=ground+3.6;
+   sim.vy=Math.max(sim.vy,9);
+   sim.vs=sim.vy;
+   notice('ASSISTED TAKEOFF · AIRBORNE');
+  }
  }else{
   sim.y+=sim.vy*dt;
   const newGround=elevationAt(sim.x,sim.z),newAgl=sim.y-newGround;
@@ -357,7 +367,7 @@ function updatePhysics(dt){
  if(controlModel.aileronL){controlModel.aileronL.rotation.z=aileron*.18;controlModel.aileronR.rotation.z=-aileron*.18;controlModel.elevator.rotation.x=-elevator*.28;controlModel.rudder.rotation.y=clamp(-sim.yawRate*.1,-.25,.25);controlModel.gear.visible=sim.gearDown;controlModel.flapL.rotation.x=-.1*sim.flaps;controlModel.flapR.rotation.x=-.1*sim.flaps}
  if(checkpoints.length&&!sim.onGround)checkCourse();updateHUD(ground);cameraUpdate(dt)
 }
-function updateHUD(ground){const agl=Math.max(0,plane.position.y-ground),kmh=sim.speed*3.6,hdg=(-sim.yaw*180/Math.PI+360)%360;$('alt').textContent=Math.round(agl).toLocaleString('en-IN');$('speed').textContent=Math.round(kmh);$('heading').textContent=String(Math.round(hdg)).padStart(3,'0')+'°';$('vsi').textContent=(sim.vs>=0?'+':'')+sim.vs.toFixed(1);$('throttleValue').textContent=Math.round(sim.throttle*100)+'%';$('mach').textContent=sim.mach.toFixed(2);$('aoa').textContent=(sim.aoa*180/Math.PI).toFixed(1)+'°';$('gload').textContent=sim.gLoad.toFixed(1);$('fuel').textContent=Math.round(sim.fuelKg/3200*100)+'%';$('rpm').textContent=Math.round(sim.engineRPM*100)+'%';$('wind').textContent=Math.round(Math.hypot(sim.windX,sim.windZ))+' M/S';$('trim').textContent=(sim.trim>=0?'+':'')+Math.round(sim.trim*100);$('status').textContent=sim.stall?'STALL · LOWER NOSE':sim.onGround?'RUNWAY · '+Math.round(kmh)+' KM/H':sim.brake?'AIR BRAKE · DEPLOYED':sim.autopilot?'AUTOPILOT · ALT '+Math.round(sim.targetAltitude)+' M':'AIRBORNE · '+sim.gLoad.toFixed(1)+' G';$('status').style.color=sim.stall?'#ff9d85':'#fff';if(checkpoints.length)updateMission()}
+function updateHUD(ground){const agl=Math.max(0,plane.position.y-ground),kmh=sim.speed*3.6,hdg=(-sim.yaw*180/Math.PI+360)%360;$('alt').textContent=Math.round(agl).toLocaleString('en-IN');$('speed').textContent=Math.round(kmh);$('heading').textContent=String(Math.round(hdg)).padStart(3,'0')+'°';$('vsi').textContent=(sim.vs>=0?'+':'')+sim.vs.toFixed(1);$('throttleValue').textContent=Math.round(sim.throttle*100)+'%';$('mach').textContent=sim.mach.toFixed(2);$('aoa').textContent=(sim.aoa*180/Math.PI).toFixed(1)+'°';$('gload').textContent=sim.gLoad.toFixed(1);$('fuel').textContent=Math.round(sim.fuelKg/3200*100)+'%';$('rpm').textContent=Math.round(sim.engineRPM*100)+'%';$('wind').textContent=Math.round(Math.hypot(sim.windX,sim.windZ))+' M/S';$('trim').textContent=(sim.trim>=0?'+':'')+Math.round(sim.trim*100);$('status').textContent=sim.stall?'STALL · LOWER NOSE':sim.onGround?'RUNWAY · '+Math.round(kmh)+' KM/H · PITCH '+(sim.pitch*180/Math.PI).toFixed(0)+'°':sim.brake?'AIR BRAKE · DEPLOYED':sim.autopilot?'AUTOPILOT · ALT '+Math.round(sim.targetAltitude)+' M':'AIRBORNE · '+sim.gLoad.toFixed(1)+' G';$('status').style.color=sim.stall?'#ff9d85':'#fff';if(checkpoints.length)updateMission()}
 
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(plane&&worldReady){if(!paused&&!crashed)updatePhysics(dt);sendMultiplayerState();updateRemoteJets();renderer.render(scene,camera)}}
 function setupControls(){const base=$('stick'),knob=$('knob');function update(e){const r=base.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),max=r.width*.32,len=Math.hypot(dx,dy),k=len>max?max/len:1;stick.x=clamp(dx*k/max,-1,1);stick.y=clamp(dy*k/max,-1,1);knob.style.left='calc(50% + '+dx*k+'px)';knob.style.top='calc(50% + '+dy*k+'px)'}function release(){stick.x=0;stick.y=0;stick.active=false;stick.pointer=null;knob.style.left='50%';knob.style.top='50%'}
