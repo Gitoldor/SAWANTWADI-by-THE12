@@ -4,7 +4,7 @@
   if (window.__sho1re1MultiplayerLoaded) return;
   window.__sho1re1MultiplayerLoaded = true;
   const API = 'https://sho1re1-multiplayer.sho1re1.workers.dev';
-  let socket=null, roomId='', playerId='', clientId='', sendTimer=0, reconnectTimer=0, reconnectAttempts=0, connectGeneration=0, intentionalClose=false, localName='', remote=new Map(), markerLayer=null, lastSentState=null, lastSentAt=0, geoWatchId=null, footPosition=null, manualMovement=false, shootMarker=null, combatTargetId='', combatHits=0, combatLockUntil=0;
+  let socket=null, roomId='', playerId='', clientId='', sendTimer=0, reconnectTimer=0, reconnectAttempts=0, connectGeneration=0, intentionalClose=false, localName='', remote=new Map(), markerLayer=null, shootPane=null, lastSentState=null, lastSentAt=0, geoWatchId=null, footPosition=null, manualMovement=false, shootMarker=null, combatTargetId='', combatHits=0, combatLockUntil=0;
   const css = document.createElement('style');
   css.textContent = `
     #sho-mp-launch{position:fixed;top:calc(56.25vw - 58px + env(safe-area-inset-top));right:15px;z-index:1000006;width:58px;height:58px;padding:0;border:0;border-radius:24px;background:rgba(255,255,255,.92);color:#111;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 16px 40px rgba(0,0,0,.28),0 4px 10px rgba(0,0,0,.10);display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;transition:transform .42s cubic-bezier(.16,1.5,.3,1),background .25s ease,box-shadow .3s ease;will-change:transform}
@@ -23,7 +23,8 @@
     .sho-mp-player{position:absolute;left:0;top:43px;width:112px;box-sizing:border-box;background:rgba(255,255,255,.96);border:1px solid rgba(0,0,0,.18);border-radius:12px;padding:4px 7px;box-shadow:0 3px 12px rgba(0,0,0,.2);white-space:nowrap;font:800 10px Inter,system-ui,sans-serif;color:#111;text-align:center}
     .sho-mp-car{position:absolute;left:42px;top:1px;width:28px;height:42px;display:grid;place-items:center;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45));transform-origin:50% 50%}
     .sho-mp-car svg{width:26px;height:40px;display:block}
-    .sho-mp-shoot{width:94px;height:54px;border:1px solid rgba(255,255,255,.88);border-radius:18px;background:rgba(15,18,23,.94);color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.18);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:900 13px Inter,system-ui,sans-serif;letter-spacing:.12em;cursor:pointer;pointer-events:auto;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent}
+    .sho1re1-shoot-pane .leaflet-marker-icon{pointer-events:auto!important;z-index:2147483000!important}
+    .sho-mp-shoot{position:relative;z-index:2147483000;width:94px;height:54px;border:1px solid rgba(255,255,255,.88);border-radius:18px;background:rgba(15,18,23,.94);color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.18);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:900 13px Inter,system-ui,sans-serif;letter-spacing:.12em;cursor:pointer;pointer-events:auto;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent}
     .sho-mp-shoot svg{width:19px;height:19px;stroke:#fff;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
     .sho-mp-shoot:active{transform:scale(.9);background:#1769e0}
     .sho-mp-shoot small{font:750 9px Inter,system-ui,sans-serif;letter-spacing:.08em;color:#cbd5e1}
@@ -121,7 +122,8 @@
     if(!target){if(shootMarker)removeShootButton();return;}
     if(!shootMarker){
       const html='<button type="button" class="sho-mp-shoot" aria-label="Shoot nearby plane"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg><span>SHOOT</span><small>10 HITS</small></button>';
-      shootMarker=L.marker([own.lat,own.lng],{icon:L.divIcon({className:'',html,iconSize:[94,58],iconAnchor:[47,68]}),interactive:true,zIndexOffset:18000}).addTo(markerLayer);
+      const m=getMap();if(m&&!shootPane){shootPane=m.getPane('sho1re1ShootPane')||m.createPane('sho1re1ShootPane');shootPane.style.zIndex='1000';shootPane.style.pointerEvents='none';shootPane.classList.add('sho1re1-shoot-pane');}
+      shootMarker=L.marker([own.lat,own.lng],{pane:'sho1re1ShootPane',icon:L.divIcon({className:'sho1re1-shoot-icon',html,iconSize:[94,58],iconAnchor:[47,68]}),interactive:true,zIndexOffset:2147483000}).addTo(markerLayer);
       shootMarker.on('click',e=>{
         if(e.originalEvent){e.originalEvent.preventDefault();e.originalEvent.stopPropagation();}
         const now=Date.now();
