@@ -223,7 +223,7 @@
     if(data.type==='incoming-attack'){ownHealth=Math.max(0,Math.min(10,Number(data.health)||0));defenseTaps=Math.max(0,Math.min(10,Number(data.defenseTaps)||0));renderDefenseButton();status('UNDER ATTACK · HEALTH '+ownHealth+'/10 · DEFEND!');}
     if(data.type==='defense-progress'){defenseTaps=Math.max(0,Math.min(10,Number(data.taps)||0));renderDefenseButton();}
     if(data.type==='defense-success'){ownHealth=10;defenseTaps=0;renderDefenseButton();status('DEFENSE SUCCESSFUL · ATTACK BLOCKED');}
-    if(data.type==='combat-blocked')status('TARGET DEFENDED · ATTACK RESET');
+    if(data.type==='combat-blocked'){if(data.targetId===combatTargetId){combatHits=0;combatLockUntil=0;}status('TARGET DEFENDED · ATTACK RESET');renderShootButton();}
     if(data.type==='combat-progress'&&data.hits){combatHits=data.hits;status('COMBAT · '+data.hits+'/10 HITS');renderShootButton();}
     if(data.type==='combat-confirmed'){combatHits=0;combatTargetId='';combatLockUntil=0;status('TARGET DOWN · PLAYER RESPAWNED ON FOOT');renderShootButton();}
     if(data.type==='shot-down'){
