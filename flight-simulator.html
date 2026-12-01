@@ -334,7 +334,7 @@ function updatePhysics(dt){
  const ground=elevationAt(sim.x,sim.z),agl=sim.y-ground;
  if(sim.onGround){
   sim.y=ground+2.1;sim.vy=0;sim.vs=0;
-  if(sim.speed>67&&sim.pitch>.105&&liftMagnitude>mass*9.80665*.66){sim.onGround=false;sim.y=ground+4.2;sim.vy=Math.max(sim.vy,4.2);sim.vs=sim.vy;notice('ROTATE · LIFT-OFF')}
+  if(sim.speed>62&&sim.pitch>.075&&liftMagnitude>mass*9.80665*.38){sim.onGround=false;sim.y=ground+4.2;sim.vy=Math.max(sim.vy,5.5);sim.vs=sim.vy;notice('ROTATE · LIFT-OFF')}
  }else{
   sim.y+=sim.vy*dt;
   const newGround=elevationAt(sim.x,sim.z),newAgl=sim.y-newGround;
