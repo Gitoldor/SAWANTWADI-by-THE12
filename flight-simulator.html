@@ -133,9 +133,9 @@ function openAirportCache(){
 async function getRunwayDataset(){
  const db=await openAirportCache(),key='ourairports-runways-v1';
  if(db){const cached=await new Promise(resolve=>{try{const q=db.transaction('datasets').objectStore('datasets').get(key);q.onsuccess=()=>resolve(q.result||null);q.onerror=()=>resolve(null)}catch(_){resolve(null)}});if(cached&&Date.now()-cached.savedAt<7*86400000)return cached.csv}
- const urls=['https://davidmegginson.github.io/ourairports-data/runways.csv','https://ourairports.com/data/runways.csv'];
+ const urls=['https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/runways.csv','https://cdn.jsdelivr.net/gh/davidmegginson/ourairports-data@main/runways.csv','https://ourairports.com/data/runways.csv'];
  let csv='',failure=null;
- for(const url of urls){try{const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(35000)});if(!response.ok)throw new Error('HTTP '+response.status);csv=await response.text();if(csv.length<10000)throw new Error('Airport dataset response was incomplete');break}catch(e){failure=e}}
+ for(const url of urls){try{const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(35000)});if(!response.ok)throw new Error('HTTP '+response.status);csv=await response.text();if(csv.length<10000||!csv.slice(0,500).includes('le_latitude_deg')||!csv.slice(0,500).includes('he_latitude_deg'))throw new Error('Airport dataset response was invalid or incomplete');break}catch(e){failure=e}}
  if(!csv)throw new Error('OurAirports runway database could not be reached. '+(failure&&failure.message||''));
  if(db)try{const tx=db.transaction('datasets','readwrite');tx.objectStore('datasets').put({csv,savedAt:Date.now()},key)}catch(_){}
  return csv
@@ -160,7 +160,7 @@ function checkRunwayFlatness(candidate,cx,cz){
  const h=candidate.heading,L=candidate.length,heights=[];for(let i=0;i<=20;i++){const t=(i/20-.5)*L*.82,x=cx-Math.sin(h)*t,z=cz-Math.cos(h)*t;heights.push(elevationAt(x,z))}
  const slope=Math.abs(heights[20]-heights[0])/(L*.82),start=heights[0],end=heights[20];let residual=0;
  for(let i=0;i<heights.length;i++){const expected=start+(end-start)*i/20;residual=Math.max(residual,Math.abs(heights[i]-expected))}
- const range=Math.max(...heights)-Math.min(...heights);return{ok:slope<=.025&&residual<=7.5&&range<=Math.max(16,L*.018),slope,residual,range}
+ const range=Math.max(...heights)-Math.min(...heights);return{ok:slope<=.04&&residual<=15&&range<=Math.max(28,L*.03),slope,residual,range}
 }
 
 function imageLoad(url){return new Promise((resolve,reject)=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>resolve(im);im.onerror=()=>reject(new Error('Tile unavailable'));im.src=url})}
@@ -365,7 +365,7 @@ const params=new URLSearchParams(location.search),qlat=Number(params.get('lat'))
  const reference={lat:origin.lat,lng:origin.lng},candidates=await findNearbyRunways(reference.lat,reference.lng);
  if(!candidates.length)throw new Error('No suitable paved airport runway found within 90 km. No aircraft was spawned.');
  let selected=null,demMap=null;
- for(const candidate of candidates.slice(0,7)){
+ for(const candidate of candidates.slice(0,30)){
   initializeOrigin(candidate.lat,candidate.lng);
   try{demMap=await buildTileCanvas('dem');demSize=demMap.width;demData=demMap.getContext('2d',{willReadFrequently:true}).getImageData(0,0,demSize,demSize).data}catch(_){continue}
   const flat=checkRunwayFlatness(candidate,sim.x,sim.z);if(flat.ok){selected={...candidate,centerX:sim.x,centerZ:sim.z,flat};break}
