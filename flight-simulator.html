@@ -115,7 +115,7 @@ function connectMultiplayer(){
 function sendMultiplayerState(){
  if(!mpSocket||mpSocket.readyState!==WebSocket.OPEN||!worldReady)return;const now=performance.now();if(now-mpLastSent<180)return;mpLastSent=now;
  const lat=origin.lat-sim.z/111320,lng=origin.lng+sim.x/(111320*Math.cos(origin.lat*Math.PI/180));
- const state={lat,lng,heading:(-sim.yaw*180/Math.PI+360)%360,speed:sim.speed*3.6,vehicle:'plane',mode:'free',aircraft:'fighter',altitude:Math.max(0,sim.y-runwayY),pitch:sim.pitch,roll:sim.roll,verticalSpeed:sim.vs,stall:sim.stall};
+ const state={lat,lng,heading:(-sim.yaw*180/Math.PI+360)%360,speed:sim.speed*3.6,vehicle:'plane',mode:'free',aircraft:'fighter',altitude:Math.max(0,sim.y-runwayY),pitch:sim.pitch,roll:sim.roll,verticalSpeed:sim.vs,throttle:sim.throttle,flaps:sim.flaps,gearDown:sim.gearDown,onGround:sim.onGround,stall:sim.stall};
  try{mpSocket.send(JSON.stringify({type:'state',state}))}catch(_){}
 }
 
