@@ -84,6 +84,25 @@
     lastSentState={...s};
     lastSentAt=now;
   }
+  function metersBetween(a,b){
+    if(!a||!b)return Infinity;
+    const world=window.Sho1re1World;
+    if(world&&world.distance)return world.distance(L.latLng(a.lat,a.lng),L.latLng(b.lat,b.lng));
+    const rad=Math.PI/180,dLat=(b.lat-a.lat)*rad,dLng=(b.lng-a.lng)*rad,lat1=a.lat*rad,lat2=b.lat*rad;
+    const h=Math.sin(dLat/2)**2+Math.cos(lat1)*Math.cos(lat2)*Math.sin(dLng/2)**2;
+    return 6371000*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h));
+  }
+  function fireAt(targetId){
+    const plane=window.Sho1re1Plane,own=currentState(),target=remote.get(targetId);
+    if(!socket||socket.readyState!==WebSocket.OPEN||!plane||!plane.isActive||!plane.isActive()||!own||own.vehicle!=="plane"||own.mode!=="free"){
+      status("AIR COMBAT · TAKE OFF TO ENGAGE");return;
+    }
+    if(!target||!target.player||target.player.vehicle!=="plane"||target.player.mode!=="free"){
+      status("TARGET MUST BE AIRBORNE");return;
+    }
+    if(metersBetween(own,target.player)>350){status("CLOSE IN · TARGET OUT OF RANGE");return;}
+    socket.send(JSON.stringify({type:"combat-hit",targetId}));
+  }
   function iconFor(p){
     const plane=p.vehicle==='plane',person=p.vehicle==='person';
     const svg=person?'<svg class="sho-mp-human" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="6.5" r="4.8" fill="#111" stroke="#fff" stroke-width="1.5"/><path d="M16 13.5Q20 11.5 24 13.5L26 24 23.5 26 22.5 20 22.5 29 26 37 22.5 38 20 31 17.5 38 14 37 17.5 29 17.5 20 16.5 26 14 24Z" fill="#111" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/><path d="M16 15 9 23 6.5 21.5 13.5 13.5M24 15 30.5 23 33.5 21.5 26.5 13.5" fill="none" stroke="#111" stroke-width="3.4" stroke-linecap="round"/><path d="M16 15 9 23 6.5 21.5 13.5 13.5M24 15 30.5 23 33.5 21.5 26.5 13.5" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/></svg>':plane?'<svg viewBox="0 0 24 40" aria-hidden="true"><path d="M12 1 15 14 22 20 22 24 14 22 14 35 18 38 18 40 12 38 6 40 6 38 10 35 10 22 2 24 2 20 9 14Z" fill="#111" stroke="#fff" stroke-width="1.2"/></svg>':'<svg viewBox="0 0 24 40" aria-hidden="true"><path d="M7 2 Q12 -1 17 2 L21 10 L22 30 Q22 37 12 38 Q2 37 2 30 L3 10Z" fill="#111" stroke="#fff" stroke-width="1.4"/><path d="M6 10 Q12 7 18 10 L18 17 L6 17Z" fill="#b9d7e8"/><path d="M6 25 L18 25 L18 31 Q12 34 6 31Z" fill="#555"/></svg>';
@@ -108,14 +127,15 @@
     }
     const visualKey=[p.name,p.vehicle||'car',Math.round(heading/5)].join('|');
     if(existing){
-      existing.marker.setLatLng([lat,lng]);
+      existing.marker.setLatLng([lat,lng]);existing.player={...p,lat,lng,heading};
       if(existing.visualKey!==visualKey){
         existing.marker.setIcon(iconFor({...p,lat,lng,heading}));
         existing.visualKey=visualKey;
       }
     } else {
-      const marker=L.marker([lat,lng],{icon:iconFor({...p,lat,lng,heading}),interactive:false,zIndexOffset:8000}).addTo(markerLayer);
-      remote.set(p.id,{marker,visualKey,lastSnapAt:Date.now()});
+      const marker=L.marker([lat,lng],{icon:iconFor({...p,lat,lng,heading}),interactive:true,zIndexOffset:8000}).addTo(markerLayer);
+      marker.on("click",()=>{const current=remote.get(p.id);if(current&&current.player&&current.player.vehicle==="plane")fireAt(p.id)});
+      remote.set(p.id,{marker,visualKey,lastSnapAt:Date.now(),player:{...p,lat,lng,heading}});
     }
   }
   function removePlayer(id){const entry=remote.get(id);if(entry){markerLayer.removeLayer(entry.marker||entry);remote.delete(id);}}
@@ -124,6 +144,13 @@
     if(data.type==='welcome'){playerId=data.playerId;const fresh=new Set((data.players||[]).map(p=>p&&p.id).filter(Boolean));remote.forEach((entry,id)=>{if(!fresh.has(id))removePlayer(id);});(data.players||[]).forEach(updatePlayer);status('Connected · sharing your location.');}
     if(data.type==='join')status((data.player&&data.player.name||'A player')+' joined.');
     if(data.type==='state')updatePlayer(data.player);
+    if(data.type==='combat-progress'&&data.hits)status('AIR COMBAT · '+data.hits+'/10 HITS');
+    if(data.type==='combat-confirmed')status('TARGET DOWN · ENEMY PLANE DISABLED');
+    if(data.type==='shot-down'){
+      const plane=window.Sho1re1Plane;
+      if(plane&&plane.isActive&&plane.isActive()&&plane.takeDown)plane.takeDown();
+      status('YOUR PLANE WAS HIT · RESPAWNED ON FOOT');
+    }
     if(data.type==='leave')removePlayer(data.id);
   }
   function connect(id,name){
