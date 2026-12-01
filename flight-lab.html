@@ -86,7 +86,9 @@ const EARTH=40075016.686,DEM_Z=12,TILE=256;
 let scene,renderer,camera,clock,terrainMesh,plane,propeller,worldGroup,textureCanvas,demCanvas,demData,demSize=0;
 let origin={lat:15.91,lng:73.82,x:0,z:0,tileX:0,tileY:0,fracX:0,fracY:0,tileSize:0};
 let sim={x:0,y:0,z:0,yaw:0,pitch:0,roll:0,speed:0,throttle:.82,brake:false,flaps:1,gearDown:true,vs:0,stall:false,onGround:true,cameraMode:0,gLoad:1};
-let stick={x:0,y:0,active:false,pointer:null},lastFrame=0,noticeTimer=0,worldReady=false,buildingsReady=false,shadowDisc;\nlet controlModel={gear:null,flapL:null,flapR:null,aileronL:null,aileronR:null,elevator:null,rudder:null};\nlet checkpoints=[],checkpointIndex=0,checkpointScore=0,paused=false,crashed=false,runwayY=0,runwayStart={x:0,z:0},gameTime=0;
+let stick={x:0,y:0,active:false,pointer:null},lastFrame=0,noticeTimer=0,worldReady=false,buildingsReady=false,shadowDisc;
+let controlModel={gear:null,flapL:null,flapR:null,aileronL:null,aileronR:null,elevator:null,rudder:null};
+let checkpoints=[],checkpointIndex=0,checkpointScore=0,paused=false,crashed=false,runwayY=0,runwayStart={x:0,z:0},gameTime=0;
 const v3=(x,y,z)=>new THREE.Vector3(x,y,z);
 function notice(msg){$('notice').textContent=msg;$('notice').classList.add('show');clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('notice').classList.remove('show'),2300)}
 function mercator(lat,lng,z){const n=Math.pow(2,z),x=(lng+180)/360*n,rad=lat*Math.PI/180,y=(1-Math.asinh(Math.tan(rad))/Math.PI)/2*n;return{x,y,n}}
