@@ -25,7 +25,7 @@
   let junctionOptions=[], junctionRouteDistance=Infinity, waitingForJunctionChoice=false;
   let committedJunctionNodeId=null, committedJunctionPoint=null;
   let townRoadGeometry=[];
-  let driveRevision=0, driveFacingBack=false, uTurnButton=null,vehicleMode='car';
+  let driveRevision=0, driveFacingBack=false, uTurnButton=null,vehicleMode='car',pendingRespawnPoint=null;
   let lastVisualPoint=null,lastVisualHeading=NaN;
 
   const style=document.createElement('style');
@@ -1098,7 +1098,7 @@
       window.Sho1re1MyLocation.setDriveHidden(false);
     document.querySelectorAll('[data-drive-hidden="1"]').forEach(el=>{el.style.opacity='';delete el.dataset.driveHidden});
   }
-  async function start(){
+  async function start(spawnPoint){
     if(active||loading)return;
     loading=true;buildUI();ui.hidden=false;ui.removeAttribute('hidden');ui.style.removeProperty('display');ui.style.removeProperty('pointer-events');setStatus('VERIFYING MAX ACCESS…');
     if(!hasMaxAccess()){
@@ -1132,8 +1132,9 @@
       // Start at the current map centre; the user chooses any blue road.
       activeVehicle={id:'on_foot',name:'On Foot',speedKmh:5,price:0,maintenanceUntil:Infinity};maintenanceExpiredShown=false;
       SPEED_MPS=Math.min(SPEED_MPS,120/3.6);
-      currentPoint=mapRef.getCenter();
-      currentHeading=0;driveFacingBack=false;
+      const spawn=spawnPoint||pendingRespawnPoint;pendingRespawnPoint=null;
+      currentPoint=spawn&&Number.isFinite(Number(spawn.lat))&&Number.isFinite(Number(spawn.lng))?L.latLng(Number(spawn.lat),Number(spawn.lng)):mapRef.getCenter();
+      currentHeading=spawn&&Number.isFinite(Number(spawn.heading))?Number(spawn.heading):0;driveFacingBack=false;
       lastVisualPoint=null;lastVisualHeading=NaN;
       joystickHeadingBase=currentHeading;
       if(uTurnButton){uTurnButton.dataset.reversed='false';uTurnButton.setAttribute('aria-pressed','false');uTurnButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg>';}
@@ -1214,7 +1215,8 @@
  if(visible&&routeLine)routeLine.bringToFront();
 }
   function respawnOnFoot(lat,lng,heading){
-    if(!active||!Number.isFinite(Number(lat))||!Number.isFinite(Number(lng)))return false;
+    if(!Number.isFinite(Number(lat))||!Number.isFinite(Number(lng)))return false;
+    if(!active){pendingRespawnPoint={lat:Number(lat),lng:Number(lng),heading:Number(heading)||0};if(!loading)start(pendingRespawnPoint);return true;}
     driveRevision++;routeBusy=false;clearRoute();clearTurnCard();
     activeVehicle={id:'on_foot',name:'On Foot',speedKmh:5,price:0,maintenanceUntil:Infinity};
     vehicleMode='car';currentPoint=L.latLng(Number(lat),Number(lng));currentHeading=Number(heading)||0;
@@ -1225,7 +1227,7 @@
     setCar(currentPoint,currentHeading);if(car&&!mapRef.hasLayer(car))car.addTo(mapRef);mapRef.panTo(currentPoint,{animate:false});
     if(ui){ui.hidden=false;ui.classList.add('sho1re1-walking');}
     if(window.Sho1re1Multiplayer&&window.Sho1re1Multiplayer.setManualMovement)window.Sho1re1Multiplayer.setManualMovement(true);
-    setStatus('SHOT DOWN · WALK MODE · YOU RESPAWNED AT YOUR LAST POSITION');
+    setStatus('SHOT DOWN · WALK MODE · RESPAWNED AT LIVE GPS');
     lastFrame=0;if(!raf)raf=requestAnimationFrame(frame);
     return true;
   }
