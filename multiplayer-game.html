@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#090e14"><title>Sho1re1 · 3D Multiplayer Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--glass:rgba(10,15,22,.78);--line:#ffffff24;--muted:#aab5c3}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0b1219;color:#fff;font-family:Inter,system-ui,sans-serif;touch-action:none;user-select:none}
+#world{position:absolute;inset:0;width:100%;height:100%;display:block}
+header{position:absolute;top:calc(12px + env(safe-area-inset-top));left:14px;right:14px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+.brand{font-size:11px;font-weight:900;letter-spacing:.18em;text-shadow:0 2px 12px #000}.brand small{display:block;margin-top:4px;color:#c5d1dc;font-size:8px;letter-spacing:.13em}
+.pill,.ctrl{pointer-events:auto;border:1px solid var(--line);border-radius:14px;background:var(--glass);color:#fff;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 8px 26px #0005;font:800 9px Inter,sans-serif;letter-spacing:.09em;padding:11px 13px}
+#hud{position:absolute;top:calc(76px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:6px;pointer-events:none}
+.metric{min-width:64px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--glass);backdrop-filter:blur(12px);text-align:center;box-shadow:0 6px 18px #0004}
+.metric b{display:block;font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}.metric small{display:block;margin-top:2px;color:var(--muted);font-size:7px;font-weight:800;letter-spacing:.13em}
+#status{position:absolute;top:calc(135px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:6px 10px;border:1px solid var(--line);border-radius:9px;background:#09111bd9;font-size:8px;font-weight:900;letter-spacing:.12em;white-space:nowrap;pointer-events:none}
+#controls{position:absolute;left:14px;right:14px;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;align-items:flex-end;justify-content:space-between;pointer-events:none}
+#stick{width:134px;height:134px;border:1px solid #ffffff35;border-radius:50%;background:radial-gradient(circle at 35% 28%,#ffffff28,#0b121a9c 72%);box-shadow:0 12px 35px #0008,inset 0 1px 4px #fff3;position:relative;pointer-events:auto;touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:52px;height:52px;transform:translate(-50%,-50%);border-radius:50%;border:1px solid #ffffff55;background:linear-gradient(145deg,#f7fafc,#7e8c9b);box-shadow:0 4px 16px #0008}
+#stick:after{content:'MOVE';position:absolute;inset:0;display:grid;place-items:center;color:#ffffff65;font-size:8px;font-weight:900;letter-spacing:.18em;pointer-events:none}
+#actionStack{display:flex;flex-direction:column;gap:8px;align-items:flex-end;pointer-events:auto}
+#modebar{display:flex;gap:6px;pointer-events:auto}.mode{border:1px solid var(--line);border-radius:12px;padding:9px 11px;background:var(--glass);color:#dce5ee;font:800 8px Inter;letter-spacing:.08em}.mode.active{background:#fff;color:#10151c}
+#navPanel{position:absolute;left:14px;right:14px;bottom:calc(164px + env(safe-area-inset-bottom));max-width:520px;margin:auto;padding:12px;border:1px solid var(--line);border-radius:18px;background:var(--glass);backdrop-filter:blur(16px);box-shadow:0 12px 36px #0006;display:none}
+#navPanel.open{display:block}#searchRow{display:flex;gap:7px}#destination{min-width:0;flex:1;height:40px;border:1px solid #ffffff25;border-radius:12px;background:#ffffff10;color:#fff;padding:0 12px;font:600 11px Inter;outline:none}#destination::placeholder{color:#aab5c3}
+#results{max-height:150px;overflow:auto;margin-top:7px}.result{width:100%;display:flex;gap:9px;align-items:center;padding:8px;border:0;border-radius:11px;background:transparent;color:#fff;text-align:left;font:600 10px Inter}.result:active{background:#ffffff18}.result img{width:36px;height:36px;border-radius:8px;object-fit:cover;background:#263341}.result small{display:block;margin-top:3px;color:#aab5c3;font-size:8px}
+#turnCard{position:absolute;top:calc(172px + env(safe-area-inset-top));left:14px;right:14px;margin:auto;max-width:420px;padding:10px 13px;border:1px solid var(--line);border-radius:14px;background:var(--glass);backdrop-filter:blur(14px);display:none;pointer-events:none}
+#turnCard b{font-size:10px}#turnCard small{display:block;margin-top:3px;color:var(--muted);font-size:8px}
+#toast{position:absolute;left:50%;bottom:calc(174px + env(safe-area-inset-bottom));transform:translate(-50%,12px);padding:9px 13px;border-radius:12px;background:#f4f7fa;color:#111;font-size:10px;font-weight:800;opacity:0;transition:.2s;pointer-events:none;white-space:nowrap}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#loading{position:absolute;inset:0;z-index:10;display:grid;place-items:center;background:#09111b}.loadbox{text-align:center;color:#fff;font-size:10px;font-weight:900;letter-spacing:.13em}.spinner{width:28px;height:28px;border:2px solid #ffffff25;border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 13px}@keyframes spin{to{transform:rotate(360deg)}}
+#placeCard{position:absolute;left:14px;right:14px;bottom:calc(164px + env(safe-area-inset-bottom));max-width:420px;margin:auto;padding:10px;border:1px solid var(--line);border-radius:18px;background:var(--glass);backdrop-filter:blur(16px);display:none;gap:10px;align-items:center}
+#placeCard img{width:58px;height:58px;border-radius:12px;object-fit:cover;background:#263341}#placeInfo{min-width:0;flex:1}#placeInfo b{display:block;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#placeInfo small{display:block;margin-top:4px;color:var(--muted);font-size:8px}
+#routeBtn{border:0;border-radius:12px;padding:11px 13px;background:#f4f7fa;color:#111;font:900 9px Inter;white-space:nowrap}
+#throttleWrap{padding:6px 8px;border:1px solid #ffffff20;border-radius:10px}
+#throttleHead{display:flex;justify-content:space-between;font:850 8px Inter;letter-spacing:.1em;color:#cbd5e1}
+#throttle{width:100%;height:18px;margin:4px 0 0;accent-color:#fff;touch-action:pan-x}
+#attrib{position:absolute;right:8px;bottom:5px;color:#ffffff9a;font-size:7px;text-shadow:0 1px 3px #000;pointer-events:none}
+@media(max-width:370px){.metric{min-width:55px;padding:7px}.metric b{font-size:13px}#stick{width:118px;height:118px}}
+</style></head>
+<body>
+<canvas id="world"></canvas>
+<header><div class="brand">SHO1RE1 <small>3D MULTIPLAYER GAME</small></div><div style="display:flex;gap:6px;pointer-events:auto"><button class="pill" id="navToggle">NAVIGATION</button><button class="pill" id="flightSimLink">FLIGHT SIM</button><button class="pill" id="back">2D MAP</button></div></header>
+<div id="hud"><div class="metric"><b id="speed">0</b><small>KM/H</small></div><div class="metric"><b id="heading">000°</b><small>HEADING</small></div><div class="metric"><b id="alt">0</b><small>ALT M</small></div></div>
+<div id="status">CONNECTING TO WORLD</div>
+<div id="turnCard"><b id="turnText">Route ready</b><small id="turnDistance"></small></div>
+<div id="navPanel"><div id="searchRow"><input id="destination" placeholder="Search places, posts or destinations" autocomplete="off"><button class="pill" id="closeNav">CLOSE</button></div><div id="results"></div></div>
+<div id="placeCard"><img id="placeImage" alt=""><div id="placeInfo"><b id="placeTitle"></b><small id="placeType"></small></div><button id="routeBtn">NAVIGATE</button></div>
+<div id="controls"><div id="stick"><div id="knob"></div></div><div id="actionStack"><div id="modebar"><button class="mode active" data-mode="walking">WALK</button><button class="mode" data-mode="driving">DRIVE</button></div><button class="ctrl" id="gps">◎ RECENTER GPS</button><button class="ctrl" id="camera">CAMERA · FOLLOW</button><button class="ctrl" id="zoomIn">＋ ZOOM</button><button class="ctrl" id="zoomOut">－ ZOOM</button></div></div>
+<div id="loading"><div class="loadbox"><div class="spinner"></div>BUILDING YOUR 3D WORLD</div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id),API='https://sho1re1-multiplayer.sho1re1.workers.dev',DATA='https://sawantwadi-read-api.onrender.com',ROUTER='https://valhalla1.openstreetmap.de';
+const R=6378137,P=2*Math.PI*R,Z=15,N=1<<Z,TILE=P/N,DEFAULT={lat:15.9041,lng:73.8219};
+const params=new URLSearchParams(location.search),room=params.get('server')||'',name=(params.get('name')||localStorage.getItem('sho1re1_mp_name')||'Pilot').slice(0,24);
+let routeCoords=[],anchor={...DEFAULT},anchorXY=null,anchorTile={x:0,y:0},local={lat:DEFAULT.lat,lng:DEFAULT.lng,heading:0,speed:0,vehicle:'person',mode:'walking'},manual=false,gpsWatch=null,ws=null,playerId='',players=new Map(),placeItems=[],selected=null,routeGroup=null,routeManeuvers=[],maneuverIndex=0,routeStarted=false,follow=true,cameraYaw=0,cameraPitch=.38,cameraDistance=62,stick={x:0,y:0,active:false},lastSend=0,lastState=null,lastFrame=0,toastTimer=0,tileGroup=null,buildingGroup=null,markerGroup=null,actorGroup=null,tiles=new Map(),tileGeneration=0,lastBuildKey='',lastWorldRefresh=0,groundHeight=0;
+const renderer=new THREE.WebGLRenderer({canvas:$('world'),antialias:innerWidth>600,alpha:false,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9db6c7);scene.fog=new THREE.Fog(0x9db6c7,900,4800);
+const camera=new THREE.PerspectiveCamera(54,innerWidth/innerHeight,.5,14000);camera.position.set(0,70,100);
+scene.add(new THREE.HemisphereLight(0xd9edff,0x4c5947,2.0));const sun=new THREE.DirectionalLight(0xfff2dc,2.1);sun.position.set(-500,900,-300);scene.add(sun);
+tileGroup=new THREE.Group();buildingGroup=new THREE.Group();markerGroup=new THREE.Group();actorGroup=new THREE.Group();scene.add(tileGroup,buildingGroup,markerGroup,actorGroup);
+const v=(x,y,z)=>new THREE.Vector3(x,y,z),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+function project(lat,lng){const d=Math.PI/180,la=clamp(lat,-89.999,89.999)*d;return{x:R*lng*d,y:R*Math.log(Math.tan(Math.PI/4+la/2))}}
+function wrap(x){return((x+P/2)%P+P)%P-P/2}
+function nearest(x,ref){return x+Math.round((ref-x)/P)*P}
+function localPoint(lat,lng){const q=project(lat,lng),s=Math.cos(anchor.lat*Math.PI/180);return v((nearest(q.x,anchorXY.x)-anchorXY.x)*s,0,-(nearest(q.y,anchorXY.y)-anchorXY.y)*s)}
+function tileCoords(lat,lng){const q=project(lat,lng);return{x:Math.floor((q.x+P/2)/TILE),y:Math.floor((P/2-q.y)/TILE)}}
+function tileUrl(x,y){const m=n=>((n%N)+N)%N;return'https://tile.openstreetmap.org/'+Z+'/'+m(x)+'/'+m(y)+'.png'}
+function terrariumUrl(x,y){const m=n=>((n%N)+N)%N;return'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/'+Z+'/'+m(x)+'/'+m(y)+'.png'}
+function image(url){return new Promise((resolve,reject)=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>resolve(im);im.onerror=reject;im.src=url})}
+function heightFrom(data,i){return data[i]*256+data[i+1]+data[i+2]/256-32768}
+async function loadTile(tx,ty,generation){
+ const key=tx+':'+ty;if(tiles.has(key))return tiles.get(key);
+ const item={height:0,data:null,mesh:null};tiles.set(key,item);
+ try{
+  const pair=await Promise.all([image(tileUrl(tx,ty)),image(terrariumUrl(tx,ty))]);if(generation!==tileGeneration)return null;
+  const mapTexture=new THREE.Texture(pair[0]);mapTexture.colorSpace=THREE.SRGBColorSpace;mapTexture.needsUpdate=true;mapTexture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+  const cv=document.createElement('canvas');cv.width=pair[1].naturalWidth;cv.height=pair[1].naturalHeight;const cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(pair[1],0,0);const raw=cx.getImageData(0,0,cv.width,cv.height).data;item.data=raw;item.width=cv.width;item.height=cv.height;
+  const geo=new THREE.BufferGeometry(),segments=18,positions=[],uvs=[],indices=[];
+  const centerX=(tx+.5)*TILE-P/2,centerY=P/2-(ty+.5)*TILE,s=Math.cos(anchor.lat*Math.PI/180),size=TILE*s;
+  for(let j=0;j<=segments;j++)for(let i=0;i<=segments;i++){const u=i/segments,w=j/segments,px=(u-.5)*size,pz=(w-.5)*size,ix=Math.min(cv.width-1,Math.floor(u*(cv.width-1))),iy=Math.min(cv.height-1,Math.floor(w*(cv.height-1))),k=(iy*cv.width+ix)*4,hh=heightFrom(raw,k);positions.push(px,hh,pz);uvs.push(u,1-w)}
+  for(let j=0;j<segments;j++)for(let i=0;i<segments;i++){const a=j*(segments+1)+i,b=a+1,c=a+segments+1,d=c+1;indices.push(a,c,b,b,c,d)}
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geo.setIndex(indices);geo.computeVertexNormals();
+  const mat=new THREE.MeshStandardMaterial({map:mapTexture,roughness:1,metalness:0});const mesh=new THREE.Mesh(geo,mat);mesh.position.set((nearest(centerX,anchorXY.x)-anchorXY.x)*s,0,-(nearest(centerY,anchorXY.y)-anchorXY.y)*s);mesh.receiveShadow=true;tileGroup.add(mesh);item.mesh=mesh;item.center={x:centerX,y:centerY};item.texture=mapTexture;
+ }catch(e){tiles.delete(key)}
+ return item
+}
+function sampleHeight(lat,lng){const tc=tileCoords(lat,lng),item=tiles.get(tc.x+':'+tc.y);if(!item||!item.data)return 0;const q=project(lat,lng),u=((q.x+P/2)/TILE)-tc.x,w=((P/2-q.y)/TILE)-tc.y,ix=clamp(Math.floor(u*(item.width-1)),0,item.width-1),iy=clamp(Math.floor(w*(item.height-1)),0,item.height-1);return heightFrom(item.data,(iy*item.width+ix)*4)}
+function clearGroup(group){while(group.children.length){const o=group.children.pop();if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}group.remove(o)}}
+async function rebuildTiles(){const tc=tileCoords(anchor.lat,anchor.lng),key=tc.x+':'+tc.y;if(key===lastBuildKey)return;lastBuildKey=key;const gen=++tileGeneration;clearGroup(tileGroup);tiles.clear();const jobs=[];for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++)jobs.push(loadTile(tc.x+x,tc.y+y,gen));await Promise.all(jobs);if(gen!==tileGeneration)return;groundHeight=sampleHeight(anchor.lat,anchor.lng);localActor.position.y=groundHeight+(local.mode==='free'?65:1.5);repositionActors();repositionPlaces();drawRoute();$('status').textContent='3D WORLD · TERRAIN LOADED'}
+function actorModel(vehicle){const g=new THREE.Group(),dark=new THREE.MeshStandardMaterial({color:0x17202a,roughness:.65}),white=new THREE.MeshStandardMaterial({color:0xe9eef2,roughness:.5}),accent=new THREE.MeshStandardMaterial({color:0x1696b7,roughness:.4}),glass=new THREE.MeshStandardMaterial({color:0x5b9ab4,roughness:.2,metalness:.1});
+const box=(w,h,d,mat,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=true;g.add(m);return m};
+if(vehicle==='person'){const head=new THREE.Mesh(new THREE.SphereGeometry(.45,10,8),white);head.position.y=2.4;g.add(head);box(.8,1.3,.45,dark,0,1.45,0);box(.25,1,.28,white,-.23,.42,0);box(.25,1,.28,white,.23,.42,0)}
+else if(vehicle==='plane'){
+ const fuselage=new THREE.Mesh(new THREE.CylinderGeometry(.52,.68,8,14),white);fuselage.rotation.x=Math.PI/2;fuselage.position.set(0,1.2,.1);g.add(fuselage);
+ const nose=new THREE.Mesh(new THREE.ConeGeometry(.53,2.1,14),accent);nose.rotation.x=-Math.PI/2;nose.position.set(0,1.2,-4.9);g.add(nose);
+ box(12,.2,1.8,accent,0,1.15,-.35);box(3.4,.16,1.15,white,0,1.18,3.65);box(.2,1.45,1.05,accent,0,1.85,3.75);
+ const cockpit=new THREE.Mesh(new THREE.SphereGeometry(.78,12,9),glass);cockpit.scale.set(.72,.65,1.55);cockpit.position.set(0,1.8,-1.65);g.add(cockpit);
+ const propeller=new THREE.Group();propeller.position.set(0,1.2,-6.05);const bladeMat=new THREE.MeshStandardMaterial({color:0x18212b,roughness:.45});const bladeA=new THREE.Mesh(new THREE.BoxGeometry(.16,2.5,.12),bladeMat),bladeB=new THREE.Mesh(new THREE.BoxGeometry(.16,2.5,.12),bladeMat);bladeB.rotation.z=Math.PI/2;propeller.add(bladeA,bladeB);g.add(propeller);
+ const surfaces={propeller,gear:new THREE.Group(),aileronL:new THREE.Group(),aileronR:new THREE.Group(),elevator:new THREE.Group(),rudder:new THREE.Group(),flapL:new THREE.Group(),flapR:new THREE.Group()};
+ surfaces.aileronL.position.set(-4,1.12,.35);surfaces.aileronR.position.set(4,1.12,.35);surfaces.elevator.position.set(0,1.16,3.7);surfaces.rudder.position.set(0,1.8,3.7);surfaces.flapL.position.set(-2.7,1.1,.65);surfaces.flapR.position.set(2.7,1.1,.65);
+ for(const [group,w,d,mat] of [[surfaces.aileronL,3,.8,white],[surfaces.aileronR,3,.8,white],[surfaces.elevator,3,.75,accent],[surfaces.rudder,.12,1.4,accent],[surfaces.flapL,2.2,.85,accent],[surfaces.flapR,2.2,.85,accent]]){const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,.12,d),mat);mesh.position.z=.2;group.add(mesh);g.add(group)}
+ for(const x of [-2.7,2.7]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,1.1,8),dark);leg.position.set(x,.45,.55);surfaces.gear.add(leg);const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.2,12),dark);wheel.rotation.z=Math.PI/2;wheel.position.set(x,.0,.55);surfaces.gear.add(wheel)}
+ const tailLeg=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,.8,8),dark);tailLeg.position.set(0,.5,3.7);surfaces.gear.add(tailLeg);g.add(surfaces.gear);
+ surfaces.aileronL.rotation.z=0;g.userData.flightSurfaces=surfaces;
+}
+else{box(2.2,.85,4,accent,0,1,0);box(1.7,.75,1.8,glass,0,1.75,-.35);for(const x of [-.9,.9])for(const z of [-1.25,1.25]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.36,.36,.22,10),dark);w.rotation.z=Math.PI/2;w.position.set(x,.55,z);g.add(w)}}
+g.userData.vehicle=vehicle;return g}
+const localActor=actorModel('person');actorGroup.add(localActor);
+function labelSprite(text){const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.fillStyle='rgba(7,13,20,.82)';x.beginPath();x.roundRect(3,5,250,54,16);x.fill();x.fillStyle='#fff';x.font='bold 22px Inter';x.textAlign='center';x.fillText(String(text).slice(0,22),128,40);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false}));s.scale.set(26,6.5,1);s.position.y=5;return s}
+function repositionActors(){
+ localActor.position.copy(localPoint(local.lat,local.lng));
+ localActor.position.y=sampleHeight(local.lat,local.lng)+1.5;
+ localActor.rotation.set(0,local.heading*Math.PI/180,0);
+ players.forEach(p=>{
+  p.group.position.copy(localPoint(p.state.lat,p.state.lng));
+  p.group.position.y=sampleHeight(p.state.lat,p.state.lng)+(Number(p.state.altitude)||1.5);
+  p.group.rotation.order='YXZ';
+  p.group.rotation.set(Number(p.state.pitch)||0,(Number(p.state.heading)||0)*Math.PI/180,Number(p.state.roll)||0)
+ })
+}
+function setLocalVehicle(vehicle){const next=actorModel(vehicle);localActor.clear();next.children.forEach(c=>localActor.add(c));localActor.userData.vehicle=vehicle;localActor.userData.flightSurfaces=next.userData.flightSurfaces||null;local.vehicle=vehicle;repositionActors()}
+function addPlayer(p){if(!p||!p.id||p.id===playerId||!Number.isFinite(Number(p.lat))||!Number.isFinite(Number(p.lng)))return;let entry=players.get(p.id);if(!entry){const group=actorModel(p.vehicle==='person'?'person':p.vehicle==='plane'?'plane':'car');const label=labelSprite(p.name||'PLAYER');group.add(label);actorGroup.add(group);entry={group,state:p};players.set(p.id,entry)}entry.state=p;const vehicle=p.vehicle==='person'?'person':p.vehicle==='plane'?'plane':'car';if(entry.group.userData.vehicle!==vehicle){actorGroup.remove(entry.group);entry.group=actorModel(vehicle);entry.group.add(labelSprite(p.name||'PLAYER'));actorGroup.add(entry.group)}}
+function repositionPlaces(){clearGroup(markerGroup);const s=Math.cos(anchor.lat*Math.PI/180);for(const p of placeItems){if(!Number.isFinite(Number(p.lat))||!Number.isFinite(Number(p.lng)))continue;const pos=localPoint(Number(p.lat),Number(p.lng));if(Math.hypot(pos.x,pos.z)>8500)continue;const g=new THREE.Group();g.position.copy(pos);g.position.y=sampleHeight(Number(p.lat),Number(p.lng))+2;const pin=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,4,8),new THREE.MeshStandardMaterial({color:0xffffff,metalness:.1,roughness:.4}));pin.position.y=2;g.add(pin);const ball=new THREE.Mesh(new THREE.SphereGeometry(1.5,12,10),new THREE.MeshStandardMaterial({color:p.contentKind==='reel'?0xff6b7d:p.contentKind==='post'?0x42b8e9:0xffffff,emissive:0x16232c}));ball.position.y=4.5;g.add(ball);g.add(labelSprite(p.title||p.type||'PLACE'));g.userData.place=p;markerGroup.add(g)}}
+async function loadPlaces(){try{const [a,b]=await Promise.all([fetch(DATA+'/places').then(r=>r.json()),fetch(DATA+'/media').then(r=>r.json())]);const places=a&&Array.isArray(a.places)?a.places:[],media=b?([].concat(b.posts||[],b.reels||[],b.long_forms||[])):[];const now=new Date(),active=p=>{const plan=String(p.plan||'FREE').toUpperCase();if(plan==='FREE'||plan==='PREMIUM')return true;if(plan==='PRO')return now.getHours()>=14&&now.getHours()<15;return false};placeItems=places.concat(media).filter(p=>active(p)&&Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lng)));repositionPlaces()}catch(e){toast('Some map content could not be loaded')}}
+let lastBuildingsAt=0;async function loadBuildings(){if(Date.now()-lastBuildingsAt<30000)return;lastBuildingsAt=Date.now();const key=tileCoords(anchor.lat,anchor.lng),bbox=[anchor.lat-.014,anchor.lng-.014,anchor.lat+.014,anchor.lng+.014].join(','),query='[out:json][timeout:12];way["building"]('+bbox+');out center tags bb;';try{const res=await fetch('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(query));if(!res.ok)throw new Error('Overpass');const data=await res.json();if(key.x!==tileCoords(anchor.lat,anchor.lng).x||key.y!==tileCoords(anchor.lat,anchor.lng).y)return;clearGroup(buildingGroup);let count=0;for(const el of (data.elements||[])){if(!el.center||count>650)continue;const lat=el.center.lat,lng=el.center.lon,pos=localPoint(lat,lng);if(Math.hypot(pos.x,pos.z)>2400)continue;const tags=el.tags||{},levels=Number(tags['building:levels'])||0,height=Math.min(90,Math.max(4,parseFloat(tags.height)||levels*3.1||8)),bounds=el.bounds||{},s=Math.cos(anchor.lat*Math.PI/180),w=bounds.minlon!=null?clamp(Math.abs(project(lat,bounds.maxlon).x-project(lat,bounds.minlon).x)*s,3,70):8,d=bounds.minlat!=null?clamp(Math.abs(project(bounds.maxlat,lng).y-project(bounds.minlat,lng).y)*s,3,70):8,mesh=new THREE.Mesh(new THREE.BoxGeometry(w,height,d),new THREE.MeshStandardMaterial({color:tags.building==='house'?0xc7c2b8:0xaeb9c1,roughness:.95}));mesh.position.set(pos.x,sampleHeight(lat,lng)+height/2,pos.z);mesh.userData.building=true;buildingGroup.add(mesh);count++}}catch(_){toast('Terrain is ready · building data unavailable')}}
+function refreshWorld(){const tc=tileCoords(anchor.lat,anchor.lng),key=tc.x+':'+tc.y;if(key!==lastBuildKey){rebuildTiles();loadBuildings();repositionActors();repositionPlaces();drawRoute()}}
+function toast(t){$('toast').textContent=t;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2100)}
+function destinationPoint(lat,lng,bearing,distance){const d=distance/R,br=bearing*Math.PI/180,la=lat*Math.PI/180,lo=lng*Math.PI/180,nla=Math.asin(Math.sin(la)*Math.cos(d)+Math.cos(la)*Math.sin(d)*Math.cos(br)),nlo=lo+Math.atan2(Math.sin(br)*Math.sin(d)*Math.cos(la),Math.cos(d)-Math.sin(la)*Math.sin(nla));return{lat:nla*180/Math.PI,lng:((nlo*180/Math.PI+540)%360)-180}}
+function stepMovement(dt){
+ if(!stick.active||Math.hypot(stick.x,stick.y)<.08){if(manual)local.speed=0;return}
+ manual=true;const maxSpeed=local.mode==='driving'?65:5;local.speed=maxSpeed*Math.hypot(stick.x,stick.y);local.heading=(local.heading+stick.x*95*dt+360)%360;const direction=local.heading+(stick.y<0?0:180),dist=local.speed/3.6*Math.abs(stick.y)*dt;const next=destinationPoint(local.lat,local.lng,direction,dist);local.lat=next.lat;local.lng=next.lng;local.vehicle=local.mode==='driving'?'car':'person';if(localActor.userData.vehicle!==local.vehicle)setLocalVehicle(local.vehicle);const p=localPoint(local.lat,local.lng);if(Math.hypot(p.x,p.z)>TILE*.42){anchor={lat:local.lat,lng:local.lng};anchorXY=project(anchor.lat,anchor.lng);lastBuildKey='';refreshWorld()}
+}
+function setMode(mode){
+ local.mode=mode==='driving'?'driving':'walking';
+ local.vehicle=local.mode==='driving'?'car':'person';
+ setLocalVehicle(local.vehicle);
+ document.querySelectorAll('.mode').forEach(b=>b.classList.toggle('active',b.dataset.mode===local.mode));
+ $('status').textContent=local.mode==='driving'?'DRIVING · 3D WORLD':'WALKING · 3D WORLD';
+}
+function updateCamera(dt){
+ const yaw=follow?local.heading*Math.PI/180:cameraYaw,pitch=follow?.42:cameraPitch,distance=cameraDistance;
+ const target=localActor.position.clone().add(v(0,4,0)),offset=v(-Math.sin(yaw)*distance*Math.cos(pitch),distance*Math.sin(pitch),Math.cos(yaw)*distance*Math.cos(pitch));
+ camera.position.lerp(target.clone().add(offset),1-Math.exp(-dt*4));camera.lookAt(target)
+}
+function updateHud(){
+ const speed=local.speed||0;
+ $('speed').textContent=Math.round(speed);
+ $('heading').textContent=String(Math.round(local.heading)).padStart(3,'0')+'°';
+ $('alt').textContent=Math.round(sampleHeight(local.lat,local.lng));
+}
+function encodeState(){
+ if(!ws||ws.readyState!==WebSocket.OPEN)return;
+ const now=Date.now();if(now-lastSend<220)return;
+ const s={lat:local.lat,lng:local.lng,heading:local.heading,speed:local.speed,vehicle:local.vehicle,mode:local.mode};
+ if(lastState&&Math.abs(s.lat-lastState.lat)<.000001&&Math.abs(s.lng-lastState.lng)<.000001&&Math.abs(s.heading-lastState.heading)<2&&s.vehicle===lastState.vehicle&&s.mode===lastState.mode&&Math.abs(s.speed-lastState.speed)<1&&now-lastSend<1700)return;
+ ws.send(JSON.stringify({type:'state',state:s}));lastState=s;lastSend=now
+}
+function connect(){if(!room){$('status').textContent='SOLO WORLD · OPEN FROM MULTIPLAYER SERVER';return}const url=API.replace(/^http/,'ws')+'/api/rooms/'+encodeURIComponent(room)+'/ws?name='+encodeURIComponent(name)+'&clientId='+encodeURIComponent(getClientId());try{ws=new WebSocket(url)}catch(e){$('status').textContent='MULTIPLAYER UNAVAILABLE';return}ws.addEventListener('open',()=>{$('status').textContent='MULTIPLAYER · CONNECTED';toast('Joined the same live multiplayer server')});ws.addEventListener('message',e=>{let d;try{d=JSON.parse(e.data)}catch(_){return}if(d.type==='welcome'){playerId=d.playerId;(d.players||[]).forEach(addPlayer);$('status').textContent='MULTIPLAYER · '+(d.players||[]).length+' PLAYERS'}if(d.type==='state')addPlayer(d.player);if(d.type==='leave'){const p=players.get(d.id);if(p){actorGroup.remove(p.group);players.delete(d.id)}}if(d.type==='join')toast((d.player&&d.player.name||'Player')+' joined')});ws.addEventListener('close',()=>{$('status').textContent='MULTIPLAYER · RECONNECTING';setTimeout(()=>{if(room&&!ws)connect()},2500);ws=null})}
+function getClientId(){try{let id=localStorage.getItem('sho1re1_mp_client_id');if(!/^[a-f0-9-]{36}$/i.test(id||'')){id=crypto.randomUUID();localStorage.setItem('sho1re1_mp_client_id',id)}return id}catch(_){return crypto.randomUUID()}}
+async function navigateTo(place){selected=place;const from={lat:local.lat,lng:local.lng},to={lat:Number(place.lat),lng:Number(place.lng)};$('status').textContent='CALCULATING ROAD ROUTE';try{const r=await fetch(ROUTER+'/route',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({locations:[{lat:from.lat,lon:from.lng,type:'break'},{lat:to.lat,lon:to.lng,type:'break'}],costing:'auto',units:'kilometers',format:'osrm',shape_format:'geojson',directions_type:'instructions'})});const d=await r.json();if(!r.ok||!d.routes||!d.routes.length)throw new Error(d.error||'No route');if(routeGroup)scene.remove(routeGroup);routeGroup=new THREE.Group();routeCoords=d.routes[0].geometry.coordinates;drawRoute();routeManeuvers=d.routes[0].legs&&d.routes[0].legs[0]?d.routes[0].legs[0].steps||[]:[];maneuverIndex=0;$('turnCard').style.display='block';$('turnText').textContent='ROUTE READY · '+(place.title||'DESTINATION');$('turnDistance').textContent=(d.routes[0].distance/1000).toFixed(1)+' KM · '+Math.round(d.routes[0].duration/60)+' MIN';$('navPanel').classList.remove('open');$('placeCard').style.display='none';$('status').textContent='NAVIGATION ACTIVE';follow=true;toast('Route loaded · follow the blue 3D road line')}catch(e){$('status').textContent='ROUTE UNAVAILABLE';toast(e.message||'Could not calculate route')}}
+function drawRoute(){if(routeGroup)scene.remove(routeGroup);routeGroup=null;if(!routeCoords.length)return;routeGroup=new THREE.Group();const points=routeCoords.map(c=>{const p=localPoint(c[1],c[0]);return v(p.x,sampleHeight(c[1],c[0])+5,p.z)}),geo=new THREE.BufferGeometry().setFromPoints(points),line=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0x31b9ff,linewidth:4}));routeGroup.add(line);scene.add(routeGroup)}
+function showPlace(p){selected=p;$('placeImage').src=p.image||'';$('placeTitle').textContent=p.title||p.name||'Place';$('placeType').textContent=(p.type||p.contentKind||p.subtype||'MAP LOCATION');$('placeCard').style.display='flex'}
+function setup(){const base=$('stick'),knob=$('knob');function move(e){const r=base.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),m=r.width*.32,l=Math.hypot(dx,dy),k=l>m?m/l:1;stick.x=clamp(dx*k/m,-1,1);stick.y=clamp(dy*k/m,-1,1);knob.style.left='calc(50% + '+dx*k+'px)';knob.style.top='calc(50% + '+dy*k+'px)'}function release(){stick.active=false;stick.x=0;stick.y=0;knob.style.left='50%';knob.style.top='50%'}base.addEventListener('pointerdown',e=>{stick.active=true;base.setPointerCapture(e.pointerId);move(e)});base.addEventListener('pointermove',e=>{if(stick.active)move(e)});base.addEventListener('pointerup',release);base.addEventListener('pointercancel',release);
+document.querySelectorAll('.mode').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+$('navToggle').onclick=()=>{$('navPanel').classList.toggle('open');$('destination').focus()};$('closeNav').onclick=()=>$('navPanel').classList.remove('open');$('routeBtn').onclick=()=>selected&&navigateTo(selected);
+$('destination').addEventListener('input',()=>{const q=$('destination').value.trim().toLowerCase(),list=placeItems.filter(p=>(p.title||'').toLowerCase().includes(q)||(p.type||'').toLowerCase().includes(q)).slice(0,12);$('results').innerHTML='';list.forEach(p=>{const b=document.createElement('button');b.className='result';b.innerHTML='<img src="'+(p.image||'')+'" alt=""><span>'+escapeHtml(p.title||p.type||'Place')+'<small>'+escapeHtml(p.type||p.contentKind||'Location')+'</small></span>';b.onclick=()=>showPlace(p);$('results').appendChild(b)})});
+$('gps').onclick=()=>{if(!navigator.geolocation)return toast('GPS unavailable');navigator.geolocation.getCurrentPosition(p=>{manual=false;local.lat=p.coords.latitude;local.lng=p.coords.longitude;local.heading=Number(p.coords.heading)||local.heading;anchor={lat:local.lat,lng:local.lng};anchorXY=project(anchor.lat,anchor.lng);lastBuildKey='';refreshWorld();toast('GPS position restored')},()=>toast('GPS permission or signal unavailable'),{enableHighAccuracy:true,timeout:12000,maximumAge:10000})};
+$('camera').onclick=()=>{follow=!follow;$('camera').textContent=follow?'CAMERA · FOLLOW':'CAMERA · FREE';toast(follow?'Following player':'Free camera')};
+$('zoomIn').onclick=()=>cameraDistance=clamp(cameraDistance-12,25,150);$('zoomOut').onclick=()=>cameraDistance=clamp(cameraDistance+12,25,150);
+$('back').onclick=()=>location.href='index.html'+(room?'?server='+encodeURIComponent(room):'');
+let drag=null;const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();$('world').addEventListener('pointerdown',e=>{if(e.target!==$('world'))return;drag={x:e.clientX,y:e.clientY,yaw:cameraYaw,pitch:cameraPitch}});$('world').addEventListener('pointermove',e=>{if(!drag)return;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>5){cameraYaw=drag.yaw+(e.clientX-drag.x)*.008;cameraPitch=clamp(drag.pitch+(e.clientY-drag.y)*.004,.12,1.05);follow=false;$('camera').textContent='CAMERA · FREE'}});$('world').addEventListener('pointerup',e=>{if(!drag)return;const moved=Math.hypot(e.clientX-drag.x,e.clientY-drag.y);if(moved<7){pointer.x=e.clientX/innerWidth*2-1;pointer.y=-(e.clientY/innerHeight)*2+1;raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(markerGroup.children,true);let obj=hits.length?hits[0].object:null;while(obj&&!obj.userData.place)obj=obj.parent;if(obj&&obj.userData.place)showPlace(obj.userData.place)}drag=null});$('world').addEventListener('pointercancel',()=>drag=null);
+$('flightSimLink').onclick=()=>{
+ const u=new URL('./flight-simulator.html',location.href);
+ u.searchParams.set('lat',Number(local.lat).toFixed(6));
+ u.searchParams.set('lng',Number(local.lng).toFixed(6));
+ location.href=u.href;
+};
+
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function startGps(){if(!navigator.geolocation)return;gpsWatch=navigator.geolocation.watchPosition(p=>{if(manual)return;local.lat=p.coords.latitude;local.lng=p.coords.longitude;if(Number.isFinite(p.coords.heading)&&p.coords.heading>=0)local.heading=p.coords.heading;if(Number.isFinite(p.coords.speed))local.speed=Math.max(0,p.coords.speed*3.6);if(!anchorXY||Math.hypot(localPoint(local.lat,local.lng).x,localPoint(local.lat,local.lng).z)>TILE*.42){anchor={lat:local.lat,lng:local.lng};anchorXY=project(anchor.lat,anchor.lng);lastBuildKey='';refreshWorld()}else repositionActors()},()=>{}, {enableHighAccuracy:true,maximumAge:3000,timeout:12000})}
+function animate(t){
+ requestAnimationFrame(animate);
+ const dt=Math.min(.04,(t-lastFrame)/1000||.016);lastFrame=t;
+ stepMovement(dt);repositionActors();updateCamera(dt);updateHud();encodeState();renderer.render(scene,camera)
+}
+async function init(){anchorXY=project(anchor.lat,anchor.lng);anchorTile=tileCoords(anchor.lat,anchor.lng);local.lat=anchor.lat;local.lng=anchor.lng;setup();await rebuildTiles();await loadPlaces();loadBuildings();startGps();connect();$('loading').style.display='none';animate(0)}
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5))});
+window.addEventListener('pagehide',()=>{if(gpsWatch!==null)navigator.geolocation.clearWatch(gpsWatch);if(ws)ws.close()});
+init().catch(e=>{console.error(e);$('loading').innerHTML='<div class="loadbox">WORLD FAILED TO LOAD<br><small>Check connection and reload</small></div>'});
+})();
+</script></body></html>
