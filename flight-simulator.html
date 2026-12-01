@@ -309,7 +309,13 @@ function updatePhysics(dt){
  const yawAccel=(coordinatedYaw-sim.yawRate)*1.6-rudder*.9*controlScale-beta*1.25;
  sim.pitchRate=clamp(sim.pitchRate+pitchAccel*dt,-1.05,1.05);
  sim.rollRate=clamp(sim.rollRate+rollAccel*dt,-2.1,2.1);
- sim.yawRate=clamp(sim.yawRate+yawAccel*dt,-1.2,1.2);
+ if(sim.onGround){
+  // Crosswind creates sideslip, but must not yaw the aircraft while it is parked or rolling straight.
+  // Keep the nose aligned with the runway until airborne; deliberate rudder input remains available for steering.
+  sim.yawRate=clamp(rudder*0.12*controlScale,-0.16,0.16);
+ }else{
+  sim.yawRate=clamp(sim.yawRate+yawAccel*dt,-1.2,1.2);
+ }
  sim.pitch=clamp(sim.pitch+sim.pitchRate*dt,-.75,.75);
  sim.roll=clamp(sim.roll+sim.rollRate*dt,-1.45,1.45);
  sim.yaw+=sim.yawRate*dt;
