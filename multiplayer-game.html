@@ -16,6 +16,7 @@ header{position:absolute;top:calc(12px + env(safe-area-inset-top));left:14px;rig
 #stick{width:134px;height:134px;border:1px solid #ffffff35;border-radius:50%;background:radial-gradient(circle at 35% 28%,#ffffff28,#0b121a9c 72%);box-shadow:0 12px 35px #0008,inset 0 1px 4px #fff3;position:relative;pointer-events:auto;touch-action:none}
 #knob{position:absolute;left:50%;top:50%;width:52px;height:52px;transform:translate(-50%,-50%);border-radius:50%;border:1px solid #ffffff55;background:linear-gradient(145deg,#f7fafc,#7e8c9b);box-shadow:0 4px 16px #0008}
 #stick:after{content:'MOVE';position:absolute;inset:0;display:grid;place-items:center;color:#ffffff65;font-size:8px;font-weight:900;letter-spacing:.18em;pointer-events:none}
+body.air-mode #stick:after{content:'BANK / PITCH'}
 #actionStack{display:flex;flex-direction:column;gap:8px;align-items:flex-end;pointer-events:auto}
 #modebar{display:flex;gap:6px;pointer-events:auto}.mode{border:1px solid var(--line);border-radius:12px;padding:9px 11px;background:var(--glass);color:#dce5ee;font:800 8px Inter;letter-spacing:.08em}.mode.active{background:#fff;color:#10151c}
 #navPanel{position:absolute;left:14px;right:14px;bottom:calc(164px + env(safe-area-inset-bottom));max-width:520px;margin:auto;padding:12px;border:1px solid var(--line);border-radius:18px;background:var(--glass);backdrop-filter:blur(16px);box-shadow:0 12px 36px #0006;display:none}
@@ -43,7 +44,7 @@ header{position:absolute;top:calc(12px + env(safe-area-inset-top));left:14px;rig
 <div id="turnCard"><b id="turnText">Route ready</b><small id="turnDistance"></small></div>
 <div id="navPanel"><div id="searchRow"><input id="destination" placeholder="Search places, posts or destinations" autocomplete="off"><button class="pill" id="closeNav">CLOSE</button></div><div id="results"></div></div>
 <div id="placeCard"><img id="placeImage" alt=""><div id="placeInfo"><b id="placeTitle"></b><small id="placeType"></small></div><button id="routeBtn">NAVIGATE</button></div>
-<div id="controls"><div id="stick"><div id="knob"></div></div><div id="actionStack"><div id="modebar"><button class="mode active" data-mode="walking">WALK</button><button class="mode" data-mode="driving">DRIVE</button></div><button class="ctrl" id="gps">◎ RECENTER GPS</button><button class="ctrl" id="camera">CAMERA · FOLLOW</button><button class="ctrl" id="zoomIn">＋ ZOOM</button><button class="ctrl" id="zoomOut">－ ZOOM</button></div></div>
+<div id="controls"><div id="stick"><div id="knob"></div></div><div id="actionStack"><div id="modebar"><button class="mode active" data-mode="walking">WALK</button><button class="mode" data-mode="driving">DRIVE</button><button class="mode" data-mode="free">FLY</button></div><button class="ctrl" id="gps">◎ RECENTER GPS</button><button class="ctrl" id="camera">CAMERA · FOLLOW</button><button class="ctrl" id="zoomIn">＋ ZOOM</button><button class="ctrl" id="zoomOut">－ ZOOM</button></div></div>
 <div id="loading"><div class="loadbox"><div class="spinner"></div>BUILDING YOUR 3D WORLD</div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
 <script>
@@ -52,7 +53,7 @@ header{position:absolute;top:calc(12px + env(safe-area-inset-top));left:14px;rig
 const $=id=>document.getElementById(id),API='https://sho1re1-multiplayer.sho1re1.workers.dev',DATA='https://sawantwadi-read-api.onrender.com',ROUTER='https://valhalla1.openstreetmap.de';
 const R=6378137,P=2*Math.PI*R,Z=15,N=1<<Z,TILE=P/N,DEFAULT={lat:15.9041,lng:73.8219};
 const params=new URLSearchParams(location.search),room=params.get('server')||'',name=(params.get('name')||localStorage.getItem('sho1re1_mp_name')||'Pilot').slice(0,24);
-let routeCoords=[],anchor={...DEFAULT},anchorXY=null,anchorTile={x:0,y:0},local={lat:DEFAULT.lat,lng:DEFAULT.lng,heading:0,speed:0,vehicle:'person',mode:'walking'},manual=false,gpsWatch=null,ws=null,playerId='',players=new Map(),placeItems=[],selected=null,routeGroup=null,routeManeuvers=[],maneuverIndex=0,routeStarted=false,follow=true,cameraYaw=0,cameraPitch=.38,cameraDistance=62,stick={x:0,y:0,active:false},lastSend=0,lastState=null,lastFrame=0,toastTimer=0,tileGroup=null,buildingGroup=null,markerGroup=null,actorGroup=null,tiles=new Map(),tileGeneration=0,lastBuildKey='',lastWorldRefresh=0,groundHeight=0;
+let routeCoords=[],anchor={...DEFAULT},anchorXY=null,anchorTile={x:0,y:0},local={lat:DEFAULT.lat,lng:DEFAULT.lng,heading:0,speed:0,vehicle:'person',mode:'walking'},manual=false,gpsWatch=null,ws=null,playerId='',players=new Map(),placeItems=[],selected=null,routeGroup=null,routeManeuvers=[],maneuverIndex=0,routeStarted=false,follow=true,cameraYaw=0,cameraPitch=.38,cameraDistance=62,stick={x:0,y:0,active:false},lastSend=0,lastState=null,lastFrame=0,toastTimer=0,tileGroup=null,buildingGroup=null,markerGroup=null,actorGroup=null,tiles=new Map(),tileGeneration=0,lastBuildKey='',lastWorldRefresh=0,groundHeight=0,airMode={altitude:65,pitch:0,roll:0,speed:115};
 const renderer=new THREE.WebGLRenderer({canvas:$('world'),antialias:innerWidth>600,alpha:false,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9db6c7);scene.fog=new THREE.Fog(0x9db6c7,900,4800);
 const camera=new THREE.PerspectiveCamera(54,innerWidth/innerHeight,.5,14000);camera.position.set(0,70,100);
@@ -109,8 +110,9 @@ const localActor=actorModel('person');actorGroup.add(localActor);
 function labelSprite(text){const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.fillStyle='rgba(7,13,20,.82)';x.beginPath();x.roundRect(3,5,250,54,16);x.fill();x.fillStyle='#fff';x.font='bold 22px Inter';x.textAlign='center';x.fillText(String(text).slice(0,22),128,40);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false}));s.scale.set(26,6.5,1);s.position.y=5;return s}
 function repositionActors(){
  localActor.position.copy(localPoint(local.lat,local.lng));
- localActor.position.y=sampleHeight(local.lat,local.lng)+1.5;
- localActor.rotation.set(0,local.heading*Math.PI/180,0);
+ localActor.position.y=sampleHeight(local.lat,local.lng)+(local.mode==='free'?airMode.altitude:1.5);
+ localActor.rotation.order='YXZ';
+ localActor.rotation.set(local.mode==='free'?airMode.pitch:0,local.heading*Math.PI/180,local.mode==='free'?airMode.roll:0);
  players.forEach(p=>{
   p.group.position.copy(localPoint(p.state.lat,p.state.lng));
   p.group.position.y=sampleHeight(p.state.lat,p.state.lng)+(Number(p.state.altitude)||1.5);
@@ -127,15 +129,41 @@ function refreshWorld(){const tc=tileCoords(anchor.lat,anchor.lng),key=tc.x+':'+
 function toast(t){$('toast').textContent=t;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2100)}
 function destinationPoint(lat,lng,bearing,distance){const d=distance/R,br=bearing*Math.PI/180,la=lat*Math.PI/180,lo=lng*Math.PI/180,nla=Math.asin(Math.sin(la)*Math.cos(d)+Math.cos(la)*Math.sin(d)*Math.cos(br)),nlo=lo+Math.atan2(Math.sin(br)*Math.sin(d)*Math.cos(la),Math.cos(d)-Math.sin(la)*Math.sin(nla));return{lat:nla*180/Math.PI,lng:((nlo*180/Math.PI+540)%360)-180}}
 function stepMovement(dt){
+ if(local.mode==='free'){
+  const sx=stick.active?stick.x:0,sy=stick.active?stick.y:0;
+  airMode.roll+=(clamp(-sx*.62,-.72,.72)-airMode.roll)*Math.min(1,dt*2.5);
+  airMode.pitch+=(clamp(-sy*.28,-.35,.35)-airMode.pitch)*Math.min(1,dt*2.0);
+  local.heading=(local.heading+Math.tan(airMode.roll)*30*dt+360)%360;
+  airMode.altitude=clamp(airMode.altitude-sy*20*dt,20,1800);
+  local.speed=airMode.speed;manual=true;
+  const next=destinationPoint(local.lat,local.lng,local.heading,local.speed/3.6*dt);
+  local.lat=next.lat;local.lng=next.lng;
+  const p=localPoint(local.lat,local.lng);
+  if(Math.hypot(p.x,p.z)>TILE*.42){anchor={lat:local.lat,lng:local.lng};anchorXY=project(anchor.lat,anchor.lng);lastBuildKey='';refreshWorld()}
+  return;
+ }
  if(!stick.active||Math.hypot(stick.x,stick.y)<.08){if(manual)local.speed=0;return}
- manual=true;const maxSpeed=local.mode==='driving'?65:5;local.speed=maxSpeed*Math.hypot(stick.x,stick.y);local.heading=(local.heading+stick.x*95*dt+360)%360;const direction=local.heading+(stick.y<0?0:180),dist=local.speed/3.6*Math.abs(stick.y)*dt;const next=destinationPoint(local.lat,local.lng,direction,dist);local.lat=next.lat;local.lng=next.lng;local.vehicle=local.mode==='driving'?'car':'person';if(localActor.userData.vehicle!==local.vehicle)setLocalVehicle(local.vehicle);const p=localPoint(local.lat,local.lng);if(Math.hypot(p.x,p.z)>TILE*.42){anchor={lat:local.lat,lng:local.lng};anchorXY=project(anchor.lat,anchor.lng);lastBuildKey='';refreshWorld()}
+ manual=true;const maxSpeed=local.mode==='driving'?65:5;local.speed=maxSpeed*Math.hypot(stick.x,stick.y);
+ local.heading=(local.heading+stick.x*95*dt+360)%360;
+ const direction=local.heading+(stick.y<0?0:180),dist=local.speed/3.6*Math.abs(stick.y)*dt;
+ const next=destinationPoint(local.lat,local.lng,direction,dist);local.lat=next.lat;local.lng=next.lng;
+ local.vehicle=local.mode==='driving'?'car':'person';
+ if(localActor.userData.vehicle!==local.vehicle)setLocalVehicle(local.vehicle);
+ const p=localPoint(local.lat,local.lng);
+ if(Math.hypot(p.x,p.z)>TILE*.42){anchor={lat:local.lat,lng:local.lng};anchorXY=project(anchor.lat,anchor.lng);lastBuildKey='';refreshWorld()}
 }
 function setMode(mode){
- local.mode=mode==='driving'?'driving':'walking';
- local.vehicle=local.mode==='driving'?'car':'person';
+ local.mode=['driving','free'].includes(mode)?mode:'walking';
+ local.vehicle=local.mode==='driving'?'car':local.mode==='free'?'plane':'person';
+ if(local.mode==='free'){
+  airMode.altitude=Math.max(65,airMode.altitude||65);airMode.pitch=0;airMode.roll=0;local.speed=airMode.speed;
+ }else{
+  airMode.pitch=0;airMode.roll=0;local.speed=0;
+ }
  setLocalVehicle(local.vehicle);
+ document.body.classList.toggle('air-mode',local.mode==='free');
  document.querySelectorAll('.mode').forEach(b=>b.classList.toggle('active',b.dataset.mode===local.mode));
- $('status').textContent=local.mode==='driving'?'DRIVING · 3D WORLD':'WALKING · 3D WORLD';
+ $('status').textContent=local.mode==='free'?'MULTIPLAYER FLIGHT · ARCADE CONTROLS':local.mode==='driving'?'DRIVING · 3D WORLD':'WALKING · 3D WORLD';
 }
 function updateCamera(dt){
  const yaw=follow?local.heading*Math.PI/180:cameraYaw,pitch=follow?.42:cameraPitch,distance=cameraDistance;
@@ -146,13 +174,14 @@ function updateHud(){
  const speed=local.speed||0;
  $('speed').textContent=Math.round(speed);
  $('heading').textContent=String(Math.round(local.heading)).padStart(3,'0')+'°';
- $('alt').textContent=Math.round(sampleHeight(local.lat,local.lng));
+ $('alt').textContent=Math.round(sampleHeight(local.lat,local.lng)+(local.mode==='free'?airMode.altitude:0));
 }
 function encodeState(){
  if(!ws||ws.readyState!==WebSocket.OPEN)return;
  const now=Date.now();if(now-lastSend<220)return;
- const s={lat:local.lat,lng:local.lng,heading:local.heading,speed:local.speed,vehicle:local.vehicle,mode:local.mode};
- if(lastState&&Math.abs(s.lat-lastState.lat)<.000001&&Math.abs(s.lng-lastState.lng)<.000001&&Math.abs(s.heading-lastState.heading)<2&&s.vehicle===lastState.vehicle&&s.mode===lastState.mode&&Math.abs(s.speed-lastState.speed)<1&&now-lastSend<1700)return;
+ const s={lat:local.lat,lng:local.lng,heading:local.heading,speed:local.speed,vehicle:local.vehicle,mode:local.mode,
+  ...(local.mode==='free'?{altitude:airMode.altitude,pitch:airMode.pitch,roll:airMode.roll,verticalSpeed:0}: {})};
+ if(lastState&&Math.abs(s.lat-lastState.lat)<.000001&&Math.abs(s.lng-lastState.lng)<.000001&&Math.abs(s.heading-lastState.heading)<2&&s.vehicle===lastState.vehicle&&s.mode===lastState.mode&&Math.abs(s.speed-lastState.speed)<1&&Math.abs((s.altitude||0)-(lastState.altitude||0))<2&&Math.abs((s.pitch||0)-(lastState.pitch||0))<.04&&Math.abs((s.roll||0)-(lastState.roll||0))<.04&&now-lastSend<1700)return;
  ws.send(JSON.stringify({type:'state',state:s}));lastState=s;lastSend=now
 }
 function connect(){if(!room){$('status').textContent='SOLO WORLD · OPEN FROM MULTIPLAYER SERVER';return}const url=API.replace(/^http/,'ws')+'/api/rooms/'+encodeURIComponent(room)+'/ws?name='+encodeURIComponent(name)+'&clientId='+encodeURIComponent(getClientId());try{ws=new WebSocket(url)}catch(e){$('status').textContent='MULTIPLAYER UNAVAILABLE';return}ws.addEventListener('open',()=>{$('status').textContent='MULTIPLAYER · CONNECTED';toast('Joined the same live multiplayer server')});ws.addEventListener('message',e=>{let d;try{d=JSON.parse(e.data)}catch(_){return}if(d.type==='welcome'){playerId=d.playerId;(d.players||[]).forEach(addPlayer);$('status').textContent='MULTIPLAYER · '+(d.players||[]).length+' PLAYERS'}if(d.type==='state')addPlayer(d.player);if(d.type==='leave'){const p=players.get(d.id);if(p){actorGroup.remove(p.group);players.delete(d.id)}}if(d.type==='join')toast((d.player&&d.player.name||'Player')+' joined')});ws.addEventListener('close',()=>{$('status').textContent='MULTIPLAYER · RECONNECTING';setTimeout(()=>{if(room&&!ws)connect()},2500);ws=null})}
