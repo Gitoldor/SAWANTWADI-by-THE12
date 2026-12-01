@@ -40,8 +40,8 @@ header{position:absolute;top:calc(12px + env(safe-area-inset-top));left:14px;rig
 .loadbox{text-align:center}.spinner{width:30px;height:30px;border:2px solid #ffffff22;border-top-color:#fff;border-radius:50%;margin:0 auto 14px;animation:spin .8s linear infinite}
 #loadTitle{font-size:10px;letter-spacing:.18em;font-weight:900}#loadSub{margin-top:7px;color:#8c96a5;font-size:9px}
 #attrib{position:absolute;right:9px;bottom:calc(157px + env(safe-area-inset-bottom));font-size:7px;color:#ffffffb0;text-shadow:0 1px 3px #000;pointer-events:none}
-#status{position:absolute;top:calc(122px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:5px 8px;border-radius:7px;background:#1119;color:#fff;font-size:7px;font-weight:900;letter-spacing:.13em;pointer-events:none}
-#networkStatus{position:absolute;top:calc(168px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:5px 8px;border-radius:7px;background:#111b;color:#dce8f4;font-size:7px;font-weight:900;letter-spacing:.11em;white-space:nowrap;pointer-events:none}#mission{position:absolute;top:calc(190px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:90vw;padding:7px 11px;border:1px solid var(--line);border-radius:9px;background:rgba(8,13,20,.72);color:#f5f8fb;font-size:8px;font-weight:900;letter-spacing:.1em;white-space:nowrap;text-shadow:0 1px 5px #000;pointer-events:none}
+#flightData{position:absolute;top:calc(122px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:96vw;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:rgba(8,13,20,.72);color:#b9c7d5;font-size:7px;font-weight:800;letter-spacing:.06em;white-space:nowrap;pointer-events:none}#flightData b{color:#fff;font-variant-numeric:tabular-nums}#status{position:absolute;top:calc(148px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:5px 8px;border-radius:7px;background:#1119;color:#fff;font-size:7px;font-weight:900;letter-spacing:.13em;pointer-events:none}
+#networkStatus{position:absolute;top:calc(174px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:5px 8px;border-radius:7px;background:#111b;color:#dce8f4;font-size:7px;font-weight:900;letter-spacing:.11em;white-space:nowrap;pointer-events:none}#mission{position:absolute;top:calc(198px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:90vw;padding:7px 11px;border:1px solid var(--line);border-radius:9px;background:rgba(8,13,20,.72);color:#f5f8fb;font-size:8px;font-weight:900;letter-spacing:.1em;white-space:nowrap;text-shadow:0 1px 5px #000;pointer-events:none}
 #crash{position:absolute;inset:0;z-index:8;display:grid;place-items:center;background:rgba(3,6,11,.68);backdrop-filter:blur(12px);padding:24px}
 #crash[hidden]{display:none}.crashCard{width:min(330px,100%);padding:24px;border:1px solid #ffffff28;border-radius:24px;background:rgba(14,20,29,.96);box-shadow:0 24px 80px #0009;text-align:center}
 .crashCard small{display:block;color:#ffb49e;font-size:9px;font-weight:900;letter-spacing:.18em}.crashCard strong{display:block;margin:12px 0 7px;font-size:24px;letter-spacing:-.04em}.crashCard p{margin:0 0 20px;color:#b6c0cd;font-size:11px;line-height:1.5}
@@ -62,7 +62,7 @@ body.paused #pauseOverlay{display:grid}
  <div class="metric"><small>HEADING</small><strong id="heading">000°</strong><em>COMPASS</em></div>
  <div class="metric"><small>VERTICAL</small><strong id="vsi">+0.0</strong><em>M/S</em></div>
 </div>
-<div id="status">AIRPORT SEARCH</div><div id="networkStatus">SERVER REQUIRED · OPEN FROM MAIN MAP</div><div id="mission">TAKEOFF RUN · GATE 1/5</div>
+<div id="flightData">MACH <b id="mach">0.00</b>　AOA <b id="aoa">0.0°</b>　G <b id="gload">1.0</b>　FUEL <b id="fuel">100%</b>　ENG <b id="rpm">58%</b></div><div id="status">AIRPORT SEARCH</div><div id="networkStatus">SERVER REQUIRED · OPEN FROM MAIN MAP</div><div id="mission">TAKEOFF RUN · GATE 1/5</div>
 <div id="reticle"><i></i></div>
 <div id="notice"></div>
 <div id="controls">
@@ -70,7 +70,7 @@ body.paused #pauseOverlay{display:grid}
  <div class="right-controls">
   <div class="control-row">
    <button class="ctrl" id="cam">CAM<span>CHASE</span></button>
-   <button class="ctrl" id="level">LEVEL<span>WINGS</span></button>
+   <button class="ctrl" id="level">LEVEL<span>WINGS</span></button><button class="ctrl" id="autopilot">AP<span>OFF</span></button>
   </div>
   <div id="throttleBox"><div id="throttleTop"><span>ENGINE THROTTLE</span><span id="throttleValue">58%</span></div><input id="throttle" type="range" min="0" max="100" value="58" step="1"></div>
   <div class="control-row"><button class="ctrl" id="flaps">FLAPS<span>10°</span></button><button class="ctrl" id="gear">GEAR<span>DOWN</span></button><button class="ctrl" id="brake">BRAKES<span>OFF</span></button></div><div class="control-row"><button class="ctrl" id="gps">◎<span>GPS START</span></button></div>
@@ -85,7 +85,7 @@ const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 const EARTH=40075016.686,DEM_Z=12,TILE=256;
 let scene,renderer,camera,clock,terrainMesh,plane,propeller,worldGroup,textureCanvas,demCanvas,demData,demSize=0,runwayLength=1800,runwayWidth=45,runwayHeading=0,runwayCenter={x:0,z:0},airportInfo=null;
 let origin={lat:15.91,lng:73.82,x:0,z:0,tileX:0,tileY:0,fracX:0,fracY:0,tileSize:0};
-let sim={x:0,y:0,z:0,yaw:0,pitch:0,roll:0,speed:0,throttle:.58,brake:false,flaps:1,gearDown:true,vs:0,stall:false,onGround:true,cameraMode:0,gLoad:1,pitchRate:0,rollRate:0,yawRate:0,aoa:0,lift:0};
+let sim={x:0,y:0,z:0,yaw:0,pitch:0,roll:0,speed:0,vx:0,vy:0,vz:0,throttle:.58,engineRPM:.58,brake:false,flaps:1,gearDown:true,vs:0,stall:false,onGround:true,cameraMode:0,gLoad:1,pitchRate:0,rollRate:0,yawRate:0,aoa:0,lift:0,mach:0,fuelKg:3200,trim:0,autopilot:false,targetAltitude:900,targetHeading:0,windX:2.5,windZ:-4};
 let stick={x:0,y:0,active:false,pointer:null},lastFrame=0,noticeTimer=0,worldReady=false,buildingsReady=false,shadowDisc;
 let controlModel={gear:null,flapL:null,flapR:null,aileronL:null,aileronR:null,elevator:null,rudder:null};
 let checkpoints=[],checkpointIndex=0,checkpointScore=0,paused=false,crashed=false,runwayY=0,runwayStart={x:0,z:0},gameTime=0,mpRoom='',mpName='Pilot',mpSocket=null,mpPlayerId='',mpRemotes=new Map(),mpReconnectTimer=0,mpLastSent=0;
@@ -232,7 +232,7 @@ function checkCourse(){if(!checkpoints.length)return;const gate=checkpoints[chec
 function setFlaps(value){sim.flaps=value;$('flaps').querySelector('span').textContent=sim.flaps===0?'UP':sim.flaps===1?'10°':'25°';if(controlModel.flapL){controlModel.flapL.rotation.x=-.12*sim.flaps;controlModel.flapR.rotation.x=-.12*sim.flaps}}
 function setGear(down){sim.gearDown=down;if(controlModel.gear)controlModel.gear.visible=down;$('gear').querySelector('span').textContent=down?'DOWN':'UP'}
 function crash(title,detail){if(crashed)return;crashed=true;paused=true;$('crashTitle').textContent=title;$('crashText').textContent=detail;$('crash').hidden=false;document.body.classList.add('paused')}
-function restartFlight(){crashed=false;paused=false;checkpointIndex=0;checkpointScore=0;checkpoints.forEach((g,i)=>g.material.emissiveIntensity=i===0?1.5:.8);document.body.classList.remove('paused');$('crash').hidden=true;sim.x=runwayStart.x;sim.z=runwayStart.z;sim.yaw=runwayHeading;sim.pitch=0;sim.roll=0;sim.pitchRate=0;sim.rollRate=0;sim.yawRate=0;sim.aoa=0;sim.lift=0;sim.speed=0;sim.throttle=.82;sim.vs=0;sim.onGround=true;sim.brake=false;sim.stall=false;sim.gLoad=1;setFlaps(1);setGear(true);plane.position.set(runwayStart.x,runwayY+2.1,runwayStart.z);plane.rotation.set(0,runwayHeading,0,'YXZ');$('throttle').value=82;$('brake').querySelector('span').textContent='OFF';$('pause').textContent='PAUSE';notice('Fighter ready · full thrust, rotate near 280 km/h')}
+function restartFlight(){crashed=false;paused=false;checkpointIndex=0;checkpointScore=0;checkpoints.forEach((g,i)=>g.material.emissiveIntensity=i===0?1.5:.8);document.body.classList.remove('paused');$('crash').hidden=true;sim.x=runwayStart.x;sim.z=runwayStart.z;sim.yaw=runwayHeading;sim.pitch=0;sim.roll=0;sim.pitchRate=0;sim.rollRate=0;sim.yawRate=0;sim.aoa=0;sim.lift=0;sim.speed=0;sim.vx=0;sim.vy=0;sim.vz=0;sim.throttle=.82;sim.engineRPM=.58;sim.fuelKg=3200;sim.vs=0;sim.onGround=true;sim.brake=false;sim.stall=false;sim.gLoad=1;sim.autopilot=false;sim.targetAltitude=900;sim.targetHeading=runwayHeading;setFlaps(1);setGear(true);plane.position.set(runwayStart.x,runwayY+2.1,runwayStart.z);plane.rotation.set(0,runwayHeading,0,'YXZ');$('throttle').value=82;$('brake').querySelector('span').textContent='OFF';$('pause').textContent='PAUSE';notice('Fighter ready · full thrust, rotate near 280 km/h')}
 async function loadBuildings(){const lat=origin.lat+(-sim.z/111320),lng=origin.lng+sim.x/(111320*Math.cos(origin.lat*Math.PI/180)),south=lat-.018,north=lat+.018,west=lng-.018,east=lng+.018;
 const q='[out:json][timeout:12];way["building"]('+south+','+west+','+north+','+east+');out center tags;';
 try{const res=await fetch('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q),{signal:AbortSignal.timeout(14000)});if(!res.ok)throw new Error('building service unavailable');const data=await res.json(),elements=(data.elements||[]).slice(0,260),mat=new THREE.MeshStandardMaterial({color:0xb7c2c9,roughness:.94}),geo=new THREE.BoxGeometry(1,1,1),mesh=new THREE.InstancedMesh(geo,mat,Math.max(1,elements.length)),dummy=new THREE.Object3D();let count=0;
@@ -247,38 +247,97 @@ window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camer
 function cameraUpdate(dt){if(sim.cameraMode===1){const pos=plane.position.clone().add(v3(0,1.2,-1.1).applyEuler(plane.rotation));camera.position.lerp(pos,.42);camera.quaternion.slerp(plane.quaternion,.42);return}
 const offset=sim.cameraMode===2?v3(-38,22,62):v3(0,13,48),desired=plane.position.clone().add(offset.applyEuler(plane.rotation));camera.position.lerp(desired,1-Math.exp(-dt*(sim.cameraMode===2?1.8:2.8)));const fwd=v3(-Math.sin(sim.yaw)*Math.cos(sim.pitch),Math.sin(sim.pitch),-Math.cos(sim.yaw)*Math.cos(sim.pitch));camera.lookAt(plane.position.clone().add(fwd.multiplyScalar(sim.cameraMode===2?32:22)).add(v3(0,2,0)))}
 function updatePhysics(dt){
- gameTime+=dt;const elevator=clamp(-stick.y,-1,1),aileron=clamp(-stick.x,-1,1),airspeed=Math.max(0,sim.speed),authority=clamp(airspeed/70,.08,1.2),flapLift=sim.flaps*.42,flapDrag=1+sim.flaps*.24;
- const pitchAccel=elevator*.62*authority-sim.pitchRate*1.35,rollAccel=aileron*1.65*authority-sim.rollRate*1.75;
- sim.pitchRate=clamp(sim.pitchRate+pitchAccel*dt,-.75,.75);sim.rollRate=clamp(sim.rollRate+rollAccel*dt,-1.8,1.8);
- sim.pitch=clamp(sim.pitch+sim.pitchRate*dt,-.58,.58);sim.roll=clamp(sim.roll+sim.rollRate*dt,-1.2,1.2);
- if(sim.onGround){sim.pitch=clamp(sim.pitch,-.06,.38);sim.roll*=Math.max(0,1-dt*3);sim.pitchRate*=Math.max(0,1-dt*1.4)}
- const gearDrag=sim.gearDown&&!sim.onGround?.000075:0,brakeDrag=sim.brake&&!sim.onGround?.0005:0,inducedDrag=airspeed>12?.00008*Math.pow((sim.lift||0)/Math.max(airspeed,20),2):0;
- const acceleration=sim.throttle*24-1.5-airspeed*.012-airspeed*airspeed*(.00013*flapDrag+gearDrag+brakeDrag)-inducedDrag-(sim.onGround?(sim.brake?9:.35):0);
- sim.speed=clamp(airspeed+acceleration*dt,0,380);
- const flightPath=Math.atan2(sim.vs,Math.max(sim.speed,12));sim.aoa=sim.pitch-flightPath;
- const stallAngle=.255,stallSpeed=60-sim.flaps*5.5;sim.stall=!sim.onGround&&(sim.speed<stallSpeed||sim.aoa>stallAngle);
- const effectiveAoa=clamp(sim.aoa,-.18,stallAngle),liftCoeff=clamp(1.5+effectiveAoa*8+flapLift,0,4.3);
- let lift=.00075*sim.speed*sim.speed*liftCoeff;if(sim.stall)lift*=clamp(1-(sim.aoa-stallAngle)*2.6,.28,.72);
- const verticalAccel=sim.onGround?0:lift*Math.cos(sim.roll)-9.81;sim.vs=clamp(sim.vs+verticalAccel*dt,-45,35);
- if(sim.stall){sim.pitchRate-=.38*dt;sim.rollRate+=Math.sin(sim.roll)*.18*dt;sim.vs-=Math.max(2.2,(stallSpeed-sim.speed)*.16)*dt}
- sim.lift=lift;const coordinatedRate=sim.speed>12?9.81*Math.tan(sim.roll)/sim.speed:0;sim.yawRate+=(coordinatedRate-sim.yawRate)*Math.min(1,dt*3);sim.yaw+=sim.yawRate*dt;
- const horizontal=sim.speed*Math.cos(sim.pitch);sim.x+=-Math.sin(sim.yaw)*horizontal*dt;sim.z+=-Math.cos(sim.yaw)*horizontal*dt;
- const ground=elevationAt(sim.x,sim.z);let agl=sim.y-ground;
- if(sim.onGround){sim.y=ground+2.1;sim.vs=0;if(sim.speed>78&&sim.pitch>.075&&lift>10.2){sim.onGround=false;sim.y=ground+3.8;sim.vs=2.4;notice('ROTATE · FIGHTER AIRBORNE')}}
- else{
-  if(agl<18&&sim.gearDown&&sim.speed>65&&sim.vs<0)sim.vs+=Math.min(2.1,(18-agl)*.2)*dt;
-  sim.y+=sim.vs*dt;agl=sim.y-ground;
-  if(agl<3.5&&sim.vs<0){const safe=sim.gearDown&&sim.speed>=68&&sim.speed<=112&&Math.abs(sim.vs)<7.5&&sim.pitch>-.13&&sim.pitch<.32&&Math.abs(sim.roll)<.25;
-   if(safe){sim.onGround=true;sim.y=ground+2.1;sim.vs=0;sim.speed=Math.max(0,sim.speed*.88);sim.pitch=Math.max(0,sim.pitch);sim.pitchRate=0;sim.rollRate=0;notice('SAFE LANDING · RUNWAY ROLL')}
-   else if(agl<1.5)crash(!sim.gearDown?'GEAR-UP LANDING':Math.abs(sim.roll)>.25?'WINGTIP STRIKE':'HARD LANDING',!sim.gearDown?'Landing gear was retracted at touchdown.':Math.abs(sim.roll)>.25?'Excessive bank angle at touchdown.':'Excessive descent rate, speed or landing attitude.')
+ gameTime+=dt;
+ const oldSpeed=sim.speed;
+ let elevator=clamp(-stick.y,-1,1),aileron=clamp(-stick.x,-1,1),rudder=0;
+ if(sim.autopilot&&!sim.onGround){
+  if(Math.abs(stick.x)>.18||Math.abs(stick.y)>.18){sim.autopilot=false;$('autopilot').querySelector('span').textContent='OFF';notice('AUTOPILOT DISCONNECTED · PILOT INPUT')}
+  else{
+   const hdgErr=Math.atan2(Math.sin(sim.targetHeading-sim.yaw),Math.cos(sim.targetHeading-sim.yaw));
+   const altErr=sim.targetAltitude-sim.y;
+   const desiredBank=clamp(hdgErr*1.15,-.42,.42);
+   aileron=clamp((desiredBank-sim.roll)*2.1-sim.rollRate*.95,-.72,.72);
+   const desiredPitch=clamp(altErr*.00055-sim.vs*.027,-.20,.20);
+   elevator=clamp((desiredPitch-sim.pitch)*2.5-sim.pitchRate*1.15,-.7,.7);
   }
  }
- sim.gLoad=clamp(lift*Math.cos(sim.roll)/9.81,0,10);plane.position.set(sim.x,sim.y,sim.z);plane.rotation.set(sim.pitch,sim.yaw,sim.roll,'YXZ');
- if(plane.userData.afterburner)plane.userData.afterburner.visible=sim.throttle>.88;
- if(controlModel.aileronL){controlModel.aileronL.rotation.z=sim.roll*.18;controlModel.aileronR.rotation.z=-sim.roll*.18;controlModel.elevator.rotation.x=-sim.pitch*.28;controlModel.rudder.rotation.y=clamp(-sim.yawRate*.1,-.25,.25);controlModel.gear.visible=sim.gearDown;controlModel.flapL.rotation.x=-.1*sim.flaps;controlModel.flapR.rotation.x=-.1*sim.flaps}
+ const atmosphereAlt=Math.max(0,sim.y-runwayY),rho=1.225*Math.exp(-atmosphereAlt/8500),windX=sim.windX+Math.sin(gameTime*.21)*.9,windZ=sim.windZ+Math.cos(gameTime*.17)*.7;
+ const wind=v3(windX,Math.sin(gameTime*1.7)*.45,windZ),velocity=v3(sim.vx,sim.vy,sim.vz),airVelocity=velocity.clone().sub(wind);
+ const attitude=new THREE.Euler(sim.pitch,sim.yaw,sim.roll,'YXZ'),qtn=new THREE.Quaternion().setFromEuler(attitude);
+ const forward=v3(0,0,-1).applyQuaternion(qtn).normalize(),right=v3(1,0,0).applyQuaternion(qtn).normalize(),up=v3(0,1,0).applyQuaternion(qtn).normalize();
+ let airspeed=airVelocity.length();sim.speed=airspeed;
+ const forwardAir=airVelocity.dot(forward),verticalAir=airVelocity.dot(up),sideAir=airVelocity.dot(right);
+ sim.aoa=-Math.atan2(verticalAir,Math.max(1,forwardAir));
+ const beta=Math.atan2(sideAir,Math.max(1,forwardAir)),q=.5*rho*airspeed*airspeed;
+ const authority=clamp(q/5200,.055,1.35),flapCL=sim.flaps===1?.28:sim.flaps===2?.58:0,gearDrag=sim.gearDown&&!sim.onGround?.018:0,brakeDrag=sim.brake&&!sim.onGround?.075:0;
+ const targetRPM=clamp(sim.throttle,0,1),spoolRate=targetRPM>sim.engineRPM?.34:.52;
+ sim.engineRPM+=(targetRPM-sim.engineRPM)*Math.min(1,spoolRate*dt);
+ const afterburner=sim.throttle>.92&&!sim.onGround,thrust=(sim.engineRPM*.92+.08)*(afterburner?108000:79000);
+ const mach=airspeed/Math.max(285,340-Math.max(0,atmosphereAlt-11000)*.0025);sim.mach=mach;
+ const stallAlpha=clamp(.265-sim.flaps*.018,.205,.265),alphaRatio=sim.aoa/stallAlpha;
+ let cl=clamp(.18+5.15*sim.aoa+flapCL,-1.15,1.55);
+ const stallBlend=clamp((Math.abs(sim.aoa)-stallAlpha+.035)/.09,0,1);
+ if(Math.abs(sim.aoa)>stallAlpha)cl=clamp(cl*(1-stallBlend*.68),-.55,1.05);
+ const cd0=.021+gearDrag+brakeDrag+sim.flaps*.012+(afterburner?.002:0);
+ const induced=.075*cl*cl,compressibility=mach>.78?Math.pow((mach-.78)/.22,2)*.16:0;
+ const cd=cd0+induced+compressibility;
+ const dragMagnitude=q*27.87*cd;
+ const liftMagnitude=q*27.87*cl;
+ let liftDirection=up.clone().addScaledVector(airVelocity.clone().normalize(),-up.dot(airVelocity.clone().normalize()));
+ if(liftDirection.lengthSq()<.001)liftDirection.copy(up);liftDirection.normalize();
+ const thrustForce=forward.clone().multiplyScalar(thrust);
+ const dragForce=airspeed>0.1?airVelocity.clone().normalize().multiplyScalar(-dragMagnitude):v3(0,0,0);
+ const liftForce=liftDirection.multiplyScalar(liftMagnitude);
+ const sideForce=right.clone().multiplyScalar(-q*27.87*1.15*beta);
+ const gravity=v3(0,-9.80665*(9500+sim.fuelKg),0);
+ const totalForce=thrustForce.add(dragForce).add(liftForce).add(sideForce).add(gravity);
+ const mass=9500+sim.fuelKg;
+ let accel=totalForce.multiplyScalar(1/mass);
+ if(sim.onGround){accel.y=0;accel.x-=sim.vx*.10;accel.z-=sim.vz*.10;if(sim.brake){accel.x-=sim.vx*.75;accel.z-=sim.vz*.75}}
+ sim.vx+=accel.x*dt;sim.vy+=accel.y*dt;sim.vz+=accel.z*dt;
+ if(sim.onGround){sim.vy=0;const horizontalSpeed=Math.hypot(sim.vx,sim.vz);if(horizontalSpeed>1){const direction=v3(-Math.sin(sim.yaw),0,-Math.cos(sim.yaw));const along=sim.vx*direction.x+sim.vz*direction.z;sim.vx=direction.x*along;sim.vz=direction.z*along}}
+ sim.speed=Math.hypot(sim.vx-wind.x,sim.vy-wind.y,sim.vz-wind.z);
+ const flightPath=Math.atan2(sim.vy-wind.y,Math.max(1,Math.hypot(sim.vx-wind.x,sim.vz-wind.z)));
+ sim.aoa=sim.pitch-flightPath;
+ const buffet=clamp((Math.abs(sim.aoa)-stallAlpha+.015)/.09,0,1);
+ sim.stall=!sim.onGround&&(sim.speed<66-sim.flaps*5||Math.abs(sim.aoa)>stallAlpha);
+ const controlScale=authority*(1+clamp(sim.speed/250,0,.3));
+ const pitchAccel=elevator*1.05*controlScale-sim.pitchRate*(1.05+authority*.7);
+ const rollAccel=aileron*2.15*controlScale-sim.rollRate*(1.3+authority*.9);
+ const coordinatedYaw=sim.speed>12?9.80665*Math.tan(sim.roll)/sim.speed:0;
+ const yawAccel=(coordinatedYaw-sim.yawRate)*1.6-rudder*.9*controlScale-beta*1.25;
+ sim.pitchRate=clamp(sim.pitchRate+pitchAccel*dt,-1.05,1.05);
+ sim.rollRate=clamp(sim.rollRate+rollAccel*dt,-2.1,2.1);
+ sim.yawRate=clamp(sim.yawRate+yawAccel*dt,-1.2,1.2);
+ sim.pitch=clamp(sim.pitch+sim.pitchRate*dt,-.75,.75);
+ sim.roll=clamp(sim.roll+sim.rollRate*dt,-1.45,1.45);
+ sim.yaw+=sim.yawRate*dt;
+ if(sim.onGround){sim.pitch=clamp(sim.pitch,-.055,.34);sim.roll*=Math.max(0,1-dt*2.8);sim.pitchRate*=Math.max(0,1-dt*1.1)}
+ const fuelFlow=.42+sim.engineRPM*2.6+(afterburner?3.4:0);sim.fuelKg=Math.max(0,sim.fuelKg-fuelFlow*dt);
+ if(sim.fuelKg<=0){sim.engineRPM=Math.max(0,sim.engineRPM-dt*.08);if(sim.engineRPM<.02)notice('FUEL EXHAUSTED · ENGINE FLAMEOUT')}
+ sim.vs=sim.vy;
+ const ground=elevationAt(sim.x,sim.z),agl=sim.y-ground;
+ if(sim.onGround){
+  sim.y=ground+2.1;sim.vy=0;sim.vs=0;
+  if(sim.speed>72&&sim.pitch>.075&&liftMagnitude>mass*9.80665*.84){sim.onGround=false;sim.y=ground+3.8;sim.vy=2.1;sim.vs=2.1;notice('ROTATE · LIFT-OFF')}
+ }else{
+  sim.x+=sim.vx*dt;sim.z+=sim.vz*dt;sim.y+=sim.vy*dt;
+  const newGround=elevationAt(sim.x,sim.z),newAgl=sim.y-newGround;
+  if(newAgl<18&&sim.gearDown&&sim.speed>65&&sim.vy<0)sim.vy+=Math.min(2.2,(18-newAgl)*.2)*dt;
+  if(newAgl<3.5&&sim.vy<0){
+   const safe=sim.gearDown&&sim.speed>=62&&sim.speed<=112&&Math.abs(sim.vy)<7&&sim.pitch>-.13&&sim.pitch<.32&&Math.abs(sim.roll)<.25;
+   if(safe){sim.onGround=true;sim.y=newGround+2.1;sim.vy=0;sim.vs=0;sim.vx*=.88;sim.vz*=.88;sim.pitch=Math.max(0,sim.pitch);sim.pitchRate=0;sim.rollRate=0;notice('SAFE LANDING · RUNWAY ROLL')}
+   else if(newAgl<1.5)crash(!sim.gearDown?'GEAR-UP LANDING':Math.abs(sim.roll)>.25?'WINGTIP STRIKE':'HARD LANDING',!sim.gearDown?'Landing gear was retracted at touchdown.':Math.abs(sim.roll)>.25?'Excessive bank angle at touchdown.':'Excessive descent rate, speed or landing attitude.')
+  }
+ }
+ if(sim.stall&&!sim.onGround){sim.pitchRate-=.28*dt;sim.vy-=Math.max(1.4,(66-sim.speed)*.12)*dt;if(Math.abs(sim.aoa)>stallAlpha+.12)sim.rollRate+=Math.sin(gameTime*18)*.16*dt}
+ sim.gLoad=clamp(liftMagnitude*Math.cos(sim.roll)/(mass*9.80665),-2,10);
+ plane.position.set(sim.x,sim.y,sim.z);plane.rotation.set(sim.pitch,sim.yaw,sim.roll,'YXZ');
+ if(plane.userData.afterburner)plane.userData.afterburner.visible=afterburner;
+ if(controlModel.aileronL){controlModel.aileronL.rotation.z=aileron*.18;controlModel.aileronR.rotation.z=-aileron*.18;controlModel.elevator.rotation.x=-elevator*.28;controlModel.rudder.rotation.y=clamp(-sim.yawRate*.1,-.25,.25);controlModel.gear.visible=sim.gearDown;controlModel.flapL.rotation.x=-.1*sim.flaps;controlModel.flapR.rotation.x=-.1*sim.flaps}
  if(checkpoints.length&&!sim.onGround)checkCourse();updateHUD(ground);cameraUpdate(dt)
 }
-function updateHUD(ground){const agl=Math.max(0,plane.position.y-ground),kmh=sim.speed*3.6,hdg=(-sim.yaw*180/Math.PI+360)%360;$('alt').textContent=Math.round(agl).toLocaleString('en-IN');$('speed').textContent=Math.round(kmh);$('heading').textContent=String(Math.round(hdg)).padStart(3,'0')+'°';$('vsi').textContent=(sim.vs>=0?'+':'')+sim.vs.toFixed(1);$('throttleValue').textContent=Math.round(sim.throttle*100)+'%';$('status').textContent=sim.stall?'STALL · LOWER NOSE':sim.onGround?'RUNWAY · '+Math.round(kmh)+' KM/H':sim.brake?'AIR BRAKE · DEPLOYED':'AIRBORNE · '+sim.gLoad.toFixed(1)+' G';$('status').style.color=sim.stall?'#ff9d85':'#fff';if(checkpoints.length)updateMission()}
+function updateHUD(ground){const agl=Math.max(0,plane.position.y-ground),kmh=sim.speed*3.6,hdg=(-sim.yaw*180/Math.PI+360)%360;$('alt').textContent=Math.round(agl).toLocaleString('en-IN');$('speed').textContent=Math.round(kmh);$('heading').textContent=String(Math.round(hdg)).padStart(3,'0')+'°';$('vsi').textContent=(sim.vs>=0?'+':'')+sim.vs.toFixed(1);$('throttleValue').textContent=Math.round(sim.throttle*100)+'%';$('mach').textContent=sim.mach.toFixed(2);$('aoa').textContent=(sim.aoa*180/Math.PI).toFixed(1)+'°';$('gload').textContent=sim.gLoad.toFixed(1);$('fuel').textContent=Math.round(sim.fuelKg/3200*100)+'%';$('rpm').textContent=Math.round(sim.engineRPM*100)+'%';$('status').textContent=sim.stall?'STALL · LOWER NOSE':sim.onGround?'RUNWAY · '+Math.round(kmh)+' KM/H':sim.brake?'AIR BRAKE · DEPLOYED':sim.autopilot?'AUTOPILOT · ALT '+Math.round(sim.targetAltitude)+' M':'AIRBORNE · '+sim.gLoad.toFixed(1)+' G';$('status').style.color=sim.stall?'#ff9d85':'#fff';if(checkpoints.length)updateMission()}
 
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(plane&&worldReady){if(!paused&&!crashed)updatePhysics(dt);sendMultiplayerState();updateRemoteJets();renderer.render(scene,camera)}}
 function setupControls(){const base=$('stick'),knob=$('knob');function update(e){const r=base.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),max=r.width*.32,len=Math.hypot(dx,dy),k=len>max?max/len:1;stick.x=clamp(dx*k/max,-1,1);stick.y=clamp(dy*k/max,-1,1);knob.style.left='calc(50% + '+dx*k+'px)';knob.style.top='calc(50% + '+dy*k+'px)'}function release(){stick.x=0;stick.y=0;stick.active=false;stick.pointer=null;knob.style.left='50%';knob.style.top='50%'}
@@ -288,11 +347,12 @@ $('brake').addEventListener('click',()=>{sim.brake=!sim.brake;$('brake').querySe
 $('flaps').addEventListener('click',()=>{setFlaps((sim.flaps+1)%3);notice('Flaps '+(sim.flaps===0?'retracted':sim.flaps===1?'10 degrees':'25 degrees'))});
 $('gear').addEventListener('click',()=>{if(sim.onGround&&sim.gearDown){notice('Landing gear stays down on the runway');return}if(!sim.onGround&&sim.speed>150&&sim.gearDown){notice('Reduce speed before retracting gear');return}setGear(!sim.gearDown);notice('Landing gear '+(sim.gearDown?'down':'retracted'))});
 $('level').addEventListener('click',()=>{sim.roll=0;sim.pitch=0;stick.x=0;stick.y=0;knob.style.left='50%';knob.style.top='50%';notice('Wings level · attitude stabilized')});
+$('autopilot').addEventListener('click',()=>{if(sim.onGround){notice('Autopilot available after takeoff');return}sim.autopilot=!sim.autopilot;if(sim.autopilot){sim.targetAltitude=sim.y;sim.targetHeading=sim.yaw;notice('Autopilot engaged · altitude and heading hold')}else notice('Autopilot disconnected');$('autopilot').querySelector('span').textContent=sim.autopilot?'ON':'OFF'});
 $('cam').addEventListener('click',()=>{sim.cameraMode=(sim.cameraMode+1)%3;$('cam').querySelector('span').textContent=['CHASE','COCKPIT','SIDE'][sim.cameraMode];notice(['Chase camera','Cockpit camera','Cinematic side camera'][sim.cameraMode])});
 $('pause').addEventListener('click',()=>{if(crashed)return;paused=!paused;document.body.classList.toggle('paused',paused);$('pause').textContent=paused?'RESUME':'PAUSE';});
 $('restart').addEventListener('click',restartFlight);$('exit').addEventListener('click',()=>{const u=new URL('./multiplayer-game.html',location.href);if(mpRoom)u.searchParams.set('server',mpRoom);u.searchParams.set('name',mpName);location.href=u.href;});
 $('gps').addEventListener('click',()=>{if(!navigator.geolocation){notice('GPS unavailable');return}notice('Finding nearby airports…');navigator.geolocation.getCurrentPosition(p=>{const u=new URL(location.href);u.searchParams.set('lat',p.coords.latitude.toFixed(6));u.searchParams.set('lng',p.coords.longitude.toFixed(6));location.replace(u.href)},()=>notice('GPS permission or signal unavailable'),{enableHighAccuracy:true,timeout:12000,maximumAge:10000})});
-window.addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='w')stick.y=-1;if(e.key==='ArrowDown'||e.key==='s')stick.y=1;if(e.key==='ArrowLeft'||e.key==='a')stick.x=-1;if(e.key==='ArrowRight'||e.key==='d')stick.x=1;if(e.key==='Shift')sim.throttle=clamp(sim.throttle+.01,0,1);if(e.key==='Control')sim.throttle=clamp(sim.throttle-.01,0,1);if(e.key.toLowerCase()==='f')setFlaps((sim.flaps+1)%3);if(e.key.toLowerCase()==='g')setGear(!sim.gearDown);if(e.key.toLowerCase()==='c')$('cam').click();if(e.key==='Escape')$('pause').click();$('throttle').value=Math.round(sim.throttle*100)});
+window.addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='w')stick.y=-1;if(e.key==='ArrowDown'||e.key==='s')stick.y=1;if(e.key==='ArrowLeft'||e.key==='a')stick.x=-1;if(e.key==='ArrowRight'||e.key==='d')stick.x=1;if(e.key==='Shift')sim.throttle=clamp(sim.throttle+.01,0,1);if(e.key==='Control')sim.throttle=clamp(sim.throttle-.01,0,1);if(e.key.toLowerCase()==='f')setFlaps((sim.flaps+1)%3);if(e.key.toLowerCase()==='g')setGear(!sim.gearDown);if(e.key.toLowerCase()==='c')$('cam').click();if(e.key.toLowerCase()==='p')$('autopilot').click();if(e.key==='Escape')$('pause').click();$('throttle').value=Math.round(sim.throttle*100)});
 window.addEventListener('keyup',e=>{if(['ArrowUp','w','ArrowDown','s'].includes(e.key))stick.y=0;if(['ArrowLeft','a','ArrowRight','d'].includes(e.key))stick.x=0})}
 async function initialize(){if(!window.THREE){$('loadTitle').textContent='3D ENGINE FAILED';$('loadSub').textContent='Check your connection and reload';return}
 const params=new URLSearchParams(location.search),qlat=Number(params.get('lat')),qlng=Number(params.get('lng'));
@@ -313,7 +373,7 @@ const params=new URLSearchParams(location.search),qlat=Number(params.get('lat'))
  const mapCanvas=await buildTileCanvas('map');textureCanvas=mapCanvas;demCanvas=demMap;
  makeTerrain(textureCanvas);makeRunway(selected.centerX,selected.centerZ,selected.length,selected.width,selected.heading);
  makeVegetation();makePlane();makeClouds();
- sim.x=runwayStart.x;sim.z=runwayStart.z;sim.y=runwayY+2.1;sim.yaw=runwayHeading;sim.pitch=0;sim.roll=0;sim.speed=0;sim.throttle=.58;sim.vs=0;sim.onGround=true;sim.stall=false;
+ sim.x=runwayStart.x;sim.z=runwayStart.z;sim.y=runwayY+2.1;sim.yaw=runwayHeading;sim.pitch=0;sim.roll=0;sim.speed=0;sim.vx=0;sim.vy=0;sim.vz=0;sim.throttle=.58;sim.engineRPM=.58;sim.fuelKg=3200;sim.vs=0;sim.onGround=true;sim.stall=false;sim.autopilot=false;sim.targetAltitude=900;sim.targetHeading=runwayHeading;
  plane.position.set(sim.x,sim.y,sim.z);plane.rotation.set(0,runwayHeading,0,'YXZ');
  makeCourse();setFlaps(1);setGear(true);$('throttle').value=58;$('throttleValue').textContent='58%';worldReady=true;
  $('mission').textContent=(selected.name||selected.airport+' RUNWAY')+' · '+(selected.length/1000).toFixed(2)+' KM · '+selected.surface+' · OURAIRPORTS · FLATNESS VERIFIED';
