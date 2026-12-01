@@ -44,6 +44,12 @@
 
   const $=id=>document.getElementById(id);
   const open3d=document.createElement('button');open3d.id='sho-mp-3d';open3d.className='sho-mp-action';open3d.textContent='OPEN MULTIPLAYER GAME';open3d.style.display='none';open3d.addEventListener('click',()=>{if(!roomId)return;const url=new URL('./multiplayer-game.html',location.href);url.searchParams.set('server',roomId);url.searchParams.set('name',localName||localStorage.getItem('sho1re1_mp_name')||'Player');url.searchParams.set('v','20261201splitworld2');location.href=url.href;});document.getElementById('sho-mp-card').appendChild(open3d);
+  const openFlight=document.createElement('button');openFlight.id='sho-mp-flight';openFlight.className='sho-mp-action';openFlight.textContent='OPEN FIGHTER JET SIMULATOR';openFlight.style.display='none';openFlight.addEventListener('click',()=>{
+    if(!roomId)return;const url=new URL('./flight-simulator.html',location.href);url.searchParams.set('server',roomId);url.searchParams.set('name',localName||localStorage.getItem('sho1re1_mp_name')||'Pilot');
+    const pos=latestGpsPosition||(window.Sho1re1MyLocation&&window.Sho1re1MyLocation.getLocation&&window.Sho1re1MyLocation.getLocation());
+    if(pos&&Number.isFinite(Number(pos.lat))&&Number.isFinite(Number(pos.lng))){url.searchParams.set('lat',Number(pos.lat).toFixed(6));url.searchParams.set('lng',Number(pos.lng).toFixed(6))}
+    url.searchParams.set('v','20261202fighterjetmp1');location.href=url.href;
+  });document.getElementById('sho-mp-card').appendChild(openFlight);
   const status=t=>{$('sho-mp-status').textContent=t};
   function getClientId(){try{let id=localStorage.getItem('sho1re1_mp_client_id');if(!/^[a-f0-9-]{36}$/i.test(id||'')){id=crypto.randomUUID();localStorage.setItem('sho1re1_mp_client_id',id);}return id;}catch(_){return crypto.randomUUID();}}
   function open(){modal.classList.add('open');$('sho-mp-name').value=localStorage.getItem('sho1re1_mp_name')||'';}
@@ -260,7 +266,7 @@
     socket=ws;
     ws.addEventListener('open',()=>{
       if(generation!==connectGeneration||socket!==ws){ws.close();return;}
-      reconnectAttempts=0;clearTimeout(reconnectTimer);lastSentState=null;lastSentAt=0;open3d.style.display='block';
+      reconnectAttempts=0;clearTimeout(reconnectTimer);lastSentState=null;lastSentAt=0;open3d.style.display='block';openFlight.style.display='block';
       launch.title='Connected to multiplayer';launch.setAttribute('aria-label','Connected to multiplayer');
       status('Connected · sharing your location with this server.');
       startLocationSharing();
@@ -271,7 +277,7 @@
     ws.addEventListener('close',()=>{
       if(generation!==connectGeneration||socket!==ws)return;
       clearInterval(sendTimer);socket=null;lastSentState=null;lastSentAt=0;
-      launch.title='Multiplayer';launch.setAttribute('aria-label','Multiplayer');
+      launch.title='Multiplayer';launch.setAttribute('aria-label','Multiplayer');openFlight.style.display='none';open3d.style.display='none';
       if(!intentionalClose)scheduleReconnect(generation);
     });
     ws.addEventListener('error',()=>{if(generation===connectGeneration&&socket===ws)status('Connection interrupted · retrying…');});
