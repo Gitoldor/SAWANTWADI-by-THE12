@@ -4,7 +4,7 @@
   if (window.__sho1re1MultiplayerLoaded) return;
   window.__sho1re1MultiplayerLoaded = true;
   const API = 'https://sho1re1-multiplayer.sho1re1.workers.dev';
-  let socket=null, roomId='', playerId='', clientId='', sendTimer=0, reconnectTimer=0, reconnectAttempts=0, connectGeneration=0, intentionalClose=false, localName='', remote=new Map(), markerLayer=null, lastSentState=null, lastSentAt=0, geoWatchId=null, footPosition=null, manualMovement=false;
+  let socket=null, roomId='', playerId='', clientId='', sendTimer=0, reconnectTimer=0, reconnectAttempts=0, connectGeneration=0, intentionalClose=false, localName='', remote=new Map(), markerLayer=null, lastSentState=null, lastSentAt=0, geoWatchId=null, footPosition=null, manualMovement=false, shootMarker=null, combatTargetId='', combatHits=0, combatLockUntil=0;
   const css = document.createElement('style');
   css.textContent = `
     #sho-mp-launch{position:fixed;top:calc(56.25vw - 58px + env(safe-area-inset-top));right:15px;z-index:1000006;width:58px;height:58px;padding:0;border:0;border-radius:24px;background:rgba(255,255,255,.92);color:#111;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 16px 40px rgba(0,0,0,.28),0 4px 10px rgba(0,0,0,.10);display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;transition:transform .42s cubic-bezier(.16,1.5,.3,1),background .25s ease,box-shadow .3s ease;will-change:transform}
@@ -23,6 +23,10 @@
     .sho-mp-player{position:absolute;left:0;top:43px;width:112px;box-sizing:border-box;background:rgba(255,255,255,.96);border:1px solid rgba(0,0,0,.18);border-radius:12px;padding:4px 7px;box-shadow:0 3px 12px rgba(0,0,0,.2);white-space:nowrap;font:800 10px Inter,system-ui,sans-serif;color:#111;text-align:center}
     .sho-mp-car{position:absolute;left:42px;top:1px;width:28px;height:42px;display:grid;place-items:center;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45));transform-origin:50% 50%}
     .sho-mp-car svg{width:26px;height:40px;display:block}
+    .sho-mp-shoot{width:94px;height:54px;border:1px solid rgba(255,255,255,.88);border-radius:18px;background:rgba(15,18,23,.94);color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.18);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:900 13px Inter,system-ui,sans-serif;letter-spacing:.12em;cursor:pointer;pointer-events:auto;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent}
+    .sho-mp-shoot svg{width:19px;height:19px;stroke:#fff;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+    .sho-mp-shoot:active{transform:scale(.9);background:#1769e0}
+    .sho-mp-shoot small{font:750 9px Inter,system-ui,sans-serif;letter-spacing:.08em;color:#cbd5e1}
   `;
   document.head.appendChild(css);
   const launch=document.createElement('button');launch.id='sho-mp-launch';launch.type='button';launch.setAttribute('aria-label','Multiplayer');launch.title='Multiplayer';launch.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>';
@@ -68,6 +72,7 @@
     if(!socket||socket.readyState!==WebSocket.OPEN)return;
     const s=currentState();if(!s||!Number.isFinite(Number(s.lat))||!Number.isFinite(Number(s.lng)))return;
 
+    renderShootButton();
     const now=Date.now();
     if(lastSentState){
       const lat=Number(s.lat),lng=Number(s.lng),oldLat=Number(lastSentState.lat),oldLng=Number(lastSentState.lng);
@@ -92,15 +97,55 @@
     const h=Math.sin(dLat/2)**2+Math.cos(lat1)*Math.cos(lat2)*Math.sin(dLng/2)**2;
     return 6371000*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h));
   }
+  function nearestCombatTarget(own){
+    let best=null,bestDistance=350;
+    remote.forEach((entry,id)=>{
+      const p=entry&&entry.player;
+      if(!p||p.vehicle!=="plane"||p.mode!=="free")return;
+      const d=metersBetween(own,p);
+      if(d<=bestDistance){best={id,player:p,distance:d};bestDistance=d;}
+    });
+    return best;
+  }
+  function removeShootButton(){
+    if(shootMarker&&markerLayer)markerLayer.removeLayer(shootMarker);
+    shootMarker=null;combatTargetId='';combatHits=0;combatLockUntil=0;
+  }
+  function renderShootButton(){
+    const plane=window.Sho1re1Plane,own=currentState();
+    if(!socket||socket.readyState!==WebSocket.OPEN||!plane||!plane.isActive||!plane.isActive()||!own||own.vehicle!=="plane"||own.mode!=="free"){
+      if(shootMarker)removeShootButton();
+      return;
+    }
+    const target=nearestCombatTarget(own);
+    if(!target){if(shootMarker)removeShootButton();return;}
+    if(!shootMarker){
+      const html='<button type="button" class="sho-mp-shoot" aria-label="Shoot nearby plane"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg><span>SHOOT</span><small>10 HITS</small></button>';
+      shootMarker=L.marker([own.lat,own.lng],{icon:L.divIcon({className:'',html,iconSize:[94,58],iconAnchor:[47,68]}),interactive:true,zIndexOffset:18000}).addTo(markerLayer);
+      shootMarker.on('click',e=>{
+        if(e.originalEvent){e.originalEvent.preventDefault();e.originalEvent.stopPropagation();}
+        const now=Date.now();
+        if(!combatTargetId||now>combatLockUntil||!remote.has(combatTargetId)){
+          const latest=nearestCombatTarget(currentState());
+          if(!latest){status('NO ENEMY PLANE IN RANGE');return;}
+          combatTargetId=latest.id;combatHits=0;
+        }
+        combatLockUntil=now+5000;
+        fireAt(combatTargetId);
+      });
+    }
+    shootMarker.setLatLng([own.lat,own.lng]);
+    const el=shootMarker.getElement(),button=el&&el.querySelector('.sho-mp-shoot');
+    if(button){
+      const small=button.querySelector('small');
+      if(small)small.textContent=combatHits?combatHits+'/10 HITS':'10 HITS';
+    }
+  }
   function fireAt(targetId){
     const plane=window.Sho1re1Plane,own=currentState(),target=remote.get(targetId);
-    if(!socket||socket.readyState!==WebSocket.OPEN||!plane||!plane.isActive||!plane.isActive()||!own||own.vehicle!=="plane"||own.mode!=="free"){
-      status("AIR COMBAT · TAKE OFF TO ENGAGE");return;
-    }
-    if(!target||!target.player||target.player.vehicle!=="plane"||target.player.mode!=="free"){
-      status("TARGET MUST BE AIRBORNE");return;
-    }
-    if(metersBetween(own,target.player)>350){status("CLOSE IN · TARGET OUT OF RANGE");return;}
+    if(!socket||socket.readyState!==WebSocket.OPEN||!plane||!plane.isActive||!plane.isActive()||!own||own.vehicle!=="plane"||own.mode!=="free")return;
+    if(!target||!target.player||target.player.vehicle!=="plane"||target.player.mode!=="free"){combatTargetId='';combatHits=0;status("TARGET LOST · SELECT A NEARBY PLANE");return;}
+    if(metersBetween(own,target.player)>350){combatTargetId='';combatHits=0;status("CLOSE IN · TARGET OUT OF RANGE");return;}
     socket.send(JSON.stringify({type:"combat-hit",targetId}));
   }
   function iconFor(p){
@@ -134,7 +179,7 @@
       }
     } else {
       const marker=L.marker([lat,lng],{icon:iconFor({...p,lat,lng,heading}),interactive:true,zIndexOffset:8000}).addTo(markerLayer);
-      marker.on("click",()=>{const current=remote.get(p.id);if(current&&current.player&&current.player.vehicle==="plane")fireAt(p.id)});
+      marker.on("click",()=>{});
       remote.set(p.id,{marker,visualKey,lastSnapAt:Date.now(),player:{...p,lat,lng,heading}});
     }
   }
@@ -144,9 +189,10 @@
     if(data.type==='welcome'){playerId=data.playerId;const fresh=new Set((data.players||[]).map(p=>p&&p.id).filter(Boolean));remote.forEach((entry,id)=>{if(!fresh.has(id))removePlayer(id);});(data.players||[]).forEach(updatePlayer);status('Connected · sharing your location.');}
     if(data.type==='join')status((data.player&&data.player.name||'A player')+' joined.');
     if(data.type==='state')updatePlayer(data.player);
-    if(data.type==='combat-progress'&&data.hits)status('AIR COMBAT · '+data.hits+'/10 HITS');
-    if(data.type==='combat-confirmed')status('TARGET DOWN · ENEMY PLANE DISABLED');
+    if(data.type==='combat-progress'&&data.hits){combatHits=data.hits;status('AIR COMBAT · '+data.hits+'/10 HITS');renderShootButton();}
+    if(data.type==='combat-confirmed'){combatHits=0;combatTargetId='';combatLockUntil=0;status('TARGET DOWN · ENEMY PLANE DISABLED');renderShootButton();}
     if(data.type==='shot-down'){
+      removeShootButton();
       const plane=window.Sho1re1Plane;
       if(plane&&plane.isActive&&plane.isActive()&&plane.takeDown)plane.takeDown();
       status('YOUR PLANE WAS HIT · RESPAWNED ON FOOT');
@@ -197,7 +243,7 @@
     intentionalClose=manual;connectGeneration++;clearTimeout(reconnectTimer);clearInterval(sendTimer);
     const old=socket;socket=null;if(old)try{old.close(1000,'Client disconnect')}catch(_){}
     lastSentState=null;lastSentAt=0;stopLocationSharing();
-    remote.forEach(entry=>markerLayer&&markerLayer.removeLayer(entry.marker||entry));remote.clear();
+    remote.forEach(entry=>markerLayer&&markerLayer.removeLayer(entry.marker||entry));remote.clear();removeShootButton();
     if(manual){roomId='';playerId='';status('Disconnected.');}
   }
   async function create(){
