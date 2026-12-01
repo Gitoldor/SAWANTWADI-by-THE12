@@ -1213,6 +1213,22 @@
  if(car){if(visible){if(!mapRef.hasLayer(car))car.addTo(mapRef);if(car._speedFlash&&!mapRef.hasLayer(car._speedFlash))car._speedFlash.addTo(mapRef)}else{if(mapRef.hasLayer(car))mapRef.removeLayer(car);if(car._speedFlash&&mapRef.hasLayer(car._speedFlash))mapRef.removeLayer(car._speedFlash)}}
  if(visible&&routeLine)routeLine.bringToFront();
 }
+  function respawnOnFoot(lat,lng,heading){
+    if(!active||!Number.isFinite(Number(lat))||!Number.isFinite(Number(lng)))return false;
+    driveRevision++;routeBusy=false;clearRoute();clearTurnCard();
+    activeVehicle={id:'on_foot',name:'On Foot',speedKmh:5,price:0,maintenanceUntil:Infinity};
+    vehicleMode='car';currentPoint=L.latLng(Number(lat),Number(lng));currentHeading=Number(heading)||0;
+    driveFacingBack=false;lastVisualPoint=null;lastVisualHeading=NaN;
+    if(exitVehicleButton)exitVehicleButton.hidden=true;
+    if(garagePanel)garagePanel.hidden=true;
+    if(car){if(car._speedFlash&&mapRef.hasLayer(car._speedFlash))mapRef.removeLayer(car._speedFlash);if(mapRef.hasLayer(car))mapRef.removeLayer(car);car=null;}
+    setCar(currentPoint,currentHeading);if(car&&!mapRef.hasLayer(car))car.addTo(mapRef);mapRef.panTo(currentPoint,{animate:false});
+    if(ui){ui.hidden=false;ui.classList.add('sho1re1-walking');}
+    if(window.Sho1re1Multiplayer&&window.Sho1re1Multiplayer.setManualMovement)window.Sho1re1Multiplayer.setManualMovement(true);
+    setStatus('SHOT DOWN · WALK MODE · YOU RESPAWNED AT YOUR LAST POSITION');
+    lastFrame=0;if(!raf)raf=requestAnimationFrame(frame);
+    return true;
+  }
   function stop(){
     if(window.Sho1re1Plane&&window.Sho1re1Plane.isActive&&window.Sho1re1Plane.isActive()){
       const planeStopped=window.Sho1re1Plane.stop();
@@ -1277,5 +1293,5 @@
   const access=window.Sho1re1Pro;if(access){access.onChange(()=>{if(active&&!hasMaxAccess())stop();syncVisibility()});access.check().then(syncVisibility)}
   window.addEventListener('sho1re1:prochange',()=>{if(active&&!hasMaxAccess())stop();syncVisibility()});
   window.addEventListener('pagehide',stop);
-  window.Sho1re1Drive={start,stop,isActive:()=>active,setVehicleMode,getJoystick:()=>({x:joystick.x,y:joystick.y,active:joystick.active}),setStatus,getUI:()=>ui,getMultiplayerState:()=>({lat:currentPoint&&currentPoint.lat,lng:currentPoint&&currentPoint.lng,heading:currentHeading,speed:isWalkingMode()?5:(activeVehicle&&activeVehicle.speedKmh||0),vehicle:isWalkingMode()?'person':(activeVehicle&&activeVehicle.name||'car'),mode:isWalkingMode()?'walking':'driving'}),snapMultiplayerPosition:(lat,lng,heading)=>{const p=L.latLng(Number(lat),Number(lng));if(!Number.isFinite(p.lat)||!Number.isFinite(p.lng)||!townRoadGeometry.length)return null;const road=nearestTownRoadSegment(p,Number(heading)||0);if(!road||road.distance>18)return null;return {lat:road.point.lat,lng:road.point.lng,heading:road.heading};}};
+  window.Sho1re1Drive={start,stop,isActive:()=>active,setVehicleMode,respawnOnFoot,getJoystick:()=>({x:joystick.x,y:joystick.y,active:joystick.active}),setStatus,getUI:()=>ui,getMultiplayerState:()=>({lat:currentPoint&&currentPoint.lat,lng:currentPoint&&currentPoint.lng,heading:currentHeading,speed:isWalkingMode()?5:(activeVehicle&&activeVehicle.speedKmh||0),vehicle:isWalkingMode()?'person':(activeVehicle&&activeVehicle.name||'car'),mode:isWalkingMode()?'walking':'driving'}),snapMultiplayerPosition:(lat,lng,heading)=>{const p=L.latLng(Number(lat),Number(lng));if(!Number.isFinite(p.lat)||!Number.isFinite(p.lng)||!townRoadGeometry.length)return null;const road=nearestTownRoadSegment(p,Number(heading)||0);if(!road||road.distance>18)return null;return {lat:road.point.lat,lng:road.point.lng,heading:road.heading};}};
 })();
