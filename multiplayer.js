@@ -4,7 +4,7 @@
   if (window.__sho1re1MultiplayerLoaded) return;
   window.__sho1re1MultiplayerLoaded = true;
   const API = 'https://sho1re1-multiplayer.sho1re1.workers.dev';
-  let socket=null, roomId='', playerId='', clientId='', sendTimer=0, reconnectTimer=0, reconnectAttempts=0, connectGeneration=0, intentionalClose=false, localName='', remote=new Map(), markerLayer=null, shootPane=null, lastSentState=null, lastSentAt=0, geoWatchId=null, footPosition=null, manualMovement=false, shootMarker=null, combatTargetId='', combatHits=0, combatLockUntil=0;
+  let socket=null, roomId='', playerId='', clientId='', sendTimer=0, reconnectTimer=0, reconnectAttempts=0, connectGeneration=0, intentionalClose=false, localName='', remote=new Map(), markerLayer=null, shootPane=null, latestGpsPosition=null, lastSentState=null, lastSentAt=0, geoWatchId=null, footPosition=null, manualMovement=false, shootMarker=null, combatTargetId='', combatHits=0, combatLockUntil=0;
   const css = document.createElement('style');
   css.textContent = `
     #sho-mp-launch{position:fixed;top:calc(56.25vw - 58px + env(safe-area-inset-top));right:15px;z-index:1000006;width:58px;height:58px;padding:0;border:0;border-radius:24px;background:rgba(255,255,255,.92);color:#111;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 16px 40px rgba(0,0,0,.28),0 4px 10px rgba(0,0,0,.10);display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;transition:transform .42s cubic-bezier(.16,1.5,.3,1),background .25s ease,box-shadow .3s ease;will-change:transform}
@@ -52,13 +52,13 @@
     return footPosition;
   }
   function startLocationSharing(){
-    const drive=window.Sho1re1Drive;if(manualMovement||(drive&&drive.isActive&&drive.isActive()))return;
     if(!navigator.geolocation){status('Connected · this browser does not support location sharing.');return;}
     if(geoWatchId!==null)return;
     try{
       geoWatchId=navigator.geolocation.watchPosition(pos=>{
         const c=pos&&pos.coords;if(!c||!Number.isFinite(c.latitude)||!Number.isFinite(c.longitude))return;
-        footPosition={lat:c.latitude,lng:c.longitude,heading:Number.isFinite(c.heading)?c.heading:0,speed:0,vehicle:'person',mode:'walking'};
+        latestGpsPosition={lat:c.latitude,lng:c.longitude,heading:Number.isFinite(c.heading)?c.heading:0,updatedAt:Date.now()};
+        footPosition={lat:c.latitude,lng:c.longitude,heading:latestGpsPosition.heading,speed:0,vehicle:'person',mode:'walking'};
       },err=>{
         const messages={1:'Location permission denied · allow location to appear on the map.',2:'Location unavailable · checking again…',3:'Location timed out · checking again…'};
         status('Connected · '+(messages[err&&err.code]||'Waiting for location permission.'));
@@ -67,11 +67,13 @@
   }
   function stopLocationSharing(){
     if(geoWatchId!==null&&navigator.geolocation)try{navigator.geolocation.clearWatch(geoWatchId)}catch(_){}
-    geoWatchId=null;footPosition=null;
+    geoWatchId=null;footPosition=null;latestGpsPosition=null;
   }
   function sendState(){
     if(!socket||socket.readyState!==WebSocket.OPEN)return;
-    const s=currentState();if(!s||!Number.isFinite(Number(s.lat))||!Number.isFinite(Number(s.lng)))return;
+    const base=currentState();if(!base||!Number.isFinite(Number(base.lat))||!Number.isFinite(Number(base.lng)))return;
+    const gps=latestGpsPosition||(window.Sho1re1MyLocation&&window.Sho1re1MyLocation.getLocation&&window.Sho1re1MyLocation.getLocation());
+    const s={...base,...(gps&&Number.isFinite(Number(gps.lat))&&Number.isFinite(Number(gps.lng))?{gpsLat:Number(gps.lat),gpsLng:Number(gps.lng),gpsHeading:Number(gps.heading)||0}:{})};
 
     renderShootButton();
     const now=Date.now();
@@ -81,9 +83,10 @@
       const heading=Number(s.heading)||0,oldHeading=Number(lastSentState.heading)||0;
       const headingChange=Math.abs(((heading-oldHeading+540)%360)-180);
       const vehicleChanged=s.vehicle!==lastSentState.vehicle;
+      const gpsChanged=Number.isFinite(s.gpsLat)&&Number.isFinite(s.gpsLng)&&(!Number.isFinite(lastSentState.gpsLat)||Math.hypot((s.gpsLat-lastSentState.gpsLat)*111320,(s.gpsLng-lastSentState.gpsLng)*111320*Math.cos(s.gpsLat*Math.PI/180))>2);
       // Keep smooth live updates while moving, but do not broadcast the same
       // stationary position ten times per second. Send a 1s heartbeat instead.
-      if(meters<1.25&&headingChange<3&&!vehicleChanged&&now-lastSentAt<2000)return;
+      if(meters<1.25&&headingChange<3&&!vehicleChanged&&!gpsChanged&&now-lastSentAt<2000)return;
     }
 
     socket.send(JSON.stringify({type:'state',state:s}));
@@ -102,7 +105,7 @@
     let best=null,bestDistance=350;
     remote.forEach((entry,id)=>{
       const p=entry&&entry.player;
-      if(!p||p.vehicle!=="plane"||p.mode!=="free")return;
+      if(!p)return;
       const d=metersBetween(own,p);
       if(d<=bestDistance){best={id,player:p,distance:d};bestDistance=d;}
     });
@@ -121,7 +124,7 @@
     const target=nearestCombatTarget(own);
     if(!target){if(shootMarker)removeShootButton();return;}
     if(!shootMarker){
-      const html='<button type="button" class="sho-mp-shoot" aria-label="Shoot nearby plane"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg><span>SHOOT</span><small>10 HITS</small></button>';
+      const html='<button type="button" class="sho-mp-shoot" aria-label="Shoot nearby player"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg><span>SHOOT</span><small>10 HITS</small></button>';
       const m=getMap();if(m&&!shootPane){shootPane=m.getPane('sho1re1ShootPane')||m.createPane('sho1re1ShootPane');shootPane.style.zIndex='1000';shootPane.style.pointerEvents='none';shootPane.classList.add('sho1re1-shoot-pane');}
       shootMarker=L.marker([own.lat,own.lng],{pane:'sho1re1ShootPane',icon:L.divIcon({className:'sho1re1-shoot-icon',html,iconSize:[94,58],iconAnchor:[47,68]}),interactive:true,zIndexOffset:2147483000}).addTo(markerLayer);
       shootMarker.on('click',e=>{
@@ -129,7 +132,7 @@
         const now=Date.now();
         if(!combatTargetId||now>combatLockUntil||!remote.has(combatTargetId)){
           const latest=nearestCombatTarget(currentState());
-          if(!latest){status('NO ENEMY PLANE IN RANGE');return;}
+          if(!latest){status('NO PLAYER IN RANGE');return;}
           combatTargetId=latest.id;combatHits=0;
         }
         combatLockUntil=now+5000;
@@ -146,8 +149,8 @@
   function fireAt(targetId){
     const plane=window.Sho1re1Plane,own=currentState(),target=remote.get(targetId);
     if(!socket||socket.readyState!==WebSocket.OPEN||!plane||!plane.isActive||!plane.isActive()||!own||own.vehicle!=="plane"||own.mode!=="free")return;
-    if(!target||!target.player||target.player.vehicle!=="plane"||target.player.mode!=="free"){combatTargetId='';combatHits=0;status("TARGET LOST · SELECT A NEARBY PLANE");return;}
-    if(metersBetween(own,target.player)>350){combatTargetId='';combatHits=0;status("CLOSE IN · TARGET OUT OF RANGE");return;}
+    if(!target||!target.player){combatTargetId='';combatHits=0;status("TARGET LOST · SELECT A NEARBY PLAYER");return;}
+    if(metersBetween(own,target.player)>350){combatTargetId='';combatHits=0;status("CLOSE IN · PLAYER OUT OF RANGE");return;}
     socket.send(JSON.stringify({type:"combat-hit",targetId}));
   }
   function iconFor(p){
@@ -191,13 +194,20 @@
     if(data.type==='welcome'){playerId=data.playerId;const fresh=new Set((data.players||[]).map(p=>p&&p.id).filter(Boolean));remote.forEach((entry,id)=>{if(!fresh.has(id))removePlayer(id);});(data.players||[]).forEach(updatePlayer);status('Connected · sharing your location.');}
     if(data.type==='join')status((data.player&&data.player.name||'A player')+' joined.');
     if(data.type==='state')updatePlayer(data.player);
-    if(data.type==='combat-progress'&&data.hits){combatHits=data.hits;status('AIR COMBAT · '+data.hits+'/10 HITS');renderShootButton();}
-    if(data.type==='combat-confirmed'){combatHits=0;combatTargetId='';combatLockUntil=0;status('TARGET DOWN · ENEMY PLANE DISABLED');renderShootButton();}
+    if(data.type==='combat-progress'&&data.hits){combatHits=data.hits;status('COMBAT · '+data.hits+'/10 HITS');renderShootButton();}
+    if(data.type==='combat-confirmed'){combatHits=0;combatTargetId='';combatLockUntil=0;status('TARGET DOWN · PLAYER RESPAWNED ON FOOT');renderShootButton();}
     if(data.type==='shot-down'){
       removeShootButton();
-      const plane=window.Sho1re1Plane;
-      if(plane&&plane.isActive&&plane.isActive()&&plane.takeDown)plane.takeDown();
-      status('YOUR PLANE WAS HIT · RESPAWNED ON FOOT');
+      const localGps=latestGpsPosition||(window.Sho1re1MyLocation&&window.Sho1re1MyLocation.getLocation&&window.Sho1re1MyLocation.getLocation());
+      const lat=localGps&&Number.isFinite(Number(localGps.lat))?Number(localGps.lat):Number(data.respawnLat);
+      const lng=localGps&&Number.isFinite(Number(localGps.lng))?Number(localGps.lng):Number(data.respawnLng);
+      const heading=Number(localGps&&localGps.heading||data.respawnHeading)||0;
+      const plane=window.Sho1re1Plane,drive=window.Sho1re1Drive;
+      if(Number.isFinite(lat)&&Number.isFinite(lng)){
+        if(plane&&plane.isActive&&plane.isActive()&&plane.takeDown)plane.takeDown({lat,lng,heading});
+        else if(drive&&drive.respawnOnFoot)drive.respawnOnFoot(lat,lng,heading);
+      }
+      status('YOU WERE HIT · RESPAWNED AT LIVE GPS · WALK MODE');
     }
     if(data.type==='leave')removePlayer(data.id);
   }
