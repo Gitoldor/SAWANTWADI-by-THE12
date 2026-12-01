@@ -44,7 +44,6 @@
 
   const $=id=>document.getElementById(id);
   const open3d=document.createElement('button');open3d.id='sho-mp-3d';open3d.className='sho-mp-action';open3d.textContent='OPEN 3D WORLD';open3d.style.display='none';open3d.addEventListener('click',()=>{if(!roomId)return;const url=new URL('./3d-world.html',location.href);url.searchParams.set('server',roomId);url.searchParams.set('name',localName||localStorage.getItem('sho1re1_mp_name')||'Player');location.href=url.href;});document.getElementById('sho-mp-card').appendChild(open3d);
-  const open3d=document.createElement('button');open3d.id='sho-mp-3d';open3d.className='sho-mp-action';open3d.textContent='OPEN 3D WORLD';open3d.style.display='none';open3d.addEventListener('click',()=>{if(!roomId)return;const url=new URL('./3d-world.html',location.href);url.searchParams.set('server',roomId);url.searchParams.set('name',localName||localStorage.getItem('sho1re1_mp_name')||'Player');location.href=url.href;});document.getElementById('sho-mp-card').appendChild(open3d);
   const status=t=>{$('sho-mp-status').textContent=t};
   function getClientId(){try{let id=localStorage.getItem('sho1re1_mp_client_id');if(!/^[a-f0-9-]{36}$/i.test(id||'')){id=crypto.randomUUID();localStorage.setItem('sho1re1_mp_client_id',id);}return id;}catch(_){return crypto.randomUUID();}}
   function open(){modal.classList.add('open');$('sho-mp-name').value=localStorage.getItem('sho1re1_mp_name')||'';}
@@ -261,7 +260,7 @@
     socket=ws;
     ws.addEventListener('open',()=>{
       if(generation!==connectGeneration||socket!==ws){ws.close();return;}
-      reconnectAttempts=0;clearTimeout(reconnectTimer);lastSentState=null;lastSentAt=0;open3d.style.display='block';open3d.style.display='block';
+      reconnectAttempts=0;clearTimeout(reconnectTimer);lastSentState=null;lastSentAt=0;open3d.style.display='block';
       launch.title='Connected to multiplayer';launch.setAttribute('aria-label','Connected to multiplayer');
       status('Connected · sharing your location with this server.');
       startLocationSharing();
