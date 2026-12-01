@@ -150,7 +150,7 @@ async function findNearbyRunways(lat,lng){
   if(!Number.isFinite(le.lat)||!Number.isFinite(le.lng)||!Number.isFinite(he.lat)||!Number.isFinite(he.lng))continue;
   const measured=haversine(le,he);if(measured<1200||measured>length*1.35)continue;
   const center={lat:(le.lat+he.lat)/2,lng:(le.lng+he.lng)/2},distance=haversine({lat,lng},center);if(distance>180000)continue;
-  const trueHeading=Number(get(row,'le_heading_degT')),heading=-(Number.isFinite(trueHeading)?trueHeading:bearingBetween(le,he))*Math.PI/180;
+  const headingRaw=get(row,'le_heading_degT'),trueHeading=headingRaw===''?NaN:Number(headingRaw),heading=-(Number.isFinite(trueHeading)?trueHeading:bearingBetween(le,he))*Math.PI/180;
   out.push({id:get(row,'id'),airport:get(row,'airport_ident')||'UNKNOWN',name:(get(row,'airport_ident')||'AIRPORT')+' · RWY '+(get(row,'le_ident')||'')+'/'+(get(row,'he_ident')||''),le,he,lat:center.lat,lng:center.lng,length,width:clamp(width||45,25,90),heading,distance,surface,leElevation:Number(get(row,'le_elevation_ft'))*.3048,heElevation:Number(get(row,'he_elevation_ft'))*.3048,source:'OurAirports'});
  }
  out.sort((a,b)=>a.distance-b.distance||b.length-a.length);
