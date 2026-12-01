@@ -363,6 +363,21 @@
     if(point){drawPlane();if(landPromptMarker)landPromptMarker.setLatLng(visualPoint(point));mapRef.panTo(visualPoint(point),{animate:false})}
     raf=requestAnimationFrame(frame);
   }
+  function takeDown(){
+    if(!active||!point)return false;
+    const downPoint=window.Sho1re1World?window.Sho1re1World.canonical(point):point;
+    const downHeading=heading;
+    active=false;cancelAnimationFrame(raf);raf=0;lastFrame=0;stage='shot-down';
+    if(planeMarker){mapRef.removeLayer(planeMarker);planeMarker=null}
+    if(landPromptMarker){mapRef.removeLayer(landPromptMarker);landPromptMarker=null}
+    if(routeLine){mapRef.removeLayer(routeLine);routeLine=null}
+    if(airportLayer){mapRef.removeLayer(airportLayer);airportLayer=null}
+    if(controls){controls.hidden=true;controls.remove();controls=null;speedInput=null;landButton=null}
+    document.body.classList.remove('sho1re1-plane-mode');
+    const drive=window.Sho1re1Drive;
+    if(drive&&drive.respawnOnFoot)drive.respawnOnFoot(downPoint.lat,downPoint.lng,downHeading);
+    return true;
+  }
   function stop(){
     if(!active)return true;
     if(hasTakenOff&&!hasLanded){setStatus('LAND AT AN AIRPORT BEFORE EXITING THE PLANE');return false;}
@@ -376,5 +391,5 @@
     if(window.Sho1re1Drive&&window.Sho1re1Drive.setVehicleMode)window.Sho1re1Drive.setVehicleMode('car');
     return true;
   }
-  window.Sho1re1Plane={start,stop,isActive:()=>active,canExit:()=>!active||!hasTakenOff||hasLanded,getMarker:()=>planeMarker,getMultiplayerState:()=>{const p=point&&window.Sho1re1World?window.Sho1re1World.canonical(point):point;return {lat:p&&p.lat,lng:p&&p.lng,heading,speed:speedKmh,vehicle:"plane",mode:stage||"flight"}}};
+  window.Sho1re1Plane={start,stop,takeDown,isActive:()=>active,canExit:()=>!active||!hasTakenOff||hasLanded,getMarker:()=>planeMarker,getMultiplayerState:()=>{const p=point&&window.Sho1re1World?window.Sho1re1World.canonical(point):point;return {lat:p&&p.lat,lng:p&&p.lng,heading,speed:speedKmh,vehicle:"plane",mode:stage||"flight"}}};
 })();
