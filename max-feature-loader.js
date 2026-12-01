@@ -54,7 +54,7 @@
       if (!isMax()) return;
       await addScript('./max-plane.js?v=20261201aircombat1');
       if (!isMax()) return;
-      await addScript('./multiplayer.js?v=20261201aircombat2');
+      await addScript('./multiplayer.js?v=20261201zfix1');
       if (!isMax()) return;
       if (window.Sho1re1Multiplayer && window.Sho1re1Multiplayer.setAccess) window.Sho1re1Multiplayer.setAccess(true);
       loaded = true;
