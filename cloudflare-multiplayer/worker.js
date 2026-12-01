@@ -32,8 +32,8 @@ export class Room {
       const client = pair[0], server = pair[1];
       const playerId = crypto.randomUUID();
       this.ctx.acceptWebSocket(server);
-      server.serializeAttachment({playerId,name,lastMessageAt:0});
-      server.send(JSON.stringify({type:"welcome",playerId,players:peers.map(ws=>ws.deserializeAttachment()).filter(Boolean)}));
+      server.serializeAttachment({playerId,name,lastMessageAt:0,state:null,combatHits:{}});
+      server.send(JSON.stringify({type:"welcome",playerId,players:peers.map(ws=>{const a=ws.deserializeAttachment();return a?{...a,...(a.state||{}),id:a.playerId}:null}).filter(Boolean)}));
       this.broadcast({type:"join",player:{id:playerId,name}},server);
       return new Response(null,{status:101,webSocket:client});
     }
@@ -54,6 +54,33 @@ export class Room {
     if (now-(attachment.lastMessageAt||0)<70) return;
     attachment.lastMessageAt=now;
     ws.serializeAttachment(attachment);
+    if(data.type==="combat-hit"){
+      const targetId=String(data.targetId||"");
+      if(!/^[a-f0-9-]{36}$/i.test(targetId)||targetId===attachment.playerId)return;
+      const peers=this.ctx.getWebSockets();
+      const target=peers.find(peer=>{const a=peer.deserializeAttachment()||{};return a.playerId===targetId;});
+      if(!target)return;
+      const victim=target.deserializeAttachment()||{},attackerState=attachment.state,victimState=victim.state;
+      if(!attackerState||!victimState||now-(attackerState.updatedAt||0)>3000||now-(victimState.updatedAt||0)>3000)return;
+      if(attackerState.vehicle!=="plane"||victimState.vehicle!=="plane"||attackerState.mode!=="free"||victimState.mode!=="free")return;
+      const rad=Math.PI/180,lat1=attackerState.lat*rad,lat2=victimState.lat*rad;
+      const dLat=(victimState.lat-attackerState.lat)*rad,dLng=(victimState.lng-attackerState.lng)*rad;
+      const h=Math.sin(dLat/2)**2+Math.cos(lat1)*Math.cos(lat2)*Math.sin(dLng/2)**2;
+      const distance=6371000*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h));
+      if(distance>350)return;
+      const key=targetId,previous=attachment.combatHits&&attachment.combatHits[key];
+      const hits=previous&&now-previous.at<5000?previous.count+1:1;
+      attachment.combatHits={...(attachment.combatHits||{}),[key]:{count:hits,at:now}};
+      ws.serializeAttachment(attachment);
+      ws.send(JSON.stringify({type:"combat-progress",targetId,hits,required:10}));
+      if(hits>=10){
+        target.send(JSON.stringify({type:"shot-down",by:attachment.playerId}));
+        ws.send(JSON.stringify({type:"combat-confirmed",targetId}));
+        attachment.combatHits[key]={count:0,at:now};
+        ws.serializeAttachment(attachment);
+      }
+      return;
+    }
     if (data.type !== "state") return;
     const s=data.state || {};
     const lat=Number(s.lat), lng=Number(s.lng), heading=Number(s.heading)||0, speed=Number(s.speed)||0;
@@ -66,6 +93,7 @@ export class Room {
       mode:String(s.mode||"driving").slice(0,16),
       updatedAt:now
     };
+    attachment.state=state;ws.serializeAttachment(attachment);
     this.broadcast({type:"state",player:state});
   }
   webSocketClose(ws) {
