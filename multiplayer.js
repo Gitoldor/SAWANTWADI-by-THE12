@@ -4,7 +4,7 @@
   if (window.__sho1re1MultiplayerLoaded) return;
   window.__sho1re1MultiplayerLoaded = true;
   const API = 'https://sho1re1-multiplayer.sho1re1.workers.dev';
-  let socket=null, roomId='', playerId='', clientId='', sendTimer=0, reconnectTimer=0, reconnectAttempts=0, connectGeneration=0, intentionalClose=false, localName='', remote=new Map(), markerLayer=null, shootPane=null, latestGpsPosition=null, lastSentState=null, lastSentAt=0, geoWatchId=null, footPosition=null, manualMovement=false, shootMarker=null, combatTargetId='', combatHits=0, combatLockUntil=0;
+  let socket=null, roomId='', playerId='', clientId='', sendTimer=0, reconnectTimer=0, reconnectAttempts=0, connectGeneration=0, intentionalClose=false, localName='', remote=new Map(), markerLayer=null, shootPane=null, latestGpsPosition=null, lastSentState=null, lastSentAt=0, geoWatchId=null, footPosition=null, manualMovement=false, shootMarker=null, defendMarker=null, ownHealth=10, defenseTaps=0, combatTargetId='', combatHits=0, combatLockUntil=0;
   const css = document.createElement('style');
   css.textContent = `
     #sho-mp-launch{position:fixed;top:calc(56.25vw - 58px + env(safe-area-inset-top));right:15px;z-index:1000006;width:58px;height:58px;padding:0;border:0;border-radius:24px;background:rgba(255,255,255,.92);color:#111;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 16px 40px rgba(0,0,0,.28),0 4px 10px rgba(0,0,0,.10);display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;transition:transform .42s cubic-bezier(.16,1.5,.3,1),background .25s ease,box-shadow .3s ease;will-change:transform}
@@ -28,6 +28,11 @@
     .sho-mp-shoot svg{width:19px;height:19px;stroke:#fff;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
     .sho-mp-shoot:active{transform:scale(.9);background:#1769e0}
     .sho-mp-shoot small{font:750 9px Inter,system-ui,sans-serif;letter-spacing:.08em;color:#cbd5e1}
+    .sho-mp-defend-wrap{width:124px;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:auto}
+    .sho-mp-health{padding:4px 9px;border:1px solid rgba(255,255,255,.9);border-radius:9px;background:rgba(15,18,23,.94);color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.28);font:850 10px Inter,system-ui,sans-serif;letter-spacing:.08em;white-space:nowrap}
+    .sho-mp-defend{width:112px;height:48px;border:1px solid rgba(255,255,255,.9);border-radius:15px;background:rgba(15,18,23,.96);color:#fff;box-shadow:0 7px 20px rgba(0,0,0,.34);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:900 13px Inter,system-ui,sans-serif;letter-spacing:.12em;cursor:pointer;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+    .sho-mp-defend:active{transform:scale(.92);background:#16734b}
+    .sho-mp-defend small{font:750 9px Inter,system-ui,sans-serif;letter-spacing:.07em;color:#d1fae5}
   `;
   document.head.appendChild(css);
   const launch=document.createElement('button');launch.id='sho-mp-launch';launch.type='button';launch.setAttribute('aria-label','Multiplayer');launch.title='Multiplayer';launch.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>';
@@ -75,7 +80,7 @@
     const gps=latestGpsPosition||(window.Sho1re1MyLocation&&window.Sho1re1MyLocation.getLocation&&window.Sho1re1MyLocation.getLocation());
     const s={...base,...(gps&&Number.isFinite(Number(gps.lat))&&Number.isFinite(Number(gps.lng))?{gpsLat:Number(gps.lat),gpsLng:Number(gps.lng),gpsHeading:Number(gps.heading)||0}:{})};
 
-    renderShootButton();
+    renderShootButton();renderDefenseButton();
     const now=Date.now();
     if(lastSentState){
       const lat=Number(s.lat),lng=Number(s.lng),oldLat=Number(lastSentState.lat),oldLng=Number(lastSentState.lng);
@@ -146,6 +151,27 @@
       if(small)small.textContent=combatHits?combatHits+'/10 HITS':'10 HITS';
     }
   }
+  function renderDefenseButton(){
+    const own=currentState();
+    if(!socket||socket.readyState!==WebSocket.OPEN||!own||!Number.isFinite(Number(own.lat))||!Number.isFinite(Number(own.lng))){
+      if(defendMarker&&markerLayer)markerLayer.removeLayer(defendMarker);defendMarker=null;return;
+    }
+    if(!defendMarker){
+      const html='<div class="sho-mp-defend-wrap"><div class="sho-mp-health">HEALTH 10/10</div><button type="button" class="sho-mp-defend" aria-label="Defend yourself"><span>DEFEND</span><small>0/10 TAPS</small></button></div>';
+      const map=getMap();if(map&&!shootPane){shootPane=map.getPane('sho1re1ShootPane')||map.createPane('sho1re1ShootPane');shootPane.style.zIndex='1000';shootPane.style.pointerEvents='none';shootPane.classList.add('sho1re1-shoot-pane');}
+      defendMarker=L.marker([own.lat,own.lng],{pane:'sho1re1ShootPane',icon:L.divIcon({className:'sho1re1-defend-icon',html,iconSize:[124,88],iconAnchor:[62,100]}),interactive:true,zIndexOffset:2147483001}).addTo(markerLayer);
+      defendMarker.on('click',e=>{
+        if(e.originalEvent){e.originalEvent.preventDefault();e.originalEvent.stopPropagation();}
+        if(!socket||socket.readyState!==WebSocket.OPEN)return;
+        socket.send(JSON.stringify({type:'defend'}));
+      });
+    }
+    defendMarker.setLatLng([own.lat,own.lng]);
+    const el=defendMarker.getElement();
+    const health=el&&el.querySelector('.sho-mp-health'),small=el&&el.querySelector('.sho-mp-defend small');
+    if(health)health.textContent='HEALTH '+ownHealth+'/10';
+    if(small)small.textContent=defenseTaps+'/10 TAPS';
+  }
   function fireAt(targetId){
     const plane=window.Sho1re1Plane,own=currentState(),target=remote.get(targetId);
     if(!socket||socket.readyState!==WebSocket.OPEN||!plane||!plane.isActive||!plane.isActive()||!own||own.vehicle!=="plane"||own.mode!=="free")return;
@@ -194,10 +220,14 @@
     if(data.type==='welcome'){playerId=data.playerId;const fresh=new Set((data.players||[]).map(p=>p&&p.id).filter(Boolean));remote.forEach((entry,id)=>{if(!fresh.has(id))removePlayer(id);});(data.players||[]).forEach(updatePlayer);status('Connected · sharing your location.');}
     if(data.type==='join')status((data.player&&data.player.name||'A player')+' joined.');
     if(data.type==='state')updatePlayer(data.player);
+    if(data.type==='incoming-attack'){ownHealth=Math.max(0,Math.min(10,Number(data.health)||0));defenseTaps=Math.max(0,Math.min(10,Number(data.defenseTaps)||0));renderDefenseButton();status('UNDER ATTACK · HEALTH '+ownHealth+'/10 · DEFEND!');}
+    if(data.type==='defense-progress'){defenseTaps=Math.max(0,Math.min(10,Number(data.taps)||0));renderDefenseButton();}
+    if(data.type==='defense-success'){ownHealth=10;defenseTaps=0;renderDefenseButton();status('DEFENSE SUCCESSFUL · ATTACK BLOCKED');}
+    if(data.type==='combat-blocked')status('TARGET DEFENDED · ATTACK RESET');
     if(data.type==='combat-progress'&&data.hits){combatHits=data.hits;status('COMBAT · '+data.hits+'/10 HITS');renderShootButton();}
     if(data.type==='combat-confirmed'){combatHits=0;combatTargetId='';combatLockUntil=0;status('TARGET DOWN · PLAYER RESPAWNED ON FOOT');renderShootButton();}
     if(data.type==='shot-down'){
-      removeShootButton();
+      ownHealth=10;defenseTaps=0;if(defendMarker&&markerLayer)markerLayer.removeLayer(defendMarker);defendMarker=null;removeShootButton();
       const localGps=latestGpsPosition||(window.Sho1re1MyLocation&&window.Sho1re1MyLocation.getLocation&&window.Sho1re1MyLocation.getLocation());
       const lat=localGps&&Number.isFinite(Number(localGps.lat))?Number(localGps.lat):Number(data.respawnLat);
       const lng=localGps&&Number.isFinite(Number(localGps.lng))?Number(localGps.lng):Number(data.respawnLng);
@@ -255,7 +285,7 @@
     intentionalClose=manual;connectGeneration++;clearTimeout(reconnectTimer);clearInterval(sendTimer);
     const old=socket;socket=null;if(old)try{old.close(1000,'Client disconnect')}catch(_){}
     lastSentState=null;lastSentAt=0;stopLocationSharing();
-    remote.forEach(entry=>markerLayer&&markerLayer.removeLayer(entry.marker||entry));remote.clear();removeShootButton();
+    remote.forEach(entry=>markerLayer&&markerLayer.removeLayer(entry.marker||entry));remote.clear();if(defendMarker&&markerLayer)markerLayer.removeLayer(defendMarker);defendMarker=null;removeShootButton();
     if(manual){roomId='';playerId='';status('Disconnected.');}
   }
   async function create(){
