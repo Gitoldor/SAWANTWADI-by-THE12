@@ -76,7 +76,7 @@ body.paused #pauseOverlay{display:grid}
   <div class="control-row"><button class="ctrl" id="flaps">FLAPS<span>10°</span></button><button class="ctrl" id="gear">GEAR<span>DOWN</span></button><button class="ctrl" id="brake">BRAKES<span>OFF</span></button></div><div class="control-row"><button class="ctrl" id="rudderLeft">YAW<span>LEFT</span></button><button class="ctrl" id="rudderRight">YAW<span>RIGHT</span></button></div><div class="control-row"><button class="ctrl" id="gps">◎<span>GPS START</span></button></div>
  </div>
 </div>
-<div id="attrib">© OpenStreetMap contributors · Elevation © AWS Open Data</div><div id="pauseOverlay">PAUSED</div>
+<div id="attrib">© OpenTopoMap · © OpenStreetMap contributors · Elevation © AWS Open Data</div><div id="pauseOverlay">PAUSED</div>
 <div id="crash" hidden><div class="crashCard"><small>FLIGHT INTERRUPTED</small><strong id="crashTitle">HARD LANDING</strong><p id="crashText">Aircraft contact with terrain.</p><button id="restart">RESTART FLIGHT</button></div></div><div id="loading"><div class="loadbox"><div class="spinner"></div><div id="loadTitle">PREPARING FLIGHT WORLD</div><div id="loadSub">Building terrain, scenery and aircraft</div></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
 <script>
@@ -164,9 +164,10 @@ function checkRunwayFlatness(candidate,cx,cz){
 }
 
 function imageLoad(url){return new Promise((resolve,reject)=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>resolve(im);im.onerror=()=>reject(new Error('Tile unavailable'));im.src=url})}
-async function buildTileCanvas(kind){const zoom=kind==='dem'?DEM_Z:DEM_Z,baseX=origin.tileX,baseY=origin.tileY,size=3*TILE,canvas=document.createElement('canvas');canvas.width=size;canvas.height=size;const ctx=canvas.getContext('2d',{willReadFrequently:kind==='dem'});ctx.fillStyle=kind==='dem'?'#808080':'#7d9479';ctx.fillRect(0,0,size,size);
-let successes=0;const jobs=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=baseX+dx,y=baseY+dy,url=kind==='dem'?'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/'+zoom+'/'+x+'/'+y+'.png':'https://tile.openstreetmap.org/'+zoom+'/'+x+'/'+y+'.png';jobs.push(imageLoad(url).then(im=>{ctx.drawImage(im,(dx+1)*TILE,(dy+1)*TILE,TILE,TILE);successes++}).catch(()=>{}))}
+async function buildTileCanvas(kind){const zoom=kind==='dem'?DEM_Z:DEM_Z,baseX=origin.tileX,baseY=origin.tileY,size=3*TILE,canvas=document.createElement('canvas');canvas.width=size;canvas.height=size;const ctx=canvas.getContext('2d',{willReadFrequently:kind==='dem'});ctx.fillStyle=kind==='dem'?'#808080':'#87977d';ctx.fillRect(0,0,size,size);
+let successes=0;const jobs=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=baseX+dx,y=baseY+dy;const urls=kind==='dem'?['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/'+zoom+'/'+x+'/'+y+'.png']:['https://tile.opentopomap.org/'+zoom+'/'+x+'/'+y+'.png','https://tile.openstreetmap.org/'+zoom+'/'+x+'/'+y+'.png'];jobs.push((async()=>{for(const url of urls){try{const im=await imageLoad(url);ctx.drawImage(im,(dx+1)*TILE,(dy+1)*TILE,TILE,TILE);successes++;return}catch(_){}}})())}
 await Promise.all(jobs);if(successes===0)throw new Error(kind+' tiles unavailable');return canvas}
+function makeHighQualityTerrainTexture(base){const size=1536,c=document.createElement('canvas');c.width=c.height=size;const ctx=c.getContext('2d');ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(base,0,0,size,size);ctx.save();ctx.globalCompositeOperation='soft-light';let seed=9137;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};for(let i=0;i<2600;i++){const x=rand()*size,y=rand()*size,r=5+rand()*34;ctx.fillStyle=rand()>.52?'rgba(40,76,43,.34)':'rgba(190,174,119,.28)';ctx.beginPath();ctx.ellipse(x,y,r*(.7+rand()),r*(.35+rand()*.8),rand()*Math.PI,0,Math.PI*2);ctx.fill()}ctx.restore();ctx.save();ctx.globalAlpha=.12;ctx.strokeStyle='#e3dfc5';ctx.lineWidth=1.4;for(let i=0;i<150;i++){const x=rand()*size,y=rand()*size;ctx.beginPath();ctx.moveTo(x,y);ctx.bezierCurveTo(x+rand()*100-50,y+rand()*70-35,x+rand()*180-90,y+rand()*150-75,x+rand()*220-110,y+rand()*200-100);ctx.stroke()}ctx.restore();return c}
 function fallbackHeight(x,z){return 45+20*Math.sin(x*.00055)*Math.cos(z*.00045)+8*Math.sin((x+z)*.0012)}
 function readHeightAtPixel(px,py){if(!demData)return fallbackHeight((px/768-.5)*origin.tileSize*3,(py/768-.5)*origin.tileSize*3);const x=clamp(Math.round(px),0,demSize-1),y=clamp(Math.round(py),0,demSize-1),i=(y*demSize+x)*4;return demData[i]*256+demData[i+1]+demData[i+2]/256-32768}
 function elevationAt(x,z){const px=384+x/(origin.tileSize*3)*768,py=384+z/(origin.tileSize*3)*768;return readHeightAtPixel(px,py)}
@@ -402,7 +403,7 @@ const params=new URLSearchParams(location.search),qlat=Number(params.get('lat'))
  if(!selected)throw new Error('Nearby runways were found, but none passed the flat-runway terrain check. No aircraft was spawned.');
  airportInfo=selected;runwayHeading=selected.heading;runwayLength=selected.length;runwayWidth=selected.width;
  $('loadSub').textContent='Preparing '+(selected.airport||'airport')+' · '+(selected.name||'runway');
- const mapCanvas=await buildTileCanvas('map');textureCanvas=mapCanvas;demCanvas=demMap;
+ const mapCanvas=await buildTileCanvas('map');textureCanvas=makeHighQualityTerrainTexture(mapCanvas);demCanvas=demMap;
  makeTerrain(textureCanvas);makeRunway(selected.centerX,selected.centerZ,selected.length,selected.width,selected.heading);
  makeVegetation();makePlane();makeClouds();
  sim.x=runwayStart.x;sim.z=runwayStart.z;sim.y=runwayY+2.1;sim.yaw=runwayHeading;sim.pitch=0;sim.roll=0;sim.speed=0;sim.vx=0;sim.vy=0;sim.vz=0;sim.throttle=1;sim.engineRPM=.58;sim.fuelKg=3200;sim.vs=0;sim.onGround=true;sim.stall=false;sim.autopilot=false;sim.targetAltitude=900;sim.targetHeading=runwayHeading;
