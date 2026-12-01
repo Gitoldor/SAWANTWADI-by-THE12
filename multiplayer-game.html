@@ -202,6 +202,8 @@ $('flightSimLink').onclick=()=>{
  const u=new URL('./flight-simulator.html',location.href);
  u.searchParams.set('lat',Number(local.lat).toFixed(6));
  u.searchParams.set('lng',Number(local.lng).toFixed(6));
+ if(room)u.searchParams.set('server',room);
+ u.searchParams.set('name',name);
  u.searchParams.set('v','20261201flightstandalone1');
  location.href=u.href;
 };
