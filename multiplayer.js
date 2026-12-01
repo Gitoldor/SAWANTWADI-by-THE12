@@ -4,7 +4,7 @@
   if (window.__sho1re1MultiplayerLoaded) return;
   window.__sho1re1MultiplayerLoaded = true;
   const API = 'https://sho1re1-multiplayer.sho1re1.workers.dev';
-  let socket=null, roomId='', playerId='', clientId='', sendTimer=0, reconnectTimer=0, reconnectAttempts=0, connectGeneration=0, intentionalClose=false, localName='', remote=new Map(), markerLayer=null, shootPane=null, latestGpsPosition=null, lastSentState=null, lastSentAt=0, geoWatchId=null, footPosition=null, manualMovement=false, shootMarker=null, defendMarker=null, ownHealth=10, defenseTaps=0, combatTargetId='', combatHits=0, combatLockUntil=0;
+  let socket=null, roomId='', playerId='', clientId='', sendTimer=0, reconnectTimer=0, reconnectAttempts=0, connectGeneration=0, intentionalClose=false, localName='', remote=new Map(), markerLayer=null, shootPane=null, latestGpsPosition=null, lastSentState=null, lastSentAt=0, geoWatchId=null, footPosition=null, manualMovement=false, shootMarker=null, defendMarker=null, ownHealth=10, defenseTaps=0, attackVisibleUntil=0, combatTargetId='', combatHits=0, combatLockUntil=0;
   const css = document.createElement('style');
   css.textContent = `
     #sho-mp-launch{position:fixed;top:calc(56.25vw - 58px + env(safe-area-inset-top));right:15px;z-index:1000006;width:58px;height:58px;padding:0;border:0;border-radius:24px;background:rgba(255,255,255,.92);color:#111;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 16px 40px rgba(0,0,0,.28),0 4px 10px rgba(0,0,0,.10);display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;transition:transform .42s cubic-bezier(.16,1.5,.3,1),background .25s ease,box-shadow .3s ease;will-change:transform}
@@ -153,7 +153,8 @@
   }
   function renderDefenseButton(){
     const own=currentState();
-    if(!socket||socket.readyState!==WebSocket.OPEN||!own||!Number.isFinite(Number(own.lat))||!Number.isFinite(Number(own.lng))){
+    // Only show the defense control for a short window after an actual incoming hit.
+    if(!socket||socket.readyState!==WebSocket.OPEN||Date.now()>attackVisibleUntil||!own||!Number.isFinite(Number(own.lat))||!Number.isFinite(Number(own.lng))){
       if(defendMarker&&markerLayer)markerLayer.removeLayer(defendMarker);defendMarker=null;return;
     }
     if(!defendMarker){
@@ -220,14 +221,14 @@
     if(data.type==='welcome'){playerId=data.playerId;const fresh=new Set((data.players||[]).map(p=>p&&p.id).filter(Boolean));remote.forEach((entry,id)=>{if(!fresh.has(id))removePlayer(id);});(data.players||[]).forEach(updatePlayer);status('Connected · sharing your location.');}
     if(data.type==='join')status((data.player&&data.player.name||'A player')+' joined.');
     if(data.type==='state')updatePlayer(data.player);
-    if(data.type==='incoming-attack'){ownHealth=Math.max(0,Math.min(10,Number(data.health)||0));defenseTaps=Math.max(0,Math.min(10,Number(data.defenseTaps)||0));renderDefenseButton();status('UNDER ATTACK · HEALTH '+ownHealth+'/10 · DEFEND!');}
+    if(data.type==='incoming-attack'){attackVisibleUntil=Date.now()+8000;ownHealth=Math.max(0,Math.min(10,Number(data.health)||0));defenseTaps=Math.max(0,Math.min(10,Number(data.defenseTaps)||0));renderDefenseButton();status('UNDER ATTACK · HEALTH '+ownHealth+'/10 · DEFEND!');}
     if(data.type==='defense-progress'){defenseTaps=Math.max(0,Math.min(10,Number(data.taps)||0));renderDefenseButton();}
-    if(data.type==='defense-success'){ownHealth=10;defenseTaps=0;renderDefenseButton();status('DEFENSE SUCCESSFUL · ATTACK BLOCKED');}
+    if(data.type==='defense-success'){ownHealth=10;defenseTaps=0;attackVisibleUntil=0;renderDefenseButton();status('DEFENSE SUCCESSFUL · ATTACK BLOCKED');}
     if(data.type==='combat-blocked'){if(data.targetId===combatTargetId){combatHits=0;combatLockUntil=0;}status('TARGET DEFENDED · ATTACK RESET');renderShootButton();}
     if(data.type==='combat-progress'&&data.hits){combatHits=data.hits;status('COMBAT · '+data.hits+'/10 HITS');renderShootButton();}
     if(data.type==='combat-confirmed'){combatHits=0;combatTargetId='';combatLockUntil=0;status('TARGET DOWN · PLAYER RESPAWNED ON FOOT');renderShootButton();}
     if(data.type==='shot-down'){
-      ownHealth=10;defenseTaps=0;if(defendMarker&&markerLayer)markerLayer.removeLayer(defendMarker);defendMarker=null;removeShootButton();
+      ownHealth=10;defenseTaps=0;attackVisibleUntil=0;if(defendMarker&&markerLayer)markerLayer.removeLayer(defendMarker);defendMarker=null;removeShootButton();
       const localGps=latestGpsPosition||(window.Sho1re1MyLocation&&window.Sho1re1MyLocation.getLocation&&window.Sho1re1MyLocation.getLocation());
       const lat=localGps&&Number.isFinite(Number(localGps.lat))?Number(localGps.lat):Number(data.respawnLat);
       const lng=localGps&&Number.isFinite(Number(localGps.lng))?Number(localGps.lng):Number(data.respawnLng);
