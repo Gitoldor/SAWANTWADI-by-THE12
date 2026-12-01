@@ -247,7 +247,16 @@ const floor=new THREE.Mesh(new THREE.PlaneGeometry(90000,90000),new THREE.MeshBa
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(innerWidth,innerHeight,false)})}
 function cameraUpdate(dt){if(sim.cameraMode===1){const pos=plane.position.clone().add(v3(0,1.2,-1.1).applyEuler(plane.rotation));camera.position.lerp(pos,.42);camera.quaternion.slerp(plane.quaternion,.42);return}
 const offset=sim.cameraMode===2?v3(-38,22,62):v3(0,13,48),desired=plane.position.clone().add(offset.applyEuler(plane.rotation));camera.position.lerp(desired,1-Math.exp(-dt*(sim.cameraMode===2?1.8:2.8)));const fwd=v3(-Math.sin(sim.yaw)*Math.cos(sim.pitch),Math.sin(sim.pitch),-Math.cos(sim.yaw)*Math.cos(sim.pitch));camera.lookAt(plane.position.clone().add(fwd.multiplyScalar(sim.cameraMode===2?32:22)).add(v3(0,2,0)))}
-function updatePhysics(dt){
+function assistedTakeoff(reason='ASSISTED TAKEOFF'){
+  if(!sim.onGround||!plane)return;
+  const ground=elevationAt(sim.x,sim.z),dir=v3(-Math.sin(runwayHeading),0,-Math.cos(runwayHeading));
+  const launchSpeed=Math.max(65,Math.hypot(sim.vx,sim.vz));
+  sim.vx=dir.x*launchSpeed;sim.vz=dir.z*launchSpeed;sim.vy=8.5;sim.vs=8.5;
+  sim.onGround=false;sim.stall=false;sim.pitch=Math.max(sim.pitch,.20);sim.pitchRate=Math.max(sim.pitchRate,.12);
+  sim.y=ground+4.5;sim.speed=launchSpeed;plane.position.set(sim.x,sim.y,sim.z);plane.rotation.set(sim.pitch,sim.yaw,sim.roll,'YXZ');
+  updateHUD(ground);notice(reason+' · AIRBORNE');
+ }
+ function updatePhysics(dt){
  gameTime+=dt;
  const oldSpeed=sim.speed;
  let elevator=clamp(-stick.y+sim.trim,-1,1),aileron=clamp(-stick.x,-1,1),rudder=clamp(rudderInput,-1,1);
@@ -341,19 +350,7 @@ function updatePhysics(dt){
   sim.y=ground+2.1;sim.vy=0;sim.vs=0;
   const runwaySpeed=Math.hypot(sim.vx,sim.vz);
   // Reliable assisted takeoff: use actual ground-roll speed, not an aerodynamic lift estimate that can trap the jet at runway height.
-  if(sim.throttle>=.70&&(runwaySpeed>=45||gameTime>=10)){
-   // Robust assisted launch: do not let a bad runway/ground-acceleration calculation trap the aircraft forever.
-   const launchDirection=v3(-Math.sin(runwayHeading),0,-Math.cos(runwayHeading));
-   const launchSpeed=Math.max(runwaySpeed,65);
-   sim.vx=launchDirection.x*launchSpeed;sim.vz=launchDirection.z*launchSpeed;
-   sim.onGround=false;
-   sim.pitch=Math.max(sim.pitch,.20);
-   sim.pitchRate=Math.max(sim.pitchRate,.12);
-   sim.y=ground+4.5;
-   sim.vy=Math.max(sim.vy,8);
-   sim.vs=sim.vy;
-   notice('ASSISTED TAKEOFF · AIRBORNE');
-  }
+  if(sim.throttle>=.70&&(runwaySpeed>=45||gameTime>=4))assistedTakeoff();
  }else{
   sim.y+=sim.vy*dt;
   const newGround=elevationAt(sim.x,sim.z),newAgl=sim.y-newGround;
@@ -410,7 +407,7 @@ const params=new URLSearchParams(location.search),qlat=Number(params.get('lat'))
  makeVegetation();makePlane();makeClouds();
  sim.x=runwayStart.x;sim.z=runwayStart.z;sim.y=runwayY+2.1;sim.yaw=runwayHeading;sim.pitch=0;sim.roll=0;sim.speed=0;sim.vx=0;sim.vy=0;sim.vz=0;sim.throttle=1;sim.engineRPM=.58;sim.fuelKg=3200;sim.vs=0;sim.onGround=true;sim.stall=false;sim.autopilot=false;sim.targetAltitude=900;sim.targetHeading=runwayHeading;
  plane.position.set(sim.x,sim.y,sim.z);plane.rotation.set(0,runwayHeading,0,'YXZ');
- makeCourse();setFlaps(1);setGear(true);$('throttle').value=100;$('throttleValue').textContent='100%';worldReady=true;
+ makeCourse();setFlaps(1);setGear(true);$('throttle').value=100;$('throttleValue').textContent='100%';worldReady=true;setTimeout(()=>{if(sim.onGround&&!paused&&!crashed)assistedTakeoff('TAKEOFF WATCHDOG')},2800);
  $('mission').textContent=(selected.name||selected.airport+' RUNWAY')+' · '+(selected.length/1000).toFixed(2)+' KM · '+selected.surface+' · OURAIRPORTS · FLATNESS VERIFIED';
  $('networkStatus').textContent=mpRoom?'CONNECTING TO SERVER…':'OPEN FROM MAIN MAP SERVER';
  $('loading').classList.add('hide');setTimeout(()=>$('loading').remove(),550);
