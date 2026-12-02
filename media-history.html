@@ -202,7 +202,7 @@
     <main class="feed" id="history-feed"></main>
   </div>
 
-  <script src="./media-data.js?v=20261202media2"></script>
+  <script src="./media-data.js?v=20261202media3"></script>
   <script>
     document.addEventListener("DOMContentLoaded", async () => {
       await window.Sho1re1MediaReady;
@@ -257,7 +257,12 @@
 
             getAll.onsuccess = () => {
               // Filter only 'view' interaction records
-              const views = getAll.result.filter(record => record.type === 'view');
+              const views = getAll.result.filter(record => {
+                const type = String(record.type || '').toLowerCase();
+                // Home and Playlists record card activations as "click";
+                // Shorts players record actual impressions as "view".
+                return type === 'view' || type === 'click';
+              });
               resolve(views);
             };
             getAll.onerror = () => resolve([]);
@@ -414,7 +419,7 @@
       // Map unique media objects maintaining reverse chronological order
       const visitedMediaIds = [...new Set(viewLogs.map(log => log.mediaId || log.targetId || log.id).reverse())];
       const viewedItems = visitedMediaIds
-        .map(id => mediaData.find(m => m.id === id))
+        .map(id => mediaData.find(m => String(m.id) === String(id)))
         .filter(Boolean);
 
       const videos = viewedItems.filter(item => item.type === "video");
