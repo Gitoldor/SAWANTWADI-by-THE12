@@ -34,7 +34,7 @@
       },
       media: {
         title: "Media",
-        url: "https://gitoldor.github.io/67/index.html"
+        url: "https://gitoldor.github.io/SAWANTWADI-by-THE12/media.html"
       },
       inbox: {
         title: "Inbox",
