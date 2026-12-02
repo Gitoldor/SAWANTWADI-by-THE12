@@ -29,7 +29,7 @@
      CONFIGURATION
      ========================================================== */
 
-  var PARAMETER_NAME = "short";
+  var PARAMETER_NAME = /media-short-player.html$/i.test(window.location.pathname) ? "id" : "short";
 
   var VIEWPORT_SELECTOR = "#shortsViewport";
 
