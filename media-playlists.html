@@ -1015,7 +1015,7 @@ body {
   </div>
 
 
-  <script src="./media-data.js?v=20261202media1"></script>
+  <script src="./media-data.js?v=20261202media2"></script>
 
 
   <script>
@@ -1028,7 +1028,7 @@ body {
 
       return new Promise((resolve, reject) => {
 
-        const request = indexedDB.open("AnalyticsDB", 3);
+        const request = indexedDB.open("AnalyticsDB", 4);
 
         request.onupgradeneeded = (e) => {
 
@@ -1505,9 +1505,7 @@ body {
       // ========================================================
 
       shortCard.href =
-        item.href ||
-        item.url ||
-        `shorts.html?id=${item.id}`;
+        `media-short-player.html?id=${encodeURIComponent(item.id)}`;
 
 
       shortCard.className =
