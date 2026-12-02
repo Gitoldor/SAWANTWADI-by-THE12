@@ -140,7 +140,7 @@
       lines = graph.getTownRoadLines();
       if (lines && lines.length) {
         draw(lines);
-        if (api.notify) api.notify('Sawantwadi roads highlighted · ' + lines.length.toLocaleString() + ' road segments');
+        if (api.notify) api.notify('Sawantwadi roads highlighted · ' + roadSegments.length.toLocaleString() + ' drivable segments');
       }
     } catch (error) {
       console.warn('Sawantwadi 3D road network:', error);
