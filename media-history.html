@@ -267,12 +267,63 @@
         });
       }
 
-      function getSavedIds() {
-        return JSON.parse(localStorage.getItem("savedVideos")) || [];
+      async function fetchSavedBookmarkIds() {
+        return new Promise(resolve => {
+          const request = indexedDB.open("AnalyticsDB", 4);
+          request.onsuccess = event => {
+            const db = event.target.result;
+            if (!db.objectStoreNames.contains("bookmarks")) {
+              db.close();
+              resolve([]);
+              return;
+            }
+            const tx = db.transaction("bookmarks", "readonly");
+            const getAll = tx.objectStore("bookmarks").getAll();
+            getAll.onsuccess = () => {
+              resolve((getAll.result || []).map(row => String(row.mediaId)));
+              db.close();
+            };
+            getAll.onerror = () => { resolve([]); db.close(); };
+          };
+          request.onerror = () => resolve([]);
+        });
       }
 
+      async function toggleHistoryBookmark(mediaId) {
+        return new Promise((resolve, reject) => {
+          const request = indexedDB.open("AnalyticsDB", 4);
+          request.onsuccess = event => {
+            const db = event.target.result;
+            if (!db.objectStoreNames.contains("bookmarks")) {
+              db.close();
+              reject(new Error("Bookmarks store is unavailable."));
+              return;
+            }
+            const tx = db.transaction("bookmarks", "readwrite");
+            const store = tx.objectStore("bookmarks");
+            const check = store.get(String(mediaId));
+            let saved = false;
+            check.onsuccess = () => {
+              if (check.result) {
+                store.delete(String(mediaId));
+                saved = false;
+              } else {
+                store.put({ mediaId: String(mediaId), timestamp: new Date().toISOString() });
+                saved = true;
+              }
+            };
+            tx.oncomplete = () => { db.close(); resolve(saved); };
+            tx.onerror = () => { db.close(); reject(tx.error || new Error("Could not save bookmark.")); };
+            tx.onabort = () => { db.close(); reject(tx.error || new Error("Bookmark update was cancelled.")); };
+          };
+          request.onerror = () => reject(request.error || new Error("Could not open bookmarks."));
+        });
+      }
+
+      let savedIds = new Set();
+
       function createVideoCard(item) {
-        const isSaved = getSavedIds().includes(item.id);
+        const isSaved = savedIds.has(String(item.id));
         const card = document.createElement('div');
         card.className = 'video-card';
         card.innerHTML = `
@@ -291,6 +342,30 @@
             </div>
           </div>
         `;
+
+        const saveButton = card.querySelector(".save-btn");
+        if (saveButton) {
+          saveButton.addEventListener("click", async event => {
+            event.preventDefault();
+            event.stopPropagation();
+            try {
+              const saved = await toggleHistoryBookmark(item.id);
+              if (saved) savedIds.add(String(item.id));
+              else savedIds.delete(String(item.id));
+              saveButton.classList.toggle("saved", saved);
+              const svg = saveButton.querySelector("svg");
+              if (svg) svg.setAttribute("fill", saved ? "currentColor" : "none");
+            } catch (error) {
+              console.warn("[Media History] Could not update bookmark:", error);
+            }
+          });
+        }
+
+        card.addEventListener("click", event => {
+          if (event.target.closest(".save-btn")) return;
+          if (item.url) window.location.href = item.url;
+        });
+
         return card;
       }
 
@@ -320,7 +395,11 @@
       }
 
       // Fetch logs and render views
-      const viewLogs = await fetchViewedLogs();
+      const [viewLogs, bookmarkIds] = await Promise.all([
+        fetchViewedLogs(),
+        fetchSavedBookmarkIds()
+      ]);
+      savedIds = new Set(bookmarkIds);
 
       if (!viewLogs.length) {
         feed.innerHTML = `
