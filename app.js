@@ -99,15 +99,39 @@ function Sho1re1WriteSnapshot(key, timeKey, items) {
   } catch (_) {}
 }
 
-function Sho1re1FetchPlaces() {
-  return fetch(window.Sho1re1DataAPI + "/places", {
+var SHO1RE1_DATA_REQUEST_TIMEOUT_MS = 25000;
+
+function Sho1re1FetchJSON(path, label) {
+  var controller = typeof AbortController === "function" ? new AbortController() : null;
+  var timeoutId = null;
+  var options = {
     method: "GET",
     headers: { "Accept": "application/json" },
     cache: "no-store"
-  }).then(function(response) {
-    if (!response.ok) throw new Error("D1 API returned HTTP " + response.status);
+  };
+  if (controller) options.signal = controller.signal;
+
+  var timeout = new Promise(function(_, reject) {
+    timeoutId = setTimeout(function() {
+      if (controller) controller.abort();
+      reject(new Error("D1 " + label + " request timed out after " +
+        SHO1RE1_DATA_REQUEST_TIMEOUT_MS + "ms"));
+    }, SHO1RE1_DATA_REQUEST_TIMEOUT_MS);
+  });
+
+  return Promise.race([
+    fetch(window.Sho1re1DataAPI + path, options),
+    timeout
+  ]).then(function(response) {
+    if (!response.ok) throw new Error("D1 " + label + " API returned HTTP " + response.status);
     return response.json();
-  }).then(function(payload) {
+  }).finally(function() {
+    if (timeoutId !== null) clearTimeout(timeoutId);
+  });
+}
+
+function Sho1re1FetchPlaces() {
+  return Sho1re1FetchJSON("/places", "places").then(function(payload) {
     if (!payload || payload.success !== true || !Array.isArray(payload.places)) {
       throw new Error("Invalid D1 places response");
     }
@@ -117,14 +141,7 @@ function Sho1re1FetchPlaces() {
 }
 
 function Sho1re1FetchMedia() {
-  return fetch(window.Sho1re1DataAPI + "/media", {
-    method: "GET",
-    headers: { "Accept": "application/json" },
-    cache: "no-store"
-  }).then(function(response) {
-    if (!response.ok) throw new Error("D1 media API returned HTTP " + response.status);
-    return response.json();
-  }).then(function(payload) {
+  return Sho1re1FetchJSON("/media", "media").then(function(payload) {
     if (!payload || payload.success !== true) throw new Error("Invalid D1 media response");
     var items = []
       .concat(Array.isArray(payload.posts) ? payload.posts : [])
@@ -137,16 +154,19 @@ function Sho1re1FetchMedia() {
 
 function Sho1re1LoadResource(snapshot, request, label) {
   if (snapshot && snapshot.fresh) {
-    return Promise.resolve({ items: snapshot.items, stale: false });
+    return Promise.resolve({ items: snapshot.items, stale: false, error: null });
   }
   return request().then(function(items) {
-    return { items: items, stale: false };
+    return { items: items, stale: false, error: null };
   }).catch(function(error) {
     if (snapshot) {
       console.warn("Sho1re1 " + label + " refresh failed; using the last saved snapshot.", error);
-      return { items: snapshot.items, stale: true };
+      return { items: snapshot.items, stale: true, error: error };
     }
-    throw error;
+    // A failed media request must never discard successfully loaded places,
+    // and a failed places request must never discard media.
+    console.warn("Sho1re1 " + label + " could not be loaded; continuing without that resource.", error);
+    return { items: [], stale: true, error: error };
   });
 }
 
@@ -217,21 +237,35 @@ window.Sho1re1DataReady = Promise.all([
   window.Sho1re1OriginalPlaces = placesResult.items.slice();
   window.Sho1re1Places = Sho1re1RandomShuffle(placesResult.items.slice());
   window.Sho1re1MediaItems = Sho1re1RandomShuffle(mediaResult.items.slice());
-  window.Sho1re1DataOffline = placesResult.stale;
-  window.Sho1re1MediaOffline = mediaResult.stale;
+  window.Sho1re1DataOffline = !!placesResult.stale;
+  window.Sho1re1MediaOffline = !!mediaResult.stale;
+
+  // Report resource-specific failures while still allowing the map to render
+  // whichever dataset loaded successfully.
+  window.Sho1re1DataErrors = {};
+  if (placesResult.error) window.Sho1re1DataErrors.places = placesResult.error;
+  if (mediaResult.error) window.Sho1re1DataErrors.media = mediaResult.error;
+  window.Sho1re1DataError = Object.keys(window.Sho1re1DataErrors).length
+    ? window.Sho1re1DataErrors : null;
 
   Sho1re1BuildDatabase();
   Sho1re1ScheduleVisibilityRefresh();
+
+  if (window.Sho1re1DataError) {
+    window.dispatchEvent(new Event("Sho1re1DataError"));
+  }
   window.dispatchEvent(new Event("Sho1re1DataLoaded"));
   return window.Sho1re1Places;
 }).catch(function(error) {
-  console.error("Sho1re1 could not load its D1 data:", error);
+  // Last-resort guard for unexpected initialization errors.
+  console.error("Sho1re1 data initialization failed:", error);
   window.Sho1re1Places = [];
   window.Sho1re1OriginalPlaces = [];
   window.Sho1re1VisiblePlaces = [];
   window.Sho1re1MediaItems = [];
   window.Sho1re1DataError = error;
   window.dispatchEvent(new Event("Sho1re1DataError"));
+  window.dispatchEvent(new Event("Sho1re1DataLoaded"));
   return [];
 });
 
