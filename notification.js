@@ -30,8 +30,8 @@ function saveSeenNotifications(seen){
 ========================= */
 
 function load(){
-  const CACHE_KEY="sho1re1_notifications_cache_v1";
-  const CACHE_TIME_KEY="sho1re1_notifications_cache_time_v1";
+  const CACHE_KEY="sho1re1_notifications_cache_v2";
+  const CACHE_TIME_KEY="sho1re1_notifications_cache_time_v2";
   const CACHE_TTL=90000;
   let snapshot=null;
 
