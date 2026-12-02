@@ -503,8 +503,8 @@
 
 
 
-  <script src="./media-data.js?v=20261202media1"></script>
-  <script src="./media-universal.js?v=20261202media1"></script>
+  <script src="./media-data.js?v=20261202media2"></script>
+  <script src="./media-universal.js?v=20261202media2"></script>
 
   <script>
 
@@ -512,7 +512,7 @@
 
       return new Promise((resolve, reject) => {
 
-        const request = indexedDB.open("AnalyticsDB", 3);
+        const request = indexedDB.open("AnalyticsDB", 4);
 
         request.onupgradeneeded = (e) => {
 
@@ -756,6 +756,18 @@
           dataset.filter(
             item => item.type === 'video'
           );
+
+        const requestedVideoId =
+          new URLSearchParams(window.location.search).get('video');
+
+        if (requestedVideoId) {
+          const requestedIndex = videos.findIndex(
+            item => String(item.id) === String(requestedVideoId)
+          );
+          if (requestedIndex > 0) {
+            videos.unshift(videos.splice(requestedIndex, 1)[0]);
+          }
+        }
 
 
         const shorts =
@@ -1315,7 +1327,7 @@
       }
     );
     </script>
-    <script src="./media-exploreapp.js?v=20261202media1"></script>
+    <script src="./media-exploreapp.js?v=20261202media2"></script>
 
 
 <script src="./google-login.js?v=20261201retention1" defer></script>
