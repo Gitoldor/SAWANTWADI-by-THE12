@@ -202,29 +202,46 @@
     <main class="feed" id="history-feed"></main>
   </div>
 
-  <script src="./media-data.js?v=20261202media1"></script>
+  <script src="./media-data.js?v=20261202media2"></script>
   <script>
     document.addEventListener("DOMContentLoaded", async () => {
       await window.Sho1re1MediaReady;
       const feed = document.getElementById("history-feed");
 
       // Extract YouTube Thumbnail from URL
-      function getThumbnailFromUrl(urlString) {
+      function getThumbnailFromUrl(urlString, preferredThumbnail) {
+        if (preferredThumbnail) return preferredThumbnail;
         if (!urlString) return 'https://picsum.photos/400/225';
-        const parts = urlString.split('/');
-        const rawId = parts[parts.length - 1].replace('watch?v=', '');
-        return `https://img.youtube.com/vi/${rawId}/hqdefault.jpg`;
+        try {
+          const url = new URL(urlString, window.location.href);
+          const host = url.hostname.replace(/^www\./, '').toLowerCase();
+          let id = '';
+          if (host === 'youtu.be') id = url.pathname.split('/').filter(Boolean)[0] || '';
+          else if (host.endsWith('youtube.com') || host === 'youtube-nocookie.com') {
+            id = url.searchParams.get('v') || '';
+            if (!id) {
+              const parts = url.pathname.split('/').filter(Boolean);
+              const marker = parts.findIndex(part => ['shorts', 'embed', 'live'].includes(part));
+              if (marker >= 0) id = parts[marker + 1] || '';
+            }
+          }
+          if (id) return `https://img.youtube.com/vi/${encodeURIComponent(id)}/hqdefault.jpg`;
+        } catch (_) {}
+        return 'https://picsum.photos/400/225';
       }
 
       // Read IndexedDB helper
       function fetchViewedLogs() {
         return new Promise((resolve) => {
-          const request = indexedDB.open("AnalyticsDB", 3);
+          const request = indexedDB.open("AnalyticsDB", 4);
           
           request.onupgradeneeded = (e) => {
             const db = e.target.result;
             if (!db.objectStoreNames.contains("interactions")) {
               db.createObjectStore("interactions", { keyPath: "id", autoIncrement: true });
+            }
+            if (!db.objectStoreNames.contains("bookmarks")) {
+              db.createObjectStore("bookmarks", { keyPath: "mediaId" });
             }
           };
 
@@ -259,7 +276,7 @@
         const card = document.createElement('div');
         card.className = 'video-card';
         card.innerHTML = `
-          <div class="video-thumbnail-box" style="background-image: url('${getThumbnailFromUrl(item.url)}')">
+          <div class="video-thumbnail-box" style="background-image: url('${getThumbnailFromUrl(item.url, item.thumbnail)}')">
             <button class="save-btn ${isSaved ? 'saved' : ''}">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2">
                 <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
@@ -291,9 +308,9 @@
 
         shortsChunk.forEach(item => {
           const shortCard = document.createElement('a');
-          shortCard.href = `shorts.html?id=${item.id}`;
+          shortCard.href = `media-short-player.html?id=${encodeURIComponent(item.id)}`;
           shortCard.className = 'short-card';
-          shortCard.style.backgroundImage = `url('${getThumbnailFromUrl(item.url)}')`;
+          shortCard.style.backgroundImage = `url('${getThumbnailFromUrl(item.url, item.thumbnail)}')`;
           shortCard.innerHTML = `<div class="card-bottom">${item.title}</div>`;
           grid.appendChild(shortCard);
         });
