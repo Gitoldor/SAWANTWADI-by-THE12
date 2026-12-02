@@ -47,6 +47,8 @@ body.air-mode #stick:after{content:'BANK / PITCH'}
 <div id="controls"><div id="stick"><div id="knob"></div></div><div id="actionStack"><div id="modebar"><button class="mode active" data-mode="walking">WALK</button><button class="mode" data-mode="driving">DRIVE</button><button class="mode" data-mode="free">FLY</button></div><button class="ctrl" id="gps">◎ RECENTER GPS</button><button class="ctrl" id="camera">CAMERA · FOLLOW</button><button class="ctrl" id="zoomIn">＋ ZOOM</button><button class="ctrl" id="zoomOut">－ ZOOM</button></div></div>
 <div id="loading"><div class="loadbox"><div class="spinner"></div>BUILDING YOUR 3D WORLD</div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+<script src="./max-road-graph.js?v=20261202roads1"></script>
+<script src="./multiplayer-roads-3d.js?v=20261202roads1"></script>
 <script>
 (()=>{
 'use strict';
@@ -87,7 +89,7 @@ async function loadTile(tx,ty,generation){
 }
 function sampleHeight(lat,lng){const tc=tileCoords(lat,lng),item=tiles.get(tc.x+':'+tc.y);if(!item||!item.data)return 0;const q=project(lat,lng),u=((q.x+P/2)/TILE)-tc.x,w=((P/2-q.y)/TILE)-tc.y,ix=clamp(Math.floor(u*(item.width-1)),0,item.width-1),iy=clamp(Math.floor(w*(item.height-1)),0,item.height-1);return heightFrom(item.data,(iy*item.width+ix)*4)}
 function clearGroup(group){while(group.children.length){const o=group.children.pop();if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}group.remove(o)}}
-async function rebuildTiles(){const tc=tileCoords(anchor.lat,anchor.lng),key=tc.x+':'+tc.y;if(key===lastBuildKey)return;lastBuildKey=key;const gen=++tileGeneration;clearGroup(tileGroup);tiles.clear();const jobs=[];for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++)jobs.push(loadTile(tc.x+x,tc.y+y,gen));await Promise.all(jobs);if(gen!==tileGeneration)return;groundHeight=sampleHeight(anchor.lat,anchor.lng);localActor.position.y=groundHeight+(local.mode==='free'?65:1.5);repositionActors();repositionPlaces();drawRoute();$('status').textContent='3D WORLD · TERRAIN LOADED'}
+async function rebuildTiles(){const tc=tileCoords(anchor.lat,anchor.lng),key=tc.x+':'+tc.y;if(key===lastBuildKey)return;lastBuildKey=key;const gen=++tileGeneration;clearGroup(tileGroup);tiles.clear();const jobs=[];for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++)jobs.push(loadTile(tc.x+x,tc.y+y,gen));await Promise.all(jobs);if(gen!==tileGeneration)return;groundHeight=sampleHeight(anchor.lat,anchor.lng);localActor.position.y=groundHeight+(local.mode==='free'?65:1.5);repositionActors();repositionPlaces();drawRoute();if(window.Sho1re1Roads3D)window.Sho1re1Roads3D.redraw();$('status').textContent='3D WORLD · TERRAIN LOADED'}
 function actorModel(vehicle){const g=new THREE.Group(),dark=new THREE.MeshStandardMaterial({color:0x17202a,roughness:.65}),white=new THREE.MeshStandardMaterial({color:0xe9eef2,roughness:.5}),accent=new THREE.MeshStandardMaterial({color:0x1696b7,roughness:.4}),glass=new THREE.MeshStandardMaterial({color:0x5b9ab4,roughness:.2,metalness:.1});
 const box=(w,h,d,mat,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=true;g.add(m);return m};
 if(vehicle==='person'){const head=new THREE.Mesh(new THREE.SphereGeometry(.45,10,8),white);head.position.y=2.4;g.add(head);box(.8,1.3,.45,dark,0,1.45,0);box(.25,1,.28,white,-.23,.42,0);box(.25,1,.28,white,.23,.42,0)}
@@ -146,7 +148,12 @@ function stepMovement(dt){
  manual=true;const maxSpeed=local.mode==='driving'?65:5;local.speed=maxSpeed*Math.hypot(stick.x,stick.y);
  local.heading=(local.heading+stick.x*95*dt+360)%360;
  const direction=local.heading+(stick.y<0?0:180),dist=local.speed/3.6*Math.abs(stick.y)*dt;
- const next=destinationPoint(local.lat,local.lng,direction,dist);local.lat=next.lat;local.lng=next.lng;
+ const next=destinationPoint(local.lat,local.lng,direction,dist);
+ if(local.mode==='driving'&&window.Sho1re1Roads3D){
+  const road=window.Sho1re1Roads3D.snap(next.lat,next.lng,local.heading);
+  if(road){local.lat=road.lat;local.lng=road.lng;const turn=((road.heading-local.heading+540)%360)-180;local.heading=(local.heading+turn*.18+360)%360;}
+  else{local.lat=next.lat;local.lng=next.lng;}
+ }else{local.lat=next.lat;local.lng=next.lng;}
  local.vehicle=local.mode==='driving'?'car':'person';
  if(localActor.userData.vehicle!==local.vehicle)setLocalVehicle(local.vehicle);
  const p=localPoint(local.lat,local.lng);
@@ -216,7 +223,7 @@ function animate(t){
  const dt=Math.min(.04,(t-lastFrame)/1000||.016);lastFrame=t;
  stepMovement(dt);repositionActors();updateCamera(dt);updateHud();encodeState();renderer.render(scene,camera)
 }
-async function init(){anchorXY=project(anchor.lat,anchor.lng);anchorTile=tileCoords(anchor.lat,anchor.lng);local.lat=anchor.lat;local.lng=anchor.lng;setup();await rebuildTiles();await loadPlaces();loadBuildings();startGps();connect();$('loading').style.display='none';animate(0)}
+async function init(){anchorXY=project(anchor.lat,anchor.lng);anchorTile=tileCoords(anchor.lat,anchor.lng);local.lat=anchor.lat;local.lng=anchor.lng;setup();await rebuildTiles();if(window.Sho1re1Roads3D)window.Sho1re1Roads3D.init({THREE,scene,localPoint,sampleHeight,getAnchor:()=>anchor,notify:toast});await loadPlaces();loadBuildings();startGps();connect();$('loading').style.display='none';animate(0)}
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5))});
 window.addEventListener('pagehide',()=>{if(gpsWatch!==null)navigator.geolocation.clearWatch(gpsWatch);if(ws)ws.close()});
 init().catch(e=>{console.error(e);$('loading').innerHTML='<div class="loadbox">WORLD FAILED TO LOAD<br><small>Check connection and reload</small></div>'});
