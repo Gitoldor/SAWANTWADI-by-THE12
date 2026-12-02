@@ -2553,7 +2553,7 @@ function renderMapAndCarousel() {
     saveButton.type = 'button';
     saveButton.className = 'card-save-btn' + (savedPlacesMap.has(place.id) ? ' is-saved' : '');
     saveButton.setAttribute('aria-label', 'Save ' + (title || 'place'));
-    saveButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3H7c-1.1 0-2 .9-2 2v16l5-3 5 3V5c0-1.1-.9-2-2-2z"/></svg>';
+    saveButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg>';
 
     const image = document.createElement('img');
     if (imageUrl) image.src = imageUrl;
@@ -3041,9 +3041,12 @@ const clusterLayer = L.markerClusterGroup({
   maxClusterRadius: 75,
   iconCreateFunction: (cluster) => {
     const total = cluster.getChildCount();
-    const images = cluster.getAllChildMarkers().slice(0, 3).map(m => `
-      <div class="cluster-card"><img src="${m.options.place.image}" loading="lazy" decoding="async" fetchpriority="low" alt=""></div>
-    `).join('');
+    const images = cluster.getAllChildMarkers().slice(0, 3).map(m => {
+      const imageUrl = sho1re1SafeImageUrl(m.options.place && m.options.place.image);
+      return imageUrl
+        ? '<div class="cluster-card"><img src="' + sho1re1EscapeAttribute(imageUrl) + '" loading="lazy" decoding="async" fetchpriority="low" alt=""></div>'
+        : '<div class="cluster-card"></div>';
+    }).join('');
     return L.divIcon({
       html: `<div class="cluster-wrap"><div class="cluster-count">${total > 9 ? '10+' : total}</div>${images}</div>`,
       className: '',
