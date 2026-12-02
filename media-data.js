@@ -4,8 +4,8 @@
   if (root.Sho1re1MediaReady) return;
 
   var API = "https://sawantwadi-read-api.onrender.com";
-  var CACHE_KEY = "sho1re1_media_hub_feed_v1";
-  var CACHE_TIME_KEY = "sho1re1_media_hub_feed_time_v1";
+  var CACHE_KEY = "sho1re1_media_hub_feed_v2";
+  var CACHE_TIME_KEY = "sho1re1_media_hub_feed_time_v2";
   var CACHE_TTL = 120000;
 
   var cached = null;
@@ -67,13 +67,21 @@
       image: String(thumbnail || "")
     });
   }
+  function firstNonEmptyArray(payload, keys) {
+    var empty = [];
+    for (var i = 0; i < keys.length; i++) {
+      var candidate = payload && payload[keys[i]];
+      if (!Array.isArray(candidate)) continue;
+      if (candidate.length) return candidate;
+      empty = candidate;
+    }
+    return empty;
+  }
   function rowsFrom(payload) {
-    var longForms = Array.isArray(payload.long_forms) ? payload.long_forms :
-      (Array.isArray(payload.longForms) ? payload.longForms : []);
-    var shortRows = Array.isArray(payload.shorts) ? payload.shorts :
-      (Array.isArray(payload.short_forms) ? payload.short_forms :
-      (Array.isArray(payload.short_videos) ? payload.short_videos :
-      (Array.isArray(payload.reels) ? payload.reels : [])));
+    var longForms = firstNonEmptyArray(payload, ["long_forms", "longForms"]);
+    // Prefer the dedicated Shorts collection, but keep older reel feeds
+    // visible when the API returns an empty Shorts array during migration.
+    var shortRows = firstNonEmptyArray(payload, ["shorts", "short_forms", "short_videos", "reels"]);
     var videos = longForms.map(function (row, i) { return normalize(row, "long_form", i); });
     var shorts = shortRows.map(function (row, i) { return normalize(row, "shorts", i); });
     return videos.concat(shorts);
