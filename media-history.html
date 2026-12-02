@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Watch History - YouTube Shell</title>
+  <style>
+    :root {
+      --bg-color: #0f0f0f;
+      --card-bg: #212121;
+      --text-main: #ffffff;
+      --text-sub: #aaaaaa;
+      --accent-red: #ff0000;
+      --pill-bg: #272727;
+      --pill-active-bg: #ffffff;
+      --pill-active-text: #0f0f0f;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; user-select: none; }
+    body { background-color: #000000; color: var(--text-main); display: flex; justify-content: center; }
+
+    .app-container {
+      width: 100%;
+      max-width: 412px;
+      height: 100vh;
+      background-color: var(--bg-color);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 16px;
+      height: 48px;
+      position: relative;
+      z-index: 20;
+    }
+
+    .brand { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 18px; cursor: pointer; text-decoration: none; color: inherit; }
+    .brand-icon {
+      width: 28px;
+      height: 20px;
+      background-color: var(--accent-red);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .brand-icon::after { content: ''; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 9px solid white; margin-left: 1px; }
+
+    .header-actions { display: flex; align-items: center; gap: 16px; }
+
+    /* Filter & Navigation Chips Carousel */
+    .carousel-container { position: relative; display: flex; align-items: center; background-color: var(--bg-color); padding: 6px 0; }
+    .sticky-compass { position: sticky; left: 0; z-index: 10; background-color: var(--bg-color); padding: 0 8px 0 12px; display: flex; align-items: center; }
+    .compass-btn { background-color: var(--pill-bg); border-radius: 8px; width: 34px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+
+    .category-scroll { display: flex; gap: 8px; overflow-x: auto; padding-right: 12px; scrollbar-width: none; }
+    .category-scroll::-webkit-scrollbar { display: none; }
+
+    .nav-chip {
+      background-color: var(--pill-bg);
+      color: var(--text-main);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      text-decoration: none;
+    }
+    .nav-chip.active { background-color: var(--pill-active-bg); color: var(--pill-active-text); }
+    .nav-chip svg { width: 16px; height: 16px; }
+
+    .feed { flex: 1; overflow-y: auto; padding: 8px 12px; scrollbar-width: none; }
+    .feed::-webkit-scrollbar { display: none; }
+
+    /* Empty State */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 60vh;
+      color: var(--text-sub);
+      text-align: center;
+      gap: 12px;
+    }
+
+    /* Shorts Grid Layout */
+    .shorts-section-title { font-size: 16px; font-weight: 700; margin: 12px 0 8px 0; display: flex; align-items: center; gap: 6px; }
+    .shorts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 20px; }
+
+    .short-card {
+      position: relative;
+      aspect-ratio: 9 / 16;
+      border-radius: 12px;
+      overflow: hidden;
+      background-color: var(--card-bg);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 10px;
+      background-size: cover;
+      background-position: center;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .short-card::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,0.85) 100%); }
+    .card-bottom { position: relative; z-index: 1; font-size: 12px; font-weight: 600; color: white; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+    /* Long-Form Video Card Layout */
+    .video-card { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; text-decoration: none; color: inherit; cursor: pointer; }
+    .video-thumbnail-box { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background-size: cover; background-position: center; }
+    
+    /* Save Bookmark Button */
+    .save-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(4px);
+      border: none;
+      border-radius: 50%;
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      cursor: pointer;
+      z-index: 5;
+      transition: background 0.2s, transform 0.15s;
+    }
+    .save-btn:active { transform: scale(0.9); }
+    .save-btn.saved { background: var(--text-main); color: var(--bg-color); }
+
+    .video-meta { display: flex; gap: 10px; }
+    .channel-avatar { width: 36px; height: 36px; border-radius: 50%; background-size: cover; background-position: center; flex-shrink: 0; }
+    .video-details { display: flex; flex-direction: column; }
+    .video-title { font-size: 14px; font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .video-subtext { font-size: 12px; color: var(--text-sub); margin-top: 2px; }
+  </style>
+  <link rel="stylesheet" href="./google-login.css">
+</head>
+<body>
+  <div class="app-container">
+    <header class="header">
+      <a href="media.html" class="brand">
+        <div class="brand-icon"></div>
+        <span>watch history</span>
+      </a>
+      <div class="header-actions">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+      </div>
+    </header>
+
+    <!-- Navigation Chips -->
+    <div class="carousel-container">
+      <div class="category-scroll">
+        <div class="sticky-compass">
+          <div class="compass-btn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>
+          </div>
+        </div>
+
+        <a href="media.html" class="nav-chip">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+          <span>Home</span>
+        </a>
+
+        <a href="media-shorts.html" class="nav-chip">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.77 10.32l-1.2-.5L18 8.6a3.6 3.6 0 00-1.87-6.75 3.58 3.58 0 00-1.63.4l-6.8 3.88a3.6 3.6 0 001.27 6.75l1.2.5L8 14.6a3.6 3.6 0 001.87 6.75c.56 0 1.1-.14 1.63-.4l6.8-3.88a3.6 3.6 0 00-1.27-6.75z"/></svg>
+          <span>Shorts</span>
+        </a>
+
+        <a href="map.html" class="nav-chip">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+          <span>Map</span>
+        </a>
+
+        <a href="media-playlists.html" class="nav-chip">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 10h12v2H4zm0-4h12v2H4zm0 8h8v2H4zm10 0v6l5-3z"/></svg>
+          <span>Playlists</span>
+        </a>
+
+        <a href="media-history.html" class="nav-chip active">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+          <span>History</span>
+        </a>
+      </div>
+    </div>
+
+    <main class="feed" id="history-feed"></main>
+  </div>
+
+  <script src="./media-data.js?v=20261202media1"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      await window.Sho1re1MediaReady;
+      const feed = document.getElementById("history-feed");
+
+      // Extract YouTube Thumbnail from URL
+      function getThumbnailFromUrl(urlString) {
+        if (!urlString) return 'https://picsum.photos/400/225';
+        const parts = urlString.split('/');
+        const rawId = parts[parts.length - 1].replace('watch?v=', '');
+        return `https://img.youtube.com/vi/${rawId}/hqdefault.jpg`;
+      }
+
+      // Read IndexedDB helper
+      function fetchViewedLogs() {
+        return new Promise((resolve) => {
+          const request = indexedDB.open("AnalyticsDB", 3);
+          
+          request.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains("interactions")) {
+              db.createObjectStore("interactions", { keyPath: "id", autoIncrement: true });
+            }
+          };
+
+          request.onsuccess = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains("interactions")) {
+              resolve([]);
+              return;
+            }
+            const tx = db.transaction("interactions", "readonly");
+            const store = tx.objectStore("interactions");
+            const getAll = store.getAll();
+
+            getAll.onsuccess = () => {
+              // Filter only 'view' interaction records
+              const views = getAll.result.filter(record => record.type === 'view');
+              resolve(views);
+            };
+            getAll.onerror = () => resolve([]);
+          };
+
+          request.onerror = () => resolve([]);
+        });
+      }
+
+      function getSavedIds() {
+        return JSON.parse(localStorage.getItem("savedVideos")) || [];
+      }
+
+      function createVideoCard(item) {
+        const isSaved = getSavedIds().includes(item.id);
+        const card = document.createElement('div');
+        card.className = 'video-card';
+        card.innerHTML = `
+          <div class="video-thumbnail-box" style="background-image: url('${getThumbnailFromUrl(item.url)}')">
+            <button class="save-btn ${isSaved ? 'saved' : ''}">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2">
+                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+              </svg>
+            </button>
+          </div>
+          <div class="video-meta">
+            <div class="channel-avatar" style="background-image: url('${item.creatorAvatar || 'https://picsum.photos/40/40'}')"></div>
+            <div class="video-details">
+              <span class="video-title">${item.title}</span>
+              <span class="video-subtext">${item.creator} • Viewed in History</span>
+            </div>
+          </div>
+        `;
+        return card;
+      }
+
+      function createShortsGridSection(shortsChunk) {
+        const section = document.createElement('div');
+        section.innerHTML = `
+          <div class="shorts-section-title">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="#FF0000"><path d="M17.77 10.32l-1.2-.5L18 8.6a3.6 3.6 0 00-1.87-6.75 3.58 3.58 0 00-1.63.4l-6.8 3.88a3.6 3.6 0 001.27 6.75l1.2.5L8 14.6a3.6 3.6 0 001.87 6.75c.56 0 1.1-.14 1.63-.4l6.8-3.88a3.6 3.6 0 00-1.27-6.75z"/></svg>
+            <span>Shorts History</span>
+          </div>
+        `;
+
+        const grid = document.createElement('div');
+        grid.className = 'shorts-grid';
+
+        shortsChunk.forEach(item => {
+          const shortCard = document.createElement('a');
+          shortCard.href = `shorts.html?id=${item.id}`;
+          shortCard.className = 'short-card';
+          shortCard.style.backgroundImage = `url('${getThumbnailFromUrl(item.url)}')`;
+          shortCard.innerHTML = `<div class="card-bottom">${item.title}</div>`;
+          grid.appendChild(shortCard);
+        });
+
+        section.appendChild(grid);
+        return section;
+      }
+
+      // Fetch logs and render views
+      const viewLogs = await fetchViewedLogs();
+
+      if (!viewLogs.length) {
+        feed.innerHTML = `
+          <div class="empty-state">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            <p>No watch history found yet.</p>
+          </div>
+        `;
+        return;
+      }
+
+      // Map unique media objects maintaining reverse chronological order
+      const visitedMediaIds = [...new Set(viewLogs.map(log => log.mediaId || log.targetId || log.id).reverse())];
+      const viewedItems = visitedMediaIds
+        .map(id => mediaData.find(m => m.id === id))
+        .filter(Boolean);
+
+      const videos = viewedItems.filter(item => item.type === "video");
+      const shorts = viewedItems.filter(item => item.type === "shorts");
+
+      // Render items in homepage layout style
+      videos.forEach(video => {
+        feed.appendChild(createVideoCard(video));
+      });
+
+      if (shorts.length > 0) {
+        feed.appendChild(createShortsGridSection(shorts));
+      }
+    });
+  </script>
+<script src="./google-login.js?v=20261201retention1" defer></script>
+</body>
+</html>
