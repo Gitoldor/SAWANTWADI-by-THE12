@@ -1015,7 +1015,7 @@ body {
   </div>
 
 
-  <script src="./media-data.js?v=20261202media2"></script>
+  <script src="./media-data.js?v=20261202media3"></script>
 
 
   <script>
@@ -1291,8 +1291,13 @@ body {
     // ============================================================
 
     function getThumbnailFromUrl(
-      urlString
+      urlString,
+      preferredThumbnail
     ) {
+
+      if (preferredThumbnail) {
+        return preferredThumbnail;
+      }
 
       if (!urlString) {
 
@@ -1374,7 +1379,7 @@ body {
 
         <div
           class="video-thumbnail-box"
-          style="background-image: url('${getThumbnailFromUrl(item.url)}')"
+          style="background-image: url('${getThumbnailFromUrl(item.url, item.thumbnail)}')"
         >
 
           <button
@@ -1519,7 +1524,7 @@ body {
 
 
       shortCard.style.backgroundImage =
-        `url('${getThumbnailFromUrl(item.url)}')`;
+        `url('${getThumbnailFromUrl(item.url, item.thumbnail)}')`;
 
 
       shortCard.innerHTML = `
