@@ -84,3 +84,8 @@ body.sho-account-page{margin:0;color:var(--ink);font-family:-apple-system,BlinkM
 @media(min-width:650px){.account-shell{padding-left:28px;padding-right:28px}.account-intro{padding-top:45px}.account-content{max-width:520px}.account-profile-card{padding:25px}.account-footer{max-width:520px}}
 @media(max-width:370px){.account-shell{padding-left:14px;padding-right:14px}.account-intro h1{font-size:45px}.account-profile-card{padding:17px}.account-profile-copy h2{font-size:17px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* Prominent account sign-out action */
+.account-signout-button{display:flex;align-items:center;justify-content:center;gap:11px;width:100%;min-height:56px;margin-top:2px;padding:0 20px;border:0;border-radius:18px;background:#11110f;color:#fff;text-align:center;font-size:13px;font-weight:650;letter-spacing:.05px;box-shadow:0 8px 22px #11110f18;transition:transform .22s var(--ease),background .22s,box-shadow .22s}
+.account-signout-button svg{width:18px;height:18px;stroke-width:1.8}
+.account-signout-button:active{transform:scale(.975);background:#30302d;box-shadow:0 3px 10px #11110f12}
