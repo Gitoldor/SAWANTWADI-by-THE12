@@ -340,15 +340,26 @@
     mapOnlyDragActive = false;
   }
 
+  // Keep each control's original transform (centering/hover scale/etc.) and
+  // add the horizontal exit as a separate transform component. Replacing the
+  // original transform outright made right-side controls lose their own layout.
+  const exploreBaseTransforms = new WeakMap();
+  function getExploreBaseTransform(el) {
+    if (!exploreBaseTransforms.has(el)) {
+      const computed = getComputedStyle(el).transform;
+      exploreBaseTransforms.set(el, computed && computed !== 'none' ? computed : '');
+    }
+    return exploreBaseTransforms.get(el);
+  }
+
   function paintExploreProgress(progress) {
     exploreProgress = Math.max(0, Math.min(1, progress));
     const carousel = document.getElementById('carousel');
-    const travel = Math.max(0, window.innerHeight - 245);
+    const travel = Math.max(1, window.innerHeight - 245);
     if (carousel) {
       carousel.style.setProperty('transform', 'translate3d(0,' + (-travel * exploreProgress) + 'px,0)', 'important');
     }
     // The top brand artwork is the PhotoSwipe full-bleed slideshow.
-    // Move its whole viewport upward in lockstep with the Explore rail.
     const photoSwipe = document.getElementById('photoSwipePlugin');
     if (photoSwipe) {
       const photoSwipeTravel = photoSwipe.offsetHeight || (window.innerWidth * 0.5625);
@@ -361,19 +372,18 @@
       multiplayer.style.setProperty('opacity', String(1 - exploreProgress), 'important');
     }
 
-    // Side controls follow the same live drag progress as the cards:
-    // left-side actions exit left; right-side actions exit right.
-    const leftActions = document.querySelectorAll('.sho1re1-ai-button');
-    leftActions.forEach(el => {
+    // Left actions travel left; right actions travel right. Preserve each
+    // button's original transform so its vertical alignment and styling remain.
+    document.querySelectorAll('.sho1re1-ai-button').forEach(el => {
       const distance = window.innerWidth + el.getBoundingClientRect().width + 24;
-      el.style.setProperty('transform', 'translate3d(' + (-distance * exploreProgress) + 'px,0,0)', 'important');
+      const base = getExploreBaseTransform(el);
+      el.style.setProperty('transform', 'translate3d(' + (-distance * exploreProgress) + 'px,0,0)' + (base ? ' ' + base : ''), 'important');
       el.style.setProperty('opacity', String(1 - exploreProgress), 'important');
     });
-    const rightActions = document.querySelectorAll('.saved-posts-btn, .map-style-btn, .s1trigger');
-    rightActions.forEach(el => {
+    document.querySelectorAll('.saved-posts-btn, .map-style-btn, .s1trigger').forEach(el => {
       const distance = window.innerWidth + el.getBoundingClientRect().width + 24;
-      const y = el.classList.contains('s1trigger') ? ',-50%,0' : ',0,0';
-      el.style.setProperty('transform', 'translate3d(' + (distance * exploreProgress) + y + ')', 'important');
+      const base = getExploreBaseTransform(el);
+      el.style.setProperty('transform', 'translate3d(' + (distance * exploreProgress) + 'px,0,0)' + (base ? ' ' + base : ''), 'important');
       el.style.setProperty('opacity', String(1 - exploreProgress), 'important');
     });
     const hint = document.querySelector('.s1hint');
