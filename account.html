@@ -3,12 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#ffffff">
-  <meta name="description" content="Manage your Sho1re1 account and profile.">
-  <title>Account · THE12</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <meta name="theme-color" content="#fcfcfa">
+  <meta name="description" content="Manage your account and profile.">
+  <title>Account</title>
   <link rel="stylesheet" href="./google-login.css">
   <link rel="stylesheet" href="./account.css">
   <script src="./clarity.js" defer></script>
@@ -19,31 +16,22 @@
       <a class="account-back" href="index.html" aria-label="Back to app">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
       </a>
-      <span class="account-top-label">THE12</span>
+      <span class="account-top-context">PROFILE & SETTINGS</span>
       <span class="account-top-spacer" aria-hidden="true"></span>
     </header>
 
     <section class="account-intro">
-      <p class="account-eyebrow">YOUR ACCOUNT</p>
-      <h1>Account<span>.</span></h1>
-      <p class="account-intro-copy">Your profile and sign-in details, together in one place.</p>
+      <h1>Account</h1>
     </section>
 
     <section id="sho-account-root" class="account-content" aria-live="polite" aria-busy="true">
-      <div class="account-loading">
-        <span class="account-loader" aria-hidden="true"></span>
-        <p>Preparing your account</p>
-      </div>
+      <div class="account-loading"><span class="account-loader" aria-hidden="true"></span><p>Loading account</p></div>
     </section>
-
-    <footer class="account-footer">
-      <span class="account-footer-mark">THE12</span>
-      <span>One shared experience.</span>
-    </footer>
   </main>
 
   <script src="./google-login.js" defer></script>
   <script src="./account.js" defer></script>
   <script src="./pwa-register.js" defer></script>
+  <script src="./interaction-feedback.js?v=1" defer></script>
 </body>
 </html>
