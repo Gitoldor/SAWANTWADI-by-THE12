@@ -139,7 +139,7 @@
     google.accounts.id.initialize({
       client_id: CLIENT_ID,
       callback: onCredential,
-      auto_select: true,
+      auto_select: !/(?:^|\/)account\.html$/.test(location.pathname),
       cancel_on_tap_outside: true
     });
     const shouldPromptForCredential = pendingCredentialRequest;
@@ -300,6 +300,8 @@
     });
   }
   function signOut() {
+    // Disable automatic Google account selection before clearing the local profile.
+    if (ready && google.accounts.id.disableAutoSelect) google.accounts.id.disableAutoSelect();
     credential = "";
     try {
       sessionStorage.removeItem(CREDENTIAL_STORAGE_KEY);
@@ -308,7 +310,6 @@
       localStorage.removeItem(GUEST_CHOICE_KEY);
     } catch (_) {}
     saveUser(null);
-    if (ready && google.accounts.id.disableAutoSelect) google.accounts.id.disableAutoSelect();
   }
   function setDisplayName(name) {
     const clean = String(name || "").trim().replace(/\s+/g, " ").slice(0, 32);
