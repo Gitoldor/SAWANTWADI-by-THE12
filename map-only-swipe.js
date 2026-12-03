@@ -247,7 +247,9 @@
     body.sho-explore-dragging #filterContainer {
       transition: none !important;
     }
-    body.sho-explore-dragging #map {
+    /* The map remains interactive during the first part of the drag.
+       JS adds this lock only after the Explore transition crosses its threshold. */
+    body.sho-explore-dragging.sho-explore-map-locked #map {
       pointer-events: none !important;
     }
     @media (prefers-reduced-motion: reduce) {
@@ -390,11 +392,16 @@
     if (hint) hint.style.setProperty('opacity', String(1 - exploreProgress), 'important');
 
     exploreWhiteout.style.opacity = String(exploreProgress);
-    exploreWhiteout.style.pointerEvents = exploreProgress > 0.01 ? 'auto' : 'none';
+    // Don't steal map input at the start of a gesture. Lock both the map and
+    // overlay only after a meaningful portion of the transition has completed.
+    const mapInteractionThreshold = 0.22;
+    const mapLocked = exploreProgress >= mapInteractionThreshold;
+    document.body.classList.toggle('sho-explore-map-locked', mapLocked);
+    exploreWhiteout.style.pointerEvents = mapLocked ? 'auto' : 'none';
   }
 
   function setExploreExpanded(expanded) {
-    document.body.classList.remove('sho-explore-dragging');
+    document.body.classList.remove('sho-explore-dragging', 'sho-explore-map-locked');
     document.body.classList.toggle('sho-explore-expanded', !!expanded);
     const carousel = document.getElementById('carousel');
     if (carousel) {
