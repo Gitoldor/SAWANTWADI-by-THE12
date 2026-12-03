@@ -48,6 +48,11 @@
     setBusy(true);
   }
 
+  function getGreeting() {
+    const hour = new Date().getHours();
+    return hour < 12 ? "GOOD MORNING" : hour < 17 ? "GOOD AFTERNOON" : "GOOD EVENING";
+  }
+
   function renderSignedOut(auth) {
     root.innerHTML = `
       <section class="account-panel account-welcome">
@@ -98,12 +103,12 @@
     const savedName = user.displayName || "";
     const email = user.email || "Google account";
     root.innerHTML = `
-      <section class="account-panel account-identity">
+      <section class="account-panel account-identity account-motion-card">
         <div class="account-identity-main">
-          ${avatarMarkup(user, "account-avatar-large")}
+          <div class="account-avatar-stage">${avatarMarkup(user, "account-avatar-large")}<span class="account-avatar-glint" aria-hidden="true"></span></div>
           <div class="account-identity-copy">
-            
-            <h2>${escapeHtml(displayName)}</h2>
+            <p class="account-greeting">${getGreeting()}</p>
+            <h2 data-live-name>${escapeHtml(displayName)}</h2>
             <p class="account-email">${escapeHtml(email)}</p>
           </div>
         </div>
@@ -132,7 +137,7 @@
         <div class="account-panel account-detail-panel">
           <div class="account-detail-icon">${icon("mail")}</div>
           <div class="account-detail-copy"><strong>Email address</strong><span>${escapeHtml(email)}</span></div>
-          <span class="account-detail-lock" aria-label="Managed by Google">${icon("shield")}</span>
+          <button type="button" class="account-copy-email" aria-label="Copy email address" title="Copy email">${icon("mail")}</button>
         </div>
         <p class="account-section-note">Your email comes from Google sign-in and cannot be edited here.</p>
       </section>
@@ -155,6 +160,27 @@
     const input = root.querySelector("#sho-account-name");
     const saveButton = form.querySelector("button[type=submit]");
     const feedback = form.querySelector(".account-save-feedback");
+    const liveName = root.querySelector("[data-live-name]");
+    input.addEventListener("input", () => {
+      const preview = input.value.trim().replace(/\\s+/g, " ");
+      if (liveName) liveName.textContent = preview || displayName;
+      root.classList.toggle("account-editing", preview !== savedName);
+    });
+
+    const copyButton = root.querySelector(".account-copy-email");
+    if (copyButton) copyButton.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(email);
+        copyButton.classList.add("is-copied");
+        copyButton.setAttribute("aria-label", "Email copied");
+        window.setTimeout(() => {
+          copyButton.classList.remove("is-copied");
+          copyButton.setAttribute("aria-label", "Copy email address");
+        }, 1400);
+      } catch (_) {
+        copyButton.setAttribute("aria-label", "Copy unavailable");
+      }
+    });
 
     form.addEventListener("submit", event => {
       event.preventDefault();
