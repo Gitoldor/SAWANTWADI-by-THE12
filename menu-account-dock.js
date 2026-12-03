@@ -1,148 +1,209 @@
-/* Fixed account dock with live Google identity from the parent app session. */
+/* Sho1re1 menu account card — live profile from the parent app session. */
 (function () {
   "use strict";
 
   function mountAccountDock() {
     const accountLink = document.querySelector('.list-item[href="account.html"]');
-    if (!accountLink || accountLink.dataset.fixedDocked === "true") return;
+    if (!accountLink || accountLink.dataset.accountDockReady === "1") return;
 
-    const dock = document.createElement("div");
-    dock.className = "menu-account-dock";
-    dock.setAttribute("role", "navigation");
-    dock.setAttribute("aria-label", "Google account");
+    const icon = accountLink.querySelector(".feed-icon");
+    const oldTitle = accountLink.querySelector(".item-title");
+    if (!icon || !oldTitle) return;
 
     const style = document.createElement("style");
     style.textContent = `
-      body { padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)) !important; }
+      body { padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)) !important; }
       .menu-account-dock {
         position:fixed; left:0; right:0; bottom:0; z-index:2147483000;
-        padding:10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
-        background:rgba(252,252,252,.94);
-        -webkit-backdrop-filter:blur(18px) saturate(1.35);
-        backdrop-filter:blur(18px) saturate(1.35);
-        border-top:1px solid rgba(0,0,0,.07);
-        box-shadow:0 -8px 24px rgba(0,0,0,.06);
+        padding:10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+        background:rgba(250,250,250,.96);
+        -webkit-backdrop-filter:blur(20px) saturate(1.4);
+        backdrop-filter:blur(20px) saturate(1.4);
+        border-top:1px solid rgba(20,20,20,.07);
+        box-shadow:0 -7px 22px rgba(0,0,0,.045);
       }
       .menu-account-dock .list-item {
-        min-height:66px; margin:0; padding:7px 10px; border-radius:17px;
-        background:rgba(255,255,255,.97); opacity:1; transform:none;
-        animation:none; box-shadow:0 2px 12px rgba(0,0,0,.045);
+        display:flex; align-items:center; gap:12px;
+        width:100%; min-height:68px; margin:0; padding:9px 12px;
+        border:1px solid rgba(20,20,20,.055); border-radius:18px;
+        background:rgba(255,255,255,.98); opacity:1; transform:none;
+        animation:none; box-shadow:0 2px 9px rgba(0,0,0,.035);
+        text-decoration:none; -webkit-tap-highlight-color:transparent;
       }
       .menu-account-dock .feed-icon {
-        width:46px;height:46px;overflow:hidden;border-radius:50%;
-        background:#f0f1f3;border:1px solid rgba(0,0,0,.06);
+        display:flex; align-items:center; justify-content:center;
+        flex:0 0 48px; width:48px; height:48px; overflow:hidden;
+        border-radius:14px; background:#f0f1f3;
+        border:1px solid rgba(0,0,0,.065);
       }
       .menu-account-dock .feed-icon img {
-        width:100%;height:100%;display:block;object-fit:cover;border-radius:13px;
+        display:block; width:100%; height:100%; object-fit:cover;
+        border-radius:13px;
       }
-      .menu-account-dock .account-copy { min-width:0;display:flex;flex-direction:column;gap:4px; }
+      .menu-account-dock .account-avatar-fallback {
+        display:flex; align-items:center; justify-content:center;
+        width:100%; height:100%; font-size:19px; font-weight:800;
+        color:#42464d; letter-spacing:-.5px;
+      }
+      .menu-account-dock .account-copy {
+        display:flex; flex:1 1 auto; flex-direction:column;
+        justify-content:center; min-width:0; gap:4px;
+      }
       .menu-account-dock .account-primary {
-        display:block;max-width:calc(70vw - 112px);overflow:hidden;text-overflow:ellipsis;
-        white-space:nowrap;font-size:14px;font-weight:750;letter-spacing:-.2px;color:#111;
+        display:block; overflow:hidden; text-overflow:ellipsis;
+        white-space:nowrap; color:#151515; font-size:13px;
+        line-height:1.2; font-weight:800; letter-spacing:-.2px;
       }
       .menu-account-dock .account-secondary {
-        display:block;max-width:calc(70vw - 112px);overflow:hidden;text-overflow:ellipsis;
-        white-space:nowrap;font-size:11px;font-weight:550;color:#858991;
+        display:block; overflow:hidden; text-overflow:ellipsis;
+        white-space:nowrap; color:#858991; font-size:10.5px;
+        line-height:1.25; font-weight:600;
       }
-      .menu-account-dock .account-check {
-        margin-left:auto;flex:none;color:#26965b;font-size:11px;font-weight:750;
+      .menu-account-dock .account-chevron {
+        flex:0 0 18px; width:18px; height:18px; color:#9a9da3;
       }
-      .menu-account-dock .list-item:active { background:#f1f1f1; }
-      @media(prefers-reduced-motion:reduce){.menu-account-dock .list-item{transition:none!important}}
+      .menu-account-dock .list-item:active {
+        background:#f5f5f5; transform:scale(.99);
+      }
+      .menu-account-dock .list-item:focus-visible {
+        outline:2px solid #777; outline-offset:2px;
+      }
+      @media(prefers-reduced-motion:reduce) {
+        .menu-account-dock .list-item { transition:none!important; }
+      }
     `;
     document.head.appendChild(style);
 
-    const icon = accountLink.querySelector(".feed-icon");
-    const title = accountLink.querySelector(".item-title");
-    if (!icon || !title) return;
+    icon.replaceChildren();
+    icon.classList.add("account-avatar");
+    const fallback = document.createElement("span");
+    fallback.className = "account-avatar-fallback";
+    fallback.textContent = "G";
+    icon.appendChild(fallback);
 
-    icon.innerHTML = '<span class="account-avatar-fallback" aria-hidden="true" style="font-size:19px;font-weight:800;color:#42464d">G</span>';
-    title.textContent = "Sign in with Google";
-    title.classList.add("account-primary");
     const copy = document.createElement("span");
     copy.className = "account-copy";
-    title.replaceWith(copy);
-    copy.appendChild(title);
+    const title = document.createElement("span");
+    title.className = "account-primary";
+    title.textContent = "Sign in with Google";
     const secondary = document.createElement("span");
     secondary.className = "account-secondary";
     secondary.textContent = "Your Sho1re1 account";
-    copy.appendChild(secondary);
-    const check = document.createElement("span");
-    check.className = "account-check";
-    accountLink.appendChild(check);
+    copy.append(title, secondary);
+    oldTitle.replaceWith(copy);
 
-    accountLink.dataset.fixedDocked = "true";
+    const chevron = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    chevron.setAttribute("viewBox", "0 0 24 24");
+    chevron.setAttribute("fill", "none");
+    chevron.setAttribute("stroke", "currentColor");
+    chevron.setAttribute("stroke-width", "1.8");
+    chevron.setAttribute("stroke-linecap", "round");
+    chevron.setAttribute("stroke-linejoin", "round");
+    chevron.classList.add("account-chevron");
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", "m9 18 6-6-6-6");
+    chevron.appendChild(path);
+    accountLink.appendChild(chevron);
+
+    accountLink.dataset.accountDockReady = "1";
+    accountLink.setAttribute("aria-label", "Sign in with Google");
+    const dock = document.createElement("div");
+    dock.className = "menu-account-dock";
+    dock.setAttribute("role", "navigation");
+    dock.setAttribute("aria-label", "Account");
     dock.appendChild(accountLink);
     document.documentElement.appendChild(dock);
 
-    function readAuth() {
-      try {
-        return (window.parent && window.parent.Sho1re1Auth) || window.Sho1re1Auth || null;
-      } catch (_) { return window.Sho1re1Auth || null; }
+    function getParentWindow() {
+      try { return window.parent && window.parent !== window ? window.parent : window; }
+      catch (_) { return window; }
     }
+
+    function readUser() {
+      const host = getParentWindow();
+      try {
+        if (host.Sho1re1Auth && typeof host.Sho1re1Auth.getUser === "function") {
+          return host.Sho1re1Auth.getUser();
+        }
+      } catch (_) {}
+      try {
+        const raw = host.localStorage.getItem("sho1re1_google_profile_v1");
+        const user = raw ? JSON.parse(raw) : null;
+        return user && user.sub ? user : null;
+      } catch (_) { return null; }
+    }
+
     function paint(user) {
       const signedIn = !!(user && user.email);
-      title.textContent = signedIn
+      const displayName = signedIn
         ? (user.displayName || user.googleName || "Google account")
         : "Sign in with Google";
+      title.textContent = displayName;
       secondary.textContent = signedIn ? user.email : "Your Sho1re1 account";
-      check.textContent = signedIn ? "✓ CONNECTED" : "";
       icon.replaceChildren();
-      if (signedIn && user.picture) {
+
+      if (signedIn && typeof user.picture === "string" && user.picture.trim()) {
         const img = document.createElement("img");
-        img.src = user.picture;
         img.alt = "";
         img.referrerPolicy = "no-referrer";
-        img.onerror = () => {
-          img.remove();
-          const fallback = document.createElement("span");
-          fallback.textContent = (user.displayName || user.googleName || user.email || "G").slice(0,1).toUpperCase();
-          fallback.style.cssText = "font-size:19px;font-weight:800;color:#42464d";
-          icon.appendChild(fallback);
-        };
+        img.loading = "lazy";
+        img.src = user.picture;
+        img.addEventListener("error", () => {
+          if (img.parentNode) img.remove();
+          const letter = document.createElement("span");
+          letter.className = "account-avatar-fallback";
+          letter.textContent = (displayName || user.email || "G").trim().charAt(0).toUpperCase();
+          icon.appendChild(letter);
+        }, { once:true });
         icon.appendChild(img);
       } else {
-        const fallback = document.createElement("span");
-        fallback.textContent = signedIn
-          ? (user.displayName || user.googleName || user.email || "G").slice(0,1).toUpperCase()
+        const letter = document.createElement("span");
+        letter.className = "account-avatar-fallback";
+        letter.textContent = signedIn
+          ? (displayName || user.email || "G").trim().charAt(0).toUpperCase()
           : "G";
-        fallback.style.cssText = "font-size:19px;font-weight:800;color:#42464d";
-        icon.appendChild(fallback);
+        icon.appendChild(letter);
       }
+
       accountLink.setAttribute("aria-label", signedIn
-        ? "Google account: " + user.email
+        ? "Google account for " + user.email
         : "Sign in with Google");
     }
+
     function connect() {
-      const auth = readAuth();
-      if (!auth) return false;
+      const host = getParentWindow();
+      paint(readUser());
       try {
-        paint(auth.getUser ? auth.getUser() : null);
-        if (auth.onChange && !accountLink.dataset.authBound) {
+        const auth = host.Sho1re1Auth;
+        if (auth && typeof auth.onChange === "function" && !accountLink.dataset.authBound) {
           auth.onChange(paint);
-          accountLink.dataset.authBound = "true";
+          accountLink.dataset.authBound = "1";
         }
-        return true;
-      } catch (_) { return false; }
+      } catch (_) {}
     }
+
     connect();
     window.addEventListener("focus", connect);
     window.addEventListener("pageshow", connect);
     try {
-      if (window.parent && window.parent !== window) {
-        window.parent.addEventListener("sho1re1:authchange", event => {
-          paint(event.detail && event.detail.user || null);
-          connect();
-        });
-      }
+      const host = getParentWindow();
+      host.addEventListener("sho1re1:authchange", event => {
+        paint(event.detail && event.detail.user ? event.detail.user : readUser());
+      });
+      host.addEventListener("storage", event => {
+        if (event.key === "sho1re1_google_profile_v1") connect();
+      });
     } catch (_) {}
-    // The parent auth script is deferred; retry briefly until it exposes its API.
+
+    // The parent auth script is deferred; wait briefly for its API to appear.
     let attempts = 0;
     const retry = () => {
-      if (connect() || ++attempts >= 40) return;
-      setTimeout(retry, 250);
+      connect();
+      if (attempts++ < 40 && !accountLink.dataset.authBound) {
+        window.setTimeout(retry, 250);
+      }
     };
-    if (!readAuth()) setTimeout(retry, 0);
+    if (!accountLink.dataset.authBound) window.setTimeout(retry, 0);
   }
 
   if (document.readyState === "loading") {
