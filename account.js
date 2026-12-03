@@ -36,7 +36,7 @@
           <p class="account-save-feedback" role="status" aria-live="polite"></p>
         </form>
       </section>
-      <button type="button" id="sho-account-signout" class="account-signout-button">${icon("logout")} Sign out of this device</button>`;
+      <button type="button" id="sho-account-signout" class="account-signout-button">${icon("logout")} Sign out</button>`;
     busy(false);
     const form=root.querySelector("#sho-account-name-form"),input=root.querySelector("#sho-account-name"),feedback=root.querySelector(".account-save-feedback");
     const preview=root.querySelector("[data-preview-name]"),save=form.querySelector('[type="submit"]');
