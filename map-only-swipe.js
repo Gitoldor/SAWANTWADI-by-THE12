@@ -222,7 +222,9 @@
     }
 
     body.sho-explore-dragging #carousel,
-    body.sho-explore-dragging #sho-explore-whiteout {
+    body.sho-explore-dragging #sho-explore-whiteout,
+    body.sho-explore-dragging .brand-link,
+    body.sho-explore-dragging #sho-mp-launch {
       transition: none !important;
     }
     body.sho-explore-dragging #map {
