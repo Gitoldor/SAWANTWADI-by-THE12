@@ -1965,16 +1965,32 @@ body { animation: shoAppReveal .72s cubic-bezier(.2,.7,.2,1) both; }
 @media (prefers-reduced-motion: reduce) { body { animation: none; } }
 
 
-/* Reveal the map container only after its tiles are ready. */
-@keyframes shoMapCircleFadeIn {
-  from { clip-path: circle(0% at 50% 50%); }
-  to { clip-path: circle(150% at 50% 50%); }
+/* Feathered circular iris reveal on the tile layer only. */
+@keyframes shoMapFeatherReveal {
+  from {
+    -webkit-mask-size: 0% 0%;
+    mask-size: 0% 0%;
+  }
+  to {
+    -webkit-mask-size: 320% 320%;
+    mask-size: 320% 320%;
+  }
 }
-#map.sho-map-circle-reveal {
-  animation: shoMapCircleFadeIn 900ms cubic-bezier(.16,1,.3,1) both;
+#map .leaflet-layer.sho-map-feather-reveal {
+  -webkit-mask-image: radial-gradient(circle, #000 0%, #000 76%, rgba(0,0,0,.92) 84%, rgba(0,0,0,.55) 92%, transparent 100%);
+  mask-image: radial-gradient(circle, #000 0%, #000 76%, rgba(0,0,0,.92) 84%, rgba(0,0,0,.55) 92%, transparent 100%);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: 0% 0%;
+  mask-size: 0% 0%;
+  animation: shoMapFeatherReveal 1050ms cubic-bezier(.16,1,.3,1) both;
 }
 @media (prefers-reduced-motion: reduce) {
-  #map.sho-map-circle-reveal { animation-duration: 1ms; }
+  #map .leaflet-layer.sho-map-feather-reveal {
+    animation-duration: 1ms;
+  }
 }
 </style>
   <link rel="stylesheet" href="./google-login.css">
@@ -2450,17 +2466,18 @@ const normalMap = new TwoWayRepeatingTileLayer('https://{s}.tile.openstreetmap.o
 const satelliteMap = new TwoWayRepeatingTileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { ...tileEfficiency, maxZoom: 19, noWrap: false });
 const darkMap = new TwoWayRepeatingTileLayer('https://{s.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { ...tileEfficiency, maxZoom: 20, noWrap: false });
 
-// Animate the map container only after the first satellite tiles are ready.
-function runMapCircleReveal() {
-  const el = map.getContainer();
-  el.classList.remove("sho-map-circle-reveal");
+// Reveal only the incoming tile layer; markers and map controls stay untouched.
+function runMapFeatherReveal(layer) {
+  const el = layer && layer.getContainer && layer.getContainer();
+  if (!el) return;
+  el.classList.remove("sho-map-feather-reveal");
   void el.offsetWidth;
-  el.classList.add("sho-map-circle-reveal");
+  el.classList.add("sho-map-feather-reveal");
   el.addEventListener("animationend", () => {
-    el.classList.remove("sho-map-circle-reveal");
+    el.classList.remove("sho-map-feather-reveal");
   }, { once: true });
 }
-satelliteMap.once("load", runMapCircleReveal);
+satelliteMap.once("load", () => runMapFeatherReveal(satelliteMap));
 satelliteMap.addTo(map);
 
 const modes = [satelliteMap, normalMap, darkMap];
@@ -2504,7 +2521,7 @@ toggleBtn.onclick = () => {
   map.removeLayer(modes[currentMode]);
   currentMode = (currentMode + 1) % modes.length;
   // Wait for the incoming skin's tiles before revealing it.
-  modes[currentMode].once("load", runMapCircleReveal);
+  modes[currentMode].once("load", () => runMapFeatherReveal(modes[currentMode]));
   modes[currentMode].addTo(map);
   applyMapFilter();
 };
