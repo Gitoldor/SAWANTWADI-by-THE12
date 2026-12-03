@@ -202,8 +202,8 @@
 
     /* Header art and multiplayer launcher travel with the same drag progress
        as the Explore rail, then return with it when pulled down. */
-    /* Animate the actual brand artwork, not its wrapping anchor. */
-    #locationTitle {
+    /* PhotoSwipe is the full-bleed brand artwork at the top of the map. */
+    #photoSwipePlugin {
       transition: transform .58s cubic-bezier(.16,1,.3,1), opacity .42s ease !important;
       will-change: transform, opacity;
     }
@@ -211,10 +211,9 @@
       transition: transform .58s cubic-bezier(.16,1,.3,1), opacity .42s ease !important;
       will-change: transform, opacity;
     }
-    body.sho-explore-expanded #locationTitle {
-      transform: translate3d(0,-220px,0) !important;
+    body.sho-explore-expanded #photoSwipePlugin {
+      transform: translate3d(0,-100%,0) !important;
       opacity: 0 !important;
-      pointer-events: none !important;
     }
     body.sho-explore-expanded #sho-mp-launch {
       transform: translate3d(calc(100vw + 90px),0,0) !important;
@@ -224,7 +223,7 @@
 
     body.sho-explore-dragging #carousel,
     body.sho-explore-dragging #sho-explore-whiteout,
-    body.sho-explore-dragging #locationTitle,
+    body.sho-explore-dragging #photoSwipePlugin,
     body.sho-explore-dragging #sho-mp-launch {
       transition: none !important;
     }
@@ -280,12 +279,13 @@
     if (carousel) {
       carousel.style.setProperty('transform', 'translate3d(0,' + (-travel * exploreProgress) + 'px,0)', 'important');
     }
-    // Move the real image element. The anchor wrapper is not the artwork and
-    // may not own the image's visual transform in the page's existing CSS.
-    const brandImage = document.getElementById('locationTitle');
-    if (brandImage) {
-      brandImage.style.setProperty('transform', 'translate3d(0,' + (-220 * exploreProgress) + 'px,0)', 'important');
-      brandImage.style.setProperty('opacity', String(1 - exploreProgress), 'important');
+    // The top brand artwork is the PhotoSwipe full-bleed slideshow.
+    // Move its whole viewport upward in lockstep with the Explore rail.
+    const photoSwipe = document.getElementById('photoSwipePlugin');
+    if (photoSwipe) {
+      const photoSwipeTravel = photoSwipe.offsetHeight || (window.innerWidth * 0.5625);
+      photoSwipe.style.setProperty('transform', 'translate3d(0,' + (-photoSwipeTravel * exploreProgress) + 'px,0)', 'important');
+      photoSwipe.style.setProperty('opacity', String(1 - exploreProgress), 'important');
     }
     const multiplayer = document.getElementById('sho-mp-launch');
     if (multiplayer) {
@@ -301,10 +301,10 @@
     document.body.classList.toggle('sho-explore-expanded', !!expanded);
     const carousel = document.getElementById('carousel');
     if (carousel) carousel.style.removeProperty('transform');
-    const brandImage = document.getElementById('locationTitle');
-    if (brandImage) {
-      brandImage.style.removeProperty('transform');
-      brandImage.style.removeProperty('opacity');
+    const photoSwipe = document.getElementById('photoSwipePlugin');
+    if (photoSwipe) {
+      photoSwipe.style.removeProperty('transform');
+      photoSwipe.style.removeProperty('opacity');
     }
     const multiplayer = document.getElementById('sho-mp-launch');
     if (multiplayer) {
