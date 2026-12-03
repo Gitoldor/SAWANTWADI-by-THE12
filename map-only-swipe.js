@@ -423,17 +423,12 @@
         card.style.setProperty('pointer-events', 'auto', 'important');
         card.setAttribute('aria-hidden', 'false');
       } else {
-        // Every non-selected card travels left together and fades out.
-        // Keep its original size and visual transform while adding a viewport-
-        // space translation large enough to move the whole card past the left edge.
+        // Freeze the card's exact pre-focus visual transform. This prevents
+        // active-card, nearest-card-pop, hover and spring CSS from moving or
+        // scaling it while its opacity alone is animated.
         const saved = card.__shoExploreSavedStyles;
-        const rect = baseRects[cards.indexOf(card)];
-        const baseTransform = saved && saved.computedTransform !== 'none'
-          ? saved.computedTransform : '';
-        const leftTravel = rect ? rect.left + rect.width + 36 : window.innerWidth;
-        card.style.setProperty('transform',
-          'translate3d(' + (-leftTravel * p) + 'px,0,0)' +
-          (baseTransform ? ' ' + baseTransform : ''), 'important');
+        card.style.setProperty('transform', saved && saved.computedTransform !== 'none'
+          ? saved.computedTransform : 'none', 'important');
         card.style.setProperty('transform-origin', saved
           ? saved.computedTransformOrigin : '50% 50%', 'important');
         card.style.setProperty('animation', 'none', 'important');
