@@ -662,13 +662,13 @@ body.page-transition-up {
 
   background: #111;
 
-  /* Layered low-opacity shadows fade out softly instead of forming a
-     dark, hard-edged halo around the carousel cards. */
+  /* Broad, low-opacity shadow with a long blur tail so it dissolves
+     gradually below the card instead of ending as a dark band. */
   box-shadow:
     0 0 0 1.5px rgba(255,255,255,.10),
-    0 5px 12px rgba(0,0,0,.055),
-    0 14px 28px rgba(0,0,0,.075),
-    0 28px 48px rgba(0,0,0,.045);
+    0 8px 22px rgba(0,0,0,.045),
+    0 22px 52px rgba(0,0,0,.055),
+    0 42px 88px rgba(0,0,0,.028);
 
   transform-origin: center center;
 
@@ -688,9 +688,9 @@ body.page-transition-up {
 
   box-shadow:
     0 0 0 1.5px rgba(255,255,255,.20),
-    0 6px 14px rgba(0,0,0,.07),
-    0 18px 34px rgba(0,0,0,.10),
-    0 30px 52px rgba(0,0,0,.055);
+    0 9px 24px rgba(0,0,0,.055),
+    0 24px 58px rgba(0,0,0,.065),
+    0 44px 92px rgba(0,0,0,.032);
 }
 
 .card:active {
@@ -706,9 +706,9 @@ body.page-transition-up {
 .card.active {
   box-shadow:
     0 0 0 2px rgba(255,255,255,.95),
-    0 6px 14px rgba(0,0,0,.075),
-    0 17px 32px rgba(0,0,0,.11),
-    0 29px 48px rgba(0,0,0,.055);
+    0 9px 24px rgba(0,0,0,.06),
+    0 23px 56px rgba(0,0,0,.07),
+    0 43px 90px rgba(0,0,0,.034);
 
   animation:
     cardSpring .58s cubic-bezier(.16,1.45,.3,1);
