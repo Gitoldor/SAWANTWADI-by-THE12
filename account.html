@@ -2,30 +2,48 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-  <meta name="theme-color" content="#f7f7f8">
-  <title>Your Account · Sho1re1</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f7f5">
+  <meta name="description" content="Manage your Sho1re1 account and profile.">
+  <title>Account · Sawantwadi</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./google-login.css">
   <link rel="stylesheet" href="./account.css">
-<script src="./clarity.js" defer></script>
+  <script src="./clarity.js" defer></script>
 </head>
 <body class="sho-account-page">
-  <main class="sho-account-shell">
-    <a class="sho-account-back" href="index.html" aria-label="Back to map">←</a>
-    <header class="sho-account-heading">
-      <span class="sho-account-eyebrow">SHO1RE1 PROFILE</span>
-      <h1>Your account</h1>
-      <p>Sign in and choose how your name appears across Sho1re1.</p>
+  <main class="account-shell">
+    <header class="account-topbar">
+      <a class="account-back" href="index.html" aria-label="Back to Sawantwadi">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+      </a>
+      <span class="account-top-label">SAWANTWADI</span>
+      <span class="account-top-spacer" aria-hidden="true"></span>
     </header>
-    <section id="sho-account-root" class="sho-account-card" aria-live="polite">
-      <div class="sho-account-loading">Loading your account…</div>
+
+    <section class="account-intro">
+      <p class="account-eyebrow">YOUR SHO1RE1 IDENTITY</p>
+      <h1>Your account<span>.</span></h1>
+      <p class="account-intro-copy">One place for your profile and sign-in details.</p>
     </section>
+
+    <section id="sho-account-root" class="account-content" aria-live="polite" aria-busy="true">
+      <div class="account-loading">
+        <span class="account-loader" aria-hidden="true"></span>
+        <p>Preparing your account</p>
+      </div>
+    </section>
+
+    <footer class="account-footer">
+      <span class="account-footer-mark">THE12</span>
+      <span>Made for Sawantwadi.</span>
+    </footer>
   </main>
+
   <script src="./google-login.js" defer></script>
   <script src="./account.js" defer></script>
-
   <script src="./pwa-register.js" defer></script>
 </body>
 </html>
