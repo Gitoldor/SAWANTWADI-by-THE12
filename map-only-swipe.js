@@ -339,6 +339,7 @@
       card.style.removeProperty('opacity');
       card.style.removeProperty('z-index');
       card.style.removeProperty('transform-origin');
+      delete card.__shoExploreFocusRect;
     });
     exploreFocusCard = null;
     exploreFocusBaseRect = null;
@@ -355,27 +356,34 @@
     if (!exploreFocusCard) return;
     document.body.classList.toggle('sho-explore-focus', p > 0.001);
     const selected = exploreFocusCard;
-    if (!exploreFocusBaseRect) {
-      const initialRect = selected.getBoundingClientRect();
-      exploreFocusBaseRect = {
-        left: initialRect.left, top: initialRect.top,
-        width: initialRect.width, height: initialRect.height
-      };
-    }
-    const rect = exploreFocusBaseRect;
-    const targetLeft = 18;
-    const targetTop = 18;
-    const targetWidth = Math.min(104, Math.max(76, rect.width * 0.62));
-    const scale = rect.width > 0 ? targetWidth / rect.width : 0.62;
-    const dx = targetLeft - rect.left;
-    const dy = targetTop - rect.top;
-    selected.classList.add('sho-explore-focus-card');
-    selected.style.setProperty('transform', 'translate3d(' + (dx * p) + 'px,' + (dy * p) + 'px,0) scale(' + (1 + (scale - 1) * p) + ')', 'important');
-    selected.style.setProperty('opacity', '1', 'important');
-    selected.style.setProperty('z-index', '9004', 'important');
-    carousel.querySelectorAll('.card').forEach(card => {
-      if (card === selected) return;
-      card.style.setProperty('opacity', String(1 - p), 'important');
+    const cards = Array.from(carousel.querySelectorAll('.card'));
+    const baseRects = cards.map(card => {
+      const saved = card.__shoExploreFocusRect;
+      if (saved) return saved;
+      const r = card.getBoundingClientRect();
+      const value = { left: r.left, top: r.top, width: r.width, height: r.height };
+      card.__shoExploreFocusRect = value;
+      return value;
+    });
+    const selectedIndex = Math.max(0, cards.indexOf(selected));
+    const selectedRect = baseRects[selectedIndex];
+    const targetLeft = 16;
+    const targetTop = 16;
+    // Compact thumbnail pile: every card travels to the upper-left, with a
+    // tiny offset so the stack remains visibly layered rather than overlapping.
+    const targetWidth = Math.min(58, Math.max(44, selectedRect.width * 0.34));
+    const scale = selectedRect.width > 0 ? targetWidth / selectedRect.width : 0.34;
+    cards.forEach((card, index) => {
+      const rect = baseRects[index];
+      const layer = index - selectedIndex;
+      const dx = targetLeft + Math.max(-1, Math.min(1, layer)) * 5 - rect.left;
+      const dy = targetTop + Math.max(-1, Math.min(1, layer)) * 5 - rect.top;
+      const cardScale = rect.width > 0 ? targetWidth / rect.width : scale;
+      card.classList.toggle('sho-explore-focus-card', card === selected);
+      card.style.setProperty('transform-origin', 'top left', 'important');
+      card.style.setProperty('transform', 'translate3d(' + (dx * p) + 'px,' + (dy * p) + 'px,0) scale(' + (1 + (cardScale - 1) * p) + ')', 'important');
+      card.style.setProperty('opacity', String(card === selected ? 1 : 1 - (p * 0.18)), 'important');
+      card.style.setProperty('z-index', String(card === selected ? 9004 : 9003 - Math.min(20, Math.abs(layer))), 'important');
     });
     if (p > 0 && !exploreFocusHapticSent && navigator.vibrate) {
       navigator.vibrate(12);
