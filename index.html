@@ -2554,6 +2554,7 @@ function renderMapAndCarousel() {
     // database values into HTML attributes or markup.
     const card = document.createElement('div');
     card.className = 'card' + (mediaClass ? ' ' + mediaClass : '');
+    card.dataset.previewUrl = String(place && place.link || '');
 
     const saveButton = document.createElement('button');
     saveButton.type = 'button';
