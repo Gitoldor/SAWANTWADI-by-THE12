@@ -394,7 +394,7 @@
     exploreWhiteout.style.opacity = String(exploreProgress);
     // Don't steal map input at the start of a gesture. Lock both the map and
     // overlay only after a meaningful portion of the transition has completed.
-    const mapInteractionThreshold = 0.22;
+    const mapInteractionThreshold = 1; // Lock the map only at exactly 100% Explore progress.
     const mapLocked = exploreProgress >= mapInteractionThreshold;
     document.body.classList.toggle('sho-explore-map-locked', mapLocked);
     exploreWhiteout.style.pointerEvents = mapLocked ? 'auto' : 'none';
