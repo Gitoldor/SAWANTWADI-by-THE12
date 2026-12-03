@@ -375,24 +375,31 @@
     // Only the chosen card remains visible/interactive; the rest disappear
     // completely and cannot receive taps until the gesture is reversed.
     const targetWidth = 42;
-    cards.forEach((card, index) => {
-      const rect = baseRects[index];
-      const cardScale = rect.width > 0 ? targetWidth / rect.width : 0.21;
-      const currentScale = 1 + (cardScale - 1) * p;
-      const dx = targetLeft - rect.left;
-      const dy = targetTop - rect.top;
-      // Translation remains in viewport pixels; scale only affects the card
-      // itself, so every card lands on the same exact top-left point.
-      const tx = dx * p;
-      const ty = dy * p;
+    cards.forEach(card => {
       const isSelected = card === selected;
       card.classList.toggle('sho-explore-focus-card', isSelected);
-      card.style.setProperty('transform-origin', 'top left', 'important');
-      card.style.setProperty('transform', 'translate3d(' + tx + 'px,' + ty + 'px,0) scale(' + currentScale + ')', 'important');
-      card.style.setProperty('opacity', String(isSelected ? 1 : Math.max(0, 1 - p)), 'important');
-      card.style.setProperty('z-index', isSelected ? '9004' : '1', 'important');
-      card.style.setProperty('pointer-events', isSelected ? 'auto' : 'none', 'important');
-      card.setAttribute('aria-hidden', isSelected ? 'false' : 'true');
+      if (isSelected) {
+        const rect = baseRects[cards.indexOf(card)];
+        const cardScale = rect.width > 0 ? targetWidth / rect.width : 0.21;
+        const currentScale = 1 + (cardScale - 1) * p;
+        const dx = targetLeft - rect.left;
+        const dy = targetTop - rect.top;
+        card.style.setProperty('transform-origin', 'top left', 'important');
+        card.style.setProperty('transform', 'translate3d(' + (dx * p) + 'px,' + (dy * p) + 'px,0) scale(' + currentScale + ')', 'important');
+        card.style.setProperty('opacity', '1', 'important');
+        card.style.setProperty('z-index', '9004', 'important');
+        card.style.setProperty('pointer-events', 'auto', 'important');
+        card.setAttribute('aria-hidden', 'false');
+      } else {
+        // Leave every other post exactly where it is and at its original size;
+        // only its opacity changes. No stacking or gathering animation.
+        card.style.removeProperty('transform');
+        card.style.removeProperty('transform-origin');
+        card.style.setProperty('opacity', String(Math.max(0, 1 - p)), 'important');
+        card.style.setProperty('z-index', '1', 'important');
+        card.style.setProperty('pointer-events', 'none', 'important');
+        card.setAttribute('aria-hidden', 'true');
+      }
     });
     if (p > 0 && !exploreFocusHapticSent && navigator.vibrate) {
       navigator.vibrate(12);
