@@ -238,7 +238,13 @@
     body.sho-explore-dragging #carousel,
     body.sho-explore-dragging #sho-explore-whiteout,
     body.sho-explore-dragging #photoSwipePlugin,
-    body.sho-explore-dragging #sho-mp-launch {
+    body.sho-explore-dragging #sho-mp-launch,
+    body.sho-explore-dragging .sho1re1-ai-button,
+    body.sho-explore-dragging .saved-posts-btn,
+    body.sho-explore-dragging .map-style-btn,
+    body.sho-explore-dragging .s1trigger,
+    body.sho-explore-dragging .s1hint,
+    body.sho-explore-dragging #filterContainer {
       transition: none !important;
     }
     body.sho-explore-dragging #map {
@@ -354,6 +360,25 @@
       multiplayer.style.setProperty('transform', 'translate3d(' + ((window.innerWidth + 90) * exploreProgress) + 'px,0,0)', 'important');
       multiplayer.style.setProperty('opacity', String(1 - exploreProgress), 'important');
     }
+
+    // Side controls follow the same live drag progress as the cards:
+    // left-side actions exit left; right-side actions exit right.
+    const leftActions = document.querySelectorAll('.sho1re1-ai-button');
+    leftActions.forEach(el => {
+      const distance = window.innerWidth + el.getBoundingClientRect().width + 24;
+      el.style.setProperty('transform', 'translate3d(' + (-distance * exploreProgress) + 'px,0,0)', 'important');
+      el.style.setProperty('opacity', String(1 - exploreProgress), 'important');
+    });
+    const rightActions = document.querySelectorAll('.saved-posts-btn, .map-style-btn, .s1trigger');
+    rightActions.forEach(el => {
+      const distance = window.innerWidth + el.getBoundingClientRect().width + 24;
+      const y = el.classList.contains('s1trigger') ? ',-50%,0' : ',0,0';
+      el.style.setProperty('transform', 'translate3d(' + (distance * exploreProgress) + y + ')', 'important');
+      el.style.setProperty('opacity', String(1 - exploreProgress), 'important');
+    });
+    const hint = document.querySelector('.s1hint');
+    if (hint) hint.style.setProperty('opacity', String(1 - exploreProgress), 'important');
+
     exploreWhiteout.style.opacity = String(exploreProgress);
     exploreWhiteout.style.pointerEvents = exploreProgress > 0.01 ? 'auto' : 'none';
   }
@@ -373,6 +398,10 @@
       multiplayer.style.removeProperty('transform');
       multiplayer.style.removeProperty('opacity');
     }
+    document.querySelectorAll('.sho1re1-ai-button, .saved-posts-btn, .map-style-btn, .s1trigger, .s1hint').forEach(el => {
+      el.style.removeProperty('transform');
+      el.style.removeProperty('opacity');
+    });
     exploreWhiteout.style.opacity = '';
     exploreWhiteout.style.pointerEvents = '';
     exploreProgress = expanded ? 1 : 0;
