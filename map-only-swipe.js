@@ -202,7 +202,8 @@
 
     /* Header art and multiplayer launcher travel with the same drag progress
        as the Explore rail, then return with it when pulled down. */
-    .brand-link {
+    /* Animate the actual brand artwork, not its wrapping anchor. */
+    #locationTitle {
       transition: transform .58s cubic-bezier(.16,1,.3,1), opacity .42s ease !important;
       will-change: transform, opacity;
     }
@@ -210,7 +211,7 @@
       transition: transform .58s cubic-bezier(.16,1,.3,1), opacity .42s ease !important;
       will-change: transform, opacity;
     }
-    body.sho-explore-expanded .brand-link {
+    body.sho-explore-expanded #locationTitle {
       transform: translate3d(0,-220px,0) !important;
       opacity: 0 !important;
       pointer-events: none !important;
@@ -223,7 +224,7 @@
 
     body.sho-explore-dragging #carousel,
     body.sho-explore-dragging #sho-explore-whiteout,
-    body.sho-explore-dragging .brand-link,
+    body.sho-explore-dragging #locationTitle,
     body.sho-explore-dragging #sho-mp-launch {
       transition: none !important;
     }
@@ -279,10 +280,12 @@
     if (carousel) {
       carousel.style.setProperty('transform', 'translate3d(0,' + (-travel * exploreProgress) + 'px,0)', 'important');
     }
-    const brand = document.querySelector('.brand-link');
-    if (brand) {
-      brand.style.setProperty('transform', 'translate3d(0,' + (-220 * exploreProgress) + 'px,0)', 'important');
-      brand.style.setProperty('opacity', String(1 - exploreProgress), 'important');
+    // Move the real image element. The anchor wrapper is not the artwork and
+    // may not own the image's visual transform in the page's existing CSS.
+    const brandImage = document.getElementById('locationTitle');
+    if (brandImage) {
+      brandImage.style.setProperty('transform', 'translate3d(0,' + (-220 * exploreProgress) + 'px,0)', 'important');
+      brandImage.style.setProperty('opacity', String(1 - exploreProgress), 'important');
     }
     const multiplayer = document.getElementById('sho-mp-launch');
     if (multiplayer) {
@@ -298,10 +301,10 @@
     document.body.classList.toggle('sho-explore-expanded', !!expanded);
     const carousel = document.getElementById('carousel');
     if (carousel) carousel.style.removeProperty('transform');
-    const brand = document.querySelector('.brand-link');
-    if (brand) {
-      brand.style.removeProperty('transform');
-      brand.style.removeProperty('opacity');
+    const brandImage = document.getElementById('locationTitle');
+    if (brandImage) {
+      brandImage.style.removeProperty('transform');
+      brandImage.style.removeProperty('opacity');
     }
     const multiplayer = document.getElementById('sho-mp-launch');
     if (multiplayer) {
