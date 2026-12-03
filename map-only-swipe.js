@@ -322,14 +322,27 @@
   const exploreFocusTravel = 260;
 
   function getCenteredExploreCard() {
-    const cards = Array.from(document.querySelectorAll('#carousel .card'));
+    const carousel = document.getElementById('carousel');
+    if (!carousel) return null;
+    const cards = Array.from(carousel.querySelectorAll('.card'));
     if (!cards.length) return null;
-    const center = window.innerWidth / 2;
-    return cards.reduce((best, card) => {
+
+    // The selected card is whichever item is visually centered in the
+    // horizontal rail now, not permanently cardRefs[0] / the first DOM item.
+    const rail = carousel.getBoundingClientRect();
+    const center = rail.left + rail.width / 2;
+    let nearest = null;
+    let nearestDistance = Infinity;
+    cards.forEach(card => {
       const rect = card.getBoundingClientRect();
+      if (rect.width <= 0 || rect.right <= rail.left || rect.left >= rail.right) return;
       const distance = Math.abs((rect.left + rect.width / 2) - center);
-      return !best || distance < best.distance ? {card, distance} : best;
-    }, null)?.card || cards[0];
+      if (distance < nearestDistance) {
+        nearest = card;
+        nearestDistance = distance;
+      }
+    });
+    return nearest || cards[0];
   }
 
   function rememberExploreCardStyles(card) {
@@ -379,10 +392,21 @@
   }
 
   function paintExploreFocus(progress) {
+    const previousProgress = exploreFocusProgress;
     exploreFocusProgress = Math.max(0, Math.min(1, progress));
     const p = exploreFocusProgress;
     const carousel = document.getElementById('carousel');
     if (!carousel) return;
+
+    // Resolve a fresh target whenever a new focus animation begins. This lets
+    // every currently centered carousel item dock correctly after horizontal
+    // scrolling instead of reusing the first card from an earlier gesture.
+    if (p > 0.001 && previousProgress <= 0.001) {
+      exploreFocusCard = getCenteredExploreCard();
+      carousel.querySelectorAll('.card').forEach(card => {
+        delete card.__shoExploreFocusRect;
+      });
+    }
     if (!exploreFocusCard || !carousel.contains(exploreFocusCard)) {
       exploreFocusCard = getCenteredExploreCard();
     }
@@ -406,12 +430,12 @@
     // Only the chosen card remains visible/interactive; the rest disappear
     // completely and cannot receive taps until the gesture is reversed.
     const targetWidth = 42;
-    cards.forEach(card => {
+    cards.forEach((card, cardIndex) => {
       rememberExploreCardStyles(card);
       const isSelected = card === selected;
       card.classList.toggle('sho-explore-focus-card', isSelected);
       if (isSelected) {
-        const rect = baseRects[cards.indexOf(card)];
+        const rect = baseRects[cardIndex];
         const cardScale = rect.width > 0 ? targetWidth / rect.width : 0.21;
         const currentScale = 1 + (cardScale - 1) * p;
         const dx = targetLeft - rect.left;
@@ -433,14 +457,14 @@
         // Side cards shrink away from the selected middle card:
         // cards on its left exit left; cards on its right exit right.
         const saved = card.__shoExploreSavedStyles;
-        const rect = baseRects[cards.indexOf(card)];
+        const rect = baseRects[cardIndex];
         const baseTransform = saved && saved.computedTransform !== 'none'
           ? saved.computedTransform : '';
         const cardScale = rect && rect.width > 0 ? targetWidth / rect.width : 0.21;
         const currentScale = 1 + (cardScale - 1) * p;
-        const cardCenter = rect ? rect.left + rect.width / 2 : 0;
-        const selectedCenter = selectedRect ? selectedRect.left + selectedRect.width / 2 : window.innerWidth / 2;
-        const exitsLeft = cardCenter < selectedCenter;
+        // Carousel order is the stable left/right relationship to the main
+        // selected card, even while the rail itself is moving during the swipe.
+        const exitsLeft = cardIndex < selectedIndex;
         const travel = rect
           ? (exitsLeft ? rect.left + rect.width + 36 : window.innerWidth - rect.left + 36)
           : window.innerWidth;
