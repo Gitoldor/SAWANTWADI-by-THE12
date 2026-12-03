@@ -192,14 +192,14 @@
         height .58s cubic-bezier(.16,1,.3,1) !important;
     }
     body.sho-explore-expanded #carousel {
-      /* Pin the card rail to the viewport's top edge. Keep it fixed: changing
-         it to position:relative makes it leave its fixed viewport layer. */
+      /* The rail starts at the viewport bottom. Move it upward by exactly
+         its travel distance so its final position is flush with the top. */
       position: fixed !important;
-      top: 0 !important;
-      bottom: auto !important;
+      top: auto !important;
+      bottom: -5px !important;
       left: 0 !important;
       right: 0 !important;
-      transform: none !important;
+      transform: translate3d(0, calc(-100vh + 245px), 0) !important;
       z-index: 9002 !important;
       isolation: isolate;
       touch-action: pan-x;
