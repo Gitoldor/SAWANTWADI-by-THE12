@@ -397,7 +397,15 @@
     document.body.classList.remove('sho-explore-dragging');
     document.body.classList.toggle('sho-explore-expanded', !!expanded);
     const carousel = document.getElementById('carousel');
-    if (carousel) carousel.style.removeProperty('transform');
+    if (carousel) {
+      carousel.style.removeProperty('transform');
+      carousel.style.removeProperty('opacity');
+    }
+    const filters = document.getElementById('filterContainer');
+    if (filters) {
+      filters.style.removeProperty('transform');
+      filters.style.removeProperty('opacity');
+    }
     const photoSwipe = document.getElementById('photoSwipePlugin');
     if (photoSwipe) {
       photoSwipe.style.removeProperty('transform');
@@ -565,6 +573,14 @@
     const dy = event.clientY - startY;
     pointerId = null;
 
+    // Include the final pointer sample: Android can skip the last pointermove
+    // during a fast throw, which otherwise leaves the snap decision using stale
+    // velocity and can strand the artwork/launcher behind the white Explore layer.
+    const upNow = performance.now();
+    const upDt = Math.max(1, upNow - exploreStartTime);
+    const finalVelocity = (event.clientY - exploreLastY) / upDt;
+    if (Math.abs(event.clientY - exploreLastY) > 0) exploreVelocity = finalVelocity;
+
     const expanded = document.body.classList.contains('sho-explore-expanded');
     if (mapOnlyDragActive) {
       const travel = Math.max(1, window.innerHeight + 80);
@@ -618,12 +634,18 @@
       finishMapOnlyDrag(mapOnlyDragProgress > 0.24);
     }
     if (active && !trackingRestore && !document.body.classList.contains('sho-map-only')) {
+      // A canceled Android pointer must settle the same way as a normal release.
+      // Always clear transient inline transforms/opacities through the shared
+      // state setter so PhotoSwipe, multiplayer and the whiteout cannot get stuck.
       document.body.classList.remove('sho-explore-dragging');
       setExploreExpanded(exploreProgress > 0.58);
     }
     active = false;
+    trackingRestore = false;
     pointerId = null;
     exploreGestureAxis = null;
+    exploreVelocity = 0;
+    exploreStartProgress = exploreProgress;
   }
 
   document.addEventListener('pointerdown', onPointerDown, { passive: true, capture: true });
