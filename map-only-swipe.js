@@ -423,19 +423,25 @@
         card.style.setProperty('pointer-events', 'auto', 'important');
         card.setAttribute('aria-hidden', 'false');
       } else {
-        // All remaining cards shrink while travelling left, instead of
-        // staying full-sized in the middle as the focused card moves away.
+        // Side cards shrink away from the selected middle card:
+        // cards on its left exit left; cards on its right exit right.
         const saved = card.__shoExploreSavedStyles;
         const rect = baseRects[cards.indexOf(card)];
         const baseTransform = saved && saved.computedTransform !== 'none'
           ? saved.computedTransform : '';
         const cardScale = rect && rect.width > 0 ? targetWidth / rect.width : 0.21;
         const currentScale = 1 + (cardScale - 1) * p;
-        const leftTravel = rect ? rect.left + rect.width + 36 : window.innerWidth;
+        const cardCenter = rect ? rect.left + rect.width / 2 : 0;
+        const selectedCenter = selectedRect ? selectedRect.left + selectedRect.width / 2 : window.innerWidth / 2;
+        const exitsLeft = cardCenter < selectedCenter;
+        const travel = rect
+          ? (exitsLeft ? rect.left + rect.width + 36 : window.innerWidth - rect.left + 36)
+          : window.innerWidth;
+        const direction = exitsLeft ? -1 : 1;
         card.style.setProperty('transform',
-          'translate3d(' + (-leftTravel * p) + 'px,0,0) scale(' + currentScale + ')' +
+          'translate3d(' + (direction * travel * p) + 'px,0,0) scale(' + currentScale + ')' +
           (baseTransform ? ' ' + baseTransform : ''), 'important');
-        card.style.setProperty('transform-origin', 'top left', 'important');
+        card.style.setProperty('transform-origin', exitsLeft ? 'top right' : 'top left', 'important');
         card.style.setProperty('animation', 'none', 'important');
         card.style.setProperty('transition', 'none', 'important');
         card.style.setProperty('opacity', String(Math.max(0, 1 - p)), 'important');
