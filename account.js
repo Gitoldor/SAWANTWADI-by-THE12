@@ -178,11 +178,17 @@
       const saved = auth.setDisplayName(value);
       saveButton.disabled = false;
       if (saved) {
-        feedback.textContent = "Your display name has been saved.";
-        saveButton.classList.add("is-saved");
-        window.setTimeout(() => saveButton.classList.remove("is-saved"), 1300);
+        // setDisplayName notifies auth listeners synchronously and may redraw this form.
+        const currentFeedback = root.querySelector(".account-save-feedback");
+        const currentButton = root.querySelector("#sho-account-name-form button[type=submit]");
+        if (currentFeedback) currentFeedback.textContent = "Your display name has been saved.";
+        if (currentButton) {
+          currentButton.classList.add("is-saved");
+          window.setTimeout(() => currentButton.classList.remove("is-saved"), 1300);
+        }
       } else {
-        feedback.textContent = "Could not save your name. Please try again.";
+        const currentFeedback = root.querySelector(".account-save-feedback");
+        if (currentFeedback) currentFeedback.textContent = "Could not save your name. Please try again.";
       }
     });
 
