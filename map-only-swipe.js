@@ -573,14 +573,6 @@
     const dy = event.clientY - startY;
     pointerId = null;
 
-    // Include the final pointer sample: Android can skip the last pointermove
-    // during a fast throw, which otherwise leaves the snap decision using stale
-    // velocity and can strand the artwork/launcher behind the white Explore layer.
-    const upNow = performance.now();
-    const upDt = Math.max(1, upNow - exploreStartTime);
-    const finalVelocity = (event.clientY - exploreLastY) / upDt;
-    if (Math.abs(event.clientY - exploreLastY) > 0) exploreVelocity = finalVelocity;
-
     const expanded = document.body.classList.contains('sho-explore-expanded');
     if (mapOnlyDragActive) {
       const travel = Math.max(1, window.innerHeight + 80);
@@ -595,11 +587,14 @@
       // event. This makes a slow pull-down dismiss based on actual drag distance.
       const travel = Math.max(1, window.innerHeight - 245);
       paintExploreProgress(exploreStartProgress - dy / travel);
-      const fastUp = exploreVelocity < -0.55;
-      const fastDown = exploreVelocity > 0.55;
-      // A downward pull closes once the panel has travelled back past its
-      // midpoint; a quick downward flick always closes it.
-      const shouldExpand = fastUp || (!fastDown && exploreProgress > 0.58);
+      const fastUp = exploreVelocity < -0.42;
+      const fastDown = exploreVelocity > 0.42;
+      // Use the last real move sample for flick velocity. Pointer-up often
+      // arrives a few milliseconds later with no movement (or a tiny jitter),
+      // which must not erase the velocity of a deliberate downward throw.
+      // A deliberate downward travel also closes without requiring a full pull.
+      const downwardTravel = dy / travel;
+      const shouldExpand = fastUp || (!fastDown && downwardTravel < 0.28 && exploreProgress > 0.72);
       document.body.classList.remove('sho-explore-dragging');
       setExploreExpanded(shouldExpand);
       return;
@@ -634,11 +629,10 @@
       finishMapOnlyDrag(mapOnlyDragProgress > 0.24);
     }
     if (active && !trackingRestore && !document.body.classList.contains('sho-map-only')) {
-      // A canceled Android pointer must settle the same way as a normal release.
-      // Always clear transient inline transforms/opacities through the shared
-      // state setter so PhotoSwipe, multiplayer and the whiteout cannot get stuck.
+      // If Android cancels the pointer mid-gesture, settle to the nearest stable
+      // state based on the current progress, then clear every transient layer.
       document.body.classList.remove('sho-explore-dragging');
-      setExploreExpanded(exploreProgress > 0.58);
+      setExploreExpanded(exploreProgress > 0.5);
     }
     active = false;
     trackingRestore = false;
