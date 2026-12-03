@@ -418,7 +418,7 @@
       browserEmpty.hidden = false;
       return;
     }
-    browserDomain.textContent = parsed.hostname.replace(/^www\\./, '');
+    browserDomain.textContent = parsed.hostname.replace(/^www\./, '');
     browserEmpty.textContent = 'Loading page preview…';
     browserEmpty.hidden = false;
     browserFrame.src = nextUrl;
