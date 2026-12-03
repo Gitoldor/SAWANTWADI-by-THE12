@@ -54,7 +54,7 @@
 
     accountLink.dataset.fixedDocked = "true";
     dock.appendChild(accountLink);
-    document.body.appendChild(dock);
+    document.documentElement.appendChild(dock);
   }
 
   if (document.readyState === "loading") {
