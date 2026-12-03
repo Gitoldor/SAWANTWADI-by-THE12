@@ -47,3 +47,15 @@ body.sho-account-page{color:var(--ink);font-family:-apple-system,BlinkMacSystemF
 @keyframes accountEnter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 @keyframes accountSpin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Minimal account view: only the signed-in profile and session action. */
+.account-section{display:none!important}
+.account-content{gap:18px;padding-top:20px}
+.account-profile-card{min-height:92px;padding:16px;border-radius:18px}
+.account-avatar-wrap,.account-avatar{width:56px;height:56px;flex-basis:56px}
+.account-avatar{border-radius:17px}
+.account-avatar-wrap:after{border-radius:19px}
+.account-profile-copy h2{font-size:17px}
+.account-profile-copy p:last-child{font-size:12px}
+.account-signout-button{min-height:50px;margin-top:2px;border-radius:14px;font-size:14px;font-weight:650}
+.account-signout-button svg{width:18px;height:18px}
