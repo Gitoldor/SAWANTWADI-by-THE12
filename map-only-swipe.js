@@ -332,17 +332,48 @@
     }, null)?.card || cards[0];
   }
 
-  function clearExploreFocusStyles() {
-    document.querySelectorAll('#carousel .card').forEach(card => {
-      card.classList.remove('sho-explore-focus-card');
-      card.style.removeProperty('transform');
-      card.style.removeProperty('opacity');
-      card.style.removeProperty('z-index');
-      card.style.removeProperty('transform-origin');
-      card.style.removeProperty('pointer-events');
-      card.removeAttribute('aria-hidden');
-      delete card.__shoExploreFocusRect;
+  function rememberExploreCardStyles(card) {
+    if (card.__shoExploreSavedStyles) return;
+    const computed = getComputedStyle(card);
+    const names = ['transform', 'transform-origin', 'opacity', 'z-index',
+      'pointer-events', 'animation', 'transition'];
+    const inline = {};
+    names.forEach(name => {
+      inline[name] = {
+        value: card.style.getPropertyValue(name),
+        priority: card.style.getPropertyPriority(name)
+      };
     });
+    card.__shoExploreSavedStyles = {
+      inline,
+      computedTransform: computed.transform,
+      computedTransformOrigin: computed.transformOrigin,
+      ariaHidden: card.getAttribute('aria-hidden')
+    };
+  }
+
+  function restoreExploreCardStyles(card) {
+    const saved = card.__shoExploreSavedStyles;
+    card.classList.remove('sho-explore-focus-card');
+    if (saved) {
+      Object.keys(saved.inline).forEach(name => {
+        const entry = saved.inline[name];
+        if (entry.value) card.style.setProperty(name, entry.value, entry.priority);
+        else card.style.removeProperty(name);
+      });
+      if (saved.ariaHidden === null) card.removeAttribute('aria-hidden');
+      else card.setAttribute('aria-hidden', saved.ariaHidden);
+      delete card.__shoExploreSavedStyles;
+    } else {
+      ['transform', 'opacity', 'z-index', 'transform-origin', 'pointer-events',
+        'animation', 'transition'].forEach(name => card.style.removeProperty(name));
+      card.removeAttribute('aria-hidden');
+    }
+    delete card.__shoExploreFocusRect;
+  }
+
+  function clearExploreFocusStyles() {
+    document.querySelectorAll('#carousel .card').forEach(restoreExploreCardStyles);
     exploreFocusCard = null;
     exploreFocusBaseRect = null;
   }
@@ -376,6 +407,7 @@
     // completely and cannot receive taps until the gesture is reversed.
     const targetWidth = 42;
     cards.forEach(card => {
+      rememberExploreCardStyles(card);
       const isSelected = card === selected;
       card.classList.toggle('sho-explore-focus-card', isSelected);
       if (isSelected) {
@@ -391,10 +423,16 @@
         card.style.setProperty('pointer-events', 'auto', 'important');
         card.setAttribute('aria-hidden', 'false');
       } else {
-        // Leave every other post exactly where it is and at its original size;
-        // only its opacity changes. No stacking or gathering animation.
-        card.style.removeProperty('transform');
-        card.style.removeProperty('transform-origin');
+        // Freeze the card's exact pre-focus visual transform. This prevents
+        // active-card, nearest-card-pop, hover and spring CSS from moving or
+        // scaling it while its opacity alone is animated.
+        const saved = card.__shoExploreSavedStyles;
+        card.style.setProperty('transform', saved && saved.computedTransform !== 'none'
+          ? saved.computedTransform : 'none', 'important');
+        card.style.setProperty('transform-origin', saved
+          ? saved.computedTransformOrigin : '50% 50%', 'important');
+        card.style.setProperty('animation', 'none', 'important');
+        card.style.setProperty('transition', 'none', 'important');
         card.style.setProperty('opacity', String(Math.max(0, 1 - p)), 'important');
         card.style.setProperty('z-index', '1', 'important');
         card.style.setProperty('pointer-events', 'none', 'important');
