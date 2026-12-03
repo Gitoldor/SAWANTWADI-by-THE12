@@ -160,6 +160,20 @@
     const input = root.querySelector("#sho-account-name");
     const saveButton = form.querySelector("button[type=submit]");
     const feedback = form.querySelector(".account-save-feedback");
+    const motionCard = root.querySelector(".account-identity-main");
+    if (motionCard && window.matchMedia("(hover:hover) and (pointer:fine)").matches) {
+      motionCard.addEventListener("pointermove", event => {
+        const bounds = motionCard.getBoundingClientRect();
+        const x = (event.clientX - bounds.left) / bounds.width - .5;
+        const y = (event.clientY - bounds.top) / bounds.height - .5;
+        motionCard.style.setProperty("--account-tilt-x", (x * 2.2).toFixed(2) + "deg");
+        motionCard.style.setProperty("--account-tilt-y", (y * -2.2).toFixed(2) + "deg");
+      });
+      motionCard.addEventListener("pointerleave", () => {
+        motionCard.style.setProperty("--account-tilt-x", "0deg");
+        motionCard.style.setProperty("--account-tilt-y", "0deg");
+      });
+    }
     const liveName = root.querySelector("[data-live-name]");
     input.addEventListener("input", () => {
       const preview = input.value.trim().replace(/\\s+/g, " ");
