@@ -196,6 +196,14 @@
     body.sho-explore-expanded #sho-explore-whiteout {
       cursor: default;
     }
+
+    body.sho-explore-dragging #carousel,
+    body.sho-explore-dragging #sho-explore-whiteout {
+      transition: none !important;
+    }
+    body.sho-explore-dragging #map {
+      pointer-events: none !important;
+    }
     @media (prefers-reduced-motion: reduce) {
       #sho-explore-whiteout,
       #carousel {
@@ -231,8 +239,31 @@
   exploreWhiteout.setAttribute('aria-hidden', 'true');
   document.body.appendChild(exploreWhiteout);
 
+  let exploreProgress = 0;
+  let exploreStartProgress = 0;
+  let exploreStartTime = 0;
+  let exploreLastY = 0;
+  let exploreVelocity = 0;
+
+  function paintExploreProgress(progress) {
+    exploreProgress = Math.max(0, Math.min(1, progress));
+    const carousel = document.getElementById('carousel');
+    const travel = Math.max(0, window.innerHeight - 245);
+    if (carousel) {
+      carousel.style.transform = 'translate3d(0,' + (-travel * exploreProgress) + 'px,0)';
+    }
+    exploreWhiteout.style.opacity = String(exploreProgress);
+    exploreWhiteout.style.pointerEvents = exploreProgress > 0.01 ? 'auto' : 'none';
+  }
+
   function setExploreExpanded(expanded) {
+    document.body.classList.remove('sho-explore-dragging');
     document.body.classList.toggle('sho-explore-expanded', !!expanded);
+    const carousel = document.getElementById('carousel');
+    if (carousel) carousel.style.transform = '';
+    exploreWhiteout.style.opacity = '';
+    exploreWhiteout.style.pointerEvents = '';
+    exploreProgress = expanded ? 1 : 0;
     const mapRoot = document.getElementById('map');
     if (mapRoot) mapRoot.setAttribute('aria-hidden', expanded ? 'true' : 'false');
     // Leaflet can retain a pressed/dragging state if a gesture is interrupted.
@@ -309,6 +340,30 @@
     active = true;
     trackingRestore = onRestore;
     pointerId = event.pointerId;
+    const isExpanded = document.body.classList.contains('sho-explore-expanded');
+    exploreStartProgress = isExpanded ? 1 : 0;
+    exploreProgress = exploreStartProgress;
+    exploreStartTime = performance.now();
+    exploreLastY = event.clientY;
+    exploreVelocity = 0;
+    if (!trackingRestore && !document.body.classList.contains('sho-map-only')) {
+      document.body.classList.add('sho-explore-dragging');
+    }
+  }
+
+  function onPointerMove(event) {
+    if (!active || event.pointerId !== pointerId || trackingRestore ||
+        document.body.classList.contains('sho-map-only')) return;
+    const dy = event.clientY - startY;
+    const dx = event.clientX - startX;
+    if (Math.abs(dy) < Math.abs(dx) * 1.15 && exploreStartProgress === 0) return;
+    const travel = Math.max(1, window.innerHeight - 245);
+    paintExploreProgress(exploreStartProgress - dy / travel);
+    const now = performance.now();
+    const dt = Math.max(1, now - exploreStartTime);
+    exploreVelocity = (event.clientY - exploreLastY) / dt;
+    exploreLastY = event.clientY;
+    exploreStartTime = now;
   }
 
   function restoreCardsAndExitDrive() {
@@ -333,9 +388,20 @@
     const dx = event.clientX - startX;
     const dy = event.clientY - startY;
     pointerId = null;
-    if (Math.abs(dy) < 75 || Math.abs(dy) < Math.abs(dx) * 1.35) return;
 
     const expanded = document.body.classList.contains('sho-explore-expanded');
+    if (!trackingRestore && !document.body.classList.contains('sho-map-only') &&
+        (expanded || exploreProgress > 0 || dy < 0)) {
+      const fastUp = exploreVelocity < -0.55;
+      const fastDown = exploreVelocity > 0.55;
+      const shouldExpand = fastUp || (!fastDown && exploreProgress >= 0.42);
+      document.body.classList.remove('sho-explore-dragging');
+      setExploreExpanded(shouldExpand);
+      return;
+    }
+
+    if (Math.abs(dy) < 75 || Math.abs(dy) < Math.abs(dx) * 1.35) return;
+
     if (expanded) {
       if (dy > 0) setExploreExpanded(false);
       return;
@@ -359,11 +425,16 @@
   }
 
   function cancelPointer() {
+    if (active && !trackingRestore && !document.body.classList.contains('sho-map-only')) {
+      document.body.classList.remove('sho-explore-dragging');
+      setExploreExpanded(exploreProgress >= 0.42);
+    }
     active = false;
     pointerId = null;
   }
 
   document.addEventListener('pointerdown', onPointerDown, { passive: true, capture: true });
+  document.addEventListener('pointermove', onPointerMove, { passive: true, capture: true });
   document.addEventListener('pointerup', onPointerUp, { passive: true, capture: true });
   document.addEventListener('pointercancel', cancelPointer, { passive: true, capture: true });
 
