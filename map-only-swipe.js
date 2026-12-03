@@ -195,6 +195,34 @@
     }
     body.sho-explore-expanded #sho-explore-whiteout {
       cursor: default;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    /* Keep the map header art and multiplayer launcher anchored to the viewport.
+       They are independent controls, not part of the moving Explore rail. */
+    body.sho-explore-expanded .brand-link {
+      position: fixed !important;
+      top: 0 !important;
+      left: 0 !important;
+      width: 100% !important;
+      height: 220px !important;
+      z-index: 99999 !important;
+      transform: none !important;
+      pointer-events: none !important;
+    }
+    body.sho-explore-expanded #locationTitle {
+      transform: none !important;
+      opacity: 1 !important;
+    }
+    body.sho-explore-expanded #sho-mp-launch {
+      position: fixed !important;
+      top: calc(56.25vw - 58px + env(safe-area-inset-top)) !important;
+      right: 15px !important;
+      left: auto !important;
+      transform: none !important;
+      z-index: 1000006 !important;
     }
 
     body.sho-explore-dragging #carousel,
@@ -392,9 +420,15 @@
     const expanded = document.body.classList.contains('sho-explore-expanded');
     if (!trackingRestore && !document.body.classList.contains('sho-map-only') &&
         (expanded || exploreProgress > 0 || dy < 0)) {
+      // Include the final pointer position even if Android skipped the last move
+      // event. This makes a slow pull-down dismiss based on actual drag distance.
+      const travel = Math.max(1, window.innerHeight - 245);
+      paintExploreProgress(exploreStartProgress - dy / travel);
       const fastUp = exploreVelocity < -0.55;
       const fastDown = exploreVelocity > 0.55;
-      const shouldExpand = fastUp || (!fastDown && exploreProgress >= 0.42);
+      // A downward pull closes once the panel has travelled back past its
+      // midpoint; a quick downward flick always closes it.
+      const shouldExpand = fastUp || (!fastDown && exploreProgress > 0.58);
       document.body.classList.remove('sho-explore-dragging');
       setExploreExpanded(shouldExpand);
       return;
@@ -434,7 +468,7 @@
   }
 
   document.addEventListener('pointerdown', onPointerDown, { passive: true, capture: true });
-  document.addEventListener('pointermove', onPointerMove, { passive: true, capture: true });
+  document.addEventListener('pointermove', onPointerMove, { passive: false, capture: true });
   document.addEventListener('pointerup', onPointerUp, { passive: true, capture: true });
   document.addEventListener('pointercancel', cancelPointer, { passive: true, capture: true });
 
