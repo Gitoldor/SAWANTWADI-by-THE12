@@ -250,7 +250,7 @@
     const carousel = document.getElementById('carousel');
     const travel = Math.max(0, window.innerHeight - 245);
     if (carousel) {
-      carousel.style.transform = 'translate3d(0,' + (-travel * exploreProgress) + 'px,0)';
+      carousel.style.setProperty('transform', 'translate3d(0,' + (-travel * exploreProgress) + 'px,0)', 'important');
     }
     exploreWhiteout.style.opacity = String(exploreProgress);
     exploreWhiteout.style.pointerEvents = exploreProgress > 0.01 ? 'auto' : 'none';
