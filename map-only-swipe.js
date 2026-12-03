@@ -152,6 +152,57 @@
 
     body:not(.sho-map-only) #sho-map-restore-handle { display: none; }
 
+    /* Full-screen Explore expansion: white surface covers the map and captures
+       input while the card rail moves to the top edge. */
+    #sho-explore-whiteout {
+      position: fixed;
+      inset: 0;
+      z-index: 9000;
+      background: #fff;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .48s cubic-bezier(.2,.75,.25,1);
+    }
+    body.sho-explore-expanded #sho-explore-whiteout {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    body.sho-explore-expanded #map {
+      pointer-events: none !important;
+      visibility: hidden !important;
+    }
+    #carousel {
+      transition:
+        transform .58s cubic-bezier(.16,1,.3,1),
+        opacity .42s ease,
+        height .58s cubic-bezier(.16,1,.3,1) !important;
+    }
+    body.sho-explore-expanded #carousel {
+      transform: translate3d(0, calc(-100vh + 245px), 0) !important;
+      z-index: 9002 !important;
+      touch-action: pan-x;
+      overscroll-behavior: contain;
+    }
+    body.sho-explore-expanded #filterContainer,
+    body.sho-explore-expanded .saved-posts-btn,
+    body.sho-explore-expanded .map-style-btn,
+    body.sho-explore-expanded .sho1re1-ai-button,
+    body.sho-explore-expanded .s1trigger,
+    body.sho-explore-expanded .s1hint,
+    body.sho-explore-expanded #map .sho-map-recenter-control {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+    body.sho-explore-expanded #sho-explore-whiteout {
+      cursor: default;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #sho-explore-whiteout,
+      #carousel {
+        transition-duration: .01ms !important;
+      }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       body.sho-map-only #carousel,
       body.sho-map-only #filterContainer,
@@ -174,6 +225,24 @@
   restore.setAttribute('aria-label', 'Show map cards and controls');
   restore.title = 'Swipe up to show places';
   document.body.appendChild(restore);
+
+  const exploreWhiteout = document.createElement('div');
+  exploreWhiteout.id = 'sho-explore-whiteout';
+  exploreWhiteout.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(exploreWhiteout);
+
+  function setExploreExpanded(expanded) {
+    document.body.classList.toggle('sho-explore-expanded', !!expanded);
+    const mapRoot = document.getElementById('map');
+    if (mapRoot) mapRoot.setAttribute('aria-hidden', expanded ? 'true' : 'false');
+    // Leaflet can retain a pressed/dragging state if a gesture is interrupted.
+    if (expanded && window.Sho1re1Map && typeof window.Sho1re1Map.dragging?.disable === 'function') {
+      window.Sho1re1Map.dragging.disable();
+    }
+    if (!expanded && window.Sho1re1Map && typeof window.Sho1re1Map.dragging?.enable === 'function') {
+      window.Sho1re1Map.dragging.enable();
+    }
+  }
 
   // my-location.js creates Recenter inside #map. Tag only that exact control;
   // no map panes, markers, or Leaflet gesture handlers are modified.
@@ -261,6 +330,17 @@
     const dy = event.clientY - startY;
     pointerId = null;
     if (Math.abs(dy) < 75 || Math.abs(dy) < Math.abs(dx) * 1.35) return;
+
+    const expanded = document.body.classList.contains('sho-explore-expanded');
+    if (expanded) {
+      if (dy > 0) setExploreExpanded(false);
+      return;
+    }
+
+    if (!trackingRestore && dy < -75 && !document.body.classList.contains('sho-map-only')) {
+      setExploreExpanded(true);
+      return;
+    }
 
     if (trackingRestore && dy < 0) {
       restoreCardsAndExitDrive();
