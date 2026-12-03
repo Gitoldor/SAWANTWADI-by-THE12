@@ -200,29 +200,25 @@
       user-select: none;
     }
 
-    /* Keep the map header art and multiplayer launcher anchored to the viewport.
-       They are independent controls, not part of the moving Explore rail. */
+    /* Header art and multiplayer launcher travel with the same drag progress
+       as the Explore rail, then return with it when pulled down. */
+    .brand-link {
+      transition: transform .58s cubic-bezier(.16,1,.3,1), opacity .42s ease !important;
+      will-change: transform, opacity;
+    }
+    #sho-mp-launch {
+      transition: transform .58s cubic-bezier(.16,1,.3,1), opacity .42s ease !important;
+      will-change: transform, opacity;
+    }
     body.sho-explore-expanded .brand-link {
-      position: fixed !important;
-      top: 0 !important;
-      left: 0 !important;
-      width: 100% !important;
-      height: 220px !important;
-      z-index: 99999 !important;
-      transform: none !important;
+      transform: translate3d(0,-220px,0) !important;
+      opacity: 0 !important;
       pointer-events: none !important;
     }
-    body.sho-explore-expanded #locationTitle {
-      transform: none !important;
-      opacity: 1 !important;
-    }
     body.sho-explore-expanded #sho-mp-launch {
-      position: fixed !important;
-      top: calc(56.25vw - 58px + env(safe-area-inset-top)) !important;
-      right: 15px !important;
-      left: auto !important;
-      transform: none !important;
-      z-index: 1000006 !important;
+      transform: translate3d(calc(100vw + 90px),0,0) !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
     }
 
     body.sho-explore-dragging #carousel,
@@ -281,6 +277,16 @@
     if (carousel) {
       carousel.style.setProperty('transform', 'translate3d(0,' + (-travel * exploreProgress) + 'px,0)', 'important');
     }
+    const brand = document.querySelector('.brand-link');
+    if (brand) {
+      brand.style.setProperty('transform', 'translate3d(0,' + (-220 * exploreProgress) + 'px,0)', 'important');
+      brand.style.setProperty('opacity', String(1 - exploreProgress), 'important');
+    }
+    const multiplayer = document.getElementById('sho-mp-launch');
+    if (multiplayer) {
+      multiplayer.style.setProperty('transform', 'translate3d(' + ((window.innerWidth + 90) * exploreProgress) + 'px,0,0)', 'important');
+      multiplayer.style.setProperty('opacity', String(1 - exploreProgress), 'important');
+    }
     exploreWhiteout.style.opacity = String(exploreProgress);
     exploreWhiteout.style.pointerEvents = exploreProgress > 0.01 ? 'auto' : 'none';
   }
@@ -289,7 +295,17 @@
     document.body.classList.remove('sho-explore-dragging');
     document.body.classList.toggle('sho-explore-expanded', !!expanded);
     const carousel = document.getElementById('carousel');
-    if (carousel) carousel.style.transform = '';
+    if (carousel) carousel.style.removeProperty('transform');
+    const brand = document.querySelector('.brand-link');
+    if (brand) {
+      brand.style.removeProperty('transform');
+      brand.style.removeProperty('opacity');
+    }
+    const multiplayer = document.getElementById('sho-mp-launch');
+    if (multiplayer) {
+      multiplayer.style.removeProperty('transform');
+      multiplayer.style.removeProperty('opacity');
+    }
     exploreWhiteout.style.opacity = '';
     exploreWhiteout.style.pointerEvents = '';
     exploreProgress = expanded ? 1 : 0;
@@ -393,6 +409,7 @@
     // is allowed to move the whole Explore surface.
     if (exploreGestureAxis === 'horizontal') return;
     if (exploreGestureAxis !== 'vertical') return;
+    if (event.cancelable) event.preventDefault();
     const travel = Math.max(1, window.innerHeight - 245);
     paintExploreProgress(exploreStartProgress - dy / travel);
     const now = performance.now();
