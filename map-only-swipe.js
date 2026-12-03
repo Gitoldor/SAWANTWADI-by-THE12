@@ -123,6 +123,20 @@
       pointer-events: auto;
     }
 
+    /* While the cards are being pulled down, every map control follows the
+       same finger progress instead of waiting for the map-only snap. */
+    body.sho-map-only-dragging #carousel,
+    body.sho-map-only-dragging #filterContainer,
+    body.sho-map-only-dragging .sho1re1-ai-button,
+    body.sho-map-only-dragging .saved-posts-btn,
+    body.sho-map-only-dragging .map-style-btn,
+    body.sho-map-only-dragging .s1trigger,
+    body.sho-map-only-dragging .s1hint,
+    body.sho-map-only-dragging #map .sho-map-recenter-control,
+    body.sho-map-only-dragging #sho-map-restore-handle {
+      transition: none !important;
+    }
+
     /* Drive starts in map-only mode, so the real carousel is off-screen and
        cannot receive a swipe. Reuse its former bottom-screen footprint as a
        transparent swipe surface. Drive's own controls sit above this layer. */
@@ -271,6 +285,54 @@
   let exploreLastY = 0;
   let exploreVelocity = 0;
   let exploreGestureAxis = null;
+  let mapOnlyDragProgress = 0;
+  let mapOnlyDragActive = false;
+
+  function paintMapOnlyProgress(progress) {
+    mapOnlyDragProgress = Math.max(0, Math.min(1, progress));
+    const p = mapOnlyDragProgress;
+    const down = window.innerHeight + 80;
+    const carousel = document.getElementById('carousel');
+    const filters = document.getElementById('filterContainer');
+    if (carousel) carousel.style.setProperty('transform', 'translate3d(0,' + (down * p) + 'px,0)', 'important');
+    if (filters) filters.style.setProperty('transform', 'translate3d(0,' + (down * p) + 'px,0)', 'important');
+    const left = document.querySelector('.sho1re1-ai-button');
+    const right = document.querySelectorAll('.saved-posts-btn, .map-style-btn');
+    if (left) {
+      left.style.setProperty('transform', 'translate3d(' + (-((window.innerWidth + left.getBoundingClientRect().width) * p)) + 'px,0,0)', 'important');
+      left.style.setProperty('opacity', String(1-p), 'important');
+    }
+    right.forEach(el => {
+      el.style.setProperty('transform', 'translate3d(' + ((window.innerWidth + el.getBoundingClientRect().width) * p) + 'px,0,0)', 'important');
+      el.style.setProperty('opacity', String(1-p), 'important');
+    });
+    const notify = document.querySelector('.s1trigger');
+    if (notify) {
+      notify.style.setProperty('transform', 'translate3d(' + ((window.innerWidth + 100) * p) + 'px,-50%,0) scale(1)', 'important');
+      notify.style.setProperty('opacity', String(1-p), 'important');
+    }
+    const hint = document.querySelector('.s1hint');
+    if (hint) hint.style.setProperty('opacity', String(1-p), 'important');
+    const recenter = document.querySelector('#map .sho-map-recenter-control');
+    if (recenter) recenter.style.setProperty('transform', 'translate3d(0,' + (205*p) + 'px,0)', 'important');
+    restore.style.setProperty('transform', 'translate3d(-50%,' + (18*(1-p)) + 'px,0)', 'important');
+    restore.style.setProperty('opacity', String(p), 'important');
+  }
+
+  function finishMapOnlyDrag(enterMapOnly) {
+    document.body.classList.remove('sho-map-only-dragging');
+    document.body.classList.toggle('sho-map-only', !!enterMapOnly);
+    ['#carousel','#filterContainer','.sho1re1-ai-button','.saved-posts-btn','.map-style-btn','.s1trigger','.s1hint','#map .sho-map-recenter-control'].forEach(selector => {
+      document.querySelectorAll(selector).forEach(el => {
+        el.style.removeProperty('transform');
+        el.style.removeProperty('opacity');
+      });
+    });
+    restore.style.removeProperty('transform');
+    restore.style.removeProperty('opacity');
+    mapOnlyDragProgress = enterMapOnly ? 1 : 0;
+    mapOnlyDragActive = false;
+  }
 
   function paintExploreProgress(progress) {
     exploreProgress = Math.max(0, Math.min(1, progress));
@@ -397,6 +459,8 @@
     exploreLastY = event.clientY;
     exploreVelocity = 0;
     exploreGestureAxis = null;
+    mapOnlyDragActive = false;
+    mapOnlyDragProgress = 0;
     if (!trackingRestore && !document.body.classList.contains('sho-map-only')) {
       document.body.classList.add('sho-explore-dragging');
     }
@@ -415,8 +479,23 @@
     if (exploreGestureAxis === 'horizontal') return;
     if (exploreGestureAxis !== 'vertical') return;
     if (event.cancelable) event.preventDefault();
-    const travel = Math.max(1, window.innerHeight - 245);
-    paintExploreProgress(exploreStartProgress - dy / travel);
+
+    // Downward drag collapses the cards into map-only/Drive mode continuously.
+    // Upward drag keeps the existing full-screen Explore expansion behavior.
+    if (!document.body.classList.contains('sho-map-only') &&
+        !document.body.classList.contains('sho-explore-expanded') && dy > 0) {
+      if (!mapOnlyDragActive) {
+        mapOnlyDragActive = true;
+        document.body.classList.remove('sho-explore-dragging');
+        document.body.classList.add('sho-map-only-dragging');
+      }
+      paintMapOnlyProgress(dy / Math.max(1, window.innerHeight + 80));
+    } else if (mapOnlyDragActive) {
+      paintMapOnlyProgress(0);
+    } else {
+      const travel = Math.max(1, window.innerHeight - 245);
+      paintExploreProgress(exploreStartProgress - dy / travel);
+    }
     const now = performance.now();
     const dt = Math.max(1, now - exploreStartTime);
     exploreVelocity = (event.clientY - exploreLastY) / dt;
@@ -448,6 +527,13 @@
     pointerId = null;
 
     const expanded = document.body.classList.contains('sho-explore-expanded');
+    if (mapOnlyDragActive) {
+      const travel = Math.max(1, window.innerHeight + 80);
+      paintMapOnlyProgress(dy / travel);
+      const enterMapOnly = (exploreVelocity > 0.55) || (exploreVelocity >= -0.12 && mapOnlyDragProgress > 0.48);
+      finishMapOnlyDrag(enterMapOnly);
+      return;
+    }
     if (!trackingRestore && !document.body.classList.contains('sho-map-only') &&
         (expanded || exploreProgress > 0 || dy < 0)) {
       // Include the final pointer position even if Android skipped the last move
@@ -489,6 +575,9 @@
   }
 
   function cancelPointer() {
+    if (mapOnlyDragActive) {
+      finishMapOnlyDrag(mapOnlyDragProgress > 0.48);
+    }
     if (active && !trackingRestore && !document.body.classList.contains('sho-map-only')) {
       document.body.classList.remove('sho-explore-dragging');
       setExploreExpanded(exploreProgress > 0.58);
