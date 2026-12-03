@@ -339,6 +339,8 @@
       card.style.removeProperty('opacity');
       card.style.removeProperty('z-index');
       card.style.removeProperty('transform-origin');
+      card.style.removeProperty('pointer-events');
+      card.removeAttribute('aria-hidden');
       delete card.__shoExploreFocusRect;
     });
     exploreFocusCard = null;
@@ -369,21 +371,28 @@
     const selectedRect = baseRects[selectedIndex];
     const targetLeft = 16;
     const targetTop = 16;
-    // Compact thumbnail pile: every card travels to the upper-left, with a
-    // tiny offset so the stack remains visibly layered rather than overlapping.
-    const targetWidth = Math.min(58, Math.max(44, selectedRect.width * 0.34));
-    const scale = selectedRect.width > 0 ? targetWidth / selectedRect.width : 0.34;
+    // Every card converges on the exact same upper-left thumbnail position.
+    // Only the chosen card remains visible/interactive; the rest disappear
+    // completely and cannot receive taps until the gesture is reversed.
+    const targetWidth = 42;
     cards.forEach((card, index) => {
       const rect = baseRects[index];
-      const layer = index - selectedIndex;
-      const dx = targetLeft + Math.max(-1, Math.min(1, layer)) * 5 - rect.left;
-      const dy = targetTop + Math.max(-1, Math.min(1, layer)) * 5 - rect.top;
-      const cardScale = rect.width > 0 ? targetWidth / rect.width : scale;
-      card.classList.toggle('sho-explore-focus-card', card === selected);
+      const cardScale = rect.width > 0 ? targetWidth / rect.width : 0.21;
+      const currentScale = 1 + (cardScale - 1) * p;
+      const dx = targetLeft - rect.left;
+      const dy = targetTop - rect.top;
+      // CSS applies translate before scale, so compensate the translation
+      // by the interpolated scale to land every card at the same screen point.
+      const tx = currentScale ? (dx * p) / currentScale : 0;
+      const ty = currentScale ? (dy * p) / currentScale : 0;
+      const isSelected = card === selected;
+      card.classList.toggle('sho-explore-focus-card', isSelected);
       card.style.setProperty('transform-origin', 'top left', 'important');
-      card.style.setProperty('transform', 'translate3d(' + (dx * p) + 'px,' + (dy * p) + 'px,0) scale(' + (1 + (cardScale - 1) * p) + ')', 'important');
-      card.style.setProperty('opacity', String(card === selected ? 1 : 1 - (p * 0.18)), 'important');
-      card.style.setProperty('z-index', String(card === selected ? 9004 : 9003 - Math.min(20, Math.abs(layer))), 'important');
+      card.style.setProperty('transform', 'translate3d(' + tx + 'px,' + ty + 'px,0) scale(' + currentScale + ')', 'important');
+      card.style.setProperty('opacity', String(isSelected ? 1 : Math.max(0, 1 - p)), 'important');
+      card.style.setProperty('z-index', isSelected ? '9004' : '1', 'important');
+      card.style.setProperty('pointer-events', isSelected ? 'auto' : 'none', 'important');
+      card.setAttribute('aria-hidden', isSelected ? 'false' : 'true');
     });
     if (p > 0 && !exploreFocusHapticSent && navigator.vibrate) {
       navigator.vibrate(12);
