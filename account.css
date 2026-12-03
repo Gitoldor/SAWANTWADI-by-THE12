@@ -148,3 +148,44 @@ body.sho-account-page {
 .account-privacy-note { margin-top: 12px; font-size: 10px; }
 .account-back-link { padding: 3px 2px; }
 @media (min-width: 700px) { .account-content { max-width: 520px; } }
+
+/* Subtle, responsive motion — the same quiet monochrome language as Explore. */
+.account-shell { position:relative; isolation:isolate; }
+.account-shell::before { content:""; position:fixed; z-index:-1; width:310px; height:310px; right:-190px; top:110px; border-radius:50%; pointer-events:none; opacity:.42; background:radial-gradient(circle,rgba(0,0,0,.055),transparent 68%); animation:accountAmbient 12s ease-in-out infinite alternate; }
+.account-intro h1 { animation:accountTitleIn .65s cubic-bezier(.16,1,.3,1) both; }
+.account-content > * { animation:accountSectionIn .65s cubic-bezier(.16,1,.3,1) both; }
+.account-content > *:nth-child(2) { animation-delay:.06s; }
+.account-content > *:nth-child(3) { animation-delay:.12s; }
+.account-content > *:nth-child(4) { animation-delay:.18s; }
+.account-content > *:nth-child(5) { animation-delay:.24s; }
+.account-identity { position:relative; overflow:visible; }
+.account-identity-main { position:relative; transform:perspective(900px) rotateX(var(--account-tilt-y,0deg)) rotateY(var(--account-tilt-x,0deg)); transform-origin:center; transition:transform .22s ease-out; }
+.account-avatar-stage { position:relative; width:68px; height:68px; flex:0 0 68px; border-radius:22px; isolation:isolate; transform:translateZ(0); }
+.account-avatar-stage::before { content:""; position:absolute; inset:-4px; z-index:-1; border-radius:25px; background:conic-gradient(from var(--avatar-angle,0deg),#e7e7e3,#fff,#bdbdb8,#fff,#e7e7e3); animation:accountOrbit 9s linear infinite; }
+.account-avatar-stage::after { content:""; position:absolute; inset:0; border-radius:22px; pointer-events:none; box-shadow:inset 0 0 0 1px #ffffffa8,0 5px 16px #0000000c; }
+.account-avatar-stage .account-avatar-large { width:100%; height:100%; border-radius:19px; }
+.account-avatar-glint { position:absolute; inset:-5px; overflow:hidden; border-radius:25px; pointer-events:none; }
+.account-avatar-glint::after { content:""; position:absolute; top:-30%; bottom:-30%; left:-70%; width:45%; transform:skewX(-20deg); background:linear-gradient(90deg,transparent,#ffffff88,transparent); animation:accountGlint 6.5s ease-in-out infinite; }
+.account-greeting { margin:0 0 5px; color:#a09f99; font-size:8px; line-height:1; font-weight:750; letter-spacing:1.55px; }
+.account-identity-copy h2 { transition:color .2s, transform .25s; }
+.account-editing .account-identity-copy h2 { transform:translateY(-1px); }
+.account-copy-email { width:34px; height:34px; margin-left:auto; display:grid; place-items:center; flex:0 0 34px; border:0; border-radius:50%; background:transparent; color:#77766f; cursor:pointer; transition:background .2s,color .2s,transform .25s cubic-bezier(.16,1.5,.3,1); }
+.account-copy-email svg { width:16px; height:16px; }
+.account-copy-email:active { transform:scale(.84); }
+.account-copy-email.is-copied { background:#11110f; color:#fff; }
+.account-save-button { position:relative; overflow:hidden; }
+.account-save-button::after { content:""; position:absolute; inset:0; transform:translateX(-120%); background:linear-gradient(100deg,transparent,#ffffff25,transparent); }
+.account-save-button:active::after { transform:translateX(120%); transition:transform .5s ease; }
+.account-save-feedback { transition:color .2s; }
+.account-save-button.is-saved { background:#30302c; }
+.account-input-wrap:focus-within { box-shadow:0 0 0 4px #11110f0a; }
+.account-detail-panel { transition:background .2s; }
+.account-detail-panel:active { background:#f8f8f5; }
+@keyframes accountAmbient { from{transform:translate3d(0,0,0)} to{transform:translate3d(-24px,30px,0)} }
+@keyframes accountTitleIn { from{opacity:0;transform:translateY(13px);filter:blur(4px)} to{opacity:1;transform:translateY(0);filter:blur(0)} }
+@keyframes accountSectionIn { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+@keyframes accountOrbit { to{--avatar-angle:360deg} }
+@keyframes accountGlint { 0%,60%{left:-70%} 82%,100%{left:130%} }
+@media (hover:hover) and (pointer:fine) { .account-identity-main { will-change:transform; } .account-copy-email:hover { background:#f0f0ec; color:#111; } .account-signout-button:hover { color:#111; } }
+@media (max-width:360px) { .account-avatar-stage { width:62px; height:62px; flex-basis:62px; } .account-avatar-stage .account-avatar-large { border-radius:18px; } }
+@media(prefers-reduced-motion:reduce) { .account-shell::before,.account-avatar-stage::before,.account-avatar-glint::after { animation:none!important; } .account-content > *, .account-intro h1 { animation:none!important; } .account-identity-main { transform:none!important; transition:none!important; } }
