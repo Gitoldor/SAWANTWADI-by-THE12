@@ -423,19 +423,19 @@
         card.style.setProperty('pointer-events', 'auto', 'important');
         card.setAttribute('aria-hidden', 'false');
       } else {
-        // Every non-selected card travels left together and fades out.
-        // Keep its original size and visual transform while adding a viewport-
-        // space translation large enough to move the whole card past the left edge.
+        // All remaining cards shrink while travelling left, instead of
+        // staying full-sized in the middle as the focused card moves away.
         const saved = card.__shoExploreSavedStyles;
         const rect = baseRects[cards.indexOf(card)];
         const baseTransform = saved && saved.computedTransform !== 'none'
           ? saved.computedTransform : '';
+        const cardScale = rect && rect.width > 0 ? targetWidth / rect.width : 0.21;
+        const currentScale = 1 + (cardScale - 1) * p;
         const leftTravel = rect ? rect.left + rect.width + 36 : window.innerWidth;
         card.style.setProperty('transform',
-          'translate3d(' + (-leftTravel * p) + 'px,0,0)' +
+          'translate3d(' + (-leftTravel * p) + 'px,0,0) scale(' + currentScale + ')' +
           (baseTransform ? ' ' + baseTransform : ''), 'important');
-        card.style.setProperty('transform-origin', saved
-          ? saved.computedTransformOrigin : '50% 50%', 'important');
+        card.style.setProperty('transform-origin', 'top left', 'important');
         card.style.setProperty('animation', 'none', 'important');
         card.style.setProperty('transition', 'none', 'important');
         card.style.setProperty('opacity', String(Math.max(0, 1 - p)), 'important');
