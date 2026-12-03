@@ -171,7 +171,7 @@
     #sho-explore-whiteout {
       position: fixed;
       inset: 0;
-      z-index: 9000;
+      z-index: 9001;
       background: #fff;
       opacity: 0;
       pointer-events: none;
@@ -287,7 +287,11 @@
   const exploreWhiteout = document.createElement('div');
   exploreWhiteout.id = 'sho-explore-whiteout';
   exploreWhiteout.setAttribute('aria-hidden', 'true');
-  document.body.appendChild(exploreWhiteout);
+  // Keep the white layer inside the app wrapper's stacking context. A body-level
+  // overlay at z-index 9000 would sit above the entire wrapper (z-index 100),
+  // so the carousel's z-index could never raise it above that overlay.
+  const appWrapper = document.getElementById('appWrapper');
+  (appWrapper || document.body).appendChild(exploreWhiteout);
 
   let exploreProgress = 0;
   let exploreStartProgress = 0;
