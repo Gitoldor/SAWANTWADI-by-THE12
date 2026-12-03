@@ -381,10 +381,10 @@
       const currentScale = 1 + (cardScale - 1) * p;
       const dx = targetLeft - rect.left;
       const dy = targetTop - rect.top;
-      // CSS applies translate before scale, so compensate the translation
-      // by the interpolated scale to land every card at the same screen point.
-      const tx = currentScale ? (dx * p) / currentScale : 0;
-      const ty = currentScale ? (dy * p) / currentScale : 0;
+      // Translation remains in viewport pixels; scale only affects the card
+      // itself, so every card lands on the same exact top-left point.
+      const tx = dx * p;
+      const ty = dy * p;
       const isSelected = card === selected;
       card.classList.toggle('sho-explore-focus-card', isSelected);
       card.style.setProperty('transform-origin', 'top left', 'important');
