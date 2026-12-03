@@ -184,7 +184,7 @@ body.sho-account-page {
 @keyframes accountAmbient { from{transform:translate3d(0,0,0)} to{transform:translate3d(-24px,30px,0)} }
 @keyframes accountTitleIn { from{opacity:0;transform:translateY(13px);filter:blur(4px)} to{opacity:1;transform:translateY(0);filter:blur(0)} }
 @keyframes accountSectionIn { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
-@keyframes accountOrbit { to{--avatar-angle:360deg} }
+@keyframes accountOrbit { to{transform:rotate(360deg)} }
 @keyframes accountGlint { 0%,60%{left:-70%} 82%,100%{left:130%} }
 @media (hover:hover) and (pointer:fine) { .account-identity-main { will-change:transform; } .account-copy-email:hover { background:#f0f0ec; color:#111; } .account-signout-button:hover { color:#111; } }
 @media (max-width:360px) { .account-avatar-stage { width:62px; height:62px; flex-basis:62px; } .account-avatar-stage .account-avatar-large { border-radius:18px; } }
