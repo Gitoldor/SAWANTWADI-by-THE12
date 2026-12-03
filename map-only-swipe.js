@@ -409,7 +409,6 @@
     if (nextUrl === browserCurrentUrl) return;
     browserCurrentUrl = nextUrl;
     browserOpen.disabled = !nextUrl;
-    browserOpen.onclick = nextUrl ? () => window.open(nextUrl, '_blank', 'noopener') : null;
     if (!nextUrl) {
       browserFrame.removeAttribute('src');
       browserDomain.textContent = 'No linked page';
