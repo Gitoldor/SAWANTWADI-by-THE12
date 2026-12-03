@@ -317,6 +317,7 @@
   let exploreFocusProgress = 0;
   let exploreFocusStartProgress = 0;
   let exploreFocusCard = null;
+  let exploreFocusBaseRect = null;
   let exploreFocusHapticSent = false;
   const exploreFocusTravel = 260;
 
@@ -340,6 +341,7 @@
       card.style.removeProperty('transform-origin');
     });
     exploreFocusCard = null;
+    exploreFocusBaseRect = null;
   }
 
   function paintExploreFocus(progress) {
@@ -353,7 +355,14 @@
     if (!exploreFocusCard) return;
     document.body.classList.toggle('sho-explore-focus', p > 0.001);
     const selected = exploreFocusCard;
-    const rect = selected.getBoundingClientRect();
+    if (!exploreFocusBaseRect) {
+      const initialRect = selected.getBoundingClientRect();
+      exploreFocusBaseRect = {
+        left: initialRect.left, top: initialRect.top,
+        width: initialRect.width, height: initialRect.height
+      };
+    }
+    const rect = exploreFocusBaseRect;
     const targetLeft = 18;
     const targetTop = 18;
     const targetWidth = Math.min(104, Math.max(76, rect.width * 0.62));
