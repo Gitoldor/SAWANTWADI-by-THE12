@@ -1,75 +1,253 @@
-/* Sho1re1 account page UI. Requires google-login.js. */
+/* Sawantwadi account screen. Uses the existing Sho1re1 Google auth session. */
 (function () {
   "use strict";
+
   const root = document.getElementById("sho-account-root");
   if (!root) return;
+
+  let googleButtonTimer = null;
+  let authUnsubscribe = null;
+  let lastRenderState = "";
+
+  const icon = (name) => {
+    const paths = {
+      mail: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/>',
+      user: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.2 3.2-5 7-5s6.2 1.8 7 5"/>',
+      shield: '<path d="M12 3 19 6v5c0 4.6-2.8 7.8-7 10-4.2-2.2-7-5.4-7-10V6l7-3Z"/><path d="m9 12 2 2 4-4"/>',
+      arrow: '<path d="m9 18 6-6-6-6"/>',
+      logout: '<path d="M10 17l5-5-5-5"/><path d="M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/>'
+    };
+    return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + (paths[name] || "") + '</svg>';
+  };
+
+  function escapeHtml(value) {
+    return String(value || "").replace(/[&<>"']/g, c => ({
+      "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+    }[c]));
+  }
+
+  function getInitial(user) {
+    const label = user && (user.displayName || user.googleName || user.email);
+    return String(label || "S").trim().charAt(0).toUpperCase() || "S";
+  }
+
+  function avatarMarkup(user, sizeClass) {
+    const picture = user && typeof user.picture === "string" ? user.picture.trim() : "";
+    if (picture) {
+      return '<img class="account-avatar ' + sizeClass + '" src="' + escapeHtml(picture) + '" alt="" referrerpolicy="no-referrer">';
+    }
+    return '<span class="account-avatar account-avatar-fallback ' + sizeClass + '" aria-hidden="true">' + escapeHtml(getInitial(user)) + '</span>';
+  }
+
+  function setBusy(busy) {
+    root.setAttribute("aria-busy", busy ? "true" : "false");
+  }
+
+  function renderLoading(message) {
+    root.innerHTML = '<div class="account-loading"><span class="account-loader" aria-hidden="true"></span><p>' + escapeHtml(message || "Preparing your account") + '</p></div>';
+    setBusy(true);
+  }
+
+  function renderSignedOut(auth) {
+    root.innerHTML = `
+      <section class="account-panel account-welcome">
+        <div class="account-welcome-art" aria-hidden="true">
+          <span class="welcome-sun"></span><span class="welcome-hill hill-back"></span><span class="welcome-hill hill-front"></span>
+          <span class="welcome-water"></span><span class="welcome-coord">15.90° N · 73.82° E</span>
+          <span class="welcome-place">SAWANTWADI · KONKAN</span>
+        </div>
+        <div class="account-panel-body">
+          <p class="account-section-kicker">WELCOME TO SHO1RE1</p>
+          <h2>Your place, your profile.</h2>
+          <p class="account-description">Sign in with Google to set your display name and keep your Sho1re1 identity on this device.</p>
+          <div class="account-google-wrap"><div data-sho-google-button class="sho-google-button"></div><p class="account-google-loading">Connecting to Google…</p></div>
+          <p class="account-privacy-note">${icon("shield")} Your Google sign-in is used to identify your Sho1re1 profile.</p>
+        </div>
+      </section>
+      <a class="account-back-link" href="index.html">${icon("arrow")} Continue exploring Sawantwadi</a>
+    `;
+    setBusy(false);
+
+    const mount = root.querySelector("[data-sho-google-button]");
+    const loading = root.querySelector(".account-google-loading");
+    let attempts = 0;
+    const showGoogle = () => {
+      if (!mount.isConnected) return;
+      if (auth.isGoogleReady && auth.isGoogleReady()) {
+        if (googleButtonTimer) clearInterval(googleButtonTimer);
+        googleButtonTimer = null;
+        loading.hidden = true;
+        auth.renderButton(mount);
+        return;
+      }
+      attempts++;
+      if (attempts >= 60) {
+        if (googleButtonTimer) clearInterval(googleButtonTimer);
+        googleButtonTimer = null;
+        loading.textContent = "Google sign-in is taking longer than expected. Refresh to try again.";
+      }
+    };
+    showGoogle();
+    if (!auth.isGoogleReady || !auth.isGoogleReady()) {
+      if (googleButtonTimer) clearInterval(googleButtonTimer);
+      googleButtonTimer = setInterval(showGoogle, 250);
+    }
+  }
+
+  function renderSignedIn(auth, user) {
+    if (googleButtonTimer) {
+      clearInterval(googleButtonTimer);
+      googleButtonTimer = null;
+    }
+    const displayName = user.displayName || user.googleName || "Sho1re1 member";
+    const savedName = user.displayName || "";
+    const email = user.email || "Google account";
+    root.innerHTML = `
+      <section class="account-panel account-identity">
+        <div class="account-identity-main">
+          ${avatarMarkup(user, "account-avatar-large")}
+          <div class="account-identity-copy">
+            <p class="account-section-kicker">YOUR PROFILE</p>
+            <h2>${escapeHtml(displayName)}</h2>
+            <p class="account-email">${escapeHtml(email)}</p>
+          </div>
+        </div>
+        <div class="account-identity-foot">
+          <span class="account-identity-symbol">${icon("user")}</span>
+          <span>Personal profile</span>
+          <span class="account-foot-arrow">${icon("arrow")}</span>
+        </div>
+      </section>
+
+      <section class="account-section">
+        <div class="account-section-heading">
+          <div><p class="account-section-kicker">PROFILE DETAILS</p><h3>How people see you</h3></div>
+        </div>
+        <form id="sho-account-name-form" class="account-panel account-edit-panel">
+          <label for="sho-account-name">Display name</label>
+          <div class="account-input-wrap">${icon("user")}<input id="sho-account-name" name="displayName" maxlength="32" autocomplete="nickname" required value="${escapeHtml(savedName)}" placeholder="Add a display name"></div>
+          <p class="account-field-help">This name can appear with your contributions across Sho1re1.</p>
+          <button type="submit" class="account-save-button">Save changes <span>${icon("arrow")}</span></button>
+          <p class="account-save-feedback" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <section class="account-section">
+        <div class="account-section-heading"><div><p class="account-section-kicker">SIGN-IN DETAILS</p><h3>Google account</h3></div></div>
+        <div class="account-panel account-detail-panel">
+          <div class="account-detail-icon">${icon("mail")}</div>
+          <div class="account-detail-copy"><strong>Email address</strong><span>${escapeHtml(email)}</span></div>
+          <span class="account-detail-lock" aria-label="Managed by Google">${icon("shield")}</span>
+        </div>
+        <p class="account-section-note">Your email comes from Google sign-in and cannot be edited here.</p>
+      </section>
+
+      <section class="account-section account-device-section">
+        <div class="account-section-heading"><div><p class="account-section-kicker">SESSION</p><h3>This device</h3></div></div>
+        <div class="account-panel account-device-panel">
+          <div class="account-device-dot"></div>
+          <div><strong>Profile saved on this device</strong><p>Your Sho1re1 profile is currently stored locally. It is not automatically synced across devices.</p></div>
+        </div>
+      </section>
+
+      <section class="account-actions">
+        <button type="button" id="sho-account-signout" class="account-signout-button">${icon("logout")} Sign out</button>
+      </section>
+    `;
+    setBusy(false);
+
+    const form = root.querySelector("#sho-account-name-form");
+    const input = root.querySelector("#sho-account-name");
+    const saveButton = form.querySelector("button[type=submit]");
+    const feedback = form.querySelector(".account-save-feedback");
+
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      const value = input.value.trim().replace(/\s+/g, " ");
+      if (!value) {
+        feedback.textContent = "Enter a display name first.";
+        input.focus();
+        return;
+      }
+      if (value.length > 32) {
+        feedback.textContent = "Keep your display name to 32 characters or fewer.";
+        input.focus();
+        return;
+      }
+      saveButton.disabled = true;
+      const saved = auth.setDisplayName(value);
+      saveButton.disabled = false;
+      if (saved) {
+        feedback.textContent = "Your display name has been saved.";
+        saveButton.classList.add("is-saved");
+        window.setTimeout(() => saveButton.classList.remove("is-saved"), 1300);
+      } else {
+        feedback.textContent = "Could not save your name. Please try again.";
+      }
+    });
+
+    root.querySelector("#sho-account-signout").addEventListener("click", () => {
+      if (!window.confirm("Sign out of your Sho1re1 account on this device?")) return;
+      auth.signOut();
+      render();
+    });
+
+    const photo = root.querySelector(".account-avatar-large");
+    if (photo && photo.tagName === "IMG") {
+      photo.addEventListener("error", () => {
+        const fallback = document.createElement("span");
+        fallback.className = "account-avatar account-avatar-fallback account-avatar-large";
+        fallback.textContent = getInitial(user);
+        photo.replaceWith(fallback);
+      }, { once:true });
+    }
+  }
 
   function render() {
     const auth = window.Sho1re1Auth;
     if (!auth) {
-      root.innerHTML = '<p class="sho-account-loading">Account service unavailable. Please refresh.</p>';
+      renderLoading("Account service is starting");
       return;
     }
-    const user = auth.getUser();
-    if (!user) {
-      root.innerHTML = `
-        <div class="sho-account-empty">
-          <div class="sho-account-avatar">S</div>
-          <h2>You’re not signed in</h2>
-          <p>Use your Google account to create your Sho1re1 profile.</p>
-          <div data-sho-google-button class="sho-google-button"></div>
-        </div>`;
-      const button = root.querySelector("[data-sho-google-button]");
-      if (auth.isGoogleReady()) auth.renderButton(button);
-      else {
-        button.innerHTML = '<span class="sho-google-loading">Preparing Google sign-in…</span>';
-        const timer = setInterval(() => {
-          if (auth.isGoogleReady()) { clearInterval(timer); auth.renderButton(button); }
-        }, 250);
-        setTimeout(() => clearInterval(timer), 15000);
-      }
-      return;
-    }
-    root.innerHTML = `
-      <div class="sho-account-profile">
-        <div class="sho-account-avatar-wrap">
-          ${user.picture ? '<img class="sho-account-avatar-img" src="' + escapeAttr(user.picture) + '" alt="">' : '<div class="sho-account-avatar">' + escapeHtml((user.displayName || "S").slice(0,1).toUpperCase()) + '</div>'}
-          <span class="sho-account-online"></span>
-        </div>
-        <span class="sho-account-status">GOOGLE ACCOUNT CONNECTED</span>
-        <h2>${escapeHtml(user.displayName || user.googleName || "Sho1re1 member")}</h2>
-        <p class="sho-account-email">${escapeHtml(user.email)}</p>
-        <form id="sho-account-name-form" class="sho-account-name-form">
-          <label for="sho-account-name">Your Sho1re1 display name</label>
-          <input id="sho-account-name" maxlength="32" required value="${escapeAttr(user.displayName || "")}" placeholder="Choose a name">
-          <button type="submit" class="sho-auth-primary">Update name</button>
-        </form>
-        <button type="button" id="sho-account-signout" class="sho-account-signout">Sign out</button>
-        <p class="sho-account-note">This profile is currently stored on this device. It is not a cloud-synced account.</p>
-      </div>`;
-    root.querySelector("#sho-account-name-form").addEventListener("submit", event => {
-      event.preventDefault();
-      if (auth.setDisplayName(root.querySelector("#sho-account-name").value)) {
-        const button = root.querySelector("#sho-account-name-form button");
-        button.textContent = "Saved";
-        setTimeout(() => { if (button.isConnected) button.textContent = "Update name"; }, 1400);
-      }
-    });
-    root.querySelector("#sho-account-signout").addEventListener("click", () => {
-      auth.signOut();
-      render();
-    });
+    const user = auth.getUser ? auth.getUser() : null;
+    const state = user && user.email ? "signed-in:" + user.email + ":" + (user.displayName || "") : "signed-out";
+    if (state === lastRenderState && root.dataset.rendered === "1") return;
+    lastRenderState = state;
+    root.dataset.rendered = "1";
+    if (user && user.email) renderSignedIn(auth, user);
+    else renderSignedOut(auth);
   }
-  function escapeHtml(value) {
-    return String(value || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
-  }
-  function escapeAttr(value) { return escapeHtml(value); }
 
-  if (window.Sho1re1Auth) {
-    render();
-    window.Sho1re1Auth.onChange(render);
+  function start() {
+    if (window.Sho1re1Auth) {
+      render();
+      if (!authUnsubscribe && window.Sho1re1Auth.onChange) {
+        authUnsubscribe = window.Sho1re1Auth.onChange(() => {
+          lastRenderState = "";
+          render();
+        });
+      }
+      return;
+    }
+    renderLoading("Preparing your account");
+    let attempts = 0;
+    const wait = setInterval(() => {
+      attempts++;
+      if (window.Sho1re1Auth) {
+        clearInterval(wait);
+        start();
+      } else if (attempts >= 60) {
+        clearInterval(wait);
+        root.innerHTML = '<div class="account-panel account-error"><h2>Account unavailable</h2><p>We could not start the sign-in service. Check your connection and refresh the page.</p><button type="button" id="account-retry" class="account-save-button">Try again</button></div>';
+        root.querySelector("#account-retry").addEventListener("click", () => location.reload());
+        setBusy(false);
+      }
+    }, 250);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", start, { once:true });
   } else {
-    window.addEventListener("load", render, { once: true });
-    setTimeout(render, 300);
+    start();
   }
 })();
