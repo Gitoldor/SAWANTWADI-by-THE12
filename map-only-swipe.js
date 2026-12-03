@@ -336,7 +336,7 @@
     if (card.__shoExploreSavedStyles) return;
     const computed = getComputedStyle(card);
     const names = ['transform', 'transform-origin', 'opacity', 'z-index',
-      'pointer-events', 'animation', 'transition'];
+      'pointer-events', 'animation', 'transition', 'position', 'left', 'top'];
     const inline = {};
     names.forEach(name => {
       inline[name] = {
@@ -366,7 +366,7 @@
       delete card.__shoExploreSavedStyles;
     } else {
       ['transform', 'opacity', 'z-index', 'transform-origin', 'pointer-events',
-        'animation', 'transition'].forEach(name => card.style.removeProperty(name));
+        'animation', 'transition', 'position', 'left', 'top'].forEach(name => card.style.removeProperty(name));
       card.removeAttribute('aria-hidden');
     }
     delete card.__shoExploreFocusRect;
@@ -416,8 +416,15 @@
         const currentScale = 1 + (cardScale - 1) * p;
         const dx = targetLeft - rect.left;
         const dy = targetTop - rect.top;
+        // Move the selected card using relative offsets, not a transform
+        // translation. Its parent carousel is transformed during stage one,
+        // so mixing viewport rect coordinates into the card transform can
+        // leave the thumbnail visually centered on some layouts.
+        card.style.setProperty('position', 'relative', 'important');
+        card.style.setProperty('left', (dx * p) + 'px', 'important');
+        card.style.setProperty('top', (dy * p) + 'px', 'important');
         card.style.setProperty('transform-origin', 'top left', 'important');
-        card.style.setProperty('transform', 'translate3d(' + (dx * p) + 'px,' + (dy * p) + 'px,0) scale(' + currentScale + ')', 'important');
+        card.style.setProperty('transform', 'scale(' + currentScale + ')', 'important');
         card.style.setProperty('opacity', '1', 'important');
         card.style.setProperty('z-index', '9004', 'important');
         card.style.setProperty('pointer-events', 'auto', 'important');
