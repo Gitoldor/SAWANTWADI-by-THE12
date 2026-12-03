@@ -192,8 +192,10 @@
         height .58s cubic-bezier(.16,1,.3,1) !important;
     }
     body.sho-explore-expanded #carousel {
+      position: relative !important;
       transform: translate3d(0, calc(-100vh + 245px), 0) !important;
       z-index: 9002 !important;
+      isolation: isolate;
       touch-action: pan-x;
       overscroll-behavior: contain;
     }
