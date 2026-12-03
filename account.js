@@ -52,11 +52,11 @@
     root.innerHTML = `
       <section class="account-panel account-welcome">
         <div class="account-panel-body">
-          <p class="account-section-kicker">SIGN IN</p>
-          <h2>Your account, across THE12.</h2>
-          <p class="account-description">Sign in with Google to manage your profile and use your existing account across supported THE12 experiences.</p>
+          
+          <h2>Sign in</h2>
+          <p class="account-description">Use your Google account to continue.</p>
           <div class="account-google-wrap"><div data-sho-google-button class="sho-google-button"></div><p class="account-google-loading">Connecting to Google…</p></div>
-          <p class="account-privacy-note">${icon("shield")} Google sign-in securely identifies your account.</p>
+          <p class="account-privacy-note">${icon("shield")} Your account is protected by Google.</p>
         </div>
       </section>
       <a class="account-back-link" href="index.html">${icon("arrow")} Back to exploring</a>
@@ -102,7 +102,7 @@
         <div class="account-identity-main">
           ${avatarMarkup(user, "account-avatar-large")}
           <div class="account-identity-copy">
-            <p class="account-section-kicker">YOUR PROFILE</p>
+            
             <h2>${escapeHtml(displayName)}</h2>
             <p class="account-email">${escapeHtml(email)}</p>
           </div>
@@ -116,19 +116,19 @@
 
       <section class="account-section">
         <div class="account-section-heading">
-          <div><p class="account-section-kicker">PROFILE DETAILS</p><h3>How people see you</h3></div>
+          <div><h3>Profile name</h3></div>
         </div>
         <form id="sho-account-name-form" class="account-panel account-edit-panel">
           <label for="sho-account-name">Display name</label>
           <div class="account-input-wrap">${icon("user")}<input id="sho-account-name" name="displayName" maxlength="32" autocomplete="nickname" required value="${escapeHtml(savedName)}" placeholder="Add a display name"></div>
-          <p class="account-field-help">This name can appear with your contributions across Sho1re1.</p>
+          <p class="account-field-help">This is the name shown with your posts and contributions.</p>
           <button type="submit" class="account-save-button">Save changes <span>${icon("arrow")}</span></button>
           <p class="account-save-feedback" role="status" aria-live="polite"></p>
         </form>
       </section>
 
       <section class="account-section">
-        <div class="account-section-heading"><div><p class="account-section-kicker">SIGN-IN DETAILS</p><h3>Google account</h3></div></div>
+        <div class="account-section-heading"><div><h3>Google account</h3></div></div>
         <div class="account-panel account-detail-panel">
           <div class="account-detail-icon">${icon("mail")}</div>
           <div class="account-detail-copy"><strong>Email address</strong><span>${escapeHtml(email)}</span></div>
@@ -138,10 +138,10 @@
       </section>
 
       <section class="account-section account-device-section">
-        <div class="account-section-heading"><div><p class="account-section-kicker">SESSION</p><h3>This device</h3></div></div>
+        <div class="account-section-heading"><div><h3></h3></div></div>
         <div class="account-panel account-device-panel">
           <div class="account-device-dot"></div>
-          <div><strong>Profile saved on this device</strong><p>Your Sho1re1 profile is currently stored locally. It is not automatically synced across devices.</p></div>
+          <div><strong>Saved on this device</strong><p>Your profile details are saved on this device.</p></div>
         </div>
       </section>
 
@@ -188,7 +188,7 @@
     });
 
     root.querySelector("#sho-account-signout").addEventListener("click", () => {
-      if (!window.confirm("Sign out of your Sho1re1 account on this device?")) return;
+      if (!window.confirm("Sign out?")) return;
       auth.signOut();
       render();
     });
