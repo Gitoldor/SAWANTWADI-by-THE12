@@ -107,29 +107,39 @@
       });
     });
 
-    // Keep the clicked card highlighted after the carousel's native snap settles.
-    carousel.addEventListener('scrollend', function () {
+    // Keep the active class synchronized with the card visually centered in
+    // the rail. A debounced scroll fallback is important on browsers where
+    // scrollend is delayed or inconsistently delivered.
+    var activeSyncTimer = null;
+    function syncCenteredCard() {
       var cards = carousel.querySelectorAll('.card');
       if (!cards.length) return;
-
-      var center = carousel.getBoundingClientRect().left + carousel.clientWidth / 2;
+      var rail = carousel.getBoundingClientRect();
+      var center = rail.left + carousel.clientWidth / 2;
       var nearest = null;
       var nearestDistance = Infinity;
-
       cards.forEach(function (card) {
         var rect = card.getBoundingClientRect();
+        if (rect.width <= 0 || rect.right <= rail.left || rect.left >= rail.right) return;
         var distance = Math.abs((rect.left + rect.width / 2) - center);
         if (distance < nearestDistance) {
           nearestDistance = distance;
           nearest = card;
         }
       });
-
       if (nearest && typeof cardRefs !== 'undefined' &&
           Array.isArray(cardRefs) && typeof window.setActive === 'function') {
         var index = cardRefs.indexOf(nearest);
         if (index >= 0) window.setActive(index);
       }
+    }
+    carousel.addEventListener('scroll', function () {
+      if (activeSyncTimer) clearTimeout(activeSyncTimer);
+      activeSyncTimer = setTimeout(syncCenteredCard, 90);
+    }, { passive: true });
+    carousel.addEventListener('scrollend', function () {
+      if (activeSyncTimer) clearTimeout(activeSyncTimer);
+      syncCenteredCard();
     });
   }
 
