@@ -183,6 +183,11 @@
     }
     /* Second Explore stage: isolate the centered card and dock it at the
        upper-left while the remaining rail fades away. */
+    body.sho-explore-focus #carousel {
+      scroll-snap-type: none !important;
+      scroll-behavior: auto !important;
+      overflow-anchor: none !important;
+    }
     body.sho-explore-focus #carousel .card {
       transition: none !important;
       will-change: transform, opacity;
@@ -327,12 +332,13 @@
     const cards = Array.from(carousel.querySelectorAll('.card'));
     if (!cards.length) return null;
 
-    // The selected card is whichever item is visually centered in the
-    // horizontal rail now, not permanently cardRefs[0] / the first DOM item.
     const rail = carousel.getBoundingClientRect();
     const center = rail.left + rail.width / 2;
     let nearest = null;
     let nearestDistance = Infinity;
+
+    // Measure every card in the actual scroll viewport. This deliberately
+    // ignores the first DOM card and also works when the rail is mid-scroll.
     cards.forEach(card => {
       const rect = card.getBoundingClientRect();
       if (rect.width <= 0 || rect.right <= rail.left || rect.left >= rail.right) return;
@@ -440,15 +446,17 @@
         const currentScale = 1 + (cardScale - 1) * p;
         const dx = targetLeft - rect.left;
         const dy = targetTop - rect.top;
-        // Move the selected card using relative offsets, not a transform
-        // translation. Its parent carousel is transformed during stage one,
-        // so mixing viewport rect coordinates into the card transform can
-        // leave the thumbnail visually centered on some layouts.
-        card.style.setProperty('position', 'relative', 'important');
-        card.style.setProperty('left', (dx * p) + 'px', 'important');
-        card.style.setProperty('top', (dy * p) + 'px', 'important');
+        // Translate the card from its measured viewport position into the
+        // fixed upper-left target. Use transform translation so scrolling,
+        // flex positioning and carousel snap cannot cancel the movement.
+        const railRect = carousel.getBoundingClientRect();
+        const targetX = railRect.left + targetLeft;
         card.style.setProperty('transform-origin', 'top left', 'important');
-        card.style.setProperty('transform', 'scale(' + currentScale + ')', 'important');
+        card.style.setProperty('animation', 'none', 'important');
+        card.style.setProperty('transition', 'none', 'important');
+        card.style.setProperty('transform',
+          'translate3d(' + ((targetX - rect.left) * p) + 'px,' +
+          (dy * p) + 'px,0) scale(' + currentScale + ')', 'important');
         card.style.setProperty('opacity', '1', 'important');
         card.style.setProperty('z-index', '9004', 'important');
         card.style.setProperty('pointer-events', 'auto', 'important');
