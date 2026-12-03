@@ -691,6 +691,7 @@
 
     const expanded = document.body.classList.contains('sho-explore-expanded');
     if (expanded) {
+      document.body.classList.remove('sho-explore-dragging');
       const nextFocus = exploreFocusStartProgress - dy / exploreFocusTravel;
       if (dy > 0 && nextFocus <= 0.001 && dy > (exploreFocusStartProgress * exploreFocusTravel + 55)) {
         paintExploreFocus(0);
