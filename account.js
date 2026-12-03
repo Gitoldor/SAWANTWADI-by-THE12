@@ -42,7 +42,7 @@
     const preview=root.querySelector("[data-preview-name]"),save=form.querySelector('[type="submit"]');
     input.addEventListener("input",()=>{const v=input.value.trim().replace(/\s+/g," ");preview.textContent=v||name;});
     form.addEventListener("submit",e=>{e.preventDefault();const v=input.value.trim().replace(/\s+/g," ");if(!v){feedback.textContent="Enter a name first.";input.focus();return}if(v.length>32){feedback.textContent="Use 32 characters or fewer.";return}save.disabled=true;const ok=auth.setDisplayName(v);save.disabled=false;const f=root.querySelector(".account-save-feedback");if(f)f.textContent=ok?"Your name has been saved.":"Could not save your name. Try again.";});
-    root.querySelector("#sho-account-signout").addEventListener("click",()=>{if(!window.confirm("Sign out of this device?"))return;auth.signOut();lastState="";render()});
+    root.querySelector("#sho-account-signout").addEventListener("click",event=>{const button=event.currentTarget;if(button.disabled)return;button.disabled=true;button.setAttribute("aria-busy","true");try{auth.signOut()}catch(error){button.disabled=false;button.removeAttribute("aria-busy");console.error("Sho1re1 sign out failed.",error)}});
     const photo=root.querySelector(".account-avatar");if(photo&&photo.tagName==="IMG")photo.addEventListener("error",()=>{const el=document.createElement("span");el.className="account-avatar account-avatar-fallback";el.textContent=initial(user);photo.replaceWith(el)},{once:true});
   }
   function render(){
