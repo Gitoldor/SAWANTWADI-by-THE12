@@ -51,20 +51,15 @@
   function renderSignedOut(auth) {
     root.innerHTML = `
       <section class="account-panel account-welcome">
-        <div class="account-welcome-art" aria-hidden="true">
-          <span class="welcome-sun"></span><span class="welcome-hill hill-back"></span><span class="welcome-hill hill-front"></span>
-          <span class="welcome-water"></span><span class="welcome-coord">15.90° N · 73.82° E</span>
-          <span class="welcome-place">SAWANTWADI · KONKAN</span>
-        </div>
         <div class="account-panel-body">
-          <p class="account-section-kicker">WELCOME TO SHO1RE1</p>
-          <h2>Your place, your profile.</h2>
-          <p class="account-description">Sign in with Google to set your display name and keep your Sho1re1 identity on this device.</p>
+          <p class="account-section-kicker">SIGN IN</p>
+          <h2>Your account, across THE12.</h2>
+          <p class="account-description">Sign in with Google to manage your profile and use your existing account across supported THE12 experiences.</p>
           <div class="account-google-wrap"><div data-sho-google-button class="sho-google-button"></div><p class="account-google-loading">Connecting to Google…</p></div>
-          <p class="account-privacy-note">${icon("shield")} Your Google sign-in is used to identify your Sho1re1 profile.</p>
+          <p class="account-privacy-note">${icon("shield")} Google sign-in securely identifies your account.</p>
         </div>
       </section>
-      <a class="account-back-link" href="index.html">${icon("arrow")} Continue exploring Sawantwadi</a>
+      <a class="account-back-link" href="index.html">${icon("arrow")} Back to exploring</a>
     `;
     setBusy(false);
 
