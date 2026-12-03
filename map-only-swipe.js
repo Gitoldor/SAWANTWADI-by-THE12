@@ -323,8 +323,6 @@
   function getCenteredExploreCard() {
     const cards = Array.from(document.querySelectorAll('#carousel .card'));
     if (!cards.length) return null;
-    const activeCard = document.querySelector('#carousel .card.active');
-    if (activeCard) return activeCard;
     const center = window.innerWidth / 2;
     return cards.reduce((best, card) => {
       const rect = card.getBoundingClientRect();
@@ -693,7 +691,15 @@
 
     const expanded = document.body.classList.contains('sho-explore-expanded');
     if (expanded) {
-      paintExploreFocus(exploreFocusStartProgress - dy / exploreFocusTravel);
+      const nextFocus = exploreFocusStartProgress - dy / exploreFocusTravel;
+      if (dy > 0 && nextFocus <= 0.001 && dy > (exploreFocusStartProgress * exploreFocusTravel + 55)) {
+        paintExploreFocus(0);
+        setExploreExpanded(false);
+      } else if (dy > 75 && exploreFocusStartProgress <= 0.001) {
+        setExploreExpanded(false);
+      } else {
+        paintExploreFocus(nextFocus);
+      }
       active = false;
       pointerId = null;
       return;
