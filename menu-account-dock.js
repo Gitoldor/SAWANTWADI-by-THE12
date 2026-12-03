@@ -33,7 +33,7 @@
         background:#f0f1f3;border:1px solid rgba(0,0,0,.06);
       }
       .menu-account-dock .feed-icon img {
-        width:100%;height:100%;display:block;object-fit:cover;border-radius:50%;
+        width:100%;height:100%;display:block;object-fit:cover;border-radius:13px;
       }
       .menu-account-dock .account-copy { min-width:0;display:flex;flex-direction:column;gap:4px; }
       .menu-account-dock .account-primary {
