@@ -47,11 +47,6 @@
           <p class="account-save-feedback" role="status" aria-live="polite"></p>
         </form>
       </section>
-      <section class="account-section">
-        <div class="account-section-head"><h3>Sign-in method</h3><span>GOOGLE</span></div>
-        <div class="account-setting-row"><span class="account-setting-icon">${icon("mail")}</span><div class="account-setting-copy"><strong>Email address</strong><span>${esc(email)}</span></div><button type="button" class="account-row-action" id="account-copy-email" aria-label="Copy email">↗</button></div>
-        <p class="account-info-note">Your email is managed by Google and cannot be changed here. Your profile details are saved on this device.</p>
-      </section>
       <button type="button" id="sho-account-signout" class="account-signout-button">${icon("logout")} Sign out of this device</button>`;
     busy(false);
     const form=root.querySelector("#sho-account-name-form"),input=root.querySelector("#sho-account-name"),feedback=root.querySelector(".account-save-feedback");
