@@ -530,7 +530,7 @@
     if (mapOnlyDragActive) {
       const travel = Math.max(1, window.innerHeight + 80);
       paintMapOnlyProgress(dy / travel);
-      const enterMapOnly = (exploreVelocity > 0.55) || (exploreVelocity >= -0.12 && mapOnlyDragProgress > 0.48);
+      const enterMapOnly = (exploreVelocity > 0.55) || (exploreVelocity >= -0.12 && mapOnlyDragProgress > 0.24);
       finishMapOnlyDrag(enterMapOnly);
       return;
     }
@@ -576,7 +576,7 @@
 
   function cancelPointer() {
     if (mapOnlyDragActive) {
-      finishMapOnlyDrag(mapOnlyDragProgress > 0.48);
+      finishMapOnlyDrag(mapOnlyDragProgress > 0.24);
     }
     if (active && !trackingRestore && !document.body.classList.contains('sho-map-only')) {
       document.body.classList.remove('sho-explore-dragging');
