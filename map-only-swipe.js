@@ -181,6 +181,21 @@
       opacity: 1;
       pointer-events: auto;
     }
+    /* Second Explore stage: isolate the centered card and dock it at the
+       upper-left while the remaining rail fades away. */
+    body.sho-explore-focus #carousel .card {
+      transition: none !important;
+      will-change: transform, opacity;
+    }
+    body.sho-explore-focus #carousel .card.sho-explore-focus-card {
+      position: relative;
+      z-index: 9004 !important;
+      transform-origin: top left !important;
+      pointer-events: auto !important;
+    }
+    body.sho-explore-focus #carousel .card:not(.sho-explore-focus-card) {
+      pointer-events: none !important;
+    }
     body.sho-explore-expanded #map {
       pointer-events: none !important;
       visibility: hidden !important;
@@ -299,6 +314,73 @@
   const appWrapper = document.getElementById('appWrapper');
   (appWrapper || document.body).appendChild(exploreWhiteout);
 
+  let exploreFocusProgress = 0;
+  let exploreFocusStartProgress = 0;
+  let exploreFocusCard = null;
+  let exploreFocusHapticSent = false;
+  const exploreFocusTravel = 260;
+
+  function getCenteredExploreCard() {
+    const cards = Array.from(document.querySelectorAll('#carousel .card'));
+    if (!cards.length) return null;
+    const activeCard = document.querySelector('#carousel .card.active');
+    if (activeCard) return activeCard;
+    const center = window.innerWidth / 2;
+    return cards.reduce((best, card) => {
+      const rect = card.getBoundingClientRect();
+      const distance = Math.abs((rect.left + rect.width / 2) - center);
+      return !best || distance < best.distance ? {card, distance} : best;
+    }, null)?.card || cards[0];
+  }
+
+  function clearExploreFocusStyles() {
+    document.querySelectorAll('#carousel .card').forEach(card => {
+      card.classList.remove('sho-explore-focus-card');
+      card.style.removeProperty('transform');
+      card.style.removeProperty('opacity');
+      card.style.removeProperty('z-index');
+      card.style.removeProperty('transform-origin');
+    });
+    exploreFocusCard = null;
+  }
+
+  function paintExploreFocus(progress) {
+    exploreFocusProgress = Math.max(0, Math.min(1, progress));
+    const p = exploreFocusProgress;
+    const carousel = document.getElementById('carousel');
+    if (!carousel) return;
+    if (!exploreFocusCard || !carousel.contains(exploreFocusCard)) {
+      exploreFocusCard = getCenteredExploreCard();
+    }
+    if (!exploreFocusCard) return;
+    document.body.classList.toggle('sho-explore-focus', p > 0.001);
+    const selected = exploreFocusCard;
+    const rect = selected.getBoundingClientRect();
+    const targetLeft = 18;
+    const targetTop = 18;
+    const targetWidth = Math.min(104, Math.max(76, rect.width * 0.62));
+    const scale = rect.width > 0 ? targetWidth / rect.width : 0.62;
+    const dx = targetLeft - rect.left;
+    const dy = targetTop - rect.top;
+    selected.classList.add('sho-explore-focus-card');
+    selected.style.setProperty('transform', 'translate3d(' + (dx * p) + 'px,' + (dy * p) + 'px,0) scale(' + (1 + (scale - 1) * p) + ')', 'important');
+    selected.style.setProperty('opacity', '1', 'important');
+    selected.style.setProperty('z-index', '9004', 'important');
+    carousel.querySelectorAll('.card').forEach(card => {
+      if (card === selected) return;
+      card.style.setProperty('opacity', String(1 - p), 'important');
+    });
+    if (p > 0 && !exploreFocusHapticSent && navigator.vibrate) {
+      navigator.vibrate(12);
+      exploreFocusHapticSent = true;
+    }
+    if (p <= 0.001) {
+      document.body.classList.remove('sho-explore-focus');
+      clearExploreFocusStyles();
+      exploreFocusHapticSent = false;
+    }
+  }
+
   let exploreProgress = 0;
   let exploreStartProgress = 0;
   let exploreStartTime = 0;
@@ -414,6 +496,12 @@
 
   function setExploreExpanded(expanded) {
     document.body.classList.remove('sho-explore-dragging', 'sho-explore-map-locked');
+    if (!expanded) {
+      document.body.classList.remove('sho-explore-focus');
+      exploreFocusProgress = 0;
+      exploreFocusHapticSent = false;
+      clearExploreFocusStyles();
+    }
     document.body.classList.toggle('sho-explore-expanded', !!expanded);
     const carousel = document.getElementById('carousel');
     if (carousel) {
@@ -521,6 +609,9 @@
     const isExpanded = document.body.classList.contains('sho-explore-expanded');
     exploreStartProgress = isExpanded ? 1 : 0;
     exploreProgress = exploreStartProgress;
+    exploreFocusStartProgress = isExpanded ? exploreFocusProgress : 0;
+    if (isExpanded && !exploreFocusCard) exploreFocusCard = getCenteredExploreCard();
+    exploreFocusHapticSent = exploreFocusStartProgress > 0;
     exploreStartTime = performance.now();
     exploreLastY = event.clientY;
     exploreVelocity = 0;
@@ -546,10 +637,13 @@
     if (exploreGestureAxis !== 'vertical') return;
     if (event.cancelable) event.preventDefault();
 
-    // Downward drag collapses the cards into map-only/Drive mode continuously.
-    // Upward drag keeps the existing full-screen Explore expansion behavior.
-    if (!document.body.classList.contains('sho-map-only') &&
-        !document.body.classList.contains('sho-explore-expanded') && dy > 0) {
+    // Explore has two stages. Stage one reveals the white surface and lifts
+    // the carousel. Continuing the same upward drag crosses a haptic threshold
+    // and docks the centered card at the upper-left as the other cards fade.
+    const isExpandedNow = document.body.classList.contains('sho-explore-expanded');
+    if (isExpandedNow) {
+      paintExploreFocus(exploreFocusStartProgress - dy / exploreFocusTravel);
+    } else if (!document.body.classList.contains('sho-map-only') && dy > 0) {
       if (!mapOnlyDragActive) {
         mapOnlyDragActive = true;
         document.body.classList.remove('sho-explore-dragging');
@@ -560,7 +654,12 @@
       paintMapOnlyProgress(0);
     } else {
       const travel = Math.max(1, window.innerHeight - 245);
-      paintExploreProgress(exploreStartProgress - dy / travel);
+      const totalUp = Math.max(0, -dy);
+      const stageOne = Math.min(1, totalUp / travel);
+      const stageTwo = Math.max(0, (totalUp - travel) / exploreFocusTravel);
+      paintExploreProgress(stageOne);
+      if (stageTwo > 0) paintExploreFocus(stageTwo);
+      else if (exploreFocusProgress > 0) paintExploreFocus(0);
     }
     const now = performance.now();
     const dt = Math.max(1, now - exploreStartTime);
@@ -593,6 +692,12 @@
     pointerId = null;
 
     const expanded = document.body.classList.contains('sho-explore-expanded');
+    if (expanded) {
+      paintExploreFocus(exploreFocusStartProgress - dy / exploreFocusTravel);
+      active = false;
+      pointerId = null;
+      return;
+    }
     if (mapOnlyDragActive) {
       const travel = Math.max(1, window.innerHeight + 80);
       paintMapOnlyProgress(dy / travel);
@@ -605,7 +710,11 @@
       // Include the final pointer position even if Android skipped the last move
       // event. This makes a slow pull-down dismiss based on actual drag distance.
       const travel = Math.max(1, window.innerHeight - 245);
-      paintExploreProgress(exploreStartProgress - dy / travel);
+      const totalUp = Math.max(0, -dy);
+      const stageOne = Math.min(1, totalUp / travel);
+      const stageTwo = Math.max(0, (totalUp - travel) / exploreFocusTravel);
+      paintExploreProgress(stageOne);
+      if (stageTwo > 0) paintExploreFocus(stageTwo);
       const fastUp = exploreVelocity < -0.42;
       const fastDown = exploreVelocity > 0.42;
       // Use the last real move sample for flick velocity. Pointer-up often
@@ -616,6 +725,12 @@
       const shouldExpand = fastUp || (!fastDown && downwardTravel < 0.28 && exploreProgress > 0.72);
       document.body.classList.remove('sho-explore-dragging');
       setExploreExpanded(shouldExpand);
+      if (shouldExpand && stageTwo > 0) {
+        exploreFocusCard = exploreFocusCard || getCenteredExploreCard();
+        paintExploreFocus(stageTwo);
+      } else if (!shouldExpand) {
+        paintExploreFocus(0);
+      }
       return;
     }
 
