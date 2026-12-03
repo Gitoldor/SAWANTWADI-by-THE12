@@ -272,6 +272,7 @@
   let exploreStartTime = 0;
   let exploreLastY = 0;
   let exploreVelocity = 0;
+  let exploreGestureAxis = null;
 
   function paintExploreProgress(progress) {
     exploreProgress = Math.max(0, Math.min(1, progress));
@@ -374,6 +375,7 @@
     exploreStartTime = performance.now();
     exploreLastY = event.clientY;
     exploreVelocity = 0;
+    exploreGestureAxis = null;
     if (!trackingRestore && !document.body.classList.contains('sho-map-only')) {
       document.body.classList.add('sho-explore-dragging');
     }
@@ -384,7 +386,13 @@
         document.body.classList.contains('sho-map-only')) return;
     const dy = event.clientY - startY;
     const dx = event.clientX - startX;
-    if (Math.abs(dy) < Math.abs(dx) * 1.15 && exploreStartProgress === 0) return;
+    if (!exploreGestureAxis && Math.max(Math.abs(dx), Math.abs(dy)) > 8) {
+      exploreGestureAxis = Math.abs(dx) > Math.abs(dy) * 1.15 ? 'horizontal' : 'vertical';
+    }
+    // Preserve native horizontal card scrolling; only a vertical gesture
+    // is allowed to move the whole Explore surface.
+    if (exploreGestureAxis === 'horizontal') return;
+    if (exploreGestureAxis !== 'vertical') return;
     const travel = Math.max(1, window.innerHeight - 245);
     paintExploreProgress(exploreStartProgress - dy / travel);
     const now = performance.now();
@@ -461,10 +469,11 @@
   function cancelPointer() {
     if (active && !trackingRestore && !document.body.classList.contains('sho-map-only')) {
       document.body.classList.remove('sho-explore-dragging');
-      setExploreExpanded(exploreProgress >= 0.42);
+      setExploreExpanded(exploreProgress > 0.58);
     }
     active = false;
     pointerId = null;
+    exploreGestureAxis = null;
   }
 
   document.addEventListener('pointerdown', onPointerDown, { passive: true, capture: true });
