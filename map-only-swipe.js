@@ -274,7 +274,10 @@
   ].join(',');
 
   function inOverlay(target) {
-    return target instanceof Element && !!target.closest(OVERLAY_SELECTOR);
+    if (!(target instanceof Element)) return false;
+    if (document.body.classList.contains('sho-explore-expanded') &&
+        target.closest('#sho-explore-whiteout')) return true;
+    return !!target.closest(OVERLAY_SELECTOR);
   }
 
   function onPointerDown(event) {
@@ -297,7 +300,8 @@
       if (!inOverlay(event.target)) return;
       // Outside Drive, keep buttons, links, inputs and page-edge gestures native.
       if (event.target.closest('button, input, textarea, select, a, .swipe-zone')) return;
-      if (event.clientY < window.innerHeight * .14 || event.clientY > window.innerHeight * .92) return;
+      if (!document.body.classList.contains('sho-explore-expanded') &&
+          (event.clientY < window.innerHeight * .14 || event.clientY > window.innerHeight * .92)) return;
     }
 
     startX = event.clientX;
