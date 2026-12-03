@@ -1,38 +1,49 @@
-:root{color-scheme:light;--paper:#fff;--ink:#111;--muted:#777;--panel:#c8d1d9;--red:#ff3131}
+:root{color-scheme:light;--paper:#fcfcfa;--ink:#11110f;--muted:#85847e;--line:#e9e8e2;--soft:#f1f1ed}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{min-height:100%;margin:0;background:var(--paper)}
-body.sho-account-page{color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
-.account-shell{position:relative;width:100%;max-width:720px;min-height:100svh;margin:0 auto;padding:env(safe-area-inset-top) clamp(16px,4.33vw,31px) max(24px,env(safe-area-inset-bottom));display:flex;flex-direction:column}
-.account-topbar{position:relative;height:clamp(96px,17.2vw,124px);flex:0 0 clamp(96px,17.2vw,124px);display:flex;align-items:flex-end;justify-content:center;padding-bottom:clamp(8px,1.8vw,13px)}
-.account-back{position:absolute;left:0;bottom:clamp(12px,2vw,17px);width:36px;height:36px;display:grid;place-items:center;border-radius:50%;color:var(--ink);text-decoration:none}
-.account-back svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.account-top-context{font-size:clamp(28px,7.2vw,52px);font-weight:750;letter-spacing:-.055em;line-height:1}
-.account-top-spacer{display:none}
-.account-content{display:flex;flex:1;flex-direction:column;align-items:center;gap:clamp(24px,4.5vw,34px);padding-top:clamp(20px,3.2vw,24px)}
-.account-content>*{animation:accountEnter .38s cubic-bezier(.2,.75,.25,1) both}
-.account-profile-panel{width:100%;min-height:clamp(182px,45.55vw,328px);display:flex;align-items:center;gap:clamp(18px,4.5vw,34px);padding:clamp(18px,4.75vw,34px) clamp(20px,5.7vw,41px);border-radius:clamp(27px,6.7vw,48px);background:var(--panel);color:#111}
-.account-profile-frame{width:clamp(139px,34.5vw,248px);height:clamp(146px,36.1vw,260px);flex:0 0 clamp(139px,34.5vw,248px);display:grid;place-items:center;overflow:hidden;border-radius:clamp(20px,5vw,36px);background:#000}
-.account-avatar-wrap{width:clamp(72px,15.2vw,110px);height:clamp(72px,15.2vw,110px);display:grid;place-items:center;border-radius:50%;overflow:hidden;background:#c8d1d9}
-.account-avatar{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
-.account-avatar-fallback{display:grid;place-items:center;width:100%;height:100%;border-radius:inherit;background:#c8d1d9;color:#111;font-size:clamp(30px,7vw,50px);font-weight:650}
-.account-profile-copy{min-width:0;flex:1;overflow:hidden}
-.account-profile-copy h2{overflow:hidden;margin:0 0 7px;font-size:clamp(17px,3.6vw,26px);line-height:1.12;font-weight:700;letter-spacing:-.045em;text-overflow:ellipsis;overflow-wrap:anywhere}
-.account-profile-copy p{overflow:hidden;margin:0;color:#333;font-size:clamp(11px,1.9vw,14px);line-height:1.4;text-overflow:ellipsis;overflow-wrap:anywhere}
-.account-profile-copy>span{display:block;color:#444;font-size:12px;line-height:1.45}
-.account-signout-button{width:50%;min-width:190px;max-width:325px;min-height:clamp(64px,17.7vw,127px);display:flex;align-items:center;justify-content:center;gap:clamp(8px,2vw,14px);margin:0 auto 0 0;padding:12px 18px;border:0;border-radius:clamp(20px,5vw,36px);background:var(--red);color:#fff;font:750 clamp(25px,9.6vw,69px)/1 -apple-system,BlinkMacSystemFont,"SF Pro Display",sans-serif;letter-spacing:-.055em;cursor:pointer;transition:transform .18s ease,filter .18s ease}
-.account-signout-button svg{width:clamp(18px,3.4vw,25px);height:clamp(18px,3.4vw,25px);flex:0 0 auto}
-.account-signout-button:active{transform:scale(.975);filter:brightness(.94)}
-.account-signout-button:disabled{opacity:.65;cursor:wait}
-.account-auth-slot{width:100%;display:grid;gap:10px;padding:16px;border-radius:20px;background:#f4f5f6}
-.account-auth-slot .sho-google-button{display:flex;justify-content:center;min-height:44px}
-.account-google-loading{margin:0;color:#555;font-size:11px;text-align:center}
+body.sho-account-page{color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+.account-shell{width:100%;max-width:480px;min-height:100svh;margin:0 auto;padding:env(safe-area-inset-top) 16px max(18px,env(safe-area-inset-bottom));display:flex;flex-direction:column}
+.account-topbar{height:48px;flex:0 0 48px;display:flex;align-items:center;justify-content:space-between}
+.account-back{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;color:var(--ink);text-decoration:none}
+.account-back svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.account-top-context{font-size:10px;font-weight:700;letter-spacing:1.8px}
+.account-top-spacer{width:34px}
+.account-content{display:grid;align-content:start;gap:15px;padding-top:14px}
+.account-content>*{animation:accountEnter .35s ease both}
+.account-profile-card{display:flex;align-items:center;min-height:84px;padding:13px 14px;border-radius:19px;background:#11110f;color:white}
+.account-profile-top{display:flex;align-items:center;gap:12px;width:100%;min-width:0}
+.account-avatar-wrap{position:relative;width:48px;height:48px;flex:0 0 48px}
+.account-avatar{display:block;width:48px;height:48px;object-fit:cover;border-radius:15px}
+.account-avatar-fallback{display:grid;place-items:center;background:#eee;color:#111;font-size:19px;font-weight:650}
+.account-avatar-wrap:after{content:"";position:absolute;inset:-2px;border:1px solid #ffffff38;border-radius:17px;pointer-events:none}
+.account-profile-copy{min-width:0;flex:1}
+.account-profile-copy h2{overflow:hidden;margin:0 0 4px;font-size:16px;line-height:1.2;font-weight:650;letter-spacing:-.3px;text-overflow:ellipsis;white-space:nowrap}
+.account-profile-copy p:last-child{overflow:hidden;margin:0;color:#ffffff9c;font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+.account-section{display:grid;gap:8px}
+.account-section-head{padding:0 2px}
+.account-section-head h3{margin:0;font-size:13px;font-weight:650;letter-spacing:-.1px}
+.account-edit-card{display:grid;gap:9px;padding:12px;border:1px solid var(--line);border-radius:17px;background:#fff}
+.account-input-wrap{display:flex;align-items:center;min-height:42px;padding:0 11px;border:1px solid #e4e3dc;border-radius:11px;background:#fcfcfa}
+.account-input-wrap:focus-within{border-color:#8a8982}
+.account-input-wrap input{width:100%;height:40px;padding:0;border:0;outline:0;background:transparent;color:var(--ink);font:500 13px -apple-system,BlinkMacSystemFont,sans-serif}
+.account-input-wrap input::placeholder{color:#aaa99f}
+.account-edit-actions{display:flex;align-items:center}
+.account-save-button{min-height:36px;padding:0 15px;border:0;border-radius:10px;background:#11110f;color:white;font:600 11px -apple-system,BlinkMacSystemFont,sans-serif;cursor:pointer}
+.account-save-button:active{transform:scale(.97)}
+.account-save-button:disabled{opacity:.55}
+.account-save-feedback{margin:0;color:#77766f;font-size:10px;line-height:1.35}
+.account-save-feedback:empty{display:none}
+.account-signout-button{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:46px;margin-top:1px;padding:0 16px;border:0;border-radius:14px;background:#11110f;color:#fff;font:600 12px -apple-system,BlinkMacSystemFont,sans-serif;cursor:pointer;transition:transform .18s,background .18s}
+.account-signout-button svg{width:16px;height:16px}
+.account-signout-button:active{transform:scale(.98);background:#30302d}
+.account-welcome{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:17px;background:#fff}
+.account-google-wrap{margin:0}
+.account-google-wrap .sho-google-button{display:flex;justify-content:center;min-height:42px}
+.account-google-loading{margin:0;color:#8a8982;font-size:10px;text-align:center}
 .account-google-loading[hidden]{display:none}
-.account-loading{display:grid;justify-items:center;gap:12px;padding:48px 0}
-.account-loading p{margin:0;color:#555;font-size:12px}
-.account-loader{width:20px;height:20px;border:1.5px solid #d8d8d8;border-top-color:#111;border-radius:50%;animation:accountSpin .8s linear infinite}
-.account-error h2{margin:0;font-size:18px}.account-error p{color:#777;font-size:13px;line-height:1.5}
-.account-retry{min-height:42px;padding:0 18px;border:0;border-radius:12px;background:#111;color:#fff;font-weight:650}
-@keyframes accountEnter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.account-loading{display:grid;justify-items:center;padding:40px 0}
+.account-loader{width:18px;height:18px;border:1.5px solid #e5e4de;border-top-color:#111;border-radius:50%;animation:accountSpin .8s linear infinite}
+.account-error h2{margin:0;font-size:16px}.account-error p{color:#88877f;font-size:12px;line-height:1.5}
+@keyframes accountEnter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 @keyframes accountSpin{to{transform:rotate(360deg)}}
-@media(max-width:380px){.account-profile-panel{gap:14px;padding:16px}.account-profile-frame{width:128px;height:138px;flex-basis:128px}.account-signout-button{width:58%}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
