@@ -1,5 +1,5 @@
 /* 3D multiplayer road overlay for Sawantwadi.
-   Reuses the shared OSM road graph/cache used by the MAX driving module. */
+   Builds lightweight asphalt roads and painted markings from the shared OSM road graph. */
 (() => {
   'use strict';
   if (window.__sho1re1MultiplayerRoads3D) return;
@@ -23,25 +23,33 @@
     roadGroup = null;
   }
 
-  function ribbonGeometry(lines, halfWidth) {
+  // Smooth only small terrain-height noise along each OSM way. The road still
+  // follows the actual terrain profile instead of becoming a flat bridge.
+  function ribbonGeometry(lines, halfWidth, lift) {
     const positions = [], indices = [];
     for (const line of lines) {
       if (!Array.isArray(line) || line.length < 2) continue;
       const points = [];
       for (const pair of line) {
         if (!pair || !Number.isFinite(Number(pair[0])) || !Number.isFinite(Number(pair[1]))) continue;
-        const p = api.localPoint(Number(pair[0]), Number(pair[1]));
-        points.push({ x: p.x, z: p.z, y: api.sampleHeight(Number(pair[0]), Number(pair[1])) + 1.65 });
+        const lat = Number(pair[0]), lng = Number(pair[1]), p = api.localPoint(lat, lng);
+        points.push({ x: p.x, z: p.z, rawY: api.sampleHeight(lat, lng) });
       }
       if (points.length < 2) continue;
+      const heights = points.map((p, i) => {
+        const a = points[Math.max(0, i - 1)].rawY;
+        const b = p.rawY;
+        const c = points[Math.min(points.length - 1, i + 1)].rawY;
+        return (a + 2 * b + c) * 0.25 + lift;
+      });
       const base = positions.length / 3;
       for (let i = 0; i < points.length; i++) {
         const prev = points[Math.max(0, i - 1)], next = points[Math.min(points.length - 1, i + 1)];
         let dx = next.x - prev.x, dz = next.z - prev.z;
         const len = Math.hypot(dx, dz) || 1;
-        const nx = dz / len, nz = -dx / len, p = points[i];
-        positions.push(p.x + nx * halfWidth, p.y, p.z + nz * halfWidth);
-        positions.push(p.x - nx * halfWidth, p.y, p.z - nz * halfWidth);
+        const nx = dz / len, nz = -dx / len, p = points[i], y = heights[i];
+        positions.push(p.x + nx * halfWidth, y, p.z + nz * halfWidth);
+        positions.push(p.x - nx * halfWidth, y, p.z - nz * halfWidth);
       }
       for (let i = 0; i < points.length - 1; i++) {
         const a = base + i * 2, b = a + 1, c = a + 2, d = a + 3;
@@ -53,6 +61,38 @@
     geometry.setIndex(indices);
     geometry.computeVertexNormals();
     return geometry;
+  }
+
+  // Make short centre-line dashes in local metre space, following every bend.
+  function makeCentreDashes(lines) {
+    const dashed = [];
+    for (const line of lines) {
+      if (!Array.isArray(line) || line.length < 2) continue;
+      let carry = 0, drawing = false, dash = [];
+      for (let i = 1; i < line.length; i++) {
+        const a = line[i - 1], b = line[i];
+        if (!a || !b) continue;
+        const pa = api.localPoint(Number(a[0]), Number(a[1]));
+        const pb = api.localPoint(Number(b[0]), Number(b[1]));
+        const dx = pb.x - pa.x, dz = pb.z - pa.z, len = Math.hypot(dx, dz);
+        if (len < 0.05) continue;
+        let at = 0;
+        while (at < len) {
+          const phase = carry % 8;
+          const isDash = phase < 3;
+          const step = Math.min(len - at, isDash ? 3 - phase : 8 - phase);
+          if (isDash) {
+            const t0 = at / len, t1 = (at + step) / len;
+            const p0 = [Number(a[0]) + (Number(b[0]) - Number(a[0])) * t0, Number(a[1]) + (Number(b[1]) - Number(a[1])) * t0];
+            const p1 = [Number(a[0]) + (Number(b[0]) - Number(a[0])) * t1, Number(a[1]) + (Number(b[1]) - Number(a[1])) * t1];
+            dashed.push([p0, p1]);
+          }
+          at += step;
+          carry += step;
+        }
+      }
+    }
+    return dashed;
   }
 
   function rebuildSnapIndex(lines) {
@@ -86,17 +126,39 @@
     roadLines = lines;
     clearGroup();
     roadGroup = new api.THREE.Group();
-    const glow = new api.THREE.Mesh(
-      ribbonGeometry(lines, 2.15),
-      new api.THREE.MeshBasicMaterial({ color: 0x007dff, transparent: true, opacity: 0.38, depthWrite: false, side: api.THREE.DoubleSide })
+
+    // Asphalt body: dark, matte, and just above the terrain to avoid z-fighting.
+    const asphalt = new api.THREE.Mesh(
+      ribbonGeometry(lines, 2.85, 0.48),
+      new api.THREE.MeshStandardMaterial({
+        color: 0x25282c, roughness: 1, metalness: 0,
+        polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+        side: api.THREE.DoubleSide
+      })
     );
-    glow.renderOrder = 4;
-    const core = new api.THREE.Mesh(
-      ribbonGeometry(lines, 0.78),
-      new api.THREE.MeshBasicMaterial({ color: 0x28baff, transparent: true, opacity: 0.96, depthWrite: false, side: api.THREE.DoubleSide })
+    asphalt.renderOrder = 4;
+
+    // Continuous thin white edge lines make the road read as a proper carriageway.
+    const edges = new api.THREE.Mesh(
+      ribbonGeometry(lines, 2.62, 0.54),
+      new api.THREE.MeshBasicMaterial({ color: 0xe8edf0, side: api.THREE.DoubleSide, depthWrite: false })
     );
-    core.renderOrder = 5;
-    roadGroup.add(glow, core);
+    // Keep edge paint as two narrow strips by masking the centre with asphalt.
+    const edgeInner = new api.THREE.Mesh(
+      ribbonGeometry(lines, 2.48, 0.56),
+      new api.THREE.MeshBasicMaterial({ color: 0x25282c, side: api.THREE.DoubleSide, depthWrite: false })
+    );
+    edges.renderOrder = 5;
+    edgeInner.renderOrder = 6;
+
+    // Broken centre markings are lighter and sparse, avoiding a glowing route look.
+    const centre = new api.THREE.Mesh(
+      ribbonGeometry(makeCentreDashes(lines), 0.065, 0.59),
+      new api.THREE.MeshBasicMaterial({ color: 0xf5f5ed, side: api.THREE.DoubleSide, depthWrite: false })
+    );
+    centre.renderOrder = 7;
+
+    roadGroup.add(asphalt, edges, edgeInner, centre);
     api.scene.add(roadGroup);
     rebuildSnapIndex(lines);
     return true;
@@ -140,7 +202,7 @@
       lines = graph.getTownRoadLines();
       if (lines && lines.length) {
         draw(lines);
-        if (api.notify) api.notify('Sawantwadi roads highlighted · ' + roadSegments.length.toLocaleString() + ' drivable segments');
+        if (api.notify) api.notify('Sawantwadi 3D roads ready · ' + roadSegments.length.toLocaleString() + ' segments');
       }
     } catch (error) {
       console.warn('Sawantwadi 3D road network:', error);
