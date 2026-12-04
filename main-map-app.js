@@ -434,11 +434,43 @@ toggleBtn.onclick = () => {
 
 applyMapFilter();
 
+/* Load the YouTube player only when a media card is actually used. */
+let youtubePlayerPromise = null;
+function ensureYouTubePlayer() {
+  if (window.Sho1re1PreviewYouTube && window.Sho1re1PlayYouTube) return Promise.resolve();
+  if (youtubePlayerPromise) return youtubePlayerPromise;
+
+  youtubePlayerPromise = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = './youtube-player.js?v=20261202watchpage1';
+    script.async = true;
+    script.onload = resolve;
+    script.onerror = () => {
+      youtubePlayerPromise = null;
+      reject(new Error('YouTube player could not be loaded'));
+    };
+    document.head.appendChild(script);
+  });
+
+  return youtubePlayerPromise;
+}
+
 /* Helper for navigating to place link */
 function openPlaceLink(place) {
   if (!place) return;
-  if (place.contentKind && window.Sho1re1PlayYouTube) {
-    if (window.Sho1re1PlayYouTube(place.link, place.title, place.contentKind)) return;
+  if (place.contentKind) {
+    if (window.Sho1re1PlayYouTube &&
+        window.Sho1re1PlayYouTube(place.link, place.title, place.contentKind)) return;
+    if (!window.Sho1re1PlayYouTube) {
+      ensureYouTubePlayer().then(() => {
+        if (window.Sho1re1PlayYouTube &&
+            window.Sho1re1PlayYouTube(place.link, place.title, place.contentKind)) return;
+        if (place.link) window.location.href = place.link;
+      }).catch(() => {
+        if (place.link) window.location.href = place.link;
+      });
+      return;
+    }
   }
   if (place.link) window.location.href = place.link;
 }
@@ -529,14 +561,20 @@ function renderMapAndCarousel() {
       if (e.target.closest('.card-save-btn')) return;
       setActive(idx);
 
-      if (place.contentKind && window.Sho1re1PreviewYouTube) {
-        let preview = card.querySelector('.sho1re1-card-preview');
-        if (!preview) {
-          preview = document.createElement('div');
-          preview.className = 'sho1re1-card-preview';
-          card.appendChild(preview);
-        }
-        window.Sho1re1PreviewYouTube(place.link, preview);
+      if (place.contentKind) {
+        const showPreview = () => {
+          if (!card.isConnected || !card.classList.contains('active') ||
+              !window.Sho1re1PreviewYouTube) return;
+          let preview = card.querySelector('.sho1re1-card-preview');
+          if (!preview) {
+            preview = document.createElement('div');
+            preview.className = 'sho1re1-card-preview';
+            card.appendChild(preview);
+          }
+          window.Sho1re1PreviewYouTube(place.link, preview);
+        };
+        if (window.Sho1re1PreviewYouTube) showPreview();
+        else ensureYouTubePlayer().then(showPreview).catch(() => {});
       } else if (window.Sho1re1StopYouTubePreview) {
         window.Sho1re1StopYouTubePreview();
       }
