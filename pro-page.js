@@ -1,0 +1,183 @@
+
+  (function () {
+    "use strict";
+    const API = "https://sho1re1-payments.onrender.com";
+    const PROFILE_KEY = "sho1re1_google_profile_v1";
+    const PENDING_KEY = "sho1re1_payment_pending_v1";
+    const account = document.getElementById("pro-account");
+    const message = document.getElementById("pro-message");
+    const membershipStatus = document.getElementById("membership-status");
+    const membershipHeading = document.getElementById("membership-heading");
+    const membershipDetail = document.getElementById("membership-detail");
+    const membershipRetry = document.getElementById("membership-retry");
+    const googleRecovery = document.getElementById("membership-google-recovery");
+    const googleButton = document.getElementById("membership-google-button");
+    const planSection = document.getElementById("membership-plans");
+    const plans = { PRO_7D:{name:"PRO"}, MAX_30D:{name:"MAX"}, BUSINESS_PRO:{name:"BUSINESS PRO"}, BUSINESS_MAX:{name:"BUSINESS MAX"} };
+    let busy = false, verifying = false, verifyTimer = null, authVersion = 0, expiryTimer = null, renderingGoogle = false;
+    function readUser(){try{return JSON.parse(localStorage.getItem(PROFILE_KEY)||"null");}catch(_){return null;}}
+    function token(){try{return window.Sho1re1Auth&&window.Sho1re1Auth.getCredential();}catch(_){return "";}}
+    function readPending(){try{const p=JSON.parse(localStorage.getItem(PENDING_KEY)||"null");return p&&p.orderId?p:null;}catch(_){return null;}}
+    function show(value){message.textContent=value;message.classList.add("show");}
+    function renderAccount(){const u=readUser();account.textContent=u&&u.email?"Google account: "+u.email:"Sign in with Google to check your membership.";}
+    function membershipView(title,detail,showPlans,retry){
+      membershipHeading.textContent=title;
+      membershipDetail.textContent=detail;
+      membershipStatus.classList.add("show");
+      membershipRetry.hidden=!retry;
+      planSection.hidden=!showPlans;
+    }
+    function setBusy(value){busy=value;document.querySelectorAll("[data-plan]").forEach(b=>b.disabled=value);}
+    function stopPolling(){if(verifyTimer){clearInterval(verifyTimer);verifyTimer=null;}}
+    function beginPolling(){if(!verifyTimer)verifyTimer=setInterval(()=>{if(!document.hidden)verifyPendingOnce();},5000);verifyPendingOnce();}
+    async function loadSubscription(){
+      const version=++authVersion;
+      const u=readUser(),credential=token();
+      membershipView("Checking your membership…","Looking up your saved Google account in the subscription database.",false,false);
+      googleRecovery.hidden=true;
+      if(!u||!u.email||!u.sub){
+        membershipView(u&&u.email?"Refresh Google sign-in":"Google sign-in required",u&&u.email?"Your saved profile is recognised. Refresh your secure Google sign-in to check your membership.":"Sign in with Google to securely check your membership.",false,false);
+        googleRecovery.hidden=false;
+        if(!renderingGoogle&&window.Sho1re1Auth&&typeof window.Sho1re1Auth.renderButton==="function"){
+          renderingGoogle=true;
+          window.Sho1re1Auth.renderButton(googleButton);
+        }
+        return;
+      }
+      try{
+        const r=await fetch(API+"/api/subscription",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({email:u.email,logger:u.sub,credential:credential||undefined}),cache:"no-store"});
+        const d=await r.json();
+        if(version!==authVersion)return;
+        if(!r.ok&&(r.status===401||r.status===403)){
+          membershipView("Google sign-in needs refreshing","Your saved profile is still here, but Google needs to issue a fresh secure credential. Tap the button below once.",false,false);
+          googleRecovery.hidden=false;
+          if(!renderingGoogle&&window.Sho1re1Auth&&typeof window.Sho1re1Auth.renderButton==="function"){
+            renderingGoogle=true;
+            window.Sho1re1Auth.renderButton(googleButton);
+          }
+          return;
+        }
+        if(!r.ok||!d.success||!Array.isArray(d.subscriptions))throw new Error(d.error||"Could not read your membership from the database.");
+        const live=d.subscriptions;
+        if(live.length){
+          const labels={PRO_7D:"PRO",MAX_30D:"MAX",BUSINESS_PRO:"BUSINESS PRO",BUSINESS_MAX:"BUSINESS MAX"};
+          if(expiryTimer){clearInterval(expiryTimer);expiryTimer=null;}
+          const renderActivePlans=()=>{
+            const now=Date.now();
+            const parts=live.map(s=>{
+              const name=labels[s.planId]||String(s.planId||"ACTIVE MEMBERSHIP");
+              const expiry=s.expiresAt?new Date(s.expiresAt):null;
+              if(!expiry||Number.isNaN(expiry.getTime()))return name+" — Active · no expiry recorded";
+              const remaining=expiry.getTime()-now;
+              const expiryText="Expires "+expiry.toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"});
+              if(remaining<=0)return name+" — "+expiryText+" · Expired";
+              const totalMinutes=Math.floor(remaining/60000);
+              const days=Math.floor(totalMinutes/1440);
+              const hours=Math.floor((totalMinutes%1440)/60);
+              const minutes=totalMinutes%60;
+              const countdown=days>0?days+"d "+hours+"h remaining":hours>0?hours+"h "+minutes+"m remaining":minutes+"m remaining";
+              return name+" — "+expiryText+" · "+countdown;
+            });
+            membershipDetail.textContent=parts.join("  •  ");
+            if(live.some(s=>s.expiresAt&&new Date(s.expiresAt).getTime()<=now)){
+              clearInterval(expiryTimer);expiryTimer=null;loadSubscription();
+            }
+          };
+          membershipView("Your membership is active","",true,false);
+          renderActivePlans();
+          expiryTimer=setInterval(renderActivePlans,30000);
+          document.getElementById("pro-page").classList.add("pro-active");
+        }else{
+          document.getElementById("pro-page").classList.remove("pro-active");
+          membershipView("No active membership","No active plan is currently recorded for "+d.email+". Choose a plan below if you'd like to subscribe.",true,false);
+        }
+      }catch(e){
+        if(version!==authVersion)return;
+        membershipView("Couldn't check your membership",e.message||"Database check failed. Your membership status is unknown, so purchase options are hidden to prevent duplicate purchases.",false,true);
+      }
+    }
+    membershipRetry.addEventListener("click",loadSubscription);
+    window.addEventListener("sho1re1:credential",()=>{googleRecovery.hidden=true;renderingGoogle=false;});
+    window.addEventListener("sho1re1:authchange",()=>{googleRecovery.hidden=true;renderingGoogle=false;});
+    async function startCheckout(planId){
+      if(busy)return;
+      const existing=readPending();
+      if(existing && existing.planId===planId){
+        const resumeUrl=existing.upiIntent||existing.checkoutUrl;
+        if(resumeUrl){
+          show("Your previous payment is still available. Opening it again…");
+          beginPolling();
+          location.href=resumeUrl;
+          return;
+        }
+      }
+      const u=readUser(),credential=token();
+      if(!u||!u.email||!u.sub){show("Your saved Google profile is unavailable. Sign in to continue.");return;}
+      if(!credential){
+        show("Refreshing your saved Google sign-in…");
+        if(window.Sho1re1Auth&&typeof window.Sho1re1Auth.requestCredential==="function"){
+          window.Sho1re1Auth.requestCredential(()=>startCheckout(planId));
+        }else show("Google sign-in needs refreshing. Please try again.");
+        return;
+      }
+      setBusy(true);show("Creating a secure payment order…");
+      try{
+        const r=await fetch(API+"/api/orders",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({planId,credential})});
+        const d=await r.json();
+        if(!r.ok||!d.success||!d.order||!d.order.orderId)throw new Error(d.error||"Could not create the payment order.");
+        const upiIntent=typeof d.order.upiIntent==="string"?d.order.upiIntent.trim():"";
+        const checkoutUrl=typeof d.order.checkoutUrl==="string"?d.order.checkoutUrl.trim():"";
+        if(!upiIntent&&!checkoutUrl)throw new Error("FamGateway did not return a UPI intent or checkout link. No payment was started.");
+        localStorage.setItem(PENDING_KEY,JSON.stringify({orderId:d.order.orderId,planId,createdAt:Date.now(),continuationToken:d.order.continuationToken||"",upiIntent:upiIntent||"",checkoutUrl:checkoutUrl||""}));
+        setBusy(false);
+        if(upiIntent){
+          show("UPI app opened. Complete or cancel the payment there, then return here — Sho1re1 will check automatically.");
+          location.href=upiIntent;
+        }else{
+          show("Opening secure FamGateway checkout. Return here after payment and Sho1re1 will check automatically.");
+          location.href=checkoutUrl;
+        }
+      }catch(e){show(e.message||"Payment service is unavailable. Please try again.");setBusy(false);}
+    }
+    async function verifyPendingOnce(){
+      if(verifying||document.hidden)return;
+      const p=readPending();if(!p)return;
+      verifying=true;
+      try{
+        const credential=token();
+        const body={orderId:p.orderId};
+        if(p.continuationToken)body.continuationToken=p.continuationToken;
+        else if(credential)body.credential=credential;
+        else {show("Your payment order is saved. Return in this same browser session to continue checking.");return;}
+        const r=await fetch(API+"/api/verify",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(body),cache:"no-store"});
+        const d=await r.json();
+        if(r.ok&&d.status==="paid"){
+          localStorage.removeItem(PENDING_KEY);stopPolling();setBusy(false);
+          show("Payment verified successfully. "+(plans[p.planId]?.name||"Your plan")+" is now active.");
+        }else if(r.ok&&d.status==="expired"){
+          localStorage.removeItem(PENDING_KEY);stopPolling();setBusy(false);
+          show("This payment link is no longer active. Choose a plan to create a fresh payment link.");
+        }else if(r.ok&&d.status==="pending"){
+          // Pending is neutral: the user may leave and resume payment later.
+          // Do not pressure the user or display a failure-like message.
+        }else if(!r.ok){
+          if(r.status===401||r.status===404){
+            localStorage.removeItem(PENDING_KEY);stopPolling();setBusy(false);
+            show("This older payment session can't be resumed. Choose your plan again to create a fresh payment link.");
+          }else{
+            show(d.error||"We couldn't check the payment just now. Your order is saved; we'll retry automatically.");
+          }
+        }
+      }catch(_){show("Connection interrupted. Your order is saved; Sho1re1 will retry when you return or reconnect.");}
+      finally{verifying=false;}
+    }
+    document.querySelectorAll("[data-plan]").forEach(b=>b.addEventListener("click",()=>startCheckout(b.dataset.plan)));
+    renderAccount();loadSubscription();
+    window.addEventListener("storage",()=>{renderAccount();loadSubscription();});
+    window.addEventListener("sho1re1:authchange",()=>{renderAccount();loadSubscription();});
+    window.addEventListener("focus",()=>{renderAccount();beginPolling();});
+    window.addEventListener("pageshow",()=>{if(readPending())beginPolling();});
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden&&readPending())beginPolling();});
+    if(readPending()||new URLSearchParams(location.search).get("payment")==="return")setTimeout(beginPolling,700);
+  })();
+  
