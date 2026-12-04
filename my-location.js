@@ -274,6 +274,13 @@
   }
 
   window.Sho1re1LocateMe = recenter;
-  window.Sho1re1MyLocation = {setDriveHidden,getLocation:()=>userLocation};
+  window.Sho1re1MyLocation = {
+    setDriveHidden,
+    getLocation:()=>userLocation,
+    refreshMarker:()=>{
+      if(userMarker&&window.Sho1re1MarkerCustomizer)
+        window.Sho1re1MarkerCustomizer.registerUserMarker(userMarker);
+    }
+  };
 
 })();
