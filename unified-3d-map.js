@@ -159,6 +159,8 @@
     const map = getRoadMap();
     if (!map) return false;
     maplibreMap = map;
+    await waitForStyle(map);
+    if (!driveIsActive() || map._removed) return false;
     active = true;
     state.mode = '3d';
     state.camera = { pitch: 62, bearing: map.getBearing() };
