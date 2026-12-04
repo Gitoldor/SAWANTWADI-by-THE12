@@ -174,7 +174,7 @@
     install();
   }
 
-  // Rebind if a page-level render replaces the carousel element.
-  var observer = new MutationObserver(install);
-  observer.observe(document.documentElement, { childList: true, subtree: true });
+  // The carousel element is part of the static index.html shell.
+  // renderMapAndCarousel() replaces its children, not the carousel itself,
+  // so a document-wide observer is unnecessary.
 })();
