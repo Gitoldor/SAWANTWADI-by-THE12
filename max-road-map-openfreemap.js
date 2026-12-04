@@ -75,5 +75,9 @@
     enabled = false;
     if (map && layer && map.hasLayer(layer)) map.removeLayer(layer);
   }
-  root.Sho1re1RoadMap = { preload, enable, disable, setCamera, resetCamera, style: STYLE };
+  function getMaplibreMap() {
+    return layer && layer.getMaplibreMap ? layer.getMaplibreMap() : null;
+  }
+  function isEnabled() { return !!(enabled && layer); }
+  root.Sho1re1RoadMap = { preload, enable, disable, setCamera, resetCamera, getMaplibreMap, isEnabled, style: STYLE };
 })(window);
