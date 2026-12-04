@@ -67,7 +67,9 @@
     const gl = layer.getMaplibreMap();
     if (!gl) return false;
     gl.setBearing(((Number(bearing) % 360) + 360) % 360);
-    gl.setPitch(Math.max(0, Math.min(60, Number(pitch) || 0)));
+    const requestedPitch = Math.max(0, Math.min(65, Number(pitch) || 0));
+    const unified = root.Sho1re1UnifiedMap;
+    gl.setPitch(unified && unified.active ? Math.max(62, requestedPitch) : Math.min(60, requestedPitch));
     return true;
   }
   function resetCamera() { return setCamera(0, 0); }
