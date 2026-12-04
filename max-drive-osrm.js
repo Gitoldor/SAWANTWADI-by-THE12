@@ -815,6 +815,7 @@
     if(!car){
       car=L.marker(p,{pane:paneName,icon:vehicleMarkerIcon(),zIndexOffset:5000,interactive:false});
       car._shoVehicleId=activeVehicle&&activeVehicle.id;
+      car._shoNativeMirrorSkip=true;
     }else{
       car.setLatLng(p);
       const vehicleId=activeVehicle&&activeVehicle.id;
