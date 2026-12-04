@@ -33,7 +33,7 @@
       for (const pair of line) {
         if (!pair || !Number.isFinite(Number(pair[0])) || !Number.isFinite(Number(pair[1]))) continue;
         const lat = Number(pair[0]), lng = Number(pair[1]), p = api.localPoint(lat, lng);
-        points.push({ x: p.x, z: p.z, rawY: api.sampleHeight(lat, lng) });
+        points.push({ x: p.x, z: p.z, rawY: (api.sampleTerrainSurfaceHeight || api.sampleHeight)(lat, lng) });
       }
       if (points.length < 2) continue;
       const heights = points.map((p, i) => {
