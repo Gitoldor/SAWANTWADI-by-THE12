@@ -230,11 +230,22 @@ test('YouTube preview code loads only after a media card is used', () => {
 });
 
 
-test('map skin button long-press toggles a blank 3D placeholder without changing short-click styles', () => {
+test('map skin long-press enters a unified shared-state MapLibre 3D renderer', () => {
   const app = read('main-map-app.js');
   const html = read('index.html');
+  const renderer = read('unified-3d-map.js');
+  const interactions = read('main-interactions.js');
   assert.match(app, /setTimeout\(\(\) => \{[\s\S]*?toggleBlank3DMode\(\);[\s\S]*?\}, 600\)/);
+  assert.match(app, /controller\.toggle\(map, activePlaces\)/);
   assert.match(app, /toggleBtn\.onclick = \(\) => \{/);
   assert.match(app, /map\.removeLayer\(modes\[currentMode\]\)/);
-  assert.match(html, /#map\.sho-3d-placeholder-mode \.leaflet-map-pane/);
+  assert.match(html, /unified-3d-map\.js\?v=20261204unified1/);
+  assert.match(renderer, /window\.Sho1re1MapState/);
+  assert.match(renderer, /maplibregl\.Map/);
+  assert.match(renderer, /sho1re1-global-height-buildings/);
+  assert.match(renderer, /sho1re1-terrain-dem/);
+  assert.match(renderer, /function syncPlaces\(items\)/);
+  assert.match(renderer, /map\.flyTo = function\(/);
+  assert.match(interactions, /Sho1re1UnifiedMap\.setActiveIndex\(index\)/);
+  assert.doesNotMatch(html, /sho-3d-placeholder-mode/);
 });
