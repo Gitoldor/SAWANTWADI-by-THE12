@@ -958,11 +958,16 @@
       // A deliberate downward travel also closes without requiring a full pull.
       const downwardTravel = dy / travel;
       const shouldExpand = fastUp || (!fastDown && downwardTravel < 0.28 && exploreProgress > 0.72);
+      // A decisive upward flick is a complete Explore command: finish both
+      // stages in this same gesture instead of stopping at the rail stage.
+      // Slow, deliberate drags retain the progressive two-stage interaction.
+      const completeOnFlick = fastUp && totalUp > 36;
+      const focusTarget = completeOnFlick ? 1 : stageTwo;
       document.body.classList.remove('sho-explore-dragging');
       setExploreExpanded(shouldExpand);
-      if (shouldExpand && stageTwo > 0) {
+      if (shouldExpand && focusTarget > 0) {
         exploreFocusCard = exploreFocusCard || getCenteredExploreCard();
-        paintExploreFocus(stageTwo);
+        paintExploreFocus(focusTarget);
         settleExploreFocus(1);
       } else if (!shouldExpand) {
         settleExploreFocus(0);
