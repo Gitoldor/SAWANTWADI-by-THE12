@@ -391,6 +391,15 @@ satelliteMap.addTo(map);
 const modes = [satelliteMap, normalMap, darkMap];
 let currentMode = 0;
 
+window.addEventListener('sho1re1:native-map-ready', () => {
+  modes.forEach(layer => { if (map.hasLayer(layer)) map.removeLayer(layer); });
+});
+window.addEventListener('sho1re1:native-map-removed', () => {
+  modes.forEach(layer => { if (map.hasLayer(layer)) map.removeLayer(layer); });
+  modes[currentMode].addTo(map);
+  applyMapFilter();
+});
+
 /* =========================================================
    MAP FILTER
 ========================================================= */
