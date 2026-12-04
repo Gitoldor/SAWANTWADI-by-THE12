@@ -172,7 +172,7 @@
       position: fixed;
       inset: 0;
       z-index: 9001;
-      background: #fff;
+      background: transparent;
       opacity: 0;
       pointer-events: none;
       overflow: hidden;
@@ -219,7 +219,7 @@
     }
     body.sho-explore-expanded #map {
       pointer-events: none !important;
-      visibility: hidden !important;
+      visibility: visible !important;
     }
     #carousel {
       transition:
