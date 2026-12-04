@@ -32,16 +32,16 @@
     margin: 0;
     padding: var(--gap);
   }
-  .bento-grid {
+  .bento-top,
+  .bento-bottom {
     display: grid;
     width: 100%;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-template-rows: auto auto;
     column-gap: var(--gap);
-    row-gap: calc(var(--gap) * 1.35);
     align-items: start;
-    align-content: start;
   }
+  .bento-top { margin-bottom: clamp(28px, 7vw, 44px); }
+  .bento-bottom { align-items: start; }
   .tile,
   .carousel-window {
     position: relative;
@@ -59,30 +59,30 @@
     height: 100%;
     object-fit: cover;
   }
-  .tile--wide {
-    grid-column: 1 / span 2;
+  .tile--tall {
+    grid-column: 1;
     grid-row: 1;
-    aspect-ratio: 16 / 9;
+    aspect-ratio: 9 / 16;
   }
-  .tile--square {
+  .tile--square-top {
+    grid-column: 2;
+    grid-row: 1;
+    aspect-ratio: 1 / 1;
+  }
+  .tile--square-top-right {
     grid-column: 3;
     grid-row: 1;
     aspect-ratio: 1 / 1;
   }
-  .tile--tall {
-    grid-column: 1;
-    grid-row: 2;
-    aspect-ratio: 9 / 16;
-  }
-  .tile--mid {
-    grid-column: 2;
-    grid-row: 2;
+  .tile--square-bottom {
+    grid-column: 3;
+    grid-row: 1;
     aspect-ratio: 1 / 1;
   }
   .carousel-window {
-    grid-column: 3;
-    grid-row: 2;
-    aspect-ratio: 1 / 1;
+    grid-column: 1 / span 2;
+    grid-row: 1;
+    aspect-ratio: 16 / 9;
     touch-action: pan-x;
     overscroll-behavior-x: contain;
   }
@@ -104,8 +104,8 @@
   .carousel-track::-webkit-scrollbar { display: none; }
   .carousel-slide {
     position: relative;
-    flex: 0 0 100%;
-    width: 100%;
+    flex: 0 0 32%;
+    width: 32%;
     height: 100%;
     min-width: 0;
     overflow: hidden;
@@ -113,7 +113,6 @@
     background: var(--tile);
     scroll-snap-align: start;
     scroll-snap-stop: always;
-    aspect-ratio: 1 / 1;
   }
   @media (hover: hover) and (pointer: fine) {
     .tile img,
@@ -125,13 +124,14 @@
   }
   @media (max-width: 360px) {
     :root { --gap: 9px; --radius: 29px; }
-    .bento-grid { gap: 7px; }
-    .carousel-slide { flex-basis: 100%; width: 100%; }
+    .bento-top, .bento-bottom { column-gap: 7px; }
+    .bento-top { margin-bottom: 28px; }
+    .carousel-slide { flex-basis: 32%; width: 32%; }
   }
   @media (min-width: 600px) {
     .bento-page { max-width: 720px; margin-inline: auto; }
-    .bento-grid { gap: var(--gap); }
-    .carousel-slide { flex-basis: 100%; width: 100%; }
+    .bento-top, .bento-bottom { column-gap: var(--gap); }
+    .carousel-slide { flex-basis: 32%; width: 32%; }
   }
   @media (prefers-reduced-motion: reduce) {
     .carousel-track { scroll-behavior: auto; }
@@ -141,36 +141,35 @@
 </head>
 <body>
   <main class="bento-page" aria-label="Bento card layout">
-    <section class="bento-grid">
-      <article class="tile tile--wide">
-        <img src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1100&q=85" alt="">
-      </article>
-
-      <article class="tile tile--square">
-        <img src="https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=700&q=85" alt="">
-      </article>
-
+    <section class="bento-top" aria-label="Portrait and square cards">
       <article class="tile tile--tall">
         <img src="https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=800&q=85" alt="">
       </article>
-
-      <article class="tile tile--mid">
+      <article class="tile tile--square-top">
+        <img src="https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=700&q=85" alt="">
+      </article>
+      <article class="tile tile--square-top-right">
         <img src="https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=700&q=85" alt="">
       </article>
+    </section>
 
+    <section class="bento-bottom" aria-label="Landscape carousel and square card">
       <section class="carousel-window" aria-label="More horizontal cards">
         <div class="carousel-track" tabindex="0">
+          <article class="carousel-slide">
+            <img src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1100&q=85" alt="">
+          </article>
           <article class="carousel-slide">
             <img src="https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=900&q=85" alt="">
           </article>
           <article class="carousel-slide">
             <img src="https://images.unsplash.com/photo-1472396961693-142e6e269027?auto=format&fit=crop&w=900&q=85" alt="">
           </article>
-          <article class="carousel-slide">
-            <img src="https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=900&q=85" alt="">
-          </article>
         </div>
       </section>
+      <article class="tile tile--square-bottom">
+        <img src="https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=900&q=85" alt="">
+      </article>
     </section>
   </main>
 </body>
