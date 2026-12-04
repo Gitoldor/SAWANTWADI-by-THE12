@@ -41,9 +41,9 @@
 
 **Files:** `carousel-focus.js`, `media-universal.js`, `media-universalshorts.js` only where the active view roots are confirmed.
 
-- [ ] Add focused regression checks for observer scope and one-time installation.
-- [ ] Confirm the carousel element is stable and does not require a document-wide observer.
-- [ ] Scope media mutation handling to the actual dynamic feed/shorts root and process only inserted nodes.
+- [x] Add focused regression checks for observer scope and one-time installation.
+- [x] Confirm the carousel element is stable and does not require a document-wide observer.
+- [x] Scope media mutation handling to the actual dynamic feed/shorts root and process only inserted nodes.
 - [ ] Preserve deep-link opening and dynamically inserted share controls.
 
 **Verification:** regression checks plus syntax checks; compare observer target and callback work before/after.
