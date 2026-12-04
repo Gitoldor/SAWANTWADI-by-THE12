@@ -289,7 +289,7 @@
     ws.addEventListener('error',()=>{if(generation===connectGeneration&&socket===ws)status('Connection interrupted · retrying…');});
   }
   function scheduleReconnect(generation){
-    if(intentionalClose||generation!==connectGeneration||!roomId)return;
+    if(document.hidden||intentionalClose||generation!==connectGeneration||!roomId)return;
     clearTimeout(reconnectTimer);
     const delay=Math.min(15000,800*Math.pow(2,Math.min(reconnectAttempts++,4)))+Math.floor(Math.random()*350);
     status('Connection lost · reconnecting in '+Math.ceil(delay/1000)+'s…');
@@ -342,8 +342,9 @@
     }
     if(roomId&&socket&&socket.readyState===WebSocket.OPEN){
       startStateUpdates();
-    }else if(roomId&&!socket){
-      scheduleReconnect(connectGeneration);
+    }else if(roomId){
+      if(socket&&socket.readyState===WebSocket.CLOSED)socket=null;
+      if(!socket)scheduleReconnect(connectGeneration);
     }
   });
   window.addEventListener('pagehide',()=>disconnect(true));
