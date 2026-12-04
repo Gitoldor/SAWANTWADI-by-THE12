@@ -472,7 +472,7 @@
     // Every card converges on the exact same upper-left thumbnail position.
     // Only the chosen card remains visible/interactive; the rest disappear
     // completely and cannot receive taps until the gesture is reversed.
-    const targetWidth = 42;
+    const targetWidth = 56;
     cards.forEach((card, cardIndex) => {
       rememberExploreCardStyles(card);
       const isSelected = card === selected;
