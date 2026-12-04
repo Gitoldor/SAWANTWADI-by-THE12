@@ -39,7 +39,7 @@ test('main map bootstrap is deferred without changing dependency order', () => {
     './shared-by.js',
     'Universal.js?v=20261130lightpass1',
     './map-location-share.js?v=20261130syntaxfix2',
-    './unified-3d-map.js?v=20261204unified4',
+    './unified-3d-map.js?v=20261204unified5',
     './main-map-app.js?v=20261204defer6',
     './nearby-sort.js?v=20261128drivetapfix1',
     './carousel-focus.js?v=20261204activecenter3',
