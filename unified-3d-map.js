@@ -354,7 +354,7 @@
     if (!leaflet || !window.L) return;
     suspendedBaseLayers = [];
     leaflet.eachLayer(layer => {
-      if (layer instanceof window.L.TileLayer) {
+      if (layer instanceof window.L.TileLayer || typeof layer.getMaplibreMap === 'function') {
         suspendedBaseLayers.push(layer);
         leaflet.removeLayer(layer);
       }
@@ -368,13 +368,12 @@
       if (typeof modes !== 'undefined' && Array.isArray(modes) &&
           typeof currentMode !== 'undefined' && modes[currentMode]) selected = modes[currentMode];
     } catch (_) {}
-    if (selected) {
-      if (!leaflet.hasLayer(selected)) selected.addTo(leaflet);
-    } else {
-      suspendedBaseLayers.forEach(layer => {
-        if (!leaflet.hasLayer(layer)) layer.addTo(leaflet);
-      });
-    }
+    suspendedBaseLayers.forEach(layer => {
+      const isRasterBase = layer instanceof window.L.TileLayer;
+      if (isRasterBase && selected && layer !== selected) return;
+      if (!leaflet.hasLayer(layer)) layer.addTo(leaflet);
+    });
+    if (selected && !leaflet.hasLayer(selected)) selected.addTo(leaflet);
     suspendedBaseLayers = [];
   }
 
@@ -426,7 +425,7 @@
           container: host, style: STYLE_URL,
           center: [camera.lng, camera.lat], zoom: camera.zoom,
           pitch: 58, bearing: -18, maxPitch: 82,
-          antialias: true, attributionControl: false,
+          antialias: true, attributionControl: true,
           renderWorldCopies: true, fadeDuration: 0,
           refreshExpiredTiles: false, maxTileCacheSize: 128
         });
