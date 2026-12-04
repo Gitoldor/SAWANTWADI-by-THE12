@@ -338,6 +338,8 @@
     if(document.hidden){
       clearInterval(sendTimer);
       sendTimer=0;
+      clearTimeout(reconnectTimer);
+      reconnectTimer=0;
       return;
     }
     if(roomId&&socket&&socket.readyState===WebSocket.OPEN){
