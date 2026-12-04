@@ -19,7 +19,7 @@
 
   let leaflet = null, gl = null, host = null, toggling = null;
   let active = false, syncingLeaflet = false, originals = null, inputStates = null;
-  let placesById = new Map(), markersByLayer = new Map();
+  let placesById = new Map(), markersByLayer = new Map(), suspendedBaseLayers = [];
   let protocolRegistered = false, cssReady = false;
   let layerAddHandler = null, layerRemoveHandler = null;
 
@@ -349,6 +349,33 @@
   function mirrorExistingLeafletMarkers() {
     if (leaflet && gl) leaflet.eachLayer(layer => mirrorLeafletMarker(layer));
   }
+  function suspendLeafletBasemap() {
+    if (!leaflet || !window.L) return;
+    suspendedBaseLayers = [];
+    leaflet.eachLayer(layer => {
+      if (layer instanceof window.L.TileLayer) {
+        suspendedBaseLayers.push(layer);
+        leaflet.removeLayer(layer);
+      }
+    });
+  }
+
+  function restoreLeafletBasemap() {
+    if (!leaflet) return;
+    let selected = null;
+    try {
+      if (typeof modes !== 'undefined' && Array.isArray(modes) &&
+          typeof currentMode !== 'undefined' && modes[currentMode]) selected = modes[currentMode];
+    } catch (_) {}
+    if (selected) {
+      if (!leaflet.hasLayer(selected)) selected.addTo(leaflet);
+    } else {
+      suspendedBaseLayers.forEach(layer => {
+        if (!leaflet.hasLayer(layer)) layer.addTo(leaflet);
+      });
+    }
+    suspendedBaseLayers = [];
+  }
 
   function syncLeafletFromGL() {
     if (!leaflet || !gl || !originals || !originals.setView) return;
@@ -407,6 +434,7 @@
       state.mode = '3d';
       state.camera = { ...camera, pitch: 58, bearing: -18 };
       leaflet.getContainer().classList.add('sho1re1-3d-active');
+      suspendLeafletBasemap();
       setLeafletInteractions(false);
       installCameraBridge();
       gl.once('load', () => {
@@ -430,6 +458,7 @@
         removeCameraBridge();
         leaflet.getContainer().classList.remove('sho1re1-3d-active');
         setLeafletInteractions(true);
+        restoreLeafletBasemap();
         if (leaflet.invalidateSize) leaflet.invalidateSize({ pan: false });
       }
       state.mode = '2d';
@@ -446,13 +475,16 @@
     syncingLeaflet = true;
     if (originals && originals.setView) originals.setView([c.lat, c.lng], zoom, { animate: false });
     syncingLeaflet = false;
+    for (const layer of Array.from(markersByLayer.keys())) removeMirroredLayer(layer);
     gl.remove(); gl = null; active = false;
-    placesById.clear(); markersByLayer.clear();
+    placesById.forEach(record => record.marker.remove());
+    placesById.clear();
     if (host) host.remove();
     host = null;
     removeCameraBridge();
     leaflet.getContainer().classList.remove('sho1re1-3d-active');
     setLeafletInteractions(true);
+    restoreLeafletBasemap();
     leaflet.invalidateSize({ pan: false });
     state.mode = '2d';
     state.camera = { lat: c.lat, lng: c.lng, zoom, pitch: 0, bearing: 0 };
