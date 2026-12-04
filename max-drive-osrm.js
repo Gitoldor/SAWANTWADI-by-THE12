@@ -48,17 +48,18 @@
       opacity:1;pointer-events:auto;transform:translate(-50%,0) scale(1)
     }
     #sho1re1-drive-button:active{transform:translate(-50%,1px) scale(.96);box-shadow:0 4px 12px rgba(0,0,0,.16)}
-    #sho1re1-drive-ui #sho1re1-map-skin-button{
-      position:absolute;right:15px;bottom:calc(245px + env(safe-area-inset-bottom));
-      z-index:8;width:58px;height:58px;min-height:58px;padding:0;
-      border:0;border-radius:24px;background:rgba(255,255,255,.92);
-      box-shadow:0 16px 40px rgba(0,0,0,.24),0 4px 10px rgba(0,0,0,.10);
+    #sho1re1-map-skin-button{
+      position:fixed;right:15px;top:calc(92px + env(safe-area-inset-top));bottom:auto;
+      z-index:1000012;width:54px;height:54px;min-height:54px;padding:0;
+      border:0;border-radius:20px;background:rgba(255,255,255,.94);
+      box-shadow:0 12px 32px rgba(0,0,0,.20),0 3px 9px rgba(0,0,0,.08);
       display:flex;align-items:center;justify-content:center;
       pointer-events:auto;touch-action:manipulation;
       transition:transform .42s cubic-bezier(.16,1.5,.3,1),background .25s ease,box-shadow .3s ease
     }
-    #sho1re1-drive-ui #sho1re1-map-skin-button .map-icon{pointer-events:none}
-    #sho1re1-drive-ui #sho1re1-map-skin-button:active{background:rgba(255,255,255,.92);color:#111;transform:scale(.92)}
+    #sho1re1-map-skin-button[hidden]{display:none!important}
+    #sho1re1-map-skin-button .map-icon{pointer-events:none}
+    #sho1re1-map-skin-button:active{background:rgba(255,255,255,.92);color:#111;transform:scale(.92)}
     #sho1re1-drive-ui{
       position:fixed;inset:0;z-index:1000003;pointer-events:none;
       font-family:Inter,system-ui,sans-serif;color:#111
