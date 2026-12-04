@@ -141,7 +141,7 @@
       card.onclick = () => openFolder(folderObj.name, matchingItems);
 
       const coverUrl = folderObj.cover || (matchingItems[0] ? matchingItems[0].image : '');
-      const bgImgHTML = coverUrl ? `<img src="${coverUrl}" class="folder-card-bg" alt="" />` : '';
+      const bgImgHTML = coverUrl ? `<img src="${coverUrl}" class="folder-card-bg" alt="" loading="lazy" decoding="async" />` : '';
 
       card.innerHTML = `
         ${bgImgHTML}
@@ -273,7 +273,7 @@
       const card = document.createElement('div');
       card.className = 'place-card-full';
       
-      const imgHTML = place.image ? `<img src="${place.image}" alt="${place.title || place.name || 'Place'}" />` : '';
+      const imgHTML = place.image ? `<img src="${place.image}" alt="${place.title || place.name || 'Place'}" loading="lazy" decoding="async" />` : '';
       const typeHTML = place.type ? `<div class="place-type-overlay">${place.type}</div>` : '';
 
       card.innerHTML = `
