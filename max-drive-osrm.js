@@ -1239,7 +1239,7 @@
     driveRevision++;routeBusy=false;driveFacingBack=false;
     townRoadLoadStarted=false;
     if(uTurnButton){uTurnButton.dataset.reversed='false';uTurnButton.setAttribute('aria-pressed','false');uTurnButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg>';}
-    active=false;loading=false;vehicleMode='car';cancelAnimationFrame(raf);raf=0;lastFrame=0;lastVisualPoint=null;lastVisualHeading=NaN;joyEnd();
+    active=false;window.dispatchEvent(new CustomEvent('sho1re1:drive-stop'));loading=false;vehicleMode='car';cancelAnimationFrame(raf);raf=0;lastFrame=0;lastVisualPoint=null;lastVisualHeading=NaN;joyEnd();
     if(exitVehicleButton)exitVehicleButton.hidden=true;
     if(garagePanel)garagePanel.hidden=true;
     const speedPopup=ui&&ui.querySelector('#sho1re1-speed-popup');if(speedPopup)speedPopup.hidden=true;
