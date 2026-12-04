@@ -248,3 +248,14 @@ test('MAX Drive road highlights render as dark asphalt with broken white centre 
   assert.match(drive, /asphalt\.on\('click'/);
   assert.doesNotMatch(drive, /color:'#078cff',weight:7/);
 });
+
+
+test('MAX PhotoSwipe reveals an identical 3D slide only on upward swipe', () => {
+  const source = read('photoswipe.js');
+  assert.match(source, /max3DImage:\s*CONFIG\.maxImage|max3DImage:/);
+  assert.match(source, /className = "photoSwipeImage max3DTrigger"/);
+  assert.match(source, /automaticStopIndex = imageElements\.length - 1/);
+  assert.match(source, /dy > -48/);
+  assert.match(source, /Sho1re1MapSkin\.toggleBlank3D\(\)/);
+  assert.match(source, /\["MAX_30D", "BUSINESS_MAX"\]/);
+});
