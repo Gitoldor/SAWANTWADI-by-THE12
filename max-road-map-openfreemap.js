@@ -324,6 +324,7 @@
     if (previousLeaflet && typeof previousLeaflet.invalidateSize === "function") {
       try { previousLeaflet.invalidateSize({ pan: false }); } catch (_) {}
     }
+    if (previousHost) root.dispatchEvent(new CustomEvent('sho1re1:native-map-removed'));
   }
 
   function syncFromLeaflet() {
