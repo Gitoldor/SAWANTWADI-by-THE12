@@ -484,8 +484,16 @@
   function trackExploreBentoDuringSettle() {
     const started = performance.now();
     function frame(now) {
-      syncExploreBentoPosition(exploreFocusProgress > 0.001);
-      if (now - started < 750) requestAnimationFrame(frame);
+      // The rail itself has a 580ms CSS transition. Keep recomputing the
+      // focused card's vertical compensation until that movement has ended;
+      // otherwise a fast flick can finish the card animation before the rail,
+      // letting the selected card drift above the viewport.
+      if (exploreFocusProgress > 0.001) {
+        paintExploreFocus(exploreFocusProgress);
+      } else {
+        syncExploreBentoPosition(false);
+      }
+      if (now - started < 850) requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
   }
