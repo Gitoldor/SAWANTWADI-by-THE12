@@ -419,7 +419,6 @@ function setActive(index){
   }
 
   activeIndex = index;
-  if (window.Sho1re1UnifiedMap) window.Sho1re1UnifiedMap.setActiveIndex(index);
 
   if(cardRefs[index]) cardRefs[index].classList.add('active');
   const newMarker = markerMap.get(index);
@@ -428,22 +427,6 @@ function setActive(index){
     if(el) el.classList.add('active');
   }
 }
-
-window.addEventListener('sho1re1:map-marker-select', event => {
-  const index = Number(event.detail && event.detail.index);
-  if (!Number.isInteger(index) || index < 0 || index >= activePlaces.length) return;
-  setActive(index);
-  const place = activePlaces[index];
-  if (place && !place.contentKind && cardRefs[index] && !document.body.classList.contains('sho-map-only')) {
-    cardRefs[index].scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-  }
-});
-
-window.addEventListener('sho1re1:map-marker-open', event => {
-  const place = event.detail && event.detail.place;
-  if (!place || !place.contentKind) return;
-  if (typeof openPlaceLink === 'function') openPlaceLink(place);
-});
 
 function buildFilterChips() {
   const types = ['All', ...new Set(rawPlaces.map(p => p.type).filter(Boolean))];
