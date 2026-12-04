@@ -46,35 +46,26 @@
     height: 100%;
     object-fit: cover;
   }
-  .tile--mark {
-    grid-column: 1;
-    grid-row: 1;
-    width: 58%;
-    height: 58%;
-    align-self: start;
-    border-radius: 25px;
-    background: #f4f4f2;
-  }
   .tile--wide {
     grid-column: 1 / span 2;
-    grid-row: 2;
+    grid-row: 1;
     aspect-ratio: 1.68 / 1;
   }
   .tile--square {
     grid-column: 3;
-    grid-row: 2;
+    grid-row: 1;
   }
   .tile--tall {
     grid-column: 1;
-    grid-row: 3 / span 2;
+    grid-row: 2 / span 2;
   }
   .tile--mid {
     grid-column: 2;
-    grid-row: 3;
+    grid-row: 2;
   }
   .carousel-window {
     grid-column: 3;
-    grid-row: 3;
+    grid-row: 2;
     min-width: 0;
     overflow: hidden;
     border-radius: var(--radius);
@@ -122,8 +113,6 @@
 <body>
   <main class="bento-page" aria-label="Bento card layout">
     <section class="bento-grid">
-      <div class="tile tile--mark" aria-hidden="true"></div>
-
       <article class="tile tile--wide">
         <img src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1100&q=85" alt="">
       </article>
