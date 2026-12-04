@@ -1208,7 +1208,10 @@
 
   function startObserver() {
 
-    if (!document.body) {
+    // Only watch the feed that receives dynamically rendered media cards.
+    // Observing document.body makes unrelated page mutations rescan this module.
+    const root = document.querySelector("#content-area");
+    if (!root) {
       return;
     }
 
@@ -1303,7 +1306,7 @@
       );
 
     observer.observe(
-      document.body,
+      root,
       {
         childList: true,
         subtree: true
