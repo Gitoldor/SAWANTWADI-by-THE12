@@ -94,12 +94,12 @@ test('media and secondary pages defer ordered page-specific scripts', () => {
       './media-playlists-page.js?v=20261204defer1'
     ],
     'explore.html': ['explore.js', './explore-page.js?v=20261204defer1'],
-    'saved.html': ['shared-by.js', 'app.js', './saved-page.js?v=20261204defer1'],
+    'saved.html': ['shared-by.js', 'app.js', './saved-page.js?v=20261204defer2'],
     'menu.html': [
       'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
       './clarity.js',
-      './menu-pre-explore.js?v=20261204defer1',
       'explore.js',
+      './menu-pre-explore.js?v=20261204defer1',
       './menu-page.js?v=20261204defer1'
     ]
   };
