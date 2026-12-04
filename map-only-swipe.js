@@ -469,7 +469,13 @@
     // As the selected card docks and shrinks, lift the embedded bento canvas
     // with it so it always begins just beneath the visible card.
     const bento = document.getElementById('sho-explore-bento-embed');
-    if (bento) bento.style.top = (245 - (165 * p)) + 'px';
+    if (bento) {
+      const bentoTop = 245 - (165 * p);
+      // Move the iframe's actual box upward and extend its height at the same
+      // time, keeping its bottom edge anchored to the viewport.
+      bento.style.setProperty('top', bentoTop + 'px', 'important');
+      bento.style.setProperty('height', 'calc(100% - ' + bentoTop + 'px)', 'important');
+    }
 
     // Resolve a fresh target whenever a new focus animation begins. This lets
     // every currently centered carousel item dock correctly after horizontal
@@ -644,7 +650,11 @@
     // Keep the embed attached to the moving rail: it rises from below the
     // screen to the rail's lower edge instead of remaining parked at 240px.
     const bento = document.getElementById('sho-explore-bento-embed');
-    if (bento) bento.style.top = (window.innerHeight - travel * exploreProgress) + 'px';
+    if (bento) {
+      const bentoTop = window.innerHeight - travel * exploreProgress;
+      bento.style.setProperty('top', bentoTop + 'px', 'important');
+      bento.style.setProperty('height', 'calc(100% - ' + bentoTop + 'px)', 'important');
+    }
     // The top brand artwork is the PhotoSwipe full-bleed slideshow.
     const photoSwipe = document.getElementById('photoSwipePlugin');
     if (photoSwipe) {
@@ -695,7 +705,10 @@
     }
     document.body.classList.toggle('sho-explore-expanded', !!expanded);
     const bento = document.getElementById('sho-explore-bento-embed');
-    if (bento) bento.style.removeProperty('top');
+    if (bento) {
+      bento.style.removeProperty('top');
+      bento.style.removeProperty('height');
+    }
     const carousel = document.getElementById('carousel');
     if (carousel) {
       carousel.style.removeProperty('transform');
