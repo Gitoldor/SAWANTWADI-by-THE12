@@ -245,6 +245,9 @@ test('map skin long-press enters a unified shared-state MapLibre 3D renderer', (
   assert.match(renderer, /sho1re1-global-height-buildings/);
   assert.match(renderer, /sho1re1-terrain-dem/);
   assert.match(renderer, /function syncPlaces\(items\)/);
+  assert.match(renderer, /function suspendLeafletBasemap\(\)/);
+  assert.match(renderer, /function restoreLeafletBasemap\(\)/);
+  assert.match(renderer, /setBasemapIndex\(index\)/);
   assert.match(renderer, /map\.flyTo = function\(/);
   assert.match(interactions, /Sho1re1UnifiedMap\.setActiveIndex\(index\)/);
   assert.doesNotMatch(html, /sho-3d-placeholder-mode/);
