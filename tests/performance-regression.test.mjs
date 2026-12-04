@@ -294,3 +294,14 @@ test('shared 3D map state keeps place buildings separate from media and follows 
   assert.match(renderer, /syncVehicle/);
   assert.match(drive, /unified\.syncVehicle/);
 });
+
+
+test('MAX Drive uses one native pitched MapLibre renderer synchronized with Leaflet state', () => {
+  const roadMap = read('max-road-map-openfreemap.js');
+  assert.match(roadMap, /new root\.maplibregl\.Map/);
+  assert.match(roadMap, /sho1re1-native-drive-map/);
+  assert.match(roadMap, /mapRef\.on\(['"]move zoom/);
+  assert.match(roadMap, /map\.on\(['"]move/);
+  assert.match(roadMap, /map\.fire\(['"]click/);
+  assert.doesNotMatch(roadMap, /maplibreGL\(/);
+});
