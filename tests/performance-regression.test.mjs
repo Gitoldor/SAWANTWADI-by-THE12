@@ -199,7 +199,7 @@ test('MAX marker studio is not downloaded for non-MAX visitors', () => {
   const index = read('index.html');
   assert.doesNotMatch(index, /marker-customizer\.js/);
   const loader = read('max-feature-loader.js');
-  assert.match(loader, /marker-customizer\.js\?v=20261204maxlazy1/);
+  assert.match(loader, /marker-customizer\.js\?v=20261204maxlazy1/);\n  assert.match(loader, /window\.Sho1re1EnsureMarkerCustomizer = ensureMarkerCustomizer/);\n  assert.match(read('my-location.js'), /Sho1re1EnsureMarkerCustomizer/);
   const location = read('my-location.js');
   assert.match(location, /refreshMarker\s*:/);
   assert.match(location, /width:42px;height:42px/);
