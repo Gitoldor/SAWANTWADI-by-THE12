@@ -104,6 +104,15 @@
     grid-row: 1;
     aspect-ratio: 1 / 1;
   }
+  .post-card {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    margin-top: clamp(72px, 15vw, 112px);
+    border-radius: clamp(38px, 10vw, 54px);
+    background: #c9d2da;
+    overflow: hidden;
+  }
   @media (hover: hover) and (pointer: fine) {
     .tile img,
     .tile:hover img,
@@ -152,6 +161,7 @@
         </article>
       </div>
     </section>
+    <article class="post-card" aria-label="Post"></article>
   </main>
 </body>
 </html>
