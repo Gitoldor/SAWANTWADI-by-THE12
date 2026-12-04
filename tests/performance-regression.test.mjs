@@ -206,3 +206,14 @@ test('MAX marker studio is not downloaded for non-MAX visitors', () => {
   assert.match(location, /iconSize: \[52, 52\]/);
   assert.match(read('index.html'), /my-location\.js\?v=20261204maxlazy2/);
 });
+
+
+test('notification sharing loads only when the drawer is opened or a notification link is requested', () => {
+  const index = read('index.html');
+  assert.doesNotMatch(index, /<script[^>]+notification-share\.js/);
+  assert.match(index, /notification-share-loader\.js\?v=20261204lazy1/);
+  const loader = read('notification-share-loader.js');
+  assert.match(loader, /searchParams\.has\(['"]notification['"]\)/);
+  assert.match(loader, /window\.Sho1re1OpenNotifications\s*=\s*function/);
+  assert.match(loader, /notification-share\.js\?v=20261202notificationsfix1/);
+});
