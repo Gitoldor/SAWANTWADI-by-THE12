@@ -321,7 +321,44 @@
 
   let exploreFocusProgress = 0;
   let exploreFocusStartProgress = 0;
+  let exploreFocusAnimationFrame = 0;
   let exploreFocusCard = null;
+
+  function stopExploreFocusSettle() {
+    if (exploreFocusAnimationFrame) {
+      cancelAnimationFrame(exploreFocusAnimationFrame);
+      exploreFocusAnimationFrame = 0;
+    }
+  }
+
+  // Once the finger lifts, finish the card's move + shrink as one uninterrupted
+  // motion. Never leave it parked at an arbitrary in-between progress value.
+  function settleExploreFocus(target) {
+    stopExploreFocusSettle();
+    const from = exploreFocusProgress;
+    const to = Math.max(0, Math.min(1, target));
+    if (Math.abs(to - from) < 0.001) {
+      paintExploreFocus(to);
+      return;
+    }
+    const duration = Math.max(140, Math.min(280, 260 * Math.abs(to - from)));
+    const started = performance.now();
+
+    function frame(now) {
+      const linear = Math.min(1, (now - started) / duration);
+      const eased = linear < 0.5
+        ? 4 * linear * linear * linear
+        : 1 - Math.pow(-2 * linear + 2, 3) / 2;
+      paintExploreFocus(from + (to - from) * eased);
+      if (linear < 1) {
+        exploreFocusAnimationFrame = requestAnimationFrame(frame);
+      } else {
+        exploreFocusAnimationFrame = 0;
+        paintExploreFocus(to);
+      }
+    }
+    exploreFocusAnimationFrame = requestAnimationFrame(frame);
+  }
   let exploreFocusBaseRect = null;
   let exploreFocusHapticSent = false;
   const exploreFocusTravel = 260;
@@ -616,6 +653,7 @@
   function setExploreExpanded(expanded) {
     document.body.classList.remove('sho-explore-dragging', 'sho-explore-map-locked');
     if (!expanded) {
+      stopExploreFocusSettle();
       document.body.classList.remove('sho-explore-focus');
       exploreFocusProgress = 0;
       exploreFocusHapticSent = false;
@@ -720,6 +758,7 @@
           (event.clientY < window.innerHeight * .14 || event.clientY > window.innerHeight * .92)) return;
     }
 
+    stopExploreFocusSettle();
     startX = event.clientX;
     startY = event.clientY;
     active = true;
@@ -813,14 +852,19 @@
     const expanded = document.body.classList.contains('sho-explore-expanded');
     if (expanded) {
       document.body.classList.remove('sho-explore-dragging');
-      const nextFocus = exploreFocusStartProgress - dy / exploreFocusTravel;
+      const nextFocus = Math.max(0, Math.min(1,
+        exploreFocusStartProgress - dy / exploreFocusTravel));
       if (dy > 0 && nextFocus <= 0.001 && dy > (exploreFocusStartProgress * exploreFocusTravel + 55)) {
-        paintExploreFocus(0);
+        settleExploreFocus(0);
         setExploreExpanded(false);
       } else if (dy > 75 && exploreFocusStartProgress <= 0.001) {
         setExploreExpanded(false);
       } else {
-        paintExploreFocus(nextFocus);
+        // A deliberate upward continuation completes the dock. A downward
+        // reversal either returns to the normal carousel or completes the dock;
+        // it never freezes halfway through the combined move-and-shrink.
+        const settleTo = dy < 0 ? 1 : (nextFocus >= 0.35 ? 1 : 0);
+        settleExploreFocus(settleTo);
       }
       active = false;
       pointerId = null;
@@ -856,8 +900,9 @@
       if (shouldExpand && stageTwo > 0) {
         exploreFocusCard = exploreFocusCard || getCenteredExploreCard();
         paintExploreFocus(stageTwo);
+        settleExploreFocus(1);
       } else if (!shouldExpand) {
-        paintExploreFocus(0);
+        settleExploreFocus(0);
       }
       return;
     }
