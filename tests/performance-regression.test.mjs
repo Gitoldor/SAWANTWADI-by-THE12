@@ -217,3 +217,13 @@ test('notification sharing loads only when the drawer is opened or a notificatio
   assert.match(loader, /window\.Sho1re1OpenNotifications\s*=\s*function/);
   assert.match(loader, /notification-share\.js\?v=20261202notificationsfix1/);
 });
+
+
+test('YouTube preview code loads only after a media card is used', () => {
+  const index = read('index.html');
+  assert.doesNotMatch(index, /<script[^>]+youtube-player\.js/);
+  const app = read('main-map-app.js');
+  assert.match(app, /function ensureYouTubePlayer\(/);
+  assert.match(app, /ensureYouTubePlayer\(\)\.then/);
+  assert.match(app, /youtube-player\.js\?v=20261202watchpage1/);
+});
