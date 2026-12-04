@@ -1973,6 +1973,61 @@ body { animation: shoAppReveal .72s cubic-bezier(.2,.7,.2,1) both; }
 @media (prefers-reduced-motion: reduce) { body { animation: none; } }
 
 
+
+/* Motion performance pass: keep interface movement short and compositor-friendly. */
+#appWrapper .card,
+#appWrapper .folder-card,
+#appWrapper .folder-page-close,
+#appWrapper .fab-new-folder,
+#appWrapper .search-toggle-btn,
+#appWrapper .map-style-btn,
+#appWrapper .saved-posts-btn,
+#appWrapper .sho1re1-ai-button,
+#appWrapper .s1trigger,
+#appWrapper .cluster-wrap,
+#appWrapper .cluster-count {
+  transition-duration: .24s !important;
+  transition-timing-function: cubic-bezier(.22,.75,.25,1) !important;
+}
+#appWrapper .card {
+  transition-property: transform, opacity, border-radius !important;
+}
+#appWrapper .folder-card,
+#appWrapper .folder-page-close,
+#appWrapper .fab-new-folder,
+#appWrapper .search-toggle-btn,
+#appWrapper .map-style-btn,
+#appWrapper .saved-posts-btn,
+#appWrapper .sho1re1-ai-button,
+#appWrapper .s1trigger {
+  transition-property: transform, opacity, background-color, border-color, color !important;
+}
+#appWrapper .card-overlay,
+#appWrapper .card-save-btn {
+  transition-duration: .2s !important;
+}
+@media (hover: none) {
+  #appWrapper .card:hover,
+  #appWrapper .folder-card:hover,
+  #appWrapper .cluster-wrap:hover,
+  #appWrapper .fab-new-folder:hover {
+    transform: none;
+  }
+  #appWrapper .card:hover .card-overlay {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #appWrapper *,
+  #sho-map-restore-handle,
+  #sho-explore-whiteout {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 </style>
   <link rel="stylesheet" href="./google-login.css">
 <script src="./clarity.js" defer></script>
