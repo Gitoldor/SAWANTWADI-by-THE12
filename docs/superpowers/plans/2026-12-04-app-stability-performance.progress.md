@@ -13,3 +13,5 @@
 - Verification: syntax parsing passed for all changed classic JS files and the regression-test module; manual source assertions passed for script order/defer status across 13 pages. GitHub Actions returned no run, so the Node test suite has not been executed in CI.
 - Remaining: full map/data lifecycle, media/account flows, MAX Drive RAF/route teardown, multiplayer protocol under live conditions, and on-device/browser performance measurements remain open.
 - Limitation: no Lighthouse trace, network waterfall, JS heap capture, frame-rate measurement, or physical low-end Android test was available. Source-level changes do not establish actual FPS, RAM, or latency.
+
+- Multiplayer hidden-tab hardening was tightened further: hidden visibility now cancels any already-pending reconnect timeout as well as the periodic send interval; visible tabs restart updates/reconnect.
