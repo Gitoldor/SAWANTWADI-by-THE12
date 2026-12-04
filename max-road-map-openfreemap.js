@@ -319,7 +319,7 @@
     glMap = null;
     host = null;
     mapRef = null;
-    onLeafletMove = onLeafletResize = onGLMove = onGLClick = null;
+    onLeafletMove = onLeafletResize = onGLMove = onGLClick = onLeafletLayerChange = null;
     syncingFromLeaflet = syncingFromGL = false;
     if (previousLeaflet && typeof previousLeaflet.invalidateSize === "function") {
       try { previousLeaflet.invalidateSize({ pan: false }); } catch (_) {}
