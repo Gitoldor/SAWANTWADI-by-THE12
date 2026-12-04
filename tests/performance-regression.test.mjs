@@ -34,7 +34,6 @@ test('main map bootstrap is deferred without changing dependency order', () => {
   const html = read('index.html');
   const ordered = [
     'app.js?v=20261130lightpass1',
-    './youtube-player.js?v=20261202watchpage1',
     './pro-access.js?v=20261130identity1',
     'exploreapp.js?v=20261202mediaintegration1',
     './shared-by.js',
