@@ -430,11 +430,20 @@ let mapSkinHoldTriggered = false;
 let mapSkinPointerDown = false;
 
 function toggleBlank3DMode() {
-  const container = map.getContainer();
-  const enabled = !container.classList.contains('sho-3d-placeholder-mode');
-  container.classList.toggle('sho-3d-placeholder-mode', enabled);
-  toggleBtn.setAttribute('aria-pressed', String(enabled));
-  map.invalidateSize({ pan: false });
+  const controller = window.Sho1re1UnifiedMap;
+  if (!controller) {
+    console.warn('Unified 3D map controller is not ready.');
+    return;
+  }
+  toggleBtn.disabled = true;
+  controller.toggle(map, activePlaces).then(() => {
+    toggleBtn.setAttribute('aria-pressed', String(controller.active));
+    toggleBtn.disabled = false;
+    map.invalidateSize({ pan: false });
+  }).catch(error => {
+    toggleBtn.disabled = false;
+    console.error('Could not switch map mode:', error);
+  });
 }
 
 function cancelMapSkinHold() {
@@ -540,7 +549,10 @@ function renderMapAndCarousel() {
   markerMap.clear();
   activeIndex = -1;
 
-  if (activePlaces.length === 0) return;
+  if (activePlaces.length === 0) {
+    if (window.Sho1re1UnifiedMap) window.Sho1re1UnifiedMap.syncPlaces([]);
+    return;
+  }
 
   // Batch DOM insertion and MarkerCluster work to avoid repeated layout and
   // cluster recalculation while rendering large place/media collections.
@@ -680,6 +692,9 @@ function renderMapAndCarousel() {
 
   carousel.appendChild(cardFragment);
   if (markersToAdd.length) clusterLayer.addLayers(markersToAdd);
+
+  // Keep the same filtered records visible in either map renderer.
+  if (window.Sho1re1UnifiedMap) window.Sho1re1UnifiedMap.syncPlaces(activePlaces);
 
   // Activate first card only after its markers have entered the cluster layer.
   setActive(0);
