@@ -97,6 +97,8 @@
   .tile--landscape {
     grid-column: 1 / span 2;
     grid-row: 1;
+    justify-self: start;
+    width: calc(59.25926% - var(--gap));
     aspect-ratio: 16 / 9;
   }
   .tile--square-bottom {
@@ -105,12 +107,14 @@
     aspect-ratio: 1 / 1;
   }
   @media (hover: hover) and (pointer: fine) {
-    .tile img,
-    .tile:hover img,
+    .tile img {
+      transition: transform .35s cubic-bezier(.22,.75,.25,1);
+    }
+    .tile:hover img { transform: scale(1.025); }
   }
   @media (max-width: 360px) {
     :root { --gap: 9px; --radius: 29px; }
-    .bento-top, .bento-bottom { column-gap: 7px; }
+    .bento-top, .bento-bottom { column-gap: var(--gap); }
     .bento-top { margin-bottom: 28px; }
 
   }
