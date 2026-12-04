@@ -12,6 +12,7 @@
     mode: '2d',
     camera: { lat: 15.9041, lng: 73.8219, zoom: 15, pitch: 0, bearing: 0 },
     selectedPlaceId: null,
+    basemapIndex: 0,
     places: [],
     terrain: true,
     buildings: true
@@ -20,7 +21,7 @@
   let leaflet = null, gl = null, host = null, toggling = null;
   let active = false, syncingLeaflet = false, originals = null, inputStates = null;
   let placesById = new Map(), markersByLayer = new Map(), suspendedBaseLayers = [];
-  let protocolRegistered = false, cssReady = false;
+  let protocolRegistered = false, cssReady = false, stateListenerInstalled = false;
   let layerAddHandler = null, layerRemoveHandler = null;
 
   function addCss() {
@@ -388,7 +389,6 @@
 
   function installCameraBridge() {
     patchLeafletCamera(leaflet);
-    leaflet.on('moveend zoomend', updateStateFromLeaflet);
     gl.on('move', () => { updateStateFromGL(); leaflet.fire('move'); });
     gl.on('moveend', () => { syncLeafletFromGL(); leaflet.fire('moveend'); });
     layerAddHandler = event => mirrorLeafletMarker(event.layer);
@@ -398,7 +398,6 @@
   }
   function removeCameraBridge() {
     if (!leaflet || !originals) return;
-    leaflet.off('moveend zoomend', updateStateFromLeaflet);
     if (layerAddHandler) leaflet.off('layeradd', layerAddHandler);
     if (layerRemoveHandler) leaflet.off('layerremove', layerRemoveHandler);
     Object.keys(originals).forEach(name => { leaflet[name] = originals[name]; });
@@ -413,6 +412,11 @@
       if (!leaflet || !window.L) throw new Error('The main map is not ready');
       await ensureLibraries();
       const camera = cameraFromLeaflet(leaflet);
+      if (!stateListenerInstalled) {
+        leaflet.on('moveend zoomend', updateStateFromLeaflet);
+        stateListenerInstalled = true;
+      }
+      try { if (typeof currentMode !== 'undefined') state.basemapIndex = currentMode; } catch (_) {}
       host = document.createElement('div');
       host.className = 'sho1re1-3d-host';
       host.id = 'sho1re1-3d-map';
@@ -497,6 +501,7 @@
     enable, disable,
     syncPlaces,
     setActiveIndex,
+    setBasemapIndex(index) { state.basemapIndex = Number(index) || 0; },
     get active() { return active; },
     get maplibre() { return gl; },
     state
