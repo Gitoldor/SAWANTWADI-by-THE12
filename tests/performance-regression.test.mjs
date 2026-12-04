@@ -161,10 +161,10 @@ test('plan, sharing, and 3D pages defer their ordered scripts', () => {
     'multiplayer-game.html': [
       'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js',
       './max-road-graph.js?v=20261202roads1',
-      './multiplayer-roads-3d.js?v=20261204asphalt1',
+      './multiplayer-roads-3d.js?v=20261204surface3',
       './multiplayer-buildings-3d.js?v=20261202buildings1',
       './multiplayer-place-buildings.js?v=20261202placemarkers1',
-      './multiplayer-game-page.js?v=20261204defer1'
+      './multiplayer-game-page.js?v=20261204roadsurface2'
     ],
     'flight-simulator.html': [
       'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js',
