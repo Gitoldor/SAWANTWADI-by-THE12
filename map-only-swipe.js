@@ -176,7 +176,7 @@
       opacity: 0;
       pointer-events: none;
       overflow: hidden;
-      transition: opacity .52s cubic-bezier(.22,.82,.25,1);
+      transition: opacity .52s cubic-bezier(.22,1,.36,1);
     }
     #sho-explore-bento-embed {
       position: absolute;
@@ -223,9 +223,9 @@
     }
     #carousel {
       transition:
-        transform .64s cubic-bezier(.22,.82,.25,1),
-        opacity .46s cubic-bezier(.22,.82,.25,1),
-        height .64s cubic-bezier(.22,.82,.25,1) !important;
+        transform .64s cubic-bezier(.22,1,.36,1),
+        opacity .46s cubic-bezier(.22,1,.36,1),
+        height .64s cubic-bezier(.22,1,.36,1) !important;
     }
     body.sho-explore-expanded #carousel {
       /* The rail starts at the viewport bottom. Move it upward by exactly
@@ -262,7 +262,7 @@
        as the Explore rail, then return with it when pulled down. */
     /* PhotoSwipe is the full-bleed brand artwork at the top of the map. */
     #photoSwipePlugin {
-      transition: transform .64s cubic-bezier(.22,.82,.25,1), opacity .46s cubic-bezier(.22,.82,.25,1) !important;
+      transition: transform .64s cubic-bezier(.22,1,.36,1), opacity .46s cubic-bezier(.22,1,.36,1) !important;
       will-change: transform, opacity;
     }
     #sho-mp-launch {
@@ -368,13 +368,13 @@
       paintExploreFocus(to);
       return;
     }
-    const duration = Math.max(190, Math.min(340, 320 * Math.abs(to - from)));
+    const duration = Math.max(300, Math.min(460, 420 * Math.abs(to - from)));
     const started = performance.now();
 
     function frame(now) {
       const linear = Math.min(1, (now - started) / duration);
       // A slightly softer ease-out avoids the abrupt final snap on docking.
-      const eased = 1 - Math.pow(1 - linear, 3);
+      const eased = linear * linear * linear * (linear * (linear * 6 - 15) + 10);
       paintExploreFocus(from + (to - from) * eased);
       if (linear < 1) {
         exploreFocusAnimationFrame = requestAnimationFrame(frame);
@@ -937,7 +937,8 @@
         // A deliberate upward continuation completes the dock. A downward
         // reversal either returns to the normal carousel or completes the dock;
         // it never freezes halfway through the combined move-and-shrink.
-        const settleTo = dy < 0 ? 1 : (nextFocus >= 0.35 ? 1 : 0);
+        const deliberateDock = nextFocus >= 0.42 || (dy < -115 && exploreVelocity < -0.72);
+        const settleTo = deliberateDock ? 1 : 0;
         settleExploreFocus(settleTo);
       }
       active = false;
@@ -961,19 +962,21 @@
       const stageTwo = Math.max(0, (totalUp - travel) / exploreFocusTravel);
       paintExploreProgress(stageOne);
       if (stageTwo > 0) paintExploreFocus(stageTwo);
-      const fastUp = exploreVelocity < -0.62;
-      const fastDown = exploreVelocity > 0.62;
+      const fastUp = exploreVelocity < -0.72;
+      const fastDown = exploreVelocity > 0.72;
       // Use the last real move sample for flick velocity. Pointer-up often
       // arrives a few milliseconds later with no movement (or a tiny jitter),
       // which must not erase the velocity of a deliberate downward throw.
       // A deliberate downward travel also closes without requiring a full pull.
       const downwardTravel = dy / travel;
-      const shouldExpand = fastUp || (!fastDown && downwardTravel < 0.28 && exploreProgress > 0.72);
+      const shouldExpand = (!fastDown && downwardTravel < 0.28 && exploreProgress > 0.72) ||
+        (totalUp > Math.max(150, travel * 0.22) && fastUp);
       // A decisive upward flick is a complete Explore command: finish both
       // stages in this same gesture instead of stopping at the rail stage.
       // Slow, deliberate drags retain the progressive two-stage interaction.
-      const completeOnFlick = exploreVelocity < -0.95 && totalUp > 110;
-      const focusTarget = completeOnFlick ? 1 : stageTwo;
+      const dockThresholdReached = stageTwo >= 0.42 && totalUp >= travel + 105;
+      const completeOnFlick = exploreVelocity < -1.15 && totalUp > Math.max(240, travel * 0.38);
+      const focusTarget = (dockThresholdReached || completeOnFlick) ? 1 : 0;
       document.body.classList.remove('sho-explore-dragging');
       setExploreExpanded(shouldExpand);
       if (shouldExpand && focusTarget > 0) {
