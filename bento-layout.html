@@ -44,13 +44,13 @@
   .bento-carousel::-webkit-scrollbar { display: none; }
   .bento-carousel-track {
     display: flex;
-    width: 100%;
+    width: max-content;
     gap: var(--gap);
     scroll-snap-type: x mandatory;
   }
   .bento-pack {
-    flex: 0 0 100%;
-    width: 100%;
+    flex: 0 0 116vw;
+    width: 116vw;
     min-width: 0;
     scroll-snap-align: start;
   }
@@ -116,11 +116,11 @@
   }
   @media (min-width: 600px) {
     .bento-page { max-width: 720px; margin-inline: auto; }
+    .bento-pack { flex-basis: min(840px, calc(100vw - 2 * var(--gap))); width: min(840px, calc(100vw - 2 * var(--gap))); }
     .bento-top, .bento-bottom { column-gap: var(--gap); }
-
   }
   @media (prefers-reduced-motion: reduce) {
-    .bento-carousel-track { scroll-behavior: auto; }
+    .bento-carousel, .bento-carousel-track { scroll-behavior: auto; }
     .tile img { transition: none !important; }
   }
 </style>
