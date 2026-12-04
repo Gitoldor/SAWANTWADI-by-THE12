@@ -459,15 +459,24 @@ toggleBtn.addEventListener('pointerdown', event => {
   toggleBtn.addEventListener(type, cancelMapSkinHold);
 });
 
+function cycleMapSkin() {
+  map.removeLayer(modes[currentMode]);
+  currentMode = (currentMode + 1) % modes.length;
+  modes[currentMode].addTo(map);
+  applyMapFilter();
+}
+
+window.Sho1re1MapSkin = {
+  cycle: cycleMapSkin,
+  toggleBlank3D: toggleBlank3DMode
+};
+
 toggleBtn.onclick = () => {
   if (mapSkinHoldTriggered) {
     mapSkinHoldTriggered = false;
     return;
   }
-  map.removeLayer(modes[currentMode]);
-  currentMode = (currentMode + 1) % modes.length;
-  modes[currentMode].addTo(map);
-  applyMapFilter();
+  cycleMapSkin();
 };
 
 applyMapFilter();
