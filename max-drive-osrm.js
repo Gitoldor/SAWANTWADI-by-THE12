@@ -824,7 +824,11 @@
     const el=car.getElement(),body=el&&el.querySelector('div');
     if(body)body.style.transform='rotate('+(Number(angle)||0)+'deg)';
     const unified=window.Sho1re1UnifiedMap;
-    if(unified&&typeof unified.syncVehicle==='function')unified.syncVehicle({lat:p.lat,lng:p.lng,heading:angle,id:activeVehicle&&activeVehicle.id||'vehicle'});
+    if(unified&&typeof unified.syncVehicle==='function'){
+      const vehicleElement=car&&car.getElement?car.getElement():null;
+      const vehicleHtml=vehicleElement?vehicleElement.innerHTML:(car&&car.getIcon&&car.getIcon().options&&car.getIcon().options.html)||'';
+      unified.syncVehicle({lat:p.lat,lng:p.lng,heading:angle,id:activeVehicle&&activeVehicle.id||'vehicle',html:vehicleHtml});
+    }
   }
   function clearTurnCard(){
     selectedBranch=null;selectedBranchLine=null;selectedBranchCommit=false;
