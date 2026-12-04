@@ -44,6 +44,18 @@
     if (loading) return;
     loading = true;
     try {
+      // Marker Studio is MAX-only; keep its code off the initial bundle for
+      // free and PRO visitors, then restyle a GPS marker that already exists.
+      try {
+        await addScript('./marker-customizer.js?v=20261204maxlazy1');
+        if (!isMax()) return;
+        if (window.Sho1re1MyLocation && window.Sho1re1MyLocation.refreshMarker) {
+          window.Sho1re1MyLocation.refreshMarker();
+        }
+      } catch (markerError) {
+        console.warn('MAX Marker Studio could not be initialized:', markerError);
+      }
+
       // Load only the lightweight feature modules here. Large MapLibre
       // libraries and road-cache reads begin when the user actually starts Drive.
       await addScript('./max-road-map-openfreemap.js?v=20261128instant2');
