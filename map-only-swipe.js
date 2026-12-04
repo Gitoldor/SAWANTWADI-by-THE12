@@ -460,22 +460,28 @@
     exploreFocusBaseRect = null;
   }
 
+  // Anchor the bento iframe to the real on-screen bottom edge of the
+  // moving carousel/card. Measuring the rendered element avoids guessed
+  // pixel offsets that drift when card size, safe areas or viewport change.
+  function syncExploreBentoPosition(useFocusedCard) {
+    const bento = document.getElementById('sho-explore-bento-embed');
+    const carousel = document.getElementById('carousel');
+    if (!bento || !carousel) return;
+    let edge = carousel.getBoundingClientRect().bottom;
+    if (useFocusedCard && exploreFocusCard && carousel.contains(exploreFocusCard)) {
+      edge = exploreFocusCard.getBoundingClientRect().bottom;
+    }
+    const top = Math.max(0, Math.min(window.innerHeight, edge + 8));
+    bento.style.setProperty('top', top + 'px', 'important');
+    bento.style.setProperty('height', Math.max(0, window.innerHeight - top) + 'px', 'important');
+  }
+
   function paintExploreFocus(progress) {
     const previousProgress = exploreFocusProgress;
     exploreFocusProgress = Math.max(0, Math.min(1, progress));
     const p = exploreFocusProgress;
     const carousel = document.getElementById('carousel');
     if (!carousel) return;
-    // As the selected card docks and shrinks, lift the embedded bento canvas
-    // with it so it always begins just beneath the visible card.
-    const bento = document.getElementById('sho-explore-bento-embed');
-    if (bento) {
-      const bentoTop = 245 - (165 * p);
-      // Move the iframe's actual box upward and extend its height at the same
-      // time, keeping its bottom edge anchored to the viewport.
-      bento.style.setProperty('top', bentoTop + 'px', 'important');
-      bento.style.setProperty('height', 'calc(100% - ' + bentoTop + 'px)', 'important');
-    }
 
     // Resolve a fresh target whenever a new focus animation begins. This lets
     // every currently centered carousel item dock correctly after horizontal
@@ -566,6 +572,7 @@
       navigator.vibrate(12);
       exploreFocusHapticSent = true;
     }
+    syncExploreBentoPosition(p > 0.001);
     if (p <= 0.001) {
       document.body.classList.remove('sho-explore-focus');
       clearExploreFocusStyles();
@@ -650,11 +657,7 @@
     // Keep the embed attached to the moving rail: it rises from below the
     // screen to the rail's lower edge instead of remaining parked at 240px.
     const bento = document.getElementById('sho-explore-bento-embed');
-    if (bento) {
-      const bentoTop = window.innerHeight - travel * exploreProgress;
-      bento.style.setProperty('top', bentoTop + 'px', 'important');
-      bento.style.setProperty('height', 'calc(100% - ' + bentoTop + 'px)', 'important');
-    }
+    syncExploreBentoPosition(false);
     // The top brand artwork is the PhotoSwipe full-bleed slideshow.
     const photoSwipe = document.getElementById('photoSwipePlugin');
     if (photoSwipe) {
