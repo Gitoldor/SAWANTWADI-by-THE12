@@ -32,6 +32,28 @@
     margin: 0;
     padding: var(--gap);
   }
+  .bento-carousel {
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    touch-action: pan-x;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .bento-carousel::-webkit-scrollbar { display: none; }
+  .bento-carousel-track {
+    display: flex;
+    width: 100%;
+    gap: var(--gap);
+    scroll-snap-type: x mandatory;
+  }
+  .bento-pack {
+    flex: 0 0 100%;
+    width: 100%;
+    min-width: 0;
+    scroll-snap-align: start;
+  }
   .bento-top,
   .bento-bottom {
     display: grid;
@@ -42,8 +64,7 @@
   }
   .bento-top { margin-bottom: clamp(28px, 7vw, 44px); }
   .bento-bottom { align-items: start; }
-  .tile,
-  .carousel-window {
+  .tile {
     position: relative;
     min-width: 0;
     min-height: 0;
@@ -52,8 +73,7 @@
     background: var(--tile);
     isolation: isolate;
   }
-  .tile img,
-  .carousel-slide img {
+  .tile img {
     display: block;
     width: 100%;
     height: 100%;
@@ -74,45 +94,15 @@
     grid-row: 1;
     aspect-ratio: 1 / 1;
   }
+  .tile--landscape {
+    grid-column: 1 / span 2;
+    grid-row: 1;
+    aspect-ratio: 16 / 9;
+  }
   .tile--square-bottom {
     grid-column: 3;
     grid-row: 1;
     aspect-ratio: 1 / 1;
-  }
-  .carousel-window {
-    grid-column: 1 / span 2;
-    grid-row: 1;
-    aspect-ratio: 16 / 9;
-    touch-action: pan-x;
-    overscroll-behavior-x: contain;
-  }
-  .carousel-track {
-    display: flex;
-    align-items: stretch;
-    width: 100%;
-    height: 100%;
-    gap: var(--gap);
-    overflow-x: auto;
-    overflow-y: hidden;
-    padding: 0 0 0 68%;
-    scroll-snap-type: x mandatory;
-    scroll-padding-inline: 0;
-    scroll-behavior: smooth;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-  }
-  .carousel-track::-webkit-scrollbar { display: none; }
-  .carousel-slide {
-    position: relative;
-    flex: 0 0 32%;
-    width: 32%;
-    height: 100%;
-    min-width: 0;
-    overflow: hidden;
-    border-radius: var(--radius);
-    background: var(--tile);
-    scroll-snap-align: start;
-    scroll-snap-stop: always;
   }
   @media (hover: hover) and (pointer: fine) {
     .tile img,
@@ -126,50 +116,45 @@
     :root { --gap: 9px; --radius: 29px; }
     .bento-top, .bento-bottom { column-gap: 7px; }
     .bento-top { margin-bottom: 28px; }
-    .carousel-slide { flex-basis: 32%; width: 32%; }
+
   }
   @media (min-width: 600px) {
     .bento-page { max-width: 720px; margin-inline: auto; }
     .bento-top, .bento-bottom { column-gap: var(--gap); }
-    .carousel-slide { flex-basis: 32%; width: 32%; }
+
   }
   @media (prefers-reduced-motion: reduce) {
-    .carousel-track { scroll-behavior: auto; }
-    .tile img, .carousel-slide img { transition: none !important; }
+    .bento-carousel-track { scroll-behavior: auto; }
+    .tile img { transition: none !important; }
   }
 </style>
 </head>
 <body>
   <main class="bento-page" aria-label="Bento card layout">
-    <section class="bento-top" aria-label="Portrait and square cards">
-      <article class="tile tile--tall">
-        <img src="https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=800&q=85" alt="">
-      </article>
-      <article class="tile tile--square-top">
-        <img src="https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=700&q=85" alt="">
-      </article>
-      <article class="tile tile--square-top-right">
-        <img src="https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=700&q=85" alt="">
-      </article>
-    </section>
-
-    <section class="bento-bottom" aria-label="Landscape carousel and square card">
-      <section class="carousel-window" aria-label="More horizontal cards">
-        <div class="carousel-track" tabindex="0">
-          <article class="carousel-slide">
-            <img src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1100&q=85" alt="">
-          </article>
-          <article class="carousel-slide">
-            <img src="https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=900&q=85" alt="">
-          </article>
-          <article class="carousel-slide">
-            <img src="https://images.unsplash.com/photo-1472396961693-142e6e269027?auto=format&fit=crop&w=900&q=85" alt="">
-          </article>
-        </div>
-      </section>
-      <article class="tile tile--square-bottom">
-        <img src="https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=900&q=85" alt="">
-      </article>
+    <section class="bento-carousel" aria-label="Bento card carousel">
+      <div class="bento-carousel-track">
+        <article class="bento-pack" aria-label="Card pack">
+          <section class="bento-top" aria-label="Portrait and square cards">
+            <article class="tile tile--tall">
+              <img src="https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=800&q=85" alt="">
+            </article>
+            <article class="tile tile--square-top">
+              <img src="https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=700&q=85" alt="">
+            </article>
+            <article class="tile tile--square-top-right">
+              <img src="https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=700&q=85" alt="">
+            </article>
+          </section>
+          <section class="bento-bottom" aria-label="Landscape and square cards">
+            <article class="tile tile--landscape">
+              <img src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1100&q=85" alt="">
+            </article>
+            <article class="tile tile--square-bottom">
+              <img src="https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=900&q=85" alt="">
+            </article>
+          </section>
+        </article>
+      </div>
     </section>
   </main>
 </body>
