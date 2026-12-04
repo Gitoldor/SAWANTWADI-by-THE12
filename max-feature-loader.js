@@ -5,6 +5,7 @@
   window.__sho1re1MaxFeatureLoader = true;
   let loading = false;
   let loaded = false;
+  let markerCustomizerPromise = null;
 
   function isMax() {
     const access = window.Sho1re1Pro;
@@ -31,6 +32,29 @@
     });
   }
 
+  function ensureMarkerCustomizer() {
+    if (!isMax()) return Promise.resolve(false);
+    if (window.Sho1re1MarkerCustomizer) return Promise.resolve(true);
+    if (markerCustomizerPromise) return markerCustomizerPromise;
+
+    markerCustomizerPromise = addScript('./marker-customizer.js?v=20261204maxlazy1')
+      .then(() => {
+        if (window.Sho1re1MyLocation && window.Sho1re1MyLocation.refreshMarker) {
+          window.Sho1re1MyLocation.refreshMarker();
+        }
+        return !!window.Sho1re1MarkerCustomizer;
+      })
+      .catch(error => {
+        markerCustomizerPromise = null;
+        console.warn('MAX Marker Studio could not be initialized:', error);
+        return false;
+      });
+
+    return markerCustomizerPromise;
+  }
+
+  window.Sho1re1EnsureMarkerCustomizer = ensureMarkerCustomizer;
+
   async function sync() {
     if (!isMax()) {
       if (window.Sho1re1Multiplayer && window.Sho1re1Multiplayer.setAccess) window.Sho1re1Multiplayer.setAccess(false);
@@ -44,17 +68,9 @@
     if (loading) return;
     loading = true;
     try {
-      // Marker Studio is MAX-only; keep its code off the initial bundle for
-      // free and PRO visitors, then restyle a GPS marker that already exists.
-      try {
-        await addScript('./marker-customizer.js?v=20261204maxlazy1');
-        if (!isMax()) return;
-        if (window.Sho1re1MyLocation && window.Sho1re1MyLocation.refreshMarker) {
-          window.Sho1re1MyLocation.refreshMarker();
-        }
-      } catch (markerError) {
-        console.warn('MAX Marker Studio could not be initialized:', markerError);
-      }
+      // Marker Studio is MAX-only; free and PRO visitors never download it.
+      await ensureMarkerCustomizer();
+      if (!isMax()) return;
 
       // Load only the lightweight feature modules here. Large MapLibre
       // libraries and road-cache reads begin when the user actually starts Drive.
