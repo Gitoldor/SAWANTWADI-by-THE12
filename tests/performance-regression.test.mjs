@@ -39,8 +39,7 @@ test('main map bootstrap is deferred without changing dependency order', () => {
     './shared-by.js',
     'Universal.js?v=20261130lightpass1',
     './map-location-share.js?v=20261130syntaxfix2',
-    './unified-3d-map.js?v=20261204unified10',
-    './main-map-app.js?v=20261204nativeDrive2',
+    './main-map-app.js?v=20261204defer3',
     './nearby-sort.js?v=20261128drivetapfix1',
     './carousel-focus.js?v=20261204activecenter3',
     './main-interactions.js?v=20261204defer1'
@@ -231,116 +230,11 @@ test('YouTube preview code loads only after a media card is used', () => {
 });
 
 
-test('3D long-press reuses the MAX Drive map and is unavailable outside Drive mode', () => {
+test('map skin button long-press toggles a blank 3D placeholder without changing short-click styles', () => {
   const app = read('main-map-app.js');
   const html = read('index.html');
-  const renderer = read('unified-3d-map.js');
-  const roadMap = read('max-road-map-openfreemap.js');
-  const drive = read('max-drive-osrm.js');
-  const loader = read('max-feature-loader.js');
-  assert.match(app, /drive\.isActive\(\)/);
-  assert.match(app, /controller\.toggle\(\)/);
-  assert.match(app, /nativeDriveMap\.isEnabled/);
   assert.match(app, /setTimeout\(\(\) => \{[\s\S]*?toggleBlank3DMode\(\);[\s\S]*?\}, 600\)/);
-  assert.match(html, /unified-3d-map\.js\?v=20261204unified10/);
-  assert.match(renderer, /window\.Sho1re1Drive/);
-  assert.match(renderer, /getMaplibreMap\(\)/);
-  assert.match(renderer, /map\.easeTo\(\{ pitch: 62/);
-  assert.match(roadMap, /getMaplibreMap/);
-  assert.match(roadMap, /unified && unified\.active \? Math\.max\(62/);
-  assert.match(drive, /sho1re1:drive-stop/);
-  assert.match(loader, /max-road-map-openfreemap\.js\?v=20261204native4/);
-  assert.match(loader, /max-drive-osrm\.js\?v=20261204drive3d6/);
-  assert.match(html, /max-feature-loader\.js\?v=20261204native1/);
-  assert.doesNotMatch(renderer, /new window\.maplibregl\.Map/);
-  assert.doesNotMatch(renderer, /sho1re1-3d-host/);
-});
-
-
-test('MAX road graph preserves OSM road attributes for 3D asphalt and lane rendering', () => {
-  const graph = read('max-road-graph.js');
-  const loader = read('max-feature-loader.js');
-  assert.match(graph, /getTownRoadGeoJSON/);
-  assert.match(graph, /lane_markings/);
-  assert.match(graph, /surface:/);
-  assert.match(graph, /highway:/);
-  assert.match(graph, /version:2,updatedAt:townLoadedAt,lines:townRoadLines,features:townRoadFeatures/);
-  assert.match(graph, /town\.version===2&&Array\.isArray\(town\.features\)/);
-  assert.match(loader, /max-road-graph\.js\?v=20261204road3d1/);
-});
-
-
-test('unified 3D map renders OSM town roads as asphalt and preserves lane-marking metadata', () => {
-  const renderer = read('unified-3d-map.js');
-  const drive = read('max-drive-osrm.js');
-  const graph = read('max-road-graph.js');
-  assert.match(renderer, /sho1re1-drive-road-network/);
-  assert.match(renderer, /sho1re1-drive-road-asphalt/);
-  assert.match(renderer, /sho1re1-drive-road-markings/);
-  assert.match(renderer, /syncRoadNetwork/);
-  assert.match(drive, /getTownRoadGeoJSON/);
-  assert.match(drive, /sho1re1:3dmap-enabled/);
-  assert.match(drive, /sho1re1:3dmap-disabled/);
-  assert.match(graph, /getTownRoadGeoJSON/);
-});
-
-
-test('shared 3D map state keeps place buildings separate from media and follows Drive vehicle state', () => {
-  const renderer = read('unified-3d-map.js');
-  const drive = read('max-drive-osrm.js');
-  assert.match(renderer, /state\.buildingPlaces = state\.places\.filter/);
-  assert.match(renderer, /state\.mediaPlaces = state\.places\.filter/);
-  assert.match(renderer, /if \(!item \|\| item\.contentKind\) return false/);
-  assert.match(renderer, /sho1re1:map-selection-change/);
-  assert.match(renderer, /syncVehicle/);
-  assert.match(drive, /unified\.syncVehicle/);
-});
-
-
-test('MAX Drive uses one native pitched MapLibre renderer synchronized with Leaflet state', () => {
-  const roadMap = read('max-road-map-openfreemap.js');
-  assert.match(roadMap, /new root\.maplibregl\.Map/);
-  assert.match(roadMap, /sho1re1-native-drive-map/);
-  assert.match(roadMap, /leafletMap\.on\(['"]move zoom/);
-  assert.match(roadMap, /map\.on\(['"]move/);
-  assert.match(roadMap, /mapRef\.fire\(['"]click/);
-  assert.doesNotMatch(roadMap, /maplibreGL\(/);
-});
-
-
-test('native Drive renderer keeps place, media, and active vehicle markers synchronized', () => {
-  const renderer = read('unified-3d-map.js');
-  const interactions = read('main-interactions.js');
-  assert.match(renderer, /function renderPlaceMarkers\(/);
-  assert.match(renderer, /sho1re1-gl-place-marker/);
-  assert.match(renderer, /sho1re1-gl-media-marker/);
-  assert.match(renderer, /function renderVehicleMarker\(/);
-  assert.match(renderer, /sho1re1:map-selection-change/);
-  assert.match(interactions, /sho1re1:map-marker-select/);
-});
-
-
-test('Drive map-skin taps switch native basemaps without losing 3D layers or markers', () => {
-  const renderer = read('unified-3d-map.js');
-  const roadMap = read('max-road-map-openfreemap.js');
-  assert.match(renderer, /function setBasemapIndex\(/);
-  assert.match(renderer, /getStyleForIndex/);
-  assert.match(renderer, /style\.load/);
-  assert.match(roadMap, /function styleForIndex\(/);
-  assert.match(roadMap, /styles\/dark/);
-});
-
-
-test('native Drive renderer mirrors existing Leaflet route, branch, and multiplayer overlays', () => {
-  const roadMap = read('max-road-map-openfreemap.js');
-  assert.match(roadMap, /function syncLeafletLayers\(/);
-  assert.match(roadMap, /function mirrorMarker\(/);
-  assert.match(roadMap, /function mirrorPolyline\(/);
-  assert.match(roadMap, /layeradd/);
-  assert.match(roadMap, /sho1re1-native-line/);
-  assert.match(roadMap, /setLatLng/);
-  assert.match(roadMap, /sho1re1:native-map-ready/);
-  assert.match(roadMap, /sho1re1:native-map-removed/);
-  assert.match(read('main-map-app.js'), /sho1re1:native-map-ready/);
-  assert.match(read('main-map-app.js'), /modes\[currentMode\]\.addTo\(map\)/);
+  assert.match(app, /toggleBtn\.onclick = \(\) => \{/);
+  assert.match(app, /map\.removeLayer\(modes\[currentMode\]\)/);
+  assert.match(html, /#map\.sho-3d-placeholder-mode \.leaflet-map-pane/);
 });
