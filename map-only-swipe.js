@@ -466,6 +466,10 @@
     const p = exploreFocusProgress;
     const carousel = document.getElementById('carousel');
     if (!carousel) return;
+    // As the selected card docks and shrinks, lift the embedded bento canvas
+    // with it so it always begins just beneath the visible card.
+    const bento = document.getElementById('sho-explore-bento-embed');
+    if (bento) bento.style.top = (245 - (165 * p)) + 'px';
 
     // Resolve a fresh target whenever a new focus animation begins. This lets
     // every currently centered carousel item dock correctly after horizontal
@@ -637,6 +641,10 @@
     if (carousel) {
       carousel.style.setProperty('transform', 'translate3d(0,' + (-travel * exploreProgress) + 'px,0)', 'important');
     }
+    // Keep the embed attached to the moving rail: it rises from below the
+    // screen to the rail's lower edge instead of remaining parked at 240px.
+    const bento = document.getElementById('sho-explore-bento-embed');
+    if (bento) bento.style.top = (window.innerHeight - travel * exploreProgress) + 'px';
     // The top brand artwork is the PhotoSwipe full-bleed slideshow.
     const photoSwipe = document.getElementById('photoSwipePlugin');
     if (photoSwipe) {
@@ -686,6 +694,8 @@
       clearExploreFocusStyles();
     }
     document.body.classList.toggle('sho-explore-expanded', !!expanded);
+    const bento = document.getElementById('sho-explore-bento-embed');
+    if (bento) bento.style.removeProperty('top');
     const carousel = document.getElementById('carousel');
     if (carousel) {
       carousel.style.removeProperty('transform');
