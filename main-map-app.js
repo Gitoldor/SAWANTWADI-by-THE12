@@ -425,7 +425,45 @@ function applyMapFilter() {
    MAP MODE BUTTON
 ========================================================= */
 
+let mapSkinHoldTimer = null;
+let mapSkinHoldTriggered = false;
+let mapSkinPointerDown = false;
+
+function toggleBlank3DMode() {
+  const container = map.getContainer();
+  const enabled = !container.classList.contains('sho-3d-placeholder-mode');
+  container.classList.toggle('sho-3d-placeholder-mode', enabled);
+  toggleBtn.setAttribute('aria-pressed', String(enabled));
+  map.invalidateSize({ pan: false });
+}
+
+function cancelMapSkinHold() {
+  clearTimeout(mapSkinHoldTimer);
+  mapSkinHoldTimer = null;
+  mapSkinPointerDown = false;
+}
+
+toggleBtn.addEventListener('pointerdown', event => {
+  if (event.pointerType === 'mouse' && event.button !== 0) return;
+  mapSkinPointerDown = true;
+  mapSkinHoldTriggered = false;
+  clearTimeout(mapSkinHoldTimer);
+  mapSkinHoldTimer = setTimeout(() => {
+    if (!mapSkinPointerDown) return;
+    mapSkinHoldTriggered = true;
+    toggleBlank3DMode();
+  }, 600);
+});
+
+['pointerup', 'pointercancel', 'pointerleave'].forEach(type => {
+  toggleBtn.addEventListener(type, cancelMapSkinHold);
+});
+
 toggleBtn.onclick = () => {
+  if (mapSkinHoldTriggered) {
+    mapSkinHoldTriggered = false;
+    return;
+  }
   map.removeLayer(modes[currentMode]);
   currentMode = (currentMode + 1) % modes.length;
   modes[currentMode].addTo(map);
