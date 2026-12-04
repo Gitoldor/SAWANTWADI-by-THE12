@@ -39,7 +39,7 @@ test('main map bootstrap is deferred without changing dependency order', () => {
     './shared-by.js',
     'Universal.js?v=20261130lightpass1',
     './map-location-share.js?v=20261130syntaxfix2',
-    './main-map-app.js?v=20261204defer2',
+    './main-map-app.js?v=20261204defer3',
     './nearby-sort.js?v=20261128drivetapfix1',
     './carousel-focus.js?v=20261204activecenter3',
     './main-interactions.js?v=20261204defer1'
@@ -227,4 +227,14 @@ test('YouTube preview code loads only after a media card is used', () => {
   assert.match(app, /function ensureYouTubePlayer\(/);
   assert.match(app, /ensureYouTubePlayer\(\)\.then/);
   assert.match(app, /youtube-player\.js\?v=20261202watchpage1/);
+});
+
+
+test('map skin button long-press toggles a blank 3D placeholder without changing short-click styles', () => {
+  const app = read('main-map-app.js');
+  const html = read('index.html');
+  assert.match(app, /setTimeout\(\(\) => \{[\s\S]*?toggleBlank3DMode\(\);[\s\S]*?\}, 600\)/);
+  assert.match(app, /toggleBtn\.onclick = \(\) => \{/);
+  assert.match(app, /map\.removeLayer\(modes\[currentMode\]\)/);
+  assert.match(html, /#map\.sho-3d-placeholder-mode \.leaflet-map-pane/);
 });
