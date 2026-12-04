@@ -171,7 +171,7 @@
     #sho-explore-whiteout {
       position: fixed;
       inset: 0;
-      z-index: 9001;
+      z-index: 9000;
       background: #fff;
       opacity: 0;
       pointer-events: none;
@@ -237,8 +237,8 @@
       right: 0 !important;
       height: calc(100vh + 240px) !important;
       transform: none !important;
-      z-index: 9005 !important;
-      isolation: isolate;
+      z-index: 100000 !important;
+      isolation: auto;
       touch-action: pan-x;
       overscroll-behavior: contain;
     }
