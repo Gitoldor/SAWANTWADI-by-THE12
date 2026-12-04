@@ -21,4 +21,5 @@ jobs:
         run: node --test tests/*.test.mjs
       - name: Check JavaScript syntax
         run: |
-          find . -name '*.js' -not -path './.git/*' -print0 | xargs -0 -n1 node --check
+          find . -name '*.js' -not -path './.git/*' -not -path './cloudflare-multiplayer/worker.js' -print0 | xargs -0 -n1 node --check
+          node --input-type=module --check < cloudflare-multiplayer/worker.js
