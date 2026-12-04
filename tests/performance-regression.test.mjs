@@ -302,7 +302,7 @@ test('MAX Drive uses one native pitched MapLibre renderer synchronized with Leaf
   assert.match(roadMap, /sho1re1-native-drive-map/);
   assert.match(roadMap, /leafletMap\.on\(['"]move zoom/);
   assert.match(roadMap, /map\.on\(['"]move/);
-  assert.match(roadMap, /map\.fire\(['"]click/);
+  assert.match(roadMap, /mapRef\.fire\(['"]click/);
   assert.doesNotMatch(roadMap, /maplibreGL\(/);
 });
 
