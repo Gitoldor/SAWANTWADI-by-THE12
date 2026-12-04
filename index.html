@@ -2028,6 +2028,14 @@ body { animation: shoAppReveal .72s cubic-bezier(.2,.7,.2,1) both; }
   }
 }
 
+/* Long-press map skin button: intentionally blank 3D-mode placeholder. */
+#map.sho-3d-placeholder-mode .leaflet-map-pane,
+#map.sho-3d-placeholder-mode .leaflet-control-container {
+  visibility: hidden !important;
+}
+#map.sho-3d-placeholder-mode {
+  background: #fff !important;
+}
 </style>
   <link rel="stylesheet" href="./google-login.css">
 <script src="./clarity.js" defer></script>
