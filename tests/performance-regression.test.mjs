@@ -248,7 +248,7 @@ test('3D long-press reuses the MAX Drive map and is unavailable outside Drive mo
   assert.match(roadMap, /getMaplibreMap/);
   assert.match(roadMap, /unified && unified\.active \? Math\.max\(62/);
   assert.match(drive, /sho1re1:drive-stop/);
-  assert.match(loader, /max-road-map-openfreemap\.js\?v=20261204drive3d1/);
+  assert.match(loader, /max-road-map-openfreemap\.js\?v=20261204native1/);
   assert.match(loader, /max-drive-osrm\.js\?v=20261204drive3d4/);
   assert.match(html, /max-feature-loader\.js\?v=20261204drive3d1/);
   assert.doesNotMatch(renderer, /new window\.maplibregl\.Map/);
