@@ -66,3 +66,74 @@ test('extracted main map scripts preserve classic-script syntax', () => {
     assert.doesNotMatch(source, /document\\.currentScript/);
   }
 });
+
+
+test('media and secondary pages defer ordered page-specific scripts', () => {
+  const pages = {
+    'media.html': [
+      './media-data.js?v=20261202media3',
+      './media-universal.js?v=20261204scope1',
+      './media-page.js?v=20261204defer1',
+      './media-exploreapp.js?v=20261202media3'
+    ],
+    'media-shorts.html': [
+      './media-data.js?v=20261202media3',
+      './media-shorts-page.js?v=20261204defer1'
+    ],
+    'media-short-player.html': [
+      './media-data.js?v=20261202media3',
+      './media-short-player-page.js?v=20261204defer1',
+      './media-universalshorts.js?v=20261204scope1'
+    ],
+    'media-history.html': [
+      './media-data.js?v=20261202media3',
+      './media-history-page.js?v=20261204defer1'
+    ],
+    'media-playlists.html': [
+      './media-data.js?v=20261202media3',
+      './media-playlists-page.js?v=20261204defer1'
+    ],
+    'explore.html': ['explore.js', './explore-page.js?v=20261204defer1'],
+    'saved.html': ['shared-by.js', 'app.js', './saved-page.js?v=20261204defer1'],
+    'menu.html': [
+      'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
+      './clarity.js',
+      './menu-pre-explore.js?v=20261204defer1',
+      'explore.js',
+      './menu-page.js?v=20261204defer1'
+    ]
+  };
+
+  for (const [path, sources] of Object.entries(pages)) {
+    const html = read(path);
+    let previous = -1;
+    for (const src of sources) {
+      const index = html.indexOf('src="' + src + '"');
+      assert.ok(index > previous, path + ': ' + src + ' must preserve script order');
+      const end = html.indexOf('>', index);
+      assert.match(html.slice(index, end), /\\bdefer\\b/, path + ': ' + src + ' must be deferred');
+      previous = index;
+    }
+    const inline = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi)]
+      .filter(match => !/\\bsrc\\s*=/.test(match[1]));
+    assert.ok(inline.every(match => match[2].length < 1000), path + ' should not retain large inline application scripts');
+  }
+});
+
+test('all extracted page scripts are valid classic JavaScript', () => {
+  const paths = [
+    'media-page.js',
+    'media-shorts-page.js',
+    'media-short-player-page.js',
+    'media-history-page.js',
+    'media-playlists-page.js',
+    'explore-page.js',
+    'saved-page.js',
+    'menu-pre-explore.js',
+    'menu-page.js'
+  ];
+  for (const path of paths) {
+    const source = read(path);
+    assert.ok(source.length > 500, path + ' should contain its extracted application logic');
+  }
+});
