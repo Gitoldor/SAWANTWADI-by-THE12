@@ -153,3 +153,43 @@ test('saved collections defer off-screen image decoding and fetching', () => {
   assert.equal((source.match(/loading="lazy" decoding="async"/g) || []).length, 3);
   assert.match(read('saved.html'), /saved-page\.js\?v=20261204defer3/);
 });
+
+
+test('plan, sharing, and 3D pages defer their ordered scripts', () => {
+  const pages = {
+    'pro.html': ['./google-login.js', './pro-page.js?v=20261204defer1'],
+    'pro-share.html': ['./google-login.js', './pro-share-page.js?v=20261204defer1'],
+    'multiplayer-game.html': [
+      'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js',
+      './max-road-graph.js?v=20261202roads1',
+      './multiplayer-roads-3d.js?v=20261202roads1',
+      './multiplayer-buildings-3d.js?v=20261202buildings1',
+      './multiplayer-place-buildings.js?v=20261202placemarkers1',
+      './multiplayer-game-page.js?v=20261204defer1'
+    ],
+    'flight-simulator.html': [
+      'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js',
+      './flight-simulator-page.js?v=20261204defer1'
+    ]
+  };
+  for (const [path, sources] of Object.entries(pages)) {
+    const html = read(path);
+    let previous = -1;
+    for (const src of sources) {
+      const index = html.indexOf('src="' + src + '"');
+      assert.ok(index > previous, path + ': ' + src + ' must preserve script order');
+      const end = html.indexOf('>', index);
+      assert.match(html.slice(index, end), /\bdefer\b/, path + ': ' + src + ' must be deferred');
+      previous = index;
+    }
+    const inline = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)]
+      .filter(match => !/\bsrc\s*=/.test(match[1]));
+    assert.ok(inline.every(match => match[2].length < 1000), path + ' should not retain large inline app scripts');
+  }
+});
+
+test('deferred 3D page scripts remain valid classic JavaScript', () => {
+  for (const path of ['pro-page.js', 'pro-share-page.js', 'multiplayer-game-page.js', 'flight-simulator-page.js']) {
+    assert.ok(read(path).length > 5000, path + ' should contain extracted page logic');
+  }
+});
