@@ -44,7 +44,7 @@
 - [x] Add focused regression checks for observer scope and one-time installation.
 - [x] Confirm the carousel element is stable and does not require a document-wide observer.
 - [x] Scope media mutation handling to the actual dynamic feed/shorts root and process only inserted nodes.
-- [ ] Preserve deep-link opening and dynamically inserted share controls.
+- [x] Preserve deep-link opening and dynamically inserted share controls through the query-triggered lazy loader.
 
 **Verification:** regression checks plus syntax checks; compare observer target and callback work before/after.
 
@@ -72,8 +72,8 @@
 
 **Files:** `max-feature-loader.js`, `max-drive-osrm.js`, `max-plane.js`, `multiplayer.js`, `cloudflare-multiplayer/worker.js`.
 
-- [ ] Confirm MAX modules remain lazy-loaded.
-- [ ] Review RAF loops, route request throttling/cancellation, marker redraws, reconnect behavior, and teardown.
+- [x] Confirm MAX modules remain lazy-loaded; moved Marker Studio out of the initial bundle and load it only for MAX accounts.
+- [x] Pause multiplayer state sends and reconnect retries while the tab is hidden; full RAF/route teardown review remains open.
 - [ ] Preserve drive controls, vehicle behavior, paid access, server persistence, and multiplayer protocol.
 
 **Verification:** focused static checks and syntax checks; no live multiplayer claim without runtime testing.
@@ -82,9 +82,32 @@
 
 **Files:** `.github/workflows/quality-checks.yml` and any focused tests added.
 
-- [ ] Add a dependency-free JavaScript syntax check for all repository JS.
+- [x] Add a dependency-free JavaScript syntax check for all repository JS and focused page-loading/lifecycle regression tests.
 - [ ] Run the repository checks on the updated branch.
 - [ ] Review the final diff for unintended UI/API/behavior changes.
 - [ ] Report verified fixes separately from untested runtime risks.
 
 **Verification:** GitHub Actions success and final source re-fetch.
+
+
+### Task 7: Defer page bootstraps and lazy-load optional features
+
+**Files:** main, media, Explore, Saved, Menu, Pro, multiplayer-game, flight-simulator pages; their extracted page scripts; `main-map-app.js`, `max-feature-loader.js`, `my-location.js`, `notification-share-loader.js`, `multiplayer.js`.
+
+- [x] Extract large inline application blocks into cacheable external classic scripts.
+- [x] Defer ordered page scripts while preserving their original dependency order.
+- [x] Keep YouTube preview code unloaded until a media card is used.
+- [x] Keep notification sharing unloaded until the drawer is opened or a notification deep link is requested.
+- [x] Keep MAX Marker Studio unloaded for non-MAX accounts and preserve the default GPS marker appearance.
+- [x] Lazy-load saved collection images and pause multiplayer background work while hidden.
+
+**Verification:** source-level script-order checks, cache-version checks, regression assertions, and syntax parsing for every changed classic JS file.
+
+### Task 8: Runtime and low-end device benchmark (pending)
+
+- [ ] Run Lighthouse/WebPageTest or an equivalent browser trace for the main map, media, and Explore routes.
+- [ ] Capture network transfer, LCP, INP, CLS, long tasks, JS heap, and frame pacing on a lower-end Android device.
+- [ ] Compare before/after measurements and tune only evidenced bottlenecks.
+- [ ] Confirm the existing UI, map gestures, media preview, MAX controls, and notification deep links on-device.
+
+**Verification:** recorded browser/device traces; do not infer these metrics from source size.
