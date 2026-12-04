@@ -286,6 +286,31 @@
           window.Sho1re1MapSkin.toggleBlank3D();
         }
       }, { passive: false });
+
+      // Swipe down on the revealed 3D slide to return to the MAX artwork.
+      let returnStartY = 0;
+      let returnStartX = 0;
+      max3D.addEventListener("touchstart", event => {
+        if (event.touches.length !== 1) return;
+        returnStartY = event.touches[0].clientY;
+        returnStartX = event.touches[0].clientX;
+      }, { passive: true });
+      max3D.addEventListener("touchend", event => {
+        if (!revealed || !event.changedTouches.length) return;
+        const dy = event.changedTouches[0].clientY - returnStartY;
+        const dx = event.changedTouches[0].clientX - returnStartX;
+        if (dy < 48 || Math.abs(dy) < Math.abs(dx) * 1.2) return;
+        event.preventDefault();
+        track.style.transition = `transform ${CONFIG.swipeDuration}ms cubic-bezier(.22,1,.36,1)`;
+        current = Math.max(0, current - 1);
+        const offset = current * imageElements[0].offsetHeight;
+        track.style.transform = `translate3d(0, -${offset}px, 0)`;
+        revealed = false;
+        if (window.Sho1re1MapSkin &&
+            typeof window.Sho1re1MapSkin.toggleBlank3D === "function") {
+          window.Sho1re1MapSkin.toggleBlank3D();
+        }
+      }, { passive: false });
     }
 
     if (swipeStarted && wasAtEnd) setTimeout(showNext, 40);
