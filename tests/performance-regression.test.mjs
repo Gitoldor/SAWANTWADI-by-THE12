@@ -238,3 +238,13 @@ test('map skin button long-press toggles a blank 3D placeholder without changing
   assert.match(app, /map\.removeLayer\(modes\[currentMode\]\)/);
   assert.match(html, /#map\.sho-3d-placeholder-mode \.leaflet-map-pane/);
 });
+
+test('MAX Drive road highlights render as dark asphalt with broken white centre markings', () => {
+  const drive = read('max-drive-osrm.js');
+  assert.match(drive, /color:'#111315',weight:10/);
+  assert.match(drive, /color:'#292c30',weight:7/);
+  assert.match(drive, /color:'#f5f5f3',weight:1\.15/);
+  assert.match(drive, /dashArray:'7 9'/);
+  assert.match(drive, /asphalt\.on\('click'/);
+  assert.doesNotMatch(drive, /color:'#078cff',weight:7/);
+});
