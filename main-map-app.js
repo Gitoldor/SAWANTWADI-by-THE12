@@ -475,10 +475,12 @@ toggleBtn.onclick = () => {
   }
   if (window.Sho1re1UnifiedMap && window.Sho1re1UnifiedMap.active) {
     currentMode = (currentMode + 1) % modes.length;
+    window.Sho1re1UnifiedMap.setBasemapIndex(currentMode);
     return;
   }
   map.removeLayer(modes[currentMode]);
   currentMode = (currentMode + 1) % modes.length;
+  if (window.Sho1re1UnifiedMap) window.Sho1re1UnifiedMap.setBasemapIndex(currentMode);
   modes[currentMode].addTo(map);
   applyMapFilter();
 };
