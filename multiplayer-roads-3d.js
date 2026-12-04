@@ -36,12 +36,7 @@
         points.push({ x: p.x, z: p.z, rawY: (api.sampleTerrainSurfaceHeight || api.sampleHeight)(lat, lng) });
       }
       if (points.length < 2) continue;
-      const heights = points.map((p, i) => {
-        const a = points[Math.max(0, i - 1)].rawY;
-        const b = p.rawY;
-        const c = points[Math.min(points.length - 1, i + 1)].rawY;
-        return (a + 2 * b + c) * 0.25 + lift;
-      });
+      const heights = points.map(p => p.rawY + lift);
       const base = positions.length / 3;
       for (let i = 0; i < points.length; i++) {
         const prev = points[Math.max(0, i - 1)], next = points[Math.min(points.length - 1, i + 1)];
