@@ -62,7 +62,7 @@
   if(townPersistScheduled)return;townPersistScheduled=true;
   scheduleIdle(()=>{
    townPersistScheduled=false;
-   writeCache('town-v1',{version:1,updatedAt:townLoadedAt,lines:townRoadLines});
+   writeCache('town-v1',{version:2,updatedAt:townLoadedAt,lines:townRoadLines,features:townRoadFeatures});
   });
  }
  function preload(){
@@ -74,8 +74,10 @@
    // The fixed whole-town snapshot is written as version 1. Accept that
    // schema here; the old version-2 check silently discarded every saved
    // Sawantwadi road network and forced a fresh Overpass request on each load.
-   if(town&&town.version===1&&Array.isArray(town.lines)&&town.lines.length>0&&town.lines.length<60000){
+   if(town&&Array.isArray(town.lines)&&town.lines.length>0&&town.lines.length<60000){
     townRoadLines=town.lines;townLoadedAt=Number(town.updatedAt)||0;
+    if(town.version===2&&Array.isArray(town.features))townRoadFeatures=town.features;
+    else townRoadFeatures=townRoadLines.map((line,index)=>({type:'Feature',id:'legacy-'+index,properties:{highway:'unclassified',surface:'unknown',lane_markings:'unknown'},geometry:{type:'LineString',coordinates:line.map(p=>[p[1],p[0]])}}));
    }
    return {nodes:nodeEdges.size,townRoads:townRoadLines.length};
   }).catch(()=>({nodes:nodeEdges.size,townRoads:townRoadLines.length}));
@@ -111,7 +113,7 @@
  }
 
  const TOWN_BBOX={south:15.86,west:73.77,north:15.96,east:73.88};
- let townRoadLines=[],townPending=null,townLoadedAt=0;
+ let townRoadLines=[],townRoadFeatures=[],townPending=null,townLoadedAt=0;
  const EXCLUDED_HIGHWAYS=['footway','path','cycleway','steps','pedestrian','bridleway','construction','proposed'];
  function isDriveRoad(way){
   const tags=way&&way.tags||{},highway=String(tags.highway||'');
@@ -138,19 +140,29 @@ async function queryTown(url){
    if(!elements)throw error||Error('Sawantwadi road network unavailable');
    // The full-town layer is display-only. Do not merge its thousands of
    // distant nodes into the live junction graph.
-   const lines=[];
+   const lines=[],features=[];
    for(const way of elements){
     if(way.type!=='way'||!isDriveRoad(way)||!Array.isArray(way.geometry)||way.geometry.length<2)continue;
     const coords=way.geometry.filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon)).map(p=>[p.lat,p.lon]);
-    if(coords.length>1)lines.push(coords);
+    if(coords.length>1){
+     lines.push(coords);
+     const tags=way.tags||{};
+     features.push({type:'Feature',id:String(way.id),properties:{
+      highway:String(tags.highway||'unclassified'),surface:String(tags.surface||'unknown'),
+      lanes:Math.max(1,Number.parseInt(tags.lanes,10)||1),lane_markings:String(tags.lane_markings||'unknown'),
+      bridge:String(tags.bridge||'no'),tunnel:String(tags.tunnel||'no'),oneway:String(tags.oneway||'no'),
+      name:String(tags.name||''),smoothness:String(tags.smoothness||'unknown')
+     },geometry:{type:'LineString',coordinates:coords.map(p=>[p[1],p[0]])}});
+    }
    }
    if(!lines.length)throw Error('No drivable Sawantwadi roads were returned');
-   townRoadLines=lines;townLoadedAt=Date.now();scheduleTownCache();
+   townRoadLines=lines;townRoadFeatures=features;townLoadedAt=Date.now();scheduleTownCache();
    return townRoadLines.length;
   })().finally(()=>{townPending=null});
   return townPending;
  }
  function getTownRoadLines(){return townRoadLines;}
+ function getTownRoadGeoJSON(){return {type:'FeatureCollection',features:townRoadFeatures.slice()};}
  async function query(center,url){
   const q='[out:json][timeout:18];way(around:'+RADIUS+','+center.lat+','+center.lng+')["highway"]["area"!="yes"];out body geom;';
   const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),19000);
@@ -255,5 +267,5 @@ async function queryTown(url){
   return points.length>1?points:[];
  }
  function hasCoverage(center){return !!(center&&lastCenter&&nodeEdges.size&&distance(lastCenter,center)<RADIUS*.92)}
- window.Sho1re1RoadGraph={preload,refresh,loadTown,getTownRoadLines,getBranches,getBranchPath,hasCoverage,stats:()=>({nodes:nodeEdges.size,buckets:spatialIndex.size,updatedAt:lastFetchAt,center:lastCenter,cacheReady:!!cacheLoadPromise,loading:!!pending||!!townPending,townRoads:townRoadLines.length})};
+ window.Sho1re1RoadGraph={preload,refresh,loadTown,getTownRoadLines,getTownRoadGeoJSON,getBranches,getBranchPath,hasCoverage,stats:()=>({nodes:nodeEdges.size,buckets:spatialIndex.size,updatedAt:lastFetchAt,center:lastCenter,cacheReady:!!cacheLoadPromise,loading:!!pending||!!townPending,townRoads:townRoadLines.length})};
 })();
