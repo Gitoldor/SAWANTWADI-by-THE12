@@ -180,11 +180,11 @@
     }
     #sho-explore-bento-embed {
       position: absolute;
-      top: 245px;
+      top: 240px;
       left: 0;
       display: block;
       width: 100%;
-      height: calc(100% - 245px);
+      height: calc(100% - 240px);
       border: 0;
       background: transparent;
       pointer-events: none;
@@ -338,7 +338,7 @@
   // Full-bleed transparent bento content sits directly below the fixed card rail.
   const bentoEmbed = document.createElement('iframe');
   bentoEmbed.id = 'sho-explore-bento-embed';
-  bentoEmbed.src = './bento-layout.html?v=20261204embed1';
+  bentoEmbed.src = './bento-layout.html?v=20261204embed2';
   bentoEmbed.title = 'Explore bento cards';
   bentoEmbed.loading = 'lazy';
   bentoEmbed.setAttribute('allowtransparency', 'true');
