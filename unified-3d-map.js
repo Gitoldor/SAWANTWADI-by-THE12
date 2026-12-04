@@ -411,6 +411,7 @@
       if (!leaflet || !window.L) throw new Error('The main map is not ready');
       await ensureLibraries();
       const camera = cameraFromLeaflet(leaflet);
+      const saved3D = state.last3DCamera || { pitch: 58, bearing: -18 };
       if (!stateListenerInstalled) {
         leaflet.on('moveend zoomend', updateStateFromLeaflet);
         stateListenerInstalled = true;
@@ -424,7 +425,7 @@
         gl = new window.maplibregl.Map({
           container: host, style: STYLE_URL,
           center: [camera.lng, camera.lat], zoom: camera.zoom,
-          pitch: 58, bearing: -18, maxPitch: 82,
+          pitch: saved3D.pitch, bearing: saved3D.bearing, maxPitch: 82,
           antialias: true, attributionControl: true,
           renderWorldCopies: true, fadeDuration: 0,
           refreshExpiredTiles: false, maxTileCacheSize: 128
@@ -435,7 +436,7 @@
       }
       active = true;
       state.mode = '3d';
-      state.camera = { ...camera, pitch: 58, bearing: -18 };
+      state.camera = { ...camera, pitch: saved3D.pitch, bearing: saved3D.bearing };
       leaflet.getContainer().classList.add('sho1re1-3d-active');
       suspendLeafletBasemap();
       setLeafletInteractions(false);
