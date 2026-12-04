@@ -265,7 +265,7 @@ test('MAX road graph preserves OSM road attributes for 3D asphalt and lane rende
   assert.match(graph, /highway:/);
   assert.match(graph, /version:2,updatedAt:townLoadedAt,lines:townRoadLines,features:townRoadFeatures/);
   assert.match(graph, /town\.version===2&&Array\.isArray\(town\.features\)/);
-  assert.match(loader, /max-road-graph\.js\\?v=20261204road3d1/);
+  assert.match(loader, /max-road-graph\.js\?v=20261204road3d1/);
 });
 
 
