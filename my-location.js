@@ -144,17 +144,16 @@
         icon: window.Sho1re1MarkerCustomizer ? window.Sho1re1MarkerCustomizer.createUserIcon() : L.divIcon({
           className: '',
           html: `
-            <div style="
-              width:18px;
-              height:18px;
-              background:#2588ff;
-              border:3px solid white;
-              border-radius:50%;
-              box-shadow:0 0 0 7px #2588ff30, 0 2px 8px #0005;
-            "></div>
+            <div style="width:42px;height:42px;display:grid;place-items:center;
+              background:linear-gradient(145deg,#fff,#b7c4d8);color:#111;
+              border:5px solid #fff;border-radius:50%;box-shadow:0 4px 16px #0008">
+              <svg viewBox="0 0 24 24" fill="currentColor" style="width:22px;height:22px">
+                <path d="M12 12a4.1 4.1 0 1 0 0-8.2 4.1 4.1 0 0 0 0 8.2Zm0 2c-4.2 0-7.5 2.25-7.5 5.05 0 .65.53 1.18 1.18 1.18h12.64c.65 0 1.18-.53 1.18-1.18C19.5 16.25 16.2 14 12 14Z"/>
+              </svg>
+            </div>
           `,
-          iconSize: [24, 24],
-          iconAnchor: [12, 12]
+          iconSize: [52, 52],
+          iconAnchor: [26, 26]
         }),
         zIndexOffset: 1000
       }).addTo(mapInstance);
