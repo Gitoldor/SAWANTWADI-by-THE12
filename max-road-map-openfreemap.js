@@ -5,7 +5,28 @@
   "use strict";
   if (root.Sho1re1RoadMap) return;
 
-  const STYLE = "https://tiles.openfreemap.org/styles/liberty";
+  const SATELLITE_STYLE = {
+    version: 8,
+    sources: {
+      imagery: {
+        type: "raster",
+        tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+        tileSize: 256,
+        maxzoom: 19,
+        attribution: "Imagery © Esri"
+      }
+    },
+    layers: [{ id: "satellite-imagery", type: "raster", source: "imagery" }]
+  };
+  const STYLES = [
+    SATELLITE_STYLE,
+    "https://tiles.openfreemap.org/styles/liberty",
+    "https://tiles.openfreemap.org/styles/dark"
+  ];
+  function styleForIndex(index) {
+    const value = Number(index);
+    return STYLES[((Number.isFinite(value) ? value : 0) % STYLES.length + STYLES.length) % STYLES.length];
+  }
   const CSS = "https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css";
   const MAPLIBRE = "https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js";
   let glMap = null, host = null, enabled = false, loading = null, preloadPromise = null;
@@ -141,7 +162,7 @@
 
       const map = new root.maplibregl.Map({
         container: host,
-        style: STYLE,
+        style: styleForIndex(root.Sho1re1MapState && root.Sho1re1MapState.basemapIndex || 0),
         center: [center.lng, center.lat],
         zoom: leafletMap.getZoom(),
         pitch: 42,
@@ -231,5 +252,5 @@
   function getMaplibreMap() { return glMap && !glMap._removed ? glMap : null; }
   function isEnabled() { return !!(enabled && glMap && !glMap._removed); }
 
-  root.Sho1re1RoadMap = { preload, enable, disable, setCamera, resetCamera, getMaplibreMap, isEnabled, style: STYLE };
+  root.Sho1re1RoadMap = { preload, enable, disable, setCamera, resetCamera, getMaplibreMap, isEnabled, styleForIndex, getStyleForIndex: styleForIndex, style: STYLES[1] };
 })(window);
