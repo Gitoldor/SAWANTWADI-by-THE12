@@ -961,8 +961,8 @@
       const stageTwo = Math.max(0, (totalUp - travel) / exploreFocusTravel);
       paintExploreProgress(stageOne);
       if (stageTwo > 0) paintExploreFocus(stageTwo);
-      const fastUp = exploreVelocity < -0.42;
-      const fastDown = exploreVelocity > 0.42;
+      const fastUp = exploreVelocity < -0.62;
+      const fastDown = exploreVelocity > 0.62;
       // Use the last real move sample for flick velocity. Pointer-up often
       // arrives a few milliseconds later with no movement (or a tiny jitter),
       // which must not erase the velocity of a deliberate downward throw.
@@ -972,7 +972,7 @@
       // A decisive upward flick is a complete Explore command: finish both
       // stages in this same gesture instead of stopping at the rail stage.
       // Slow, deliberate drags retain the progressive two-stage interaction.
-      const completeOnFlick = fastUp && totalUp > 36;
+      const completeOnFlick = exploreVelocity < -0.95 && totalUp > 110;
       const focusTarget = completeOnFlick ? 1 : stageTwo;
       document.body.classList.remove('sho-explore-dragging');
       setExploreExpanded(shouldExpand);
