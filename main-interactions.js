@@ -419,6 +419,7 @@ function setActive(index){
   }
 
   activeIndex = index;
+  if (window.Sho1re1UnifiedMap) window.Sho1re1UnifiedMap.setActiveIndex(index);
 
   if(cardRefs[index]) cardRefs[index].classList.add('active');
   const newMarker = markerMap.get(index);
