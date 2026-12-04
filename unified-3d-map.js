@@ -24,6 +24,8 @@
     terrain: true,
     buildings: true,
     roadNetwork: null,
+    buildingPlaces: [],
+    mediaPlaces: [],
     selectedPlace: null,
     vehicle: null
   };
@@ -254,17 +256,38 @@
   }
 
   function setActiveIndex(index) {
-    const places = state.places;
-    const place = places[Number(index)];
+    const place = state.places[Number(index)];
+    state.selectedPlace = place || null;
     state.selectedPlaceId = place ? String(place.id ?? place.link ?? place.title ?? index) : null;
+    window.dispatchEvent(new CustomEvent('sho1re1:map-selection-change', { detail: { id: state.selectedPlaceId, place: state.selectedPlace } }));
   }
 
   function syncPlaces(items) {
     state.places = Array.isArray(items) ? items.slice() : [];
+    // Keep media records in their own channel. Only real place records are
+    // candidates for matching to building footprints in the 3D renderer.
+    state.mediaPlaces = state.places.filter(item => !!(item && item.contentKind));
+    state.buildingPlaces = state.places.filter(item => {
+      if (!item || item.contentKind) return false;
+      const lat = Number(item.lat), lng = Number(item.lng);
+      return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+    });
+    window.dispatchEvent(new CustomEvent('sho1re1:map-data-change', { detail: {
+      places: state.places.length, buildingPlaces: state.buildingPlaces.length, mediaPlaces: state.mediaPlaces.length
+    }}));
+  }
+
+  function syncVehicle(snapshot) {
+    if (!snapshot || !Number.isFinite(Number(snapshot.lat)) || !Number.isFinite(Number(snapshot.lng))) {
+      state.vehicle = null;
+      return false;
+    }
+    state.vehicle = { lat: Number(snapshot.lat), lng: Number(snapshot.lng), heading: Number(snapshot.heading) || 0, id: String(snapshot.id || 'vehicle') };
+    return true;
   }
 
   window.Sho1re1UnifiedMap = {
-    toggle, enable, disable, syncPlaces, syncRoadNetwork, setActiveIndex,
+    toggle, enable, disable, syncPlaces, syncRoadNetwork, syncVehicle, setActiveIndex,
     get active() { return active; },
     get maplibre() { return maplibreMap; },
     state
