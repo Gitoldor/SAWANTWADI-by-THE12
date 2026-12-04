@@ -9,6 +9,8 @@
   const BUILDING_SOURCE = 'sho1re1-drive-buildings';
   const BUILDING_LAYER = 'sho1re1-drive-buildings-3d';
   const TERRAIN_SOURCE = 'sho1re1-drive-terrain';
+  const ROAD_SOURCE = 'sho1re1-drive-road-network';
+  const ROAD_LAYERS = ['sho1re1-drive-road-casing', 'sho1re1-drive-road-asphalt', 'sho1re1-drive-road-markings'];
   let active = false;
   let maplibreMap = null;
   let pmtilesReady = null;
@@ -20,7 +22,10 @@
     basemapIndex: 0,
     camera: { pitch: 42, bearing: 0 },
     terrain: true,
-    buildings: true
+    buildings: true,
+    roadNetwork: null,
+    selectedPlace: null,
+    vehicle: null
   };
 
   function driveIsActive() {
@@ -143,13 +148,57 @@
     }
   }
 
+
+  function addRoadNetwork(map) {
+    const data = state.roadNetwork;
+    if (!data || !Array.isArray(data.features) || !data.features.length) return false;
+    try {
+      if (!map.getSource(ROAD_SOURCE)) map.addSource(ROAD_SOURCE, { type: 'geojson', data, lineMetrics: false });
+      else map.getSource(ROAD_SOURCE).setData(data);
+      const firstSymbol = (map.getStyle().layers || []).find(layer => layer.type === 'symbol')?.id;
+      if (!map.getLayer(ROAD_LAYERS[0])) map.addLayer({
+        id: ROAD_LAYERS[0], type: 'line', source: ROAD_SOURCE,
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': '#15191e',
+          'line-width': ['interpolate', ['linear'], ['zoom'], 12, 1.4, 15, 3.4, 18, 9],
+          'line-opacity': 0.98
+        }
+      }, firstSymbol);
+      if (!map.getLayer(ROAD_LAYERS[1])) map.addLayer({
+        id: ROAD_LAYERS[1], type: 'line', source: ROAD_SOURCE,
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': '#343a40',
+          'line-width': ['interpolate', ['linear'], ['zoom'], 12, 0.9, 15, 2.6, 18, 7],
+          'line-opacity': 1
+        }
+      }, firstSymbol);
+      if (!map.getLayer(ROAD_LAYERS[2])) map.addLayer({
+        id: ROAD_LAYERS[2], type: 'line', source: ROAD_SOURCE,
+        filter: ['any', ['==', ['get', 'lane_markings'], 'yes'], ['>', ['to-number', ['get', 'lanes'], 1], 1], ['==', ['get', 'lane_markings'], 'unknown']],
+        layout: { 'line-cap': 'butt', 'line-join': 'round' },
+        paint: {
+          'line-color': '#f4f4f0',
+          'line-width': ['interpolate', ['linear'], ['zoom'], 14, 0.35, 17, 0.85, 19, 1.15],
+          'line-dasharray': [1.6, 1.8],
+          'line-opacity': 0.9
+        }
+      }, firstSymbol);
+      return true;
+    } catch (error) {
+      console.warn('3D road surface rendering unavailable:', error);
+      return false;
+    }
+  }
+
   function remove3DLayers(map) {
     if (!map || map._removed) return;
     try { if (map.getTerrain && map.getTerrain()) map.setTerrain(null); } catch (_) {}
-    ['sho1re1-drive-terrain-shade', BUILDING_LAYER].forEach(id => {
+    ['sho1re1-drive-terrain-shade', BUILDING_LAYER, ...ROAD_LAYERS].forEach(id => {
       try { if (map.getLayer(id)) map.removeLayer(id); } catch (_) {}
     });
-    [TERRAIN_SOURCE, BUILDING_SOURCE].forEach(id => {
+    [TERRAIN_SOURCE, BUILDING_SOURCE, ROAD_SOURCE].forEach(id => {
       try { if (map.getSource(id)) map.removeSource(id); } catch (_) {}
     });
   }
@@ -172,6 +221,8 @@
     }
     addTerrain(map);
     addBuildings(map);
+    addRoadNetwork(map);
+    window.dispatchEvent(new CustomEvent('sho1re1:3dmap-enabled'));
     return true;
   }
 
@@ -186,12 +237,20 @@
       state.camera = { pitch: 42, bearing: map.getBearing() };
     }
     maplibreMap = null;
+    window.dispatchEvent(new CustomEvent('sho1re1:3dmap-disabled'));
     return true;
   }
 
   function toggle() {
     if (!driveIsActive()) return Promise.resolve(false);
     return Promise.resolve(active ? disable() : enable());
+  }
+
+  function syncRoadNetwork(data) {
+    state.roadNetwork = data && data.type === 'FeatureCollection' ? data : null;
+    const map = maplibreMap || getRoadMap();
+    if (active && map && !map._removed) addRoadNetwork(map);
+    return !!state.roadNetwork;
   }
 
   function setActiveIndex(index) {
@@ -205,7 +264,7 @@
   }
 
   window.Sho1re1UnifiedMap = {
-    toggle, enable, disable, syncPlaces, setActiveIndex,
+    toggle, enable, disable, syncPlaces, syncRoadNetwork, setActiveIndex,
     get active() { return active; },
     get maplibre() { return maplibreMap; },
     state
