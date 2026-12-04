@@ -12,12 +12,12 @@
   let active = false;
   let maplibreMap = null;
   let pmtilesReady = null;
-  let layerOwner = null;
 
   const state = window.Sho1re1MapState = {
     mode: '2d',
     selectedPlaceId: null,
     places: [],
+    basemapIndex: 0,
     camera: { pitch: 42, bearing: 0 },
     terrain: true,
     buildings: true
@@ -156,18 +156,9 @@
 
   async function enable() {
     if (!driveIsActive()) return false;
-    const roadMap = window.Sho1re1RoadMap;
-    if (!roadMap || typeof roadMap.enable !== 'function') return false;
-    if (!getRoadMap()) {
-      try { await roadMap.enable(window.map); } catch (error) {
-        console.warn('Drive map layer is not ready for 3D:', error);
-        return false;
-      }
-    }
     const map = getRoadMap();
     if (!map) return false;
     maplibreMap = map;
-    layerOwner = roadMap;
     active = true;
     state.mode = '3d';
     state.camera = { pitch: 62, bearing: map.getBearing() };
@@ -193,7 +184,6 @@
       state.camera = { pitch: 42, bearing: map.getBearing() };
     }
     maplibreMap = null;
-    layerOwner = null;
     return true;
   }
 
