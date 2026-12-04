@@ -254,3 +254,16 @@ test('3D long-press reuses the MAX Drive map and is unavailable outside Drive mo
   assert.doesNotMatch(renderer, /new window\.maplibregl\.Map/);
   assert.doesNotMatch(renderer, /sho1re1-3d-host/);
 });
+
+
+test('MAX road graph preserves OSM road attributes for 3D asphalt and lane rendering', () => {
+  const graph = read('max-road-graph.js');
+  const loader = read('max-feature-loader.js');
+  assert.match(graph, /getTownRoadGeoJSON/);
+  assert.match(graph, /lane_markings/);
+  assert.match(graph, /surface:/);
+  assert.match(graph, /highway:/);
+  assert.match(graph, /version:2,updatedAt:townLoadedAt,lines:townRoadLines,features:townRoadFeatures/);
+  assert.match(graph, /town\.version===2&&Array\.isArray\(town\.features\)/);
+  assert.match(loader, /max-road-graph\.js\\?v=20261204road3d1/);
+});
