@@ -10,8 +10,8 @@
   style.id = 'sho1re1-map-only-swipe-style';
   style.textContent = `
     :root {
-      --sho-map-slide-duration: 1.45s;
-      --sho-map-slide-ease: cubic-bezier(.16,1,.3,1);
+      --sho-map-slide-duration: .52s;
+      --sho-map-slide-ease: cubic-bezier(.22,.78,.25,1);
     }
 
     /* Keep transitions active in BOTH directions: entering and restoring map-only mode. */
@@ -263,11 +263,9 @@
     /* PhotoSwipe is the full-bleed brand artwork at the top of the map. */
     #photoSwipePlugin {
       transition: transform .64s cubic-bezier(.22,1,.36,1), opacity .46s cubic-bezier(.22,1,.36,1) !important;
-      will-change: transform, opacity;
     }
     #sho-mp-launch {
       transition: transform .58s cubic-bezier(.16,1,.3,1), opacity .42s ease !important;
-      will-change: transform, opacity;
     }
     body.sho-explore-expanded #photoSwipePlugin {
       transform: translate3d(0,-100%,0) !important;
@@ -612,6 +610,8 @@
   let mapOnlyDragProgress = 0;
   let mapOnlyDragActive = false;
 
+  let mapOnlyDragMetrics = null;
+
   function paintMapOnlyProgress(progress) {
     mapOnlyDragProgress = Math.max(0, Math.min(1, progress));
     const p = mapOnlyDragProgress;
@@ -622,12 +622,19 @@
     if (filters) filters.style.setProperty('transform', 'translate3d(0,' + (down * p) + 'px,0)', 'important');
     const left = document.querySelector('.sho1re1-ai-button');
     const right = document.querySelectorAll('.saved-posts-btn, .map-style-btn');
+    if (!mapOnlyDragMetrics) {
+      mapOnlyDragMetrics = {
+        leftWidth: left ? left.getBoundingClientRect().width : 0,
+        rightWidths: Array.from(right, el => el.getBoundingClientRect().width)
+      };
+    }
     if (left) {
-      left.style.setProperty('transform', 'translate3d(' + (-((window.innerWidth + left.getBoundingClientRect().width) * p)) + 'px,0,0)', 'important');
+      left.style.setProperty('transform', 'translate3d(' + (-((window.innerWidth + mapOnlyDragMetrics.leftWidth) * p)) + 'px,0,0)', 'important');
       left.style.setProperty('opacity', String(1-p), 'important');
     }
-    right.forEach(el => {
-      el.style.setProperty('transform', 'translate3d(' + ((window.innerWidth + el.getBoundingClientRect().width) * p) + 'px,0,0)', 'important');
+    right.forEach((el, index) => {
+      const width = mapOnlyDragMetrics.rightWidths[index] || 0;
+      el.style.setProperty('transform', 'translate3d(' + ((window.innerWidth + width) * p) + 'px,0,0)', 'important');
       el.style.setProperty('opacity', String(1-p), 'important');
     });
     const notify = document.querySelector('.s1trigger');
@@ -656,6 +663,7 @@
     restore.style.removeProperty('opacity');
     mapOnlyDragProgress = enterMapOnly ? 1 : 0;
     mapOnlyDragActive = false;
+    mapOnlyDragMetrics = null;
   }
 
   // Keep each control's original transform (centering/hover scale/etc.) and
