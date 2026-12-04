@@ -48,7 +48,7 @@
       opacity:1;pointer-events:auto;transform:translate(-50%,0) scale(1)
     }
     #sho1re1-drive-button:active{transform:translate(-50%,1px) scale(.96);box-shadow:0 4px 12px rgba(0,0,0,.16)}
-    body.sho1re1-driving #toggleBtn{opacity:0!important;pointer-events:none!important;transform:translateY(8px) scale(.9)!important}\n    #sho1re1-drive-map-skin{position:absolute!important;right:15px!important;left:auto!important;top:auto!important;bottom:calc(330px + env(safe-area-inset-bottom))!important;z-index:12!important;opacity:1!important;pointer-events:auto!important;transform:none!important}\n    #sho1re1-drive-map-skin:active{transform:scale(.92)!important}\n    #sho1re1-drive-ui{
+    #sho1re1-drive-ui{
       position:fixed;inset:0;z-index:1000003;pointer-events:none;
       font-family:Inter,system-ui,sans-serif;color:#111
     }
@@ -283,15 +283,8 @@
       jumpCarToRoad(e.latlng);
     });
     townRoadLayer.bringToFront();
-    const unified=window.Sho1re1UnifiedMap,graph=window.Sho1re1RoadGraph;
-    if(unified&&typeof unified.syncRoadNetwork==='function'&&graph&&typeof graph.getTownRoadGeoJSON==='function'){
-      unified.syncRoadNetwork(graph.getTownRoadGeoJSON());
-      if(unified.active)townRoadLayer.setStyle({opacity:0});
-    }
     return true;
   }
-  window.addEventListener('sho1re1:3dmap-enabled',()=>{if(townRoadLayer)townRoadLayer.setStyle({opacity:0});});
-  window.addEventListener('sho1re1:3dmap-disabled',()=>{if(townRoadLayer)townRoadLayer.setStyle({opacity:.96});});
   function nearestTownRoadSegment(point,preferredHeading=currentHeading){
     if(!point||!townRoadGeometry.length)return null;
     const cos=Math.cos(point.lat*Math.PI/180),world=window.Sho1re1World;
@@ -389,8 +382,8 @@
     if(ui)return;
     driveButton=document.createElement('button');driveButton.id='sho1re1-drive-button';driveButton.type='button';driveButton.textContent='START DRIVE';driveButton.hidden=true;document.body.appendChild(driveButton);
     ui=document.createElement('div');ui.id='sho1re1-drive-ui';ui.hidden=true;
-    ui.innerHTML='<button class="map-style-btn" id="sho1re1-drive-map-skin" type="button" title="Toggle Map Style" aria-label="Toggle Map Style"><div class="map-icon"></div></button><div id="sho1re1-drive-status">READY</div><button id="sho1re1-garage-button" type="button" aria-label="Open garage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M8 21v-7h8v7M8 10h8"/></svg></button><button id="sho1re1-exit-vehicle" type="button">EXIT VEHICLE</button><section id="sho1re1-garage-panel" hidden><div class="sho1re1-garage-handle"></div><header class="sho1re1-garage-header"><div><small>MAX DRIVE · COLLECTION</small><h3>Your Garage</h3><p>Pick a ride and get moving.</p></div><button id="sho1re1-garage-close" type="button" aria-label="Close garage">×</button></header><div class="sho1re1-garage-note">Free rides are always available <span>·</span> Paid vehicles include 30-day maintenance</div><div id="sho1re1-garage-list">Loading garage…</div></section><button id="sho1re1-uturn" type="button" data-reversed="false" aria-label="Turn the car around" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg></button><div id="sho1re1-speed-gears"><button class="sho1re1-gear" type="button" data-gear="up" aria-label="Increase speed">＋</button><button class="sho1re1-gear" type="button" data-gear="down" aria-label="Decrease speed">−</button></div><section id="sho1re1-speed-popup" hidden role="dialog" aria-modal="true" aria-labelledby="sho1re1-speed-title"><h3 id="sho1re1-speed-title">Set custom speed</h3><p>Enter a speed in km/h.</p><input id="sho1re1-speed-value" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 25"><div id="sho1re1-speed-actions"><button type="button" data-speed-cancel>Cancel</button><button type="button" data-speed-apply>Apply</button></div></section><div id="sho1re1-joy-base" aria-label="Driving joystick"><div id="sho1re1-joy-knob"></div></div>';
-    document.body.appendChild(ui);const driveSkinButton=ui.querySelector('#sho1re1-drive-map-skin');if(driveSkinButton){driveSkinButton.addEventListener('pointerdown',event=>{if(event.pointerType==='mouse'&&event.button!==0)return;const original=document.getElementById('toggleBtn');if(original)original.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerType:event.pointerType||'touch',button:event.button||0}));});['pointerup','pointercancel','pointerleave'].forEach(type=>driveSkinButton.addEventListener(type,event=>{const original=document.getElementById('toggleBtn');if(original)original.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerType:event.pointerType||'touch',button:event.button||0}));}));driveSkinButton.addEventListener('click',event=>{event.preventDefault();const original=document.getElementById('toggleBtn');if(original)original.click();});}status=ui.querySelector('#sho1re1-drive-status');joystickBase=ui.querySelector('#sho1re1-joy-base');joystickKnob=ui.querySelector('#sho1re1-joy-knob');uTurnButton=ui.querySelector('#sho1re1-uturn');uTurnButton.addEventListener('click',toggleUTurn);
+    ui.innerHTML='<div id="sho1re1-drive-status">READY</div><button id="sho1re1-garage-button" type="button" aria-label="Open garage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M8 21v-7h8v7M8 10h8"/></svg></button><button id="sho1re1-exit-vehicle" type="button">EXIT VEHICLE</button><section id="sho1re1-garage-panel" hidden><div class="sho1re1-garage-handle"></div><header class="sho1re1-garage-header"><div><small>MAX DRIVE · COLLECTION</small><h3>Your Garage</h3><p>Pick a ride and get moving.</p></div><button id="sho1re1-garage-close" type="button" aria-label="Close garage">×</button></header><div class="sho1re1-garage-note">Free rides are always available <span>·</span> Paid vehicles include 30-day maintenance</div><div id="sho1re1-garage-list">Loading garage…</div></section><button id="sho1re1-uturn" type="button" data-reversed="false" aria-label="Turn the car around" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg></button><div id="sho1re1-speed-gears"><button class="sho1re1-gear" type="button" data-gear="up" aria-label="Increase speed">＋</button><button class="sho1re1-gear" type="button" data-gear="down" aria-label="Decrease speed">−</button></div><section id="sho1re1-speed-popup" hidden role="dialog" aria-modal="true" aria-labelledby="sho1re1-speed-title"><h3 id="sho1re1-speed-title">Set custom speed</h3><p>Enter a speed in km/h.</p><input id="sho1re1-speed-value" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 25"><div id="sho1re1-speed-actions"><button type="button" data-speed-cancel>Cancel</button><button type="button" data-speed-apply>Apply</button></div></section><div id="sho1re1-joy-base" aria-label="Driving joystick"><div id="sho1re1-joy-knob"></div></div>';
+    document.body.appendChild(ui);status=ui.querySelector('#sho1re1-drive-status');joystickBase=ui.querySelector('#sho1re1-joy-base');joystickKnob=ui.querySelector('#sho1re1-joy-knob');uTurnButton=ui.querySelector('#sho1re1-uturn');uTurnButton.addEventListener('click',toggleUTurn);
     const garageButton=ui.querySelector('#sho1re1-garage-button'),garageList=ui.querySelector('#sho1re1-garage-list');garagePanel=ui.querySelector('#sho1re1-garage-panel');exitVehicleButton=ui.querySelector('#sho1re1-exit-vehicle');
     const garageAuthPayload=()=>new Promise((resolve,reject)=>{
       const auth=window.Sho1re1Auth;let user=null,sessionToken='',credential='';
@@ -815,7 +808,6 @@
     if(!car){
       car=L.marker(p,{pane:paneName,icon:vehicleMarkerIcon(),zIndexOffset:5000,interactive:false});
       car._shoVehicleId=activeVehicle&&activeVehicle.id;
-      car._shoNativeMirrorSkip=true;
     }else{
       car.setLatLng(p);
       const vehicleId=activeVehicle&&activeVehicle.id;
@@ -824,12 +816,6 @@
     if(!mapRef.hasLayer(car))car.addTo(mapRef);
     const el=car.getElement(),body=el&&el.querySelector('div');
     if(body)body.style.transform='rotate('+(Number(angle)||0)+'deg)';
-    const unified=window.Sho1re1UnifiedMap;
-    if(unified&&typeof unified.syncVehicle==='function'){
-      const vehicleElement=car&&car.getElement?car.getElement():null;
-      const vehicleHtml=vehicleElement?vehicleElement.innerHTML:(car&&car.getIcon&&car.getIcon().options&&car.getIcon().options.html)||'';
-      unified.syncVehicle({lat:p.lat,lng:p.lng,heading:angle,id:activeVehicle&&activeVehicle.id||'vehicle',html:vehicleHtml});
-    }
   }
   function clearTurnCard(){
     selectedBranch=null;selectedBranchLine=null;selectedBranchCommit=false;
@@ -1253,7 +1239,7 @@
     driveRevision++;routeBusy=false;driveFacingBack=false;
     townRoadLoadStarted=false;
     if(uTurnButton){uTurnButton.dataset.reversed='false';uTurnButton.setAttribute('aria-pressed','false');uTurnButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg>';}
-    active=false;window.dispatchEvent(new CustomEvent('sho1re1:drive-stop'));loading=false;vehicleMode='car';cancelAnimationFrame(raf);raf=0;lastFrame=0;lastVisualPoint=null;lastVisualHeading=NaN;joyEnd();
+    active=false;loading=false;vehicleMode='car';cancelAnimationFrame(raf);raf=0;lastFrame=0;lastVisualPoint=null;lastVisualHeading=NaN;joyEnd();
     if(exitVehicleButton)exitVehicleButton.hidden=true;
     if(garagePanel)garagePanel.hidden=true;
     const speedPopup=ui&&ui.querySelector('#sho1re1-speed-popup');if(speedPopup)speedPopup.hidden=true;
