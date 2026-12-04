@@ -250,7 +250,7 @@ test('3D long-press reuses the MAX Drive map and is unavailable outside Drive mo
   assert.match(drive, /sho1re1:drive-stop/);
   assert.match(loader, /max-road-map-openfreemap\.js\?v=20261204native2/);
   assert.match(loader, /max-drive-osrm\.js\?v=20261204drive3d5/);
-  assert.match(html, /max-feature-loader\\.js\\?v=20261204native1/);
+  assert.match(html, /max-feature-loader\.js\?v=20261204native1/);
   assert.doesNotMatch(renderer, /new window\.maplibregl\.Map/);
   assert.doesNotMatch(renderer, /sho1re1-3d-host/);
 });
@@ -300,7 +300,7 @@ test('MAX Drive uses one native pitched MapLibre renderer synchronized with Leaf
   const roadMap = read('max-road-map-openfreemap.js');
   assert.match(roadMap, /new root\.maplibregl\.Map/);
   assert.match(roadMap, /sho1re1-native-drive-map/);
-  assert.match(roadMap, /leafletMap\\.on\\(['\"]move zoom/);
+  assert.match(roadMap, /leafletMap\.on\(['"]move zoom/);
   assert.match(roadMap, /map\.on\(['"]move/);
   assert.match(roadMap, /map\.fire\(['"]click/);
   assert.doesNotMatch(roadMap, /maplibreGL\(/);
