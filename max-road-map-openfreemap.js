@@ -32,6 +32,9 @@
   let glMap = null, host = null, enabled = false, loading = null, preloadPromise = null;
   let mapRef = null, syncingFromLeaflet = false, syncingFromGL = false;
   let onLeafletMove = null, onLeafletResize = null, onGLMove = null, onGLClick = null;
+  let onLeafletLayerChange = null, syncFrame = 0, nextOverlayId = 1, lastOverlayClick = 0;
+  const mirroredLayers = new Map(), observedGroups = new Map();
+  let originalMarkerSetLatLng = null, originalPolylineSetLatLngs = null, originalPolylineSetStyle = null;
 
   const style = document.createElement("style");
   style.textContent = `
@@ -91,13 +94,220 @@
     return preloadPromise;
   }
 
+
+  function removeMirroredLayer(layer) {
+    const record = mirroredLayers.get(layer);
+    if (!record) return;
+    if (record.type === "marker") {
+      try { record.marker.remove(); } catch (_) {}
+    } else if (record.type === "line" && glMap && !glMap._removed) {
+      try { if (record.handler) glMap.off("click", record.layerId, record.handler); } catch (_) {}
+      try { if (glMap.getLayer(record.layerId)) glMap.removeLayer(record.layerId); } catch (_) {}
+      try { if (glMap.getSource(record.sourceId)) glMap.removeSource(record.sourceId); } catch (_) {}
+    }
+    mirroredLayers.delete(layer);
+  }
+
+  function mirrorMarker(layer) {
+    if (!glMap || !root.L || layer._shoNativeMirrorSkip) return;
+    const icon = layer.getIcon && layer.getIcon();
+    const options = icon && icon.options || {};
+    const html = options.html;
+    if (layer.options && layer.options.place || (typeof html === "string" && html.includes("custom-marker"))) return;
+    const latlng = layer.getLatLng && layer.getLatLng();
+    if (!latlng || !Number.isFinite(latlng.lat) || !Number.isFinite(latlng.lng)) return;
+    let record = mirroredLayers.get(layer);
+    if (record && record.type === "marker") {
+      record.marker.setLngLat([latlng.lng, latlng.lat]);
+      return;
+    }
+    if (record) removeMirroredLayer(layer);
+    let element = layer.getElement && layer.getElement();
+    element = element ? element.cloneNode(true) : document.createElement("div");
+    if (!element.innerHTML && html) {
+      if (typeof html === "string") element.innerHTML = html;
+      else if (html.cloneNode) element.appendChild(html.cloneNode(true));
+    }
+    element.classList.remove("leaflet-marker-icon");
+    element.classList.add("sho1re1-native-mirror-marker");
+    element.style.position = "";
+    element.style.left = "";
+    element.style.top = "";
+    element.style.transform = "";
+    element.style.margin = "0";
+    if (Array.isArray(options.iconSize)) {
+      element.style.width = options.iconSize[0] + "px";
+      element.style.height = options.iconSize[1] + "px";
+    }
+    element.addEventListener("click", event => {
+      event.stopPropagation();
+      lastOverlayClick = Date.now();
+      const point = layer.getLatLng();
+      layer.fire("click", { latlng: point, originalEvent: event });
+    });
+    const marker = new root.maplibregl.Marker({
+      element,
+      anchor: "center",
+      pitchAlignment: "viewport",
+      rotationAlignment: "viewport"
+    }).setLngLat([latlng.lng, latlng.lat]).addTo(glMap);
+    mirroredLayers.set(layer, { type: "marker", marker, element });
+  }
+
+  function collectLatLngs(value, output) {
+    if (Array.isArray(value)) {
+      value.forEach(item => collectLatLngs(item, output));
+    } else if (value && Number.isFinite(value.lat) && Number.isFinite(value.lng)) {
+      output.push([value.lng, value.lat]);
+    }
+  }
+
+  function mirrorPolyline(layer) {
+    if (!glMap || !root.L || layer._shoGLManaged) return;
+    const points = [];
+    collectLatLngs(layer.getLatLngs && layer.getLatLngs(), points);
+    if (points.length < 2) return;
+    let record = mirroredLayers.get(layer);
+    const sourceId = record && record.sourceId || "sho1re1-native-line-source-" + (layer._shoNativeGlId || (layer._shoNativeGlId = nextOverlayId++));
+    const layerId = record && record.layerId || "sho1re1-native-line-" + layer._shoNativeGlId;
+    if (record && record.type === "line" && glMap.getSource(sourceId) && glMap.getLayer(layerId)) {
+      glMap.getSource(sourceId).setData({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: points } });
+      return;
+    }
+    if (record) removeMirroredLayer(layer);
+    const options = layer.options || {};
+    const dash = String(options.dashArray || "").split(/[ ,]+/).map(Number).filter(value => Number.isFinite(value) && value > 0);
+    const data = { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: points } };
+    try {
+      if (!glMap.getSource(sourceId)) glMap.addSource(sourceId, { type: "geojson", data });
+      const paint = {
+        "line-color": options.color || "#3388ff",
+        "line-width": Math.max(1, Number(options.weight) || 3),
+        "line-opacity": Math.max(0, Math.min(1, Number(options.opacity ?? 0.85)))
+      };
+      if (dash.length) paint["line-dasharray"] = dash;
+      if (!glMap.getLayer(layerId)) glMap.addLayer({
+        id: layerId, type: "line", source: sourceId,
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint
+      });
+      const handler = event => {
+        lastOverlayClick = Date.now();
+        layer.fire("click", {
+          latlng: root.L.latLng(event.lngLat.lat, event.lngLat.lng),
+          originalEvent: event.originalEvent
+        });
+      };
+      if (options.interactive !== false) glMap.on("click", layerId, handler);
+      mirroredLayers.set(layer, { type: "line", sourceId, layerId, handler });
+    } catch (error) {
+      console.warn("Could not mirror a Drive overlay:", error);
+    }
+  }
+
+  function observeGroup(group) {
+    if (!group || !group.on || observedGroups.has(group)) return;
+    const handler = () => queueSyncLeafletLayers();
+    group.on("layeradd layerremove", handler);
+    observedGroups.set(group, handler);
+  }
+
+  function syncLeafletLayers() {
+    if (!glMap || glMap._removed || !mapRef || !root.L) return false;
+    const seen = new Set();
+    const visit = layer => {
+      if (!layer) return;
+      if (layer instanceof root.L.Marker) {
+        if (layer._shoNativeMirrorSkip || (layer.options && layer.options.place)) return;
+        const icon = layer.getIcon && layer.getIcon();
+        const html = icon && icon.options && icon.options.html;
+        if (typeof html === "string" && html.includes("custom-marker")) return;
+        seen.add(layer);
+        mirrorMarker(layer);
+        return;
+      }
+      if (layer instanceof root.L.Polyline) {
+        if (layer._shoGLManaged) return;
+        seen.add(layer);
+        mirrorPolyline(layer);
+        return;
+      }
+      if (typeof layer.getLayers === "function") {
+        observeGroup(layer);
+        layer.getLayers().forEach(visit);
+      }
+    };
+    mapRef.eachLayer(visit);
+    Array.from(mirroredLayers.keys()).forEach(layer => { if (!seen.has(layer)) removeMirroredLayer(layer); });
+    return true;
+  }
+
+  function queueSyncLeafletLayers() {
+    if (syncFrame || !glMap) return;
+    syncFrame = root.requestAnimationFrame(() => {
+      syncFrame = 0;
+      syncLeafletLayers();
+    });
+  }
+
+  function patchLeafletMethods() {
+    if (!root.L || originalMarkerSetLatLng) return;
+    const markerProto = root.L.Marker.prototype;
+    const polylineProto = root.L.Polyline.prototype;
+    originalMarkerSetLatLng = markerProto.setLatLng;
+    markerProto.setLatLng = function () {
+      const result = originalMarkerSetLatLng.apply(this, arguments);
+      const record = mirroredLayers.get(this);
+      if (record && record.type === "marker") mirrorMarker(this);
+      return result;
+    };
+    originalPolylineSetLatLngs = polylineProto.setLatLngs;
+    polylineProto.setLatLngs = function () {
+      const result = originalPolylineSetLatLngs.apply(this, arguments);
+      const record = mirroredLayers.get(this);
+      if (record && record.type === "line") mirrorPolyline(this);
+      return result;
+    };
+    originalPolylineSetStyle = polylineProto.setStyle;
+    polylineProto.setStyle = function () {
+      const result = originalPolylineSetStyle.apply(this, arguments);
+      const record = mirroredLayers.get(this);
+      if (record && record.type === "line") {
+        removeMirroredLayer(this);
+        mirrorPolyline(this);
+      }
+      return result;
+    };
+  }
+
+  function restoreLeafletMethods() {
+    if (!root.L || !originalMarkerSetLatLng) return;
+    root.L.Marker.prototype.setLatLng = originalMarkerSetLatLng;
+    root.L.Polyline.prototype.setLatLngs = originalPolylineSetLatLngs;
+    root.L.Polyline.prototype.setStyle = originalPolylineSetStyle;
+    originalMarkerSetLatLng = originalPolylineSetLatLngs = originalPolylineSetStyle = null;
+  }
+
+  function clearMirroredLayers() {
+    Array.from(mirroredLayers.keys()).forEach(removeMirroredLayer);
+    observedGroups.forEach((handler, group) => {
+      try { group.off("layeradd layerremove", handler); } catch (_) {}
+    });
+    observedGroups.clear();
+    if (syncFrame) root.cancelAnimationFrame(syncFrame);
+    syncFrame = 0;
+    restoreLeafletMethods();
+  }
+
   function removeRenderer() {
     const previousMap = glMap;
     const previousHost = host;
+    clearMirroredLayers();
     const previousLeaflet = mapRef;
     if (previousLeaflet) {
       if (onLeafletMove) previousLeaflet.off("move zoom", onLeafletMove);
       if (onLeafletResize) previousLeaflet.off("resize", onLeafletResize);
+      if (onLeafletLayerChange) previousLeaflet.off("layeradd layerremove", onLeafletLayerChange);
       previousLeaflet.getContainer().classList.remove("sho1re1-native-drive-active");
     }
     if (previousMap) {
@@ -204,7 +414,7 @@
       onLeafletResize = () => { if (glMap && !glMap._removed) glMap.resize(); };
       onGLMove = syncFromGL;
       onGLClick = event => {
-        if (!mapRef || !root.L || !event || !event.lngLat) return;
+        if (!mapRef || !root.L || !event || !event.lngLat || Date.now() - lastOverlayClick < 50) return;
         mapRef.fire("click", {
           latlng: root.L.latLng(event.lngLat.lat, event.lngLat.lng),
           originalEvent: event.originalEvent
@@ -214,7 +424,11 @@
       leafletMap.on("resize", onLeafletResize);
       map.on("move", onGLMove);
       map.on("click", onGLClick);
+      onLeafletLayerChange = queueSyncLeafletLayers;
+      leafletMap.on("layeradd layerremove", onLeafletLayerChange);
+      patchLeafletMethods();
       map.resize();
+      syncLeafletLayers();
       root.dispatchEvent(new CustomEvent('sho1re1:native-map-ready'));
       return map;
     })().catch(error => {
@@ -252,5 +466,5 @@
   function getMaplibreMap() { return glMap && !glMap._removed ? glMap : null; }
   function isEnabled() { return !!(enabled && glMap && !glMap._removed); }
 
-  root.Sho1re1RoadMap = { preload, enable, disable, setCamera, resetCamera, getMaplibreMap, isEnabled, styleForIndex, getStyleForIndex: styleForIndex, style: STYLES[1] };
+  root.Sho1re1RoadMap = { preload, enable, disable, setCamera, resetCamera, getMaplibreMap, isEnabled, styleForIndex, getStyleForIndex: styleForIndex, syncLeafletLayers, style: STYLES[1] };
 })(window);
