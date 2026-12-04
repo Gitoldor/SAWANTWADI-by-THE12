@@ -146,3 +146,10 @@ test('multiplayer pauses periodic state sends while the page is hidden', () => {
   assert.match(source, /if\(roomId&&socket&&socket\.readyState===WebSocket\.OPEN\)\{\s*startStateUpdates\(\);/);
   assert.match(read('max-feature-loader.js'), /multiplayer\.js\?v=20261204background1/);
 });
+
+
+test('saved collections defer off-screen image decoding and fetching', () => {
+  const source = read('saved-page.js');
+  assert.equal((source.match(/loading="lazy" decoding="async"/g) || []).length, 3);
+  assert.match(read('saved.html'), /saved-page\.js\?v=20261204defer3/);
+});
