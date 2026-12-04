@@ -14,7 +14,7 @@
   const ROUTER = 'https://valhalla1.openstreetmap.de';
   let lastValhallaRequestAt=0, valhallaQueue=Promise.resolve();
   let active=false, loading=false, car=null, routeLine=null, raf=0;
-  let ui=null, driveButton=null, mapSkinButton=null, joystickBase=null, joystickKnob=null, status=null, garagePanel=null, exitVehicleButton=null, branchLines=[], branchFetchKey='', branchFetchBusy=false, branchFetchVersion=0, speedFlashTimer=0, lastJunctionRefresh=0;
+  let ui=null, driveButton=null, joystickBase=null, joystickKnob=null, status=null, garagePanel=null, exitVehicleButton=null, branchLines=[], branchFetchKey='', branchFetchBusy=false, branchFetchVersion=0, speedFlashTimer=0, lastJunctionRefresh=0;
   let joystick={x:0,y:0,active:false};
   let joystickHeadingBase=0;
   let routePoints=[], routeLengths=[], routeDistance=0, routeTotal=0, routeSegmentIndex=0, routeSegmentStart=0;
@@ -48,18 +48,17 @@
       opacity:1;pointer-events:auto;transform:translate(-50%,0) scale(1)
     }
     #sho1re1-drive-button:active{transform:translate(-50%,1px) scale(.96);box-shadow:0 4px 12px rgba(0,0,0,.16)}
-    #sho1re1-map-skin-button{
-      position:fixed;right:15px;top:calc(92px + env(safe-area-inset-top));bottom:auto;
-      z-index:1000012;width:54px;height:54px;min-height:54px;padding:0;
-      border:0;border-radius:20px;background:rgba(255,255,255,.94);
-      box-shadow:0 12px 32px rgba(0,0,0,.20),0 3px 9px rgba(0,0,0,.08);
+    #sho1re1-drive-ui #sho1re1-map-skin-button{
+      position:absolute;right:15px;bottom:calc(245px + env(safe-area-inset-bottom));
+      z-index:8;width:58px;height:58px;min-height:58px;padding:0;
+      border:0;border-radius:24px;background:rgba(255,255,255,.92);
+      box-shadow:0 16px 40px rgba(0,0,0,.24),0 4px 10px rgba(0,0,0,.10);
       display:flex;align-items:center;justify-content:center;
       pointer-events:auto;touch-action:manipulation;
       transition:transform .42s cubic-bezier(.16,1.5,.3,1),background .25s ease,box-shadow .3s ease
     }
-    #sho1re1-map-skin-button[hidden]{display:none!important}
-    #sho1re1-map-skin-button .map-icon{pointer-events:none}
-    #sho1re1-map-skin-button:active{background:rgba(255,255,255,.92);color:#111;transform:scale(.92)}
+    #sho1re1-drive-ui #sho1re1-map-skin-button .map-icon{pointer-events:none}
+    #sho1re1-drive-ui #sho1re1-map-skin-button:active{background:rgba(255,255,255,.92);color:#111;transform:scale(.92)}
     #sho1re1-drive-ui{
       position:fixed;inset:0;z-index:1000003;pointer-events:none;
       font-family:Inter,system-ui,sans-serif;color:#111
@@ -408,7 +407,7 @@
     if(ui)return;
     driveButton=document.createElement('button');driveButton.id='sho1re1-drive-button';driveButton.type='button';driveButton.textContent='START DRIVE';driveButton.hidden=true;document.body.appendChild(driveButton);
     ui=document.createElement('div');ui.id='sho1re1-drive-ui';ui.hidden=true;
-    mapSkinButton=document.createElement('button');mapSkinButton.id='sho1re1-map-skin-button';mapSkinButton.className='map-style-btn';mapSkinButton.type='button';mapSkinButton.title='Toggle Map Style';mapSkinButton.setAttribute('aria-label','Toggle map style');mapSkinButton.setAttribute('aria-pressed','false');mapSkinButton.hidden=true;mapSkinButton.innerHTML='<div class="map-icon"></div>';document.body.appendChild(mapSkinButton);\n    ui.innerHTML='<div id="sho1re1-drive-status">READY</div><button id="sho1re1-garage-button" type="button" aria-label="Open garage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M8 21v-7h8v7M8 10h8"/></svg></button><button id="sho1re1-exit-vehicle" type="button">EXIT VEHICLE</button><section id="sho1re1-garage-panel" hidden><div class="sho1re1-garage-handle"></div><header class="sho1re1-garage-header"><div><small>MAX DRIVE · COLLECTION</small><h3>Your Garage</h3><p>Pick a ride and get moving.</p></div><button id="sho1re1-garage-close" type="button" aria-label="Close garage">×</button></header><div class="sho1re1-garage-note">Free rides are always available <span>·</span> Paid vehicles include 30-day maintenance</div><div id="sho1re1-garage-list">Loading garage…</div></section><button id="sho1re1-uturn" type="button" data-reversed="false" aria-label="Turn the car around" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg></button><div id="sho1re1-speed-gears"><button class="sho1re1-gear" type="button" data-gear="up" aria-label="Increase speed">＋</button><button class="sho1re1-gear" type="button" data-gear="down" aria-label="Decrease speed">−</button></div><section id="sho1re1-speed-popup" hidden role="dialog" aria-modal="true" aria-labelledby="sho1re1-speed-title"><h3 id="sho1re1-speed-title">Set custom speed</h3><p>Enter a speed in km/h.</p><input id="sho1re1-speed-value" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 25"><div id="sho1re1-speed-actions"><button type="button" data-speed-cancel>Cancel</button><button type="button" data-speed-apply>Apply</button></div></section><div id="sho1re1-joy-base" aria-label="Driving joystick"><div id="sho1re1-joy-knob"></div></div>';
+    ui.innerHTML='<div id="sho1re1-drive-status">READY</div><button id="sho1re1-map-skin-button" class="map-style-btn" type="button" title="Toggle Map Style" aria-label="Toggle map style" aria-pressed="false"><div class="map-icon"></div></button><button id="sho1re1-garage-button" type="button" aria-label="Open garage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M8 21v-7h8v7M8 10h8"/></svg></button><button id="sho1re1-exit-vehicle" type="button">EXIT VEHICLE</button><section id="sho1re1-garage-panel" hidden><div class="sho1re1-garage-handle"></div><header class="sho1re1-garage-header"><div><small>MAX DRIVE · COLLECTION</small><h3>Your Garage</h3><p>Pick a ride and get moving.</p></div><button id="sho1re1-garage-close" type="button" aria-label="Close garage">×</button></header><div class="sho1re1-garage-note">Free rides are always available <span>·</span> Paid vehicles include 30-day maintenance</div><div id="sho1re1-garage-list">Loading garage…</div></section><button id="sho1re1-uturn" type="button" data-reversed="false" aria-label="Turn the car around" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg></button><div id="sho1re1-speed-gears"><button class="sho1re1-gear" type="button" data-gear="up" aria-label="Increase speed">＋</button><button class="sho1re1-gear" type="button" data-gear="down" aria-label="Decrease speed">−</button></div><section id="sho1re1-speed-popup" hidden role="dialog" aria-modal="true" aria-labelledby="sho1re1-speed-title"><h3 id="sho1re1-speed-title">Set custom speed</h3><p>Enter a speed in km/h.</p><input id="sho1re1-speed-value" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 25"><div id="sho1re1-speed-actions"><button type="button" data-speed-cancel>Cancel</button><button type="button" data-speed-apply>Apply</button></div></section><div id="sho1re1-joy-base" aria-label="Driving joystick"><div id="sho1re1-joy-knob"></div></div>';
     document.body.appendChild(ui);
     const mapSkinButton=ui.querySelector('#sho1re1-map-skin-button');
     let mapSkinHoldTimer=0,mapSkinHoldTriggered=false,mapSkinPointerDown=false;
@@ -1185,7 +1184,7 @@
       lastVisualPoint=null;lastVisualHeading=NaN;
       joystickHeadingBase=currentHeading;
       if(uTurnButton){uTurnButton.dataset.reversed='false';uTurnButton.setAttribute('aria-pressed','false');uTurnButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg>';}
-      active=true;loading=false;ui.hidden=false;if(mapSkinButton)mapSkinButton.hidden=false;ui.classList.add('sho1re1-walking');if(exitVehicleButton)exitVehicleButton.hidden=true;
+      active=true;loading=false;ui.hidden=false;ui.classList.add('sho1re1-walking');if(exitVehicleButton)exitVehicleButton.hidden=true;
       hideGpsMarker();
       if(window.Sho1re1Multiplayer&&window.Sho1re1Multiplayer.setManualMovement)window.Sho1re1Multiplayer.setManualMovement(true);
       if(roadMap){roadMap.setCamera(0,42);lastCameraBearing=0;}
@@ -1286,7 +1285,7 @@
     driveRevision++;routeBusy=false;driveFacingBack=false;
     townRoadLoadStarted=false;
     if(uTurnButton){uTurnButton.dataset.reversed='false';uTurnButton.setAttribute('aria-pressed','false');uTurnButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg>';}
-    active=false;loading=false;if(mapSkinButton)mapSkinButton.hidden=true;vehicleMode='car';cancelAnimationFrame(raf);raf=0;lastFrame=0;lastVisualPoint=null;lastVisualHeading=NaN;joyEnd();
+    active=false;loading=false;vehicleMode='car';cancelAnimationFrame(raf);raf=0;lastFrame=0;lastVisualPoint=null;lastVisualHeading=NaN;joyEnd();
     if(exitVehicleButton)exitVehicleButton.hidden=true;
     if(garagePanel)garagePanel.hidden=true;
     const speedPopup=ui&&ui.querySelector('#sho1re1-speed-popup');if(speedPopup)speedPopup.hidden=true;
