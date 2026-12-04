@@ -430,19 +430,16 @@ let mapSkinHoldTriggered = false;
 let mapSkinPointerDown = false;
 
 function toggleBlank3DMode() {
+  const drive = window.Sho1re1Drive;
   const controller = window.Sho1re1UnifiedMap;
-  if (!controller) {
-    console.warn('Unified 3D map controller is not ready.');
-    return;
-  }
+  if (!drive || !drive.isActive || !drive.isActive() || !controller) return;
   toggleBtn.disabled = true;
-  controller.toggle(map, activePlaces).then(() => {
+  controller.toggle().then(() => {
     toggleBtn.setAttribute('aria-pressed', String(controller.active));
     toggleBtn.disabled = false;
-    map.invalidateSize({ pan: false });
   }).catch(error => {
     toggleBtn.disabled = false;
-    console.error('Could not switch map mode:', error);
+    console.error('Could not switch Drive map mode:', error);
   });
 }
 
@@ -454,6 +451,8 @@ function cancelMapSkinHold() {
 
 toggleBtn.addEventListener('pointerdown', event => {
   if (event.pointerType === 'mouse' && event.button !== 0) return;
+  const drive = window.Sho1re1Drive;
+  if (!drive || !drive.isActive || !drive.isActive()) return;
   mapSkinPointerDown = true;
   mapSkinHoldTriggered = false;
   clearTimeout(mapSkinHoldTimer);
