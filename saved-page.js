@@ -116,7 +116,7 @@
       cloudCard.className = 'folder-card';
       cloudCard.onclick = () => openFolder('MAX Cloud Saves', maxCloudItems);
       const cover = maxCloudItems[0] && maxCloudItems[0].image
-        ? '<img src="' + maxCloudItems[0].image + '" class="folder-card-bg" alt="" />'
+        ? '<img src="' + maxCloudItems[0].image + '" class="folder-card-bg" alt="" loading="lazy" decoding="async" />'
         : '';
       cloudCard.innerHTML = cover + `
         <div class="folder-card-content">
