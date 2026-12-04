@@ -476,6 +476,18 @@
     bento.style.setProperty('height', Math.max(0, window.innerHeight - top) + 'px', 'important');
   }
 
+  // Follow CSS-settled rail motion as well as finger-driven motion. The
+  // carousel transitions for a short time after pointer-up, so keep measuring
+  // its rendered edge until that transition has completed.
+  function trackExploreBentoDuringSettle() {
+    const started = performance.now();
+    function frame(now) {
+      syncExploreBentoPosition(exploreFocusProgress > 0.001);
+      if (now - started < 750) requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
   function paintExploreFocus(progress) {
     const previousProgress = exploreFocusProgress;
     exploreFocusProgress = Math.max(0, Math.min(1, progress));
@@ -707,11 +719,10 @@
       clearExploreFocusStyles();
     }
     document.body.classList.toggle('sho-explore-expanded', !!expanded);
-    const bento = document.getElementById('sho-explore-bento-embed');
-    if (bento) {
-      bento.style.removeProperty('top');
-      bento.style.removeProperty('height');
-    }
+    // Do not clear the measured iframe position here: that was resetting it
+    // to the static 240px CSS offset at the end of every gesture.
+    syncExploreBentoPosition(exploreFocusProgress > 0.001);
+    trackExploreBentoDuringSettle();
     const carousel = document.getElementById('carousel');
     if (carousel) {
       carousel.style.removeProperty('transform');
