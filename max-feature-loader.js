@@ -76,7 +76,7 @@
       // libraries and road-cache reads begin when the user actually starts Drive.
       await addScript('./max-road-map-openfreemap.js?v=20261204drive3d1');
       if (!isMax()) return;
-      await addScript('./max-road-graph.js?v=20261128curvefix1');
+      await addScript('./max-road-graph.js?v=20261204road3d1');
       if (!isMax()) return;
       await addScript('./max-drive-osrm.js?v=20261204drive3d2');
       if (!isMax()) return;
