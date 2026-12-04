@@ -231,14 +231,14 @@
       /* The rail starts at the viewport bottom. Move it upward by exactly
          its travel distance so its final position is flush with the top. */
       position: fixed !important;
-      top: auto !important;
-      bottom: -5px !important;
+      top: 0 !important;
+      bottom: auto !important;
       left: 0 !important;
       right: 0 !important;
-      transform: translate3d(0, calc(-100vh + 245px), 0) !important;
+      height: calc(100vh + 240px) !important;
+      transform: none !important;
       z-index: 9005 !important;
       isolation: isolate;
-      overflow-y: visible !important;
       touch-action: pan-x;
       overscroll-behavior: contain;
     }
