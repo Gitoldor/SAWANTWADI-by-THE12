@@ -391,15 +391,6 @@ satelliteMap.addTo(map);
 const modes = [satelliteMap, normalMap, darkMap];
 let currentMode = 0;
 
-window.addEventListener('sho1re1:native-map-ready', () => {
-  modes.forEach(layer => { if (map.hasLayer(layer)) map.removeLayer(layer); });
-});
-window.addEventListener('sho1re1:native-map-removed', () => {
-  modes.forEach(layer => { if (map.hasLayer(layer)) map.removeLayer(layer); });
-  modes[currentMode].addTo(map);
-  applyMapFilter();
-});
-
 /* =========================================================
    MAP FILTER
 ========================================================= */
@@ -439,17 +430,11 @@ let mapSkinHoldTriggered = false;
 let mapSkinPointerDown = false;
 
 function toggleBlank3DMode() {
-  const drive = window.Sho1re1Drive;
-  const controller = window.Sho1re1UnifiedMap;
-  if (!drive || !drive.isActive || !drive.isActive() || !controller) return;
-  toggleBtn.disabled = true;
-  controller.toggle().then(() => {
-    toggleBtn.setAttribute('aria-pressed', String(controller.active));
-    toggleBtn.disabled = false;
-  }).catch(error => {
-    toggleBtn.disabled = false;
-    console.error('Could not switch Drive map mode:', error);
-  });
+  const container = map.getContainer();
+  const enabled = !container.classList.contains('sho-3d-placeholder-mode');
+  container.classList.toggle('sho-3d-placeholder-mode', enabled);
+  toggleBtn.setAttribute('aria-pressed', String(enabled));
+  map.invalidateSize({ pan: false });
 }
 
 function cancelMapSkinHold() {
@@ -460,8 +445,6 @@ function cancelMapSkinHold() {
 
 toggleBtn.addEventListener('pointerdown', event => {
   if (event.pointerType === 'mouse' && event.button !== 0) return;
-  const drive = window.Sho1re1Drive;
-  if (!drive || !drive.isActive || !drive.isActive()) return;
   mapSkinPointerDown = true;
   mapSkinHoldTriggered = false;
   clearTimeout(mapSkinHoldTimer);
@@ -481,15 +464,8 @@ toggleBtn.onclick = () => {
     mapSkinHoldTriggered = false;
     return;
   }
-  const nativeDriveMap = window.Sho1re1RoadMap;
-  if (nativeDriveMap && typeof nativeDriveMap.isEnabled === 'function' && nativeDriveMap.isEnabled()) {
-    currentMode = (currentMode + 1) % modes.length;
-    if (window.Sho1re1UnifiedMap) window.Sho1re1UnifiedMap.setBasemapIndex(currentMode);
-    return;
-  }
   map.removeLayer(modes[currentMode]);
   currentMode = (currentMode + 1) % modes.length;
-  if (window.Sho1re1UnifiedMap) window.Sho1re1UnifiedMap.setBasemapIndex(currentMode);
   modes[currentMode].addTo(map);
   applyMapFilter();
 };
@@ -564,10 +540,7 @@ function renderMapAndCarousel() {
   markerMap.clear();
   activeIndex = -1;
 
-  if (activePlaces.length === 0) {
-    if (window.Sho1re1UnifiedMap) window.Sho1re1UnifiedMap.syncPlaces([]);
-    return;
-  }
+  if (activePlaces.length === 0) return;
 
   // Batch DOM insertion and MarkerCluster work to avoid repeated layout and
   // cluster recalculation while rendering large place/media collections.
@@ -707,9 +680,6 @@ function renderMapAndCarousel() {
 
   carousel.appendChild(cardFragment);
   if (markersToAdd.length) clusterLayer.addLayers(markersToAdd);
-
-  // Keep the same filtered records visible in either map renderer.
-  if (window.Sho1re1UnifiedMap) window.Sho1re1UnifiedMap.syncPlaces(activePlaces);
 
   // Activate first card only after its markers have entered the cluster layer.
   setActive(0);
