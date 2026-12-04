@@ -273,11 +273,25 @@
       return simplifyTownLine(path,3.0);
     }).filter(line=>line.length>1);
     const renderer=L.canvas({pane:paneName});
-    townRoadLayer=L.polyline(displayLines,{
-      pane:paneName,renderer,color:'#078cff',weight:7,opacity:.96,
+    // Render the existing highlighted road geometry as a compact asphalt
+    // surface with a subtle edge and broken white centre markings.
+    // Keep the original geometry and the asphalt stroke interactive so
+    // road snapping and tap-to-drive continue to use the same coordinates.
+    const roadEdge=L.polyline(displayLines,{
+      pane:paneName,renderer,color:'#111315',weight:10,opacity:.98,
+      lineCap:'round',lineJoin:'round',interactive:false,smoothFactor:1.4
+    }).addTo(mapRef);
+    const asphalt=L.polyline(displayLines,{
+      pane:paneName,renderer,color:'#292c30',weight:7,opacity:1,
       lineCap:'round',lineJoin:'round',interactive:true,bubblingMouseEvents:false,smoothFactor:1.4
     }).addTo(mapRef);
-    townRoadLayer.on('click',e=>{
+    const centreMarks=L.polyline(displayLines,{
+      pane:paneName,renderer,color:'#f5f5f3',weight:1.15,opacity:.92,
+      dashArray:'7 9',dashOffset:'0',lineCap:'butt',lineJoin:'round',
+      interactive:false,smoothFactor:1.4
+    }).addTo(mapRef);
+    townRoadLayer=L.layerGroup([roadEdge,asphalt,centreMarks]).addTo(mapRef);
+    asphalt.on('click',e=>{
       if(!active||!e.latlng)return;
       if(e.originalEvent)L.DomEvent.stopPropagation(e.originalEvent);
       jumpCarToRoad(e.latlng);
