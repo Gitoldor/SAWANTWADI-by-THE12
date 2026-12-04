@@ -176,7 +176,7 @@
       opacity: 0;
       pointer-events: none;
       overflow: hidden;
-      transition: opacity .48s cubic-bezier(.2,.75,.25,1);
+      transition: opacity .52s cubic-bezier(.22,.82,.25,1);
     }
     #sho-explore-bento-embed {
       position: absolute;
@@ -223,9 +223,9 @@
     }
     #carousel {
       transition:
-        transform .58s cubic-bezier(.16,1,.3,1),
-        opacity .42s ease,
-        height .58s cubic-bezier(.16,1,.3,1) !important;
+        transform .64s cubic-bezier(.22,.82,.25,1),
+        opacity .46s cubic-bezier(.22,.82,.25,1),
+        height .64s cubic-bezier(.22,.82,.25,1) !important;
     }
     body.sho-explore-expanded #carousel {
       /* The rail starts at the viewport bottom. Move it upward by exactly
@@ -262,7 +262,7 @@
        as the Explore rail, then return with it when pulled down. */
     /* PhotoSwipe is the full-bleed brand artwork at the top of the map. */
     #photoSwipePlugin {
-      transition: transform .58s cubic-bezier(.16,1,.3,1), opacity .42s ease !important;
+      transition: transform .64s cubic-bezier(.22,.82,.25,1), opacity .46s cubic-bezier(.22,.82,.25,1) !important;
       will-change: transform, opacity;
     }
     #sho-mp-launch {
@@ -368,14 +368,13 @@
       paintExploreFocus(to);
       return;
     }
-    const duration = Math.max(140, Math.min(280, 260 * Math.abs(to - from)));
+    const duration = Math.max(190, Math.min(340, 320 * Math.abs(to - from)));
     const started = performance.now();
 
     function frame(now) {
       const linear = Math.min(1, (now - started) / duration);
-      const eased = linear < 0.5
-        ? 4 * linear * linear * linear
-        : 1 - Math.pow(-2 * linear + 2, 3) / 2;
+      // A slightly softer ease-out avoids the abrupt final snap on docking.
+      const eased = 1 - Math.pow(1 - linear, 3);
       paintExploreFocus(from + (to - from) * eased);
       if (linear < 1) {
         exploreFocusAnimationFrame = requestAnimationFrame(frame);
