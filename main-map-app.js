@@ -1,0 +1,610 @@
+
+/* =========================
+INDEXEDDB CONTROLLER (PERSISTENT METADATA & FOLDERS)
+========================= */
+const DB_NAME = 'Sho1re1DB_v4';
+const STORE_PLACES = 'saved_places';
+const STORE_FOLDERS = 'custom_folders';
+let db = null;
+
+function initDB() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, 1);
+    request.onupgradeneeded = (e) => {
+      const dbInstance = e.target.result;
+      if (!dbInstance.objectStoreNames.contains(STORE_PLACES)) {
+        dbInstance.createObjectStore(STORE_PLACES, { keyPath: 'id' });
+      }
+      if (!dbInstance.objectStoreNames.contains(STORE_FOLDERS)) {
+        dbInstance.createObjectStore(STORE_FOLDERS, { keyPath: 'name' });
+      }
+    };
+    request.onsuccess = (e) => {
+      db = e.target.result;
+      resolve(db);
+    };
+    request.onerror = (e) => reject(e.target.error);
+  });
+}
+
+function savePlaceToDB(place, folderArray = ['Default']) {
+  return new Promise((resolve, reject) => {
+    if (!db) return reject('DB not initialized');
+    const tx = db.transaction(STORE_PLACES, 'readwrite');
+    const store = tx.objectStore(STORE_PLACES);
+    place.folders = Array.from(new Set(folderArray));
+    store.put(place);
+    tx.oncomplete = () => resolve();
+    tx.onerror = (e) => reject(e.target.error);
+  });
+}
+
+function removePlaceFromDB(id) {
+  return new Promise((resolve, reject) => {
+    if (!db) return reject('DB not initialized');
+    const tx = db.transaction(STORE_PLACES, 'readwrite');
+    const store = tx.objectStore(STORE_PLACES);
+    store.delete(id);
+    tx.oncomplete = () => resolve();
+    tx.onerror = (e) => reject(e.target.error);
+  });
+}
+
+function getSavedPlacesFromDB() {
+  return new Promise((resolve, reject) => {
+    if (!db) return reject('DB not initialized');
+    const tx = db.transaction(STORE_PLACES, 'readonly');
+    const store = tx.objectStore(STORE_PLACES);
+    const request = store.getAll();
+    request.onsuccess = () => resolve(request.result || []);
+    request.onerror = (e) => reject(e.target.error);
+  });
+}
+
+function getFoldersFromDB() {
+  return new Promise((resolve, reject) => {
+    if (!db) return reject('DB not initialized');
+    const tx = db.transaction(STORE_FOLDERS, 'readonly');
+    const store = tx.objectStore(STORE_FOLDERS);
+    const request = store.getAll();
+    request.onsuccess = () => {
+      const custom = request.result || [];
+      const hasDefault = custom.some(f => f.name === 'Default');
+      if (!hasDefault) {
+        custom.unshift({ name: 'Default', cover: '' });
+      }
+      resolve(custom);
+    };
+    request.onerror = (e) => reject(e.target.error);
+  });
+}
+
+function saveFolderToDB(folderObj, oldName = null) {
+  return new Promise((resolve, reject) => {
+    if (!db) return reject('DB not initialized');
+    const tx = db.transaction([STORE_FOLDERS, STORE_PLACES], 'readwrite');
+    const folderStore = tx.objectStore(STORE_FOLDERS);
+    const placeStore = tx.objectStore(STORE_PLACES);
+
+    if (oldName && oldName !== folderObj.name) {
+      folderStore.delete(oldName);
+      const placeReq = placeStore.getAll();
+      placeReq.onsuccess = () => {
+        placeReq.result.forEach(p => {
+          if (p.folders && p.folders.includes(oldName)) {
+            p.folders = p.folders.map(f => f === oldName ? folderObj.name : f);
+            placeStore.put(p);
+          }
+        });
+      };
+    }
+
+    folderStore.put(folderObj);
+    tx.oncomplete = () => resolve();
+    tx.onerror = (e) => reject(e.target.error);
+  });
+}
+
+/* =========================
+ELEMENTS & CACHE
+========================= */
+const carousel = document.getElementById('carousel');
+const toggleBtn = document.getElementById('toggleBtn');
+const savedFilterBtn = document.getElementById('savedFilterBtn');
+const title = document.getElementById('locationTitle');
+const searchBtn = document.getElementById('searchBtn');
+const searchChipWrapper = document.getElementById('searchChipWrapper');
+const searchInput = document.getElementById('searchInput');
+const filterContainer = document.getElementById('filterContainer');
+
+const folderPageOverlay = document.getElementById('folderPageOverlay');
+const folderPageCloseBtn = document.getElementById('folderPageCloseBtn');
+const folderPageHeaderTitle = document.getElementById('folderPageHeaderTitle');
+const folderGrid = document.getElementById('folderGrid');
+const fabNewFolderBtn = document.getElementById('fabNewFolderBtn');
+
+const createFolderDialog = document.getElementById('createFolderDialog');
+const modalDialogTitle = document.getElementById('modalDialogTitle');
+const createFolderNameInput = document.getElementById('createFolderNameInput');
+const createFolderCoverInput = document.getElementById('createFolderCoverInput');
+const coverFileInput = document.getElementById('coverFileInput');
+const coverPreviewBox = document.getElementById('coverPreviewBox');
+const cancelFolderCreation = document.getElementById('cancelFolderCreation');
+const confirmFolderCreation = document.getElementById('confirmFolderCreation');
+
+let rawPlaces = [];
+let savedPlacesMap = new Map();
+let showOnlySaved = false;
+let selectedViewFolder = 'ALL'; 
+let targetSavePlace = null;
+let isFolderViewMode = false;
+let editingFolderOldName = null;
+let currentBase64Cover = '';
+
+let activePlaces = [];
+let selectedFilter = 'All';
+let searchQuery = '';
+
+let cardRefs = [];
+let markerMap = new Map();
+let activeIndex = -1;
+
+rawPlaces.forEach((p, idx) => {
+  if (!p.id) p.id = p.link || p.title || `place_${idx}_${p.lat}_${p.lng}`;
+});
+
+/* =========================
+SWIPE ROUTES & LEFT-TO-RIGHT 50% DRAWER TOUCH HANDLERS
+========================= */
+const SWIPE_ROUTES = { top: '#', bottom: 'explore.html' };
+
+function triggerPageTransition(direction, href){
+  const body = document.body;
+  if(body.classList.contains('page-transition-down') || body.classList.contains('page-transition')) return;
+  body.classList.add(direction === 'down' ? 'page-transition-down' : 'page-transition-');
+  setTimeout(() => { window.location.href = href; }, 360);
+}
+
+function bindEdgeSwipe(zoneEl, direction, href, threshold = 70){
+  let startX = 0, startY = 0, active = false;
+
+  zoneEl.addEventListener('pointerdown', (e) => {
+    active = false;
+    startX = e.clientX;
+    startY = e.clientY;
+  }, { passive: false });
+
+  zoneEl.addEventListener('pointerup', (e) => {
+    if(!active) return;
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    active = false;
+
+    if(direction === 'down' && dy > threshold && Math.abs(dy) > Math.abs(dx)){
+      triggerPageTransition('down', href);
+    } else if(direction === 'up' && dy < -threshold && Math.abs(dy) > Math.abs(dx)){
+      triggerPageTransition('up', href);
+    }
+  });
+
+  zoneEl.addEventListener('pointercancel', () => { active = false; });
+}
+
+bindEdgeSwipe(document.getElementById('swipeTop'), 'down', SWIPE_ROUTES.top, 60);
+bindEdgeSwipe(document.getElementById('swipeBottom'), 'up', SWIPE_ROUTES.bottom, 60);
+
+/* Horizontal Left-to-Right Swipe Trigger */
+let hStartX = 0, hStartY = 0, hActive = false;
+
+document.addEventListener('pointerdown', (e) => {
+  hStartX = e.clientX;
+  hStartY = e.clientY;
+  hActive = true;
+}, { passive: true });
+
+document.addEventListener('pointerup', (e) => {
+  if(!hActive) return;
+  const dx = e.clientX - hStartX;
+  const dy = e.clientY - hStartY;
+  hActive = false;
+
+  if (dx > 70 && Math.abs(dx) > Math.abs(dy) && hStartX < 80) {
+    document.body.classList.add('drawer-open');
+  } 
+  else if (dx < -70 && Math.abs(dx) > Math.abs(dy) && document.body.classList.contains('drawer-open')) {
+    document.body.classList.remove('drawer-open');
+  }
+});
+
+document.addEventListener('pointercancel', () => { hActive = false; });
+
+/* =========================
+MAP INITIALIZATION & UI EVENTS
+========================= */
+// A flat toroidal world: one continuous Web-Mercator coordinate space with
+// both X and Y periodic. Unlike a globe, it remains a flat map at every zoom.
+const WORLD_RADIUS = 6378137;
+const WORLD_PERIOD = 2 * Math.PI * WORLD_RADIUS;
+const WORLD_HALF = WORLD_PERIOD / 2;
+const periodicMercatorProjection = L.extend({}, L.Projection.SphericalMercator, {
+  project(latlng) {
+    const d = Math.PI / 180;
+    const lat = Math.max(-89.999999, Math.min(89.999999, Number(latlng.lat))) * d;
+    return L.point(WORLD_RADIUS * Number(latlng.lng) * d,
+      WORLD_RADIUS * Math.log(Math.tan(Math.PI / 4 + lat / 2)));
+  },
+  unproject(point) {
+    const d = 180 / Math.PI;
+    const y = Number(point.y) / WORLD_RADIUS;
+    const lat = y >= 0
+      ? Math.PI / 2 - 2 * Math.atan(Math.exp(-y))
+      : -Math.PI / 2 + 2 * Math.atan(Math.exp(y));
+    return L.latLng(lat * d, Number(point.x) / WORLD_RADIUS * d);
+  }
+});
+const periodicWorldCRS = L.extend({}, L.CRS.EPSG3857, {
+  code: 'EPSG:3857-TORUS',
+  infinite: true,
+  projection: periodicMercatorProjection
+});
+const map = L.map('map', {
+  crs: periodicWorldCRS,
+  zoomControl: false,
+  attributionControl: false,
+  preferCanvas: true,
+  doubleClickZoom: false,
+  worldCopyJump: false,
+  minZoom: 0,
+  maxBounds: null
+}).setView([15.9041, 73.8219], 15);
+
+function wrapWorldMeter(value) {
+  return ((value + WORLD_HALF) % WORLD_PERIOD + WORLD_PERIOD) % WORLD_PERIOD - WORLD_HALF;
+}
+function nearestWorldMeter(value, reference) {
+  return value + Math.round((reference - value) / WORLD_PERIOD) * WORLD_PERIOD;
+}
+const Sho1re1World = {
+  period: WORLD_PERIOD,
+  project(value) {
+    const ll = Array.isArray(value) ? L.latLng(Number(value[0]), Number(value[1])) : L.latLng(value.lat, value.lng);
+    return periodicMercatorProjection.project(ll);
+  },
+  unproject(point) {
+    return periodicMercatorProjection.unproject(point);
+  },
+  canonical(value) {
+    const p = this.project(value);
+    return this.unproject({ x: wrapWorldMeter(p.x), y: wrapWorldMeter(p.y) });
+  },
+  nearestCopy(value, reference) {
+    const p = this.project(value);
+    const center = this.project(reference || map.getCenter());
+    return this.unproject({
+      x: nearestWorldMeter(p.x, center.x),
+      y: nearestWorldMeter(p.y, center.y)
+    });
+  },
+  unwrapPath(values, reference) {
+    let previous = reference ? this.project(reference) : this.project(map.getCenter());
+    return values.map(value => {
+      const p = this.project(value);
+      p.x = nearestWorldMeter(p.x, previous.x);
+      p.y = nearestWorldMeter(p.y, previous.y);
+      previous = p;
+      return this.unproject(p);
+    });
+  },
+  move(value, heading, meters) {
+    const p = this.project(value), angle = Number(heading) * Math.PI / 180, distance = Number(meters) || 0;
+    p.x = wrapWorldMeter(p.x + Math.sin(angle) * distance);
+    p.y = wrapWorldMeter(p.y + Math.cos(angle) * distance);
+    return this.unproject(p);
+  },
+  distance(a, b) {
+    const p = this.project(a), q = this.project(this.nearestCopy(b, a));
+    return Math.hypot(q.x - p.x, q.y - p.y);
+  },
+  distanceToSegment(point, start, end) {
+    const p = this.project(point), path = this.unwrapPath([start, end], point);
+    const a = this.project(path[0]), b = this.project(path[1]);
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+    return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+  }
+};
+window.Sho1re1World = Sho1re1World;
+
+// Rebase the camera after crossing a seam. The tile matrix and all world
+// markers are periodic, so this changes coordinates but not the visible map.
+let rebasingWorldCenter = false;
+function rebaseWorldCenter() {
+  if (rebasingWorldCenter) return;
+  const center = Sho1re1World.project(map.getCenter());
+  const x = wrapWorldMeter(center.x), y = wrapWorldMeter(center.y);
+  if (Math.abs(center.x - x) < 0.01 && Math.abs(center.y - y) < 0.01) return;
+  rebasingWorldCenter = true;
+  map.setView(Sho1re1World.unproject({ x, y }), map.getZoom(), { animate: false });
+  rebasingWorldCenter = false;
+}
+
+// Keep at least one complete world wider and taller than the viewport.
+function updateWorldMinZoom() {
+  const size = map.getSize();
+  if (!size.x || !size.y) return;
+  map.setMinZoom(Math.max(0, Math.ceil(Math.log2(Math.max(size.x, size.y) / 256))));
+}
+map.whenReady(updateWorldMinZoom);
+map.on('resize', updateWorldMinZoom);
+map.on('moveend', rebaseWorldCenter);
+
+// One logical marker per post. Its position is moved to the nearest periodic
+// image as the camera moves; content, IDs, saves and API data stay singular.
+function syncWorldPostMarkers() {
+  if (!window.Sho1re1World || !markerMap || !markerMap.size) return;
+  markerMap.forEach(marker => {
+    const place = marker.options && marker.options.place;
+    if (!place || !Number.isFinite(Number(place.lat)) || !Number.isFinite(Number(place.lng))) return;
+    const target = Sho1re1World.nearestCopy([Number(place.lat), Number(place.lng)]);
+    const current = marker.getLatLng();
+    if (Math.abs(current.lat - target.lat) > 1e-7 || Math.abs(current.lng - target.lng) > 1e-7) {
+      marker.setLatLng(target);
+    }
+  });
+}
+let worldMarkerSyncFrame = 0;
+function queueWorldPostMarkerSync() {
+  if (worldMarkerSyncFrame) return;
+  worldMarkerSyncFrame = requestAnimationFrame(() => {
+    worldMarkerSyncFrame = 0;
+    syncWorldPostMarkers();
+  });
+}
+map.on('moveend zoomend', queueWorldPostMarkerSync);
+
+// Repeat both tile axes using modulo coordinates. This is one map matrix,
+// not separately fetched or rendered duplicate map instances.
+const TwoWayRepeatingTileLayer = L.TileLayer.extend({
+  getTileUrl(coords) {
+    const tileCount = Math.pow(2, coords.z);
+    const wrap = value => ((value % tileCount) + tileCount) % tileCount;
+    return L.TileLayer.prototype.getTileUrl.call(this, {
+      x: wrap(coords.x),
+      y: wrap(coords.y),
+      z: coords.z
+    });
+  }
+});
+const tileEfficiency = {
+  updateWhenIdle: true,
+  updateWhenZooming: false,
+  keepBuffer: 1,
+  detectRetina: false
+};
+const normalMap = new TwoWayRepeatingTileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { ...tileEfficiency, maxZoom: 20, noWrap: false });
+const satelliteMap = new TwoWayRepeatingTileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { ...tileEfficiency, maxZoom: 19, noWrap: false });
+const darkMap = new TwoWayRepeatingTileLayer('https://{s.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { ...tileEfficiency, maxZoom: 20, noWrap: false });
+
+
+satelliteMap.addTo(map);
+
+const modes = [satelliteMap, normalMap, darkMap];
+let currentMode = 0;
+
+/* =========================================================
+   MAP FILTER
+========================================================= */
+
+const mapFilters = [
+  "normal",
+  "vibrant",
+  "cinematic"
+];
+
+let currentFilter = 1; // starts Vibrant
+
+function applyMapFilter() {
+
+  const container = map.getContainer();
+
+  container.classList.remove(
+    "vibrant-map",
+    "cinematic-map"
+  );
+
+  if (mapFilters[currentFilter] === "vibrant") {
+    container.classList.add("vibrant-map");
+  }
+
+  if (mapFilters[currentFilter] === "cinematic") {
+    container.classList.add("cinematic-map");
+  }
+}
+
+/* =========================================================
+   MAP MODE BUTTON
+========================================================= */
+
+toggleBtn.onclick = () => {
+  map.removeLayer(modes[currentMode]);
+  currentMode = (currentMode + 1) % modes.length;
+  modes[currentMode].addTo(map);
+  applyMapFilter();
+};
+
+applyMapFilter();
+
+/* Helper for navigating to place link */
+function openPlaceLink(place) {
+  if (!place) return;
+  if (place.contentKind && window.Sho1re1PlayYouTube) {
+    if (window.Sho1re1PlayYouTube(place.link, place.title, place.contentKind)) return;
+  }
+  if (place.link) window.location.href = place.link;
+}
+
+/* =========================
+RENDER MAP & CAROUSEL FUNCTION
+========================= */
+function sho1re1SafeImageUrl(value) {
+  try {
+    const url = new URL(String(value || ''), document.baseURI);
+    return (url.protocol === 'https:' || url.protocol === 'http:') ? url.href : '';
+  } catch (_) {
+    return '';
+  }
+}
+
+function sho1re1EscapeAttribute(value) {
+  return String(value).replace(/[&<>"']/g, ch => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[ch]);
+}
+
+function renderMapAndCarousel() {
+  // Release any selected media player before its card host is discarded.
+  if (window.Sho1re1StopYouTubePreview) window.Sho1re1StopYouTubePreview();
+  carousel.replaceChildren();
+  clusterLayer.clearLayers();
+  cardRefs = [];
+  markerMap.clear();
+  activeIndex = -1;
+
+  if (activePlaces.length === 0) return;
+
+  // Batch DOM insertion and MarkerCluster work to avoid repeated layout and
+  // cluster recalculation while rendering large place/media collections.
+  const cardFragment = document.createDocumentFragment();
+  const markersToAdd = [];
+
+  activePlaces.forEach((place, idx) => {
+    const latitude = Number(place && place.lat);
+    const longitude = Number(place && place.lng);
+    const hasCoordinates = Number.isFinite(latitude) && Number.isFinite(longitude) &&
+      Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180;
+    const imageUrl = sho1re1SafeImageUrl(place && place.image);
+    const title = String(place && place.title || '');
+    const mediaClass = place.contentKind === 'reel' ? 'media-reel' :
+      (place.contentKind === 'long_form' ? 'media-video' :
+      (place.contentKind === 'post' ? 'media-post' : ''));
+
+    // Build user-controlled text with textContent instead of interpolating
+    // database values into HTML attributes or markup.
+    const card = document.createElement('div');
+    card.className = 'card' + (mediaClass ? ' ' + mediaClass : '');
+
+    const saveButton = document.createElement('button');
+    saveButton.type = 'button';
+    saveButton.className = 'card-save-btn' + (savedPlacesMap.has(place.id) ? ' is-saved' : '');
+    saveButton.setAttribute('aria-label', 'Save ' + (title || 'place'));
+    saveButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg>';
+
+    const image = document.createElement('img');
+    if (imageUrl) image.src = imageUrl;
+    image.loading = 'lazy';
+    image.decoding = 'async';
+    image.fetchPriority = 'low';
+    image.alt = title;
+
+    const overlay = document.createElement('div');
+    overlay.className = 'card-overlay';
+    const titleNode = document.createElement('div');
+    titleNode.className = 'card-title';
+    titleNode.textContent = title;
+    const typeNode = document.createElement('div');
+    typeNode.className = 'card-type';
+    typeNode.textContent = place.contentKind
+      ? String(place.contentKind).replace('_', ' ')
+      : String(place.type || '');
+    const subtypeNode = document.createElement('div');
+    subtypeNode.className = 'card-sub';
+    subtypeNode.textContent = String(place.subtype || '');
+    overlay.append(titleNode, typeNode, subtypeNode);
+    card.append(saveButton, image, overlay);
+
+    setupCardSave(saveButton, place);
+
+    // A single click selects/focuses every card just like a place card.
+    card.onclick = (e) => {
+      if (e.target.closest('.card-save-btn')) return;
+      setActive(idx);
+
+      if (place.contentKind && window.Sho1re1PreviewYouTube) {
+        let preview = card.querySelector('.sho1re1-card-preview');
+        if (!preview) {
+          preview = document.createElement('div');
+          preview.className = 'sho1re1-card-preview';
+          card.appendChild(preview);
+        }
+        window.Sho1re1PreviewYouTube(place.link, preview);
+      } else if (window.Sho1re1StopYouTubePreview) {
+        window.Sho1re1StopYouTubePreview();
+      }
+
+      const targetMarker = markerMap.get(idx);
+      if (targetMarker && hasCoordinates) {
+        // Reveal the exact marker even when it is buried inside a dense cluster.
+        clusterLayer.zoomToShowLayer(targetMarker, () => {
+          map.panTo(Sho1re1World.nearestCopy([latitude, longitude]), { animate: true, duration: 0.45 });
+        });
+      } else if (hasCoordinates) {
+        map.flyTo(Sho1re1World.nearestCopy([latitude, longitude]), 16, { animate: true, duration: 0.8 });
+      }
+    };
+
+    // Media opens only on a deliberate double click.
+    if (place.contentKind) {
+      card.ondblclick = (e) => {
+        if (e.target.closest('.card-save-btn')) return;
+        e.preventDefault();
+        e.stopPropagation();
+        openPlaceLink(place);
+      };
+    }
+
+    cardFragment.appendChild(card);
+    cardRefs.push(card);
+
+    // Records without valid coordinates remain available as cards/media but
+    // are excluded from Leaflet markers to avoid invalid map positions.
+    if (hasCoordinates) {
+      const markerWidth = place.contentKind === 'reel' ? 45 : 80;
+      const markerHeight = place.contentKind === 'long_form' ? 45 : 80;
+      const markerMediaClass = place.contentKind === 'reel' ? 'media-reel' :
+        (place.contentKind === 'long_form' ? 'media-video' :
+        (place.contentKind === 'post' ? 'media-post' : ''));
+      const markerImage = imageUrl
+        ? '<img src="' + sho1re1EscapeAttribute(imageUrl) + '" loading="lazy" decoding="async" fetchpriority="low" alt="">'
+        : '';
+      const customIcon = L.divIcon({
+        html: '<div class="custom-marker ' + markerMediaClass + '">' + markerImage + '</div>',
+        className: '',
+        iconSize: [markerWidth, markerHeight],
+        iconAnchor: [markerWidth / 2, markerHeight / 2]
+      });
+
+      const marker = L.marker(
+        Sho1re1World.nearestCopy([latitude, longitude]),
+        { icon: customIcon, place: place }
+      );
+
+      marker.on('click', (e) => {
+        if (L.DomEvent) L.DomEvent.stopPropagation(e);
+        setActive(idx);
+        if (place.contentKind) return;
+        if (!document.body.classList.contains('sho-map-only')) {
+          card.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        }
+      });
+
+      markersToAdd.push(marker);
+      markerMap.set(idx, marker);
+    }
+  });
+
+  carousel.appendChild(cardFragment);
+  if (markersToAdd.length) clusterLayer.addLayers(markersToAdd);
+
+  // Activate first card only after its markers have entered the cluster layer.
+  setActive(0);
+}
