@@ -305,3 +305,15 @@ test('MAX Drive uses one native pitched MapLibre renderer synchronized with Leaf
   assert.match(roadMap, /map\.fire\(['"]click/);
   assert.doesNotMatch(roadMap, /maplibreGL\(/);
 });
+
+
+test('native Drive renderer keeps place, media, and active vehicle markers synchronized', () => {
+  const renderer = read('unified-3d-map.js');
+  const interactions = read('main-interactions.js');
+  assert.match(renderer, /function renderPlaceMarkers\(/);
+  assert.match(renderer, /sho1re1-gl-place-marker/);
+  assert.match(renderer, /sho1re1-gl-media-marker/);
+  assert.match(renderer, /function renderVehicleMarker\(/);
+  assert.match(renderer, /sho1re1:map-selection-change/);
+  assert.match(interactions, /sho1re1:map-marker-select/);
+});
