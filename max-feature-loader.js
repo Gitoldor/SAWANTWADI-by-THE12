@@ -78,7 +78,7 @@
       if (!isMax()) return;
       await addScript('./max-road-graph.js?v=20261204road3d1');
       if (!isMax()) return;
-      await addScript('./max-drive-osrm.js?v=20261204drive3d3');
+      await addScript('./max-drive-osrm.js?v=20261204drive3d4');
       if (!isMax()) return;
       await addScript('./max-plane.js?v=20261201gpsrespawn1');
       if (!isMax()) return;
