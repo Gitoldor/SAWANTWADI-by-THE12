@@ -122,9 +122,11 @@
       pointer-events: none;
     }
 
-    .photoSwipeImage.proShareSlide {
+    .photoSwipeImage.proShareSlide,
+    .photoSwipeImage.max3DTrigger {
       pointer-events: auto;
-      cursor: pointer;
+      cursor: grab;
+      touch-action: none;
     }
 
 
@@ -202,26 +204,22 @@
      ========================================================== */
 
   let current = 0;
+  let automaticStopIndex = Infinity;
 
-  function showNext() {
-    if (current >= imageElements.length - 1) {
-      // Final available slide remains visible indefinitely.
-      return;
-    }
-
+  function moveToNextSlide() {
+    if (current >= imageElements.length - 1) return false;
     current++;
-
     const offset = current * imageElements[0].offsetHeight;
-
-    track.style.transition =
-      `transform ${CONFIG.swipeDuration}ms cubic-bezier(.22,1,.36,1)`;
-
-    track.style.transform =
-      `translate3d(0, -${offset}px, 0)`;
-
-    setTimeout(showNext, CONFIG.displayTime);
+    track.style.transition = `transform ${CONFIG.swipeDuration}ms cubic-bezier(.22,1,.36,1)`;
+    track.style.transform = `translate3d(0, -${offset}px, 0)`;
+    return true;
   }
 
+  function showNext() {
+    if (current >= automaticStopIndex || current >= imageElements.length - 1) return;
+    moveToNextSlide();
+    if (current < automaticStopIndex) setTimeout(showNext, CONFIG.displayTime);
+  }
 
   /* ==========================================================
      FIRST FOUR SLIDES ARE SHOWN TO EVERYONE.
@@ -252,6 +250,44 @@
     }
     track.appendChild(img);
     imageElements.push(img);
+
+    if (isMax) {
+      img.classList.add("max3DTrigger");
+      // Stop the automatic sequence on the MAX artwork. Its matching 3D
+      // artwork waits immediately below until the member swipes upward.
+      automaticStopIndex = imageElements.length - 1;
+
+      const max3D = document.createElement("img");
+      max3D.className = "photoSwipeImage max3DTrigger";
+      max3D.src = CONFIG.max3DImage;
+      max3D.alt = "Sho1re1 MAX 3D mode";
+      max3D.draggable = false;
+      max3D.decoding = "async";
+      track.appendChild(max3D);
+      imageElements.push(max3D);
+
+      let startY = 0;
+      let startX = 0;
+      let revealed = false;
+      img.addEventListener("touchstart", event => {
+        if (event.touches.length !== 1) return;
+        startY = event.touches[0].clientY;
+        startX = event.touches[0].clientX;
+      }, { passive: true });
+      img.addEventListener("touchend", event => {
+        if (revealed || !event.changedTouches.length) return;
+        const dy = event.changedTouches[0].clientY - startY;
+        const dx = event.changedTouches[0].clientX - startX;
+        if (dy > -48 || Math.abs(dy) < Math.abs(dx) * 1.2) return;
+        event.preventDefault();
+        revealed = true;
+        if (moveToNextSlide() && window.Sho1re1MapSkin &&
+            typeof window.Sho1re1MapSkin.toggleBlank3D === "function") {
+          window.Sho1re1MapSkin.toggleBlank3D();
+        }
+      }, { passive: false });
+    }
+
     if (swipeStarted && wasAtEnd) setTimeout(showNext, 40);
   }
 
