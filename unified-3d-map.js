@@ -413,6 +413,30 @@
     return Promise.resolve(active ? disable() : enable());
   }
 
+
+  function setBasemapIndex(index) {
+    const value = Number(index);
+    const next = ((Number.isFinite(value) ? Math.trunc(value) : 0) % 3 + 3) % 3;
+    state.basemapIndex = next;
+    const map = maplibreMap || getRoadMap();
+    const roadMap = window.Sho1re1RoadMap;
+    if (!map || map._removed || !roadMap || typeof roadMap.getStyleForIndex !== 'function') return next;
+    const style = roadMap.getStyleForIndex(next);
+    if (!style) return next;
+    map.setStyle(style, { diff: false });
+    map.once('style.load', () => {
+      if (map._removed || (maplibreMap && map !== maplibreMap)) return;
+      if (active) {
+        addTerrain(map);
+        addBuildings(map);
+        addRoadNetwork(map);
+      }
+      renderPlaceMarkers(map);
+      renderVehicleMarker(map);
+    });
+    return next;
+  }
+
   function syncRoadNetwork(data) {
     state.roadNetwork = data && data.type === 'FeatureCollection' ? data : null;
     const map = maplibreMap || getRoadMap();
@@ -457,7 +481,7 @@
   }
 
   window.Sho1re1UnifiedMap = {
-    toggle, enable, disable, syncPlaces, syncRoadNetwork, syncVehicle, setActiveIndex,
+    toggle, enable, disable, syncPlaces, syncRoadNetwork, syncVehicle, setActiveIndex, setBasemapIndex,
     get active() { return active; },
     get maplibre() { return maplibreMap; },
     state
