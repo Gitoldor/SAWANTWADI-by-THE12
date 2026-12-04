@@ -283,8 +283,15 @@
       jumpCarToRoad(e.latlng);
     });
     townRoadLayer.bringToFront();
+    const unified=window.Sho1re1UnifiedMap,graph=window.Sho1re1RoadGraph;
+    if(unified&&typeof unified.syncRoadNetwork==='function'&&graph&&typeof graph.getTownRoadGeoJSON==='function'){
+      unified.syncRoadNetwork(graph.getTownRoadGeoJSON());
+      if(unified.active)townRoadLayer.setStyle({opacity:0});
+    }
     return true;
   }
+  window.addEventListener('sho1re1:3dmap-enabled',()=>{if(townRoadLayer)townRoadLayer.setStyle({opacity:0});});
+  window.addEventListener('sho1re1:3dmap-disabled',()=>{if(townRoadLayer)townRoadLayer.setStyle({opacity:.96});});
   function nearestTownRoadSegment(point,preferredHeading=currentHeading){
     if(!point||!townRoadGeometry.length)return null;
     const cos=Math.cos(point.lat*Math.PI/180),world=window.Sho1re1World;
