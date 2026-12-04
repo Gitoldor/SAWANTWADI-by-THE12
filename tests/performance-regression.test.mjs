@@ -193,3 +193,12 @@ test('deferred 3D page scripts remain valid classic JavaScript', () => {
     assert.ok(read(path).length > 5000, path + ' should contain extracted page logic');
   }
 });
+
+
+test('MAX marker studio is not downloaded for non-MAX visitors', () => {
+  const index = read('index.html');
+  assert.doesNotMatch(index, /marker-customizer\.js/);
+  const loader = read('max-feature-loader.js');
+  assert.match(loader, /marker-customizer\.js\?v=20261204maxlazy1/);
+  assert.match(read('my-location.js'), /refreshMarker\s*:/);
+});
