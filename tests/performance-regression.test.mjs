@@ -239,7 +239,8 @@ test('3D long-press reuses the MAX Drive map and is unavailable outside Drive mo
   const drive = read('max-drive-osrm.js');
   const loader = read('max-feature-loader.js');
   assert.match(app, /drive\.isActive\(\)/);
-  assert.match(app, /controller\.toggle\(\)/);\n  assert.match(app, /nativeDriveMap\.isEnabled/);
+  assert.match(app, /controller\.toggle\(\)/);
+  assert.match(app, /nativeDriveMap\.isEnabled/);
   assert.match(app, /setTimeout\(\(\) => \{[\s\S]*?toggleBlank3DMode\(\);[\s\S]*?\}, 600\)/);
   assert.match(html, /unified-3d-map\.js\?v=20261204unified9/);
   assert.match(renderer, /window\.Sho1re1Drive/);
