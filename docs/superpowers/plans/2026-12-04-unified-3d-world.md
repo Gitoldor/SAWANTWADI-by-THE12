@@ -1,78 +1,119 @@
-# Unified 3D world map — implementation plan
+# Unified 3D World Map Implementation Plan
 
-## Product target
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox syntax for tracking.
 
-The Drive map should feel like one continuous Sawantwadi world, not a separate 3D demo:
-- A low, forward-looking camera with the ground and roads beneath the active vehicle.
-- Real OSM building footprints extruded into buildings.
-- App place records can be associated with real building footprints; media records remain image/media markers and are never treated as buildings.
-- The Sawantwadi road graph becomes dark asphalt geometry with lane markings derived from OSM tags.
-- The existing walking, vehicle, GPS, carousel selection, road snapping, junction, and multiplayer state remain authoritative and synchronized.
-- 2D/3D presentation changes camera/style only; they must not replace the data store or recreate the app state.
+**Goal:** Make MAX Drive one continuous ground-level 3D Sawantwadi map with real buildings, asphalt roads, media-safe markers, and synchronized vehicle state.
 
-## Renderer constraint discovered
+**Architecture:** Use one native MapLibre renderer as the visible Drive map. Keep Leaflet as the existing app compatibility/state layer during migration, synchronizing camera center, zoom, taps, places, media, road geometry, selection, and vehicle position through `window.Sho1re1MapState`. Do not create a second visible map or a second data store.
 
-The current `@maplibre/maplibre-gl-leaflet` adapter explicitly does not support pitch or bearing. A `setPitch(62)` call through that adapter cannot produce the requested true low-angle camera. The full target therefore requires a native MapLibre camera for the Drive renderer, not more pitch tweaks on the Leaflet bridge.
+**Tech Stack:** Existing Leaflet 1.9.4, MapLibre GL JS 5, OpenFreeMap vector tiles, OSM Overpass road graph, existing browser JavaScript and Node test suite.
 
-Reference: https://github.com/maplibre/maplibre-gl-leaflet
+**Spec:** `docs/superpowers/specs/2026-12-04-unified-3d-world-design.md`
 
-## Shared state contract
+## Global Constraints
 
-`window.Sho1re1MapState` is the shared presentation state. It must remain a single source of truth for:
-- `mode`, `camera`, `basemapIndex`
-- `places`, `buildingPlaces`, `mediaPlaces`
-- `selectedPlaceId`
-- `roadNetwork`
-- `vehicle` (lat, lng, heading, vehicle id)
+- Only MAX Drive may load the native GL renderer.
+- Keep existing Explore map behavior, carousel, filters, saved posts, and account/plan rules unchanged.
+- Preserve the existing OSM road graph for snapping and junction decisions.
+- Media records are identified by `contentKind` and must never be rendered as buildings.
+- Never generate fake building footprints from point coordinates.
+- Keep one visible WebGL map and one vehicle movement loop.
+- Retain a Leaflet fallback if native GL fails.
+- No claim of completion before real-browser and lower-end Android validation.
 
-Leaflet remains the existing app's interaction/data compatibility layer during migration. The native GL renderer must mirror these state changes; it must not own a second copy of app data.
+## Review Focus
 
-## Implementation stages
+- A failed MapLibre style load must restore Leaflet panes and leave Drive usable.
+- A filter change while 3D is active must remove stale markers without losing selected card state.
+- A media record with valid coordinates must remain a media marker, not a building candidate.
+- Vehicle movement at high update frequency must not trigger expensive full marker or road-source rebuilds.
+- Leaving Drive during an in-flight style/building/terrain request must not resurrect the GL host or leak layers.
 
-### Stage 1 — data and state foundation
-- Preserve OSM way tags alongside the current road graph coordinates.
-- Expose a GeoJSON FeatureCollection with highway, surface, lanes, lane_markings, bridge, tunnel, oneway, name, and smoothness properties.
-- Keep the existing line-array API and version-1 IndexedDB cache readable.
-- Separate place records from media records in shared map state.
-- Synchronize selected place and active vehicle into that state.
-- Add asphalt/casing/marking GL layers driven by the retained OSM geometry.
+---
 
-### Stage 2 — native Drive renderer
-- Replace the Leaflet GL adapter only for the Drive basemap with one native MapLibre map in the existing map viewport.
-- Keep the normal Explore map and its Leaflet behavior intact outside Drive.
-- Synchronize center, zoom, bearing, camera mode, selected place, vehicle, and map interactions through the shared state.
-- Forward native GL map taps to the existing Drive road-snap/jump handler.
-- Do not create a second visible map, second place database, or duplicate controls.
-- Keep a safe fallback to the existing Leaflet map if native GL fails to initialize.
+### Task 1: Preserve map data and shared state (implemented foundation)
 
-### Stage 3 — real 3D city
-- Use vector building footprints and fill-extrusion height/base values; avoid fake rectangular buildings generated from marker coordinates.
-- Associate eligible non-media place records with the actual building footprint at/near their coordinates. Highlight/label those footprints without changing the underlying place records.
-- Keep reels, videos, and media posts as image/media markers.
-- Add terrain only when the native camera is active and the data is available.
+**Files:**
+- Modify: `max-road-graph.js`
+- Modify: `unified-3d-map.js`
+- Modify: `max-drive-osrm.js`
+- Modify: `max-feature-loader.js`
+- Test: `tests/performance-regression.test.mjs`
 
-### Stage 4 — roads and vehicles
-- Render OSM road geometry as asphalt casing + asphalt surface.
-- Draw lane markings only where OSM lane tags support them; do not invent markings on explicitly unmarked roads.
-- Keep road snapping and junction selection attached to the same OSM graph.
-- Mirror the existing vehicle model/heading/position from Drive state into the GL renderer. Vehicle changes must not create another movement loop.
-- Keep route/branch overlays and plane mode compatible.
+**Interfaces:**
+- Produces `Sho1re1RoadGraph.getTownRoadGeoJSON() -> FeatureCollection`.
+- Produces `Sho1re1UnifiedMap.syncPlaces(items)`, `syncRoadNetwork(data)`, `syncVehicle(snapshot)`, and shared `Sho1re1MapState`.
 
-### Stage 5 — performance and validation
-- Lazy-load the native renderer only for eligible MAX Drive sessions.
-- Reuse one WebGL context and one tile source; remove the old GL bridge before enabling the native renderer.
-- Bound visible marker count, simplify display-only road geometry, and update GeoJSON only when source data changes.
-- Validate 2D fallback, 3D camera, media-vs-place separation, marker/card selection, vehicle switching, road snapping, junctions, plane transitions, stop/exit cleanup, and low-memory mobile behavior.
-- Do not call the feature complete until it has been checked in a real browser and on a lower-end Android device.
+- [x] Preserve OSM way tags and keep version-1 cache readable.
+- [x] Separate `buildingPlaces` from `mediaPlaces`.
+- [x] Synchronize selected place and vehicle position.
+- [x] Render asphalt casing/surface/markings from OSM GeoJSON.
+- [x] Add regression coverage; quality checks passed at commit `3682f5f5`.
 
-## Current code delivered in Stage 1
+### Task 2: Native MapLibre Drive renderer
 
-- Road graph now retains OSM road tags and exports `getTownRoadGeoJSON()`.
-- Existing version-1 road cache is still accepted; new snapshots store version-2 GeoJSON features.
-- Unified map state separates `buildingPlaces` from `mediaPlaces`, tracks selection, road geometry, and active vehicle position.
-- The existing GL layer can render dark asphalt and OSM-derived lane markings from the road GeoJSON.
-- The old Leaflet road line remains the tap/snap interaction surface and is visually hidden only while the GL asphalt presentation is active.
+**Files:**
+- Modify: `max-road-map-openfreemap.js`
+- Modify: `unified-3d-map.js`
+- Modify: `max-drive-osrm.js`
+- Test: `tests/performance-regression.test.mjs`
 
-## Not yet complete
+**Interfaces:**
+- `Sho1re1RoadMap.enable(leafletMap)` creates one native MapLibre map in the existing map viewport and synchronizes it with the supplied Leaflet map.
+- `Sho1re1RoadMap.getMaplibreMap()` returns that native MapLibre map.
+- `Sho1re1RoadMap.setCamera(bearing, pitch)` updates native camera.
+- `Sho1re1RoadMap.disable(leafletMap)` removes native GL and restores Leaflet visibility.
 
-The native MapLibre renderer migration is still required for the true pitched, ground-level 3D camera and correctly projected overlays. Building-footprint association and actual 3D vehicle rendering also remain follow-on stages. Do not describe the current Stage 1 changes as the finished 3D-world feature.
+- [ ] Write failing tests proving the Drive renderer no longer uses the Leaflet GL adapter.
+- [ ] Verify the tests fail because native map creation/synchronization is absent.
+- [ ] Implement native map host, center/zoom synchronization, GL-to-Leaflet tap forwarding, and cleanup.
+- [ ] Add fallback handling for MapLibre load/style errors.
+- [ ] Run the full Node suite and JavaScript syntax checks.
+
+### Task 3: Render real buildings and distinguish media
+
+**Files:**
+- Modify: `unified-3d-map.js`
+- Modify: `main-interactions.js`
+- Test: `tests/performance-regression.test.mjs`
+
+**Interfaces:**
+- `Sho1re1UnifiedMap.syncPlaces(items)` updates MapLibre place/media marker collections.
+- `Sho1re1UnifiedMap.setActiveIndex(index)` updates selected marker and dispatches `sho1re1:map-selection-change`.
+
+- [ ] Test that media records remain media markers and are excluded from building matching.
+- [ ] Add OSM building-footprint extrusion using actual source geometry and height/base attributes.
+- [ ] Associate eligible place records with nearby actual building features only when feature identity is stable.
+- [ ] Keep media thumbnails and click behavior as media markers.
+- [ ] Test selection synchronization with the carousel.
+
+### Task 4: Grounded asphalt roads and vehicle rendering
+
+**Files:**
+- Modify: `unified-3d-map.js`
+- Modify: `max-drive-osrm.js`
+- Modify: `max-plane.js` only if required for vehicle continuity
+- Test: `tests/performance-regression.test.mjs`
+
+**Interfaces:**
+- `syncRoadNetwork(data)` updates one GeoJSON source without rebuilding unchanged data.
+- `syncVehicle(snapshot)` updates one active vehicle marker/model from Drive state.
+
+- [ ] Test lane marking behavior for `lane_markings=yes`, `lane_markings=no`, and multi-lane roads.
+- [ ] Render road casing, dark asphalt surface, and OSM-supported white markings.
+- [ ] Render the active vehicle from the existing Drive vehicle state; do not create a second movement loop.
+- [ ] Preserve route, branch selection, road snapping, and plane transitions.
+
+### Task 5: State transitions, performance, and validation
+
+**Files:**
+- Modify: `unified-3d-map.js`
+- Modify: `max-road-map-openfreemap.js`
+- Modify: `max-drive-osrm.js`
+- Test: `tests/performance-regression.test.mjs`
+
+- [ ] Test repeated Drive start/stop and style-load races.
+- [ ] Test 2D/3D camera switching without losing selected place, center, zoom, or vehicle.
+- [ ] Test low-memory fallback and source-update throttling.
+- [ ] Run full quality checks and deployment build.
+- [ ] Verify in a real browser and on a lower-end Android device before calling the feature complete.
