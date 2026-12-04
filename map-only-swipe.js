@@ -175,7 +175,23 @@
       background: #fff;
       opacity: 0;
       pointer-events: none;
+      overflow: hidden;
       transition: opacity .48s cubic-bezier(.2,.75,.25,1);
+    }
+    #sho-explore-bento-embed {
+      position: absolute;
+      top: 245px;
+      left: 0;
+      display: block;
+      width: 100%;
+      height: calc(100% - 245px);
+      border: 0;
+      background: transparent;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    body.sho-explore-expanded #sho-explore-bento-embed {
+      pointer-events: auto;
     }
     body.sho-explore-expanded #sho-explore-whiteout {
       opacity: 1;
@@ -318,6 +334,16 @@
   // so the carousel's z-index could never raise it above that overlay.
   const appWrapper = document.getElementById('appWrapper');
   (appWrapper || document.body).appendChild(exploreWhiteout);
+
+  // Full-bleed transparent bento content sits directly below the fixed card rail.
+  const bentoEmbed = document.createElement('iframe');
+  bentoEmbed.id = 'sho-explore-bento-embed';
+  bentoEmbed.src = './bento-layout.html?v=20261204embed1';
+  bentoEmbed.title = 'Explore bento cards';
+  bentoEmbed.loading = 'lazy';
+  bentoEmbed.setAttribute('allowtransparency', 'true');
+  bentoEmbed.setAttribute('scrolling', 'auto');
+  exploreWhiteout.appendChild(bentoEmbed);
 
   let exploreFocusProgress = 0;
   let exploreFocusStartProgress = 0;
