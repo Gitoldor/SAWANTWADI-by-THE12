@@ -39,7 +39,7 @@ test('main map bootstrap is deferred without changing dependency order', () => {
     './shared-by.js',
     'Universal.js?v=20261130lightpass1',
     './map-location-share.js?v=20261130syntaxfix2',
-    './unified-3d-map.js?v=20261204unified5',
+    './unified-3d-map.js?v=20261204unified6',
     './main-map-app.js?v=20261204defer6',
     './nearby-sort.js?v=20261128drivetapfix1',
     './carousel-focus.js?v=20261204activecenter3',
@@ -241,7 +241,7 @@ test('3D long-press reuses the MAX Drive map and is unavailable outside Drive mo
   assert.match(app, /drive\.isActive\(\)/);
   assert.match(app, /controller\.toggle\(\)/);
   assert.match(app, /setTimeout\(\(\) => \{[\s\S]*?toggleBlank3DMode\(\);[\s\S]*?\}, 600\)/);
-  assert.match(html, /unified-3d-map\.js\?v=20261204unified5/);
+  assert.match(html, /unified-3d-map\.js\?v=20261204unified6/);
   assert.match(renderer, /window\.Sho1re1Drive/);
   assert.match(renderer, /getMaplibreMap\(\)/);
   assert.match(renderer, /map\.easeTo\(\{ pitch: 62/);
@@ -249,7 +249,7 @@ test('3D long-press reuses the MAX Drive map and is unavailable outside Drive mo
   assert.match(roadMap, /unified && unified\.active \? Math\.max\(62/);
   assert.match(drive, /sho1re1:drive-stop/);
   assert.match(loader, /max-road-map-openfreemap\.js\?v=20261204drive3d1/);
-  assert.match(loader, /max-drive-osrm\.js\?v=20261204drive3d1/);
+  assert.match(loader, /max-drive-osrm\.js\?v=20261204drive3d3/);
   assert.match(html, /max-feature-loader\.js\?v=20261204drive3d1/);
   assert.doesNotMatch(renderer, /new window\.maplibregl\.Map/);
   assert.doesNotMatch(renderer, /sho1re1-3d-host/);
@@ -266,4 +266,19 @@ test('MAX road graph preserves OSM road attributes for 3D asphalt and lane rende
   assert.match(graph, /version:2,updatedAt:townLoadedAt,lines:townRoadLines,features:townRoadFeatures/);
   assert.match(graph, /town\.version===2&&Array\.isArray\(town\.features\)/);
   assert.match(loader, /max-road-graph\.js\\?v=20261204road3d1/);
+});
+
+
+test('unified 3D map renders OSM town roads as asphalt and preserves lane-marking metadata', () => {
+  const renderer = read('unified-3d-map.js');
+  const drive = read('max-drive-osrm.js');
+  const graph = read('max-road-graph.js');
+  assert.match(renderer, /sho1re1-drive-road-network/);
+  assert.match(renderer, /sho1re1-drive-road-asphalt/);
+  assert.match(renderer, /sho1re1-drive-road-markings/);
+  assert.match(renderer, /syncRoadNetwork/);
+  assert.match(drive, /getTownRoadGeoJSON/);
+  assert.match(drive, /sho1re1:3dmap-enabled/);
+  assert.match(drive, /sho1re1:3dmap-disabled/);
+  assert.match(graph, /getTownRoadGeoJSON/);
 });
