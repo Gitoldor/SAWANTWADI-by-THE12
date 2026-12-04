@@ -349,6 +349,7 @@
   let exploreFocusStartProgress = 0;
   let exploreFocusAnimationFrame = 0;
   let exploreFocusCard = null;
+  let exploreFocusRailTop = null;
 
   function stopExploreFocusSettle() {
     if (exploreFocusAnimationFrame) {
@@ -458,6 +459,7 @@
     document.querySelectorAll('#carousel .card').forEach(restoreExploreCardStyles);
     exploreFocusCard = null;
     exploreFocusBaseRect = null;
+    exploreFocusRailTop = null;
   }
 
   // Anchor the bento iframe to the real on-screen bottom edge of the
@@ -500,6 +502,7 @@
     // scrolling instead of reusing the first card from an earlier gesture.
     if (p > 0.001 && previousProgress <= 0.001) {
       exploreFocusCard = getCenteredExploreCard();
+      exploreFocusRailTop = carousel.getBoundingClientRect().top;
       carousel.querySelectorAll('.card').forEach(card => {
         delete card.__shoExploreFocusRect;
       });
@@ -536,11 +539,12 @@
         const cardScale = rect.width > 0 ? targetWidth / rect.width : 0.21;
         const currentScale = 1 + (cardScale - 1) * p;
         const dx = targetLeft - rect.left;
-        const dy = targetTop - rect.top;
+        const railRect = carousel.getBoundingClientRect();
+        const railShift = exploreFocusRailTop === null ? 0 : railRect.top - exploreFocusRailTop;
+        const dy = targetTop - rect.top - railShift;
         // Translate the card from its measured viewport position into the
         // fixed upper-left target. Use transform translation so scrolling,
         // flex positioning and carousel snap cannot cancel the movement.
-        const railRect = carousel.getBoundingClientRect();
         const targetX = railRect.left + targetLeft;
         card.style.setProperty('transform-origin', 'top left', 'important');
         card.style.setProperty('animation', 'none', 'important');
