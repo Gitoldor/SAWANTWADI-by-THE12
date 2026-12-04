@@ -36,9 +36,10 @@
     display: grid;
     width: 100%;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-template-rows: repeat(2, clamp(112px, 31vw, 166px));
+    grid-template-rows: auto auto;
     gap: var(--gap);
-    align-items: stretch;
+    align-items: start;
+    align-content: start;
   }
   .tile,
   .carousel-window {
@@ -60,22 +61,27 @@
   .tile--wide {
     grid-column: 1 / span 2;
     grid-row: 1;
+    aspect-ratio: 16 / 9;
   }
   .tile--square {
     grid-column: 3;
     grid-row: 1;
+    aspect-ratio: 1 / 1;
   }
   .tile--tall {
     grid-column: 1;
     grid-row: 2;
+    aspect-ratio: 9 / 16;
   }
   .tile--mid {
     grid-column: 2;
     grid-row: 2;
+    aspect-ratio: 1 / 1;
   }
   .carousel-window {
     grid-column: 3;
     grid-row: 2;
+    aspect-ratio: 1 / 1;
     touch-action: pan-x;
     overscroll-behavior-x: contain;
   }
@@ -97,8 +103,8 @@
   .carousel-track::-webkit-scrollbar { display: none; }
   .carousel-slide {
     position: relative;
-    flex: 0 0 88%;
-    width: 88%;
+    flex: 0 0 100%;
+    width: 100%;
     height: 100%;
     min-width: 0;
     overflow: hidden;
@@ -106,6 +112,7 @@
     background: var(--tile);
     scroll-snap-align: start;
     scroll-snap-stop: always;
+    aspect-ratio: 1 / 1;
   }
   @media (hover: hover) and (pointer: fine) {
     .tile img,
@@ -117,13 +124,13 @@
   }
   @media (max-width: 360px) {
     :root { --gap: 7px; --radius: 19px; }
-    .bento-grid { grid-template-rows: repeat(2, clamp(104px, 30vw, 132px)); }
-    .carousel-slide { flex-basis: 90%; width: 90%; }
+    .bento-grid { gap: 7px; }
+    .carousel-slide { flex-basis: 100%; width: 100%; }
   }
   @media (min-width: 600px) {
     .bento-page { max-width: 720px; margin-inline: auto; }
-    .bento-grid { grid-template-rows: repeat(2, minmax(150px, 210px)); }
-    .carousel-slide { flex-basis: 88%; width: 88%; }
+    .bento-grid { gap: var(--gap); }
+    .carousel-slide { flex-basis: 100%; width: 100%; }
   }
   @media (prefers-reduced-motion: reduce) {
     .carousel-track { scroll-behavior: auto; }
