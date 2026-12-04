@@ -8,8 +8,8 @@
 <style>
   :root {
     color-scheme: light;
-    --gap: clamp(7px, 2.1vw, 10px);
-    --radius: clamp(18px, 5.8vw, 25px);
+    --gap: clamp(9px, 2.5vw, 12px);
+    --radius: clamp(25px, 7vw, 32px);
     --tile: #f1f1ef;
   }
   * { box-sizing: border-box; }
@@ -30,14 +30,15 @@
     width: 100%;
     max-width: 100%;
     margin: 0;
-    padding: 0;
+    padding: var(--gap);
   }
   .bento-grid {
     display: grid;
     width: 100%;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     grid-template-rows: auto auto;
-    gap: var(--gap);
+    column-gap: var(--gap);
+    row-gap: calc(var(--gap) * 1.35);
     align-items: start;
     align-content: start;
   }
@@ -123,7 +124,7 @@
     .carousel-slide:hover img { transform: scale(1.025); }
   }
   @media (max-width: 360px) {
-    :root { --gap: 7px; --radius: 19px; }
+    :root { --gap: 9px; --radius: 25px; }
     .bento-grid { gap: 7px; }
     .carousel-slide { flex-basis: 100%; width: 100%; }
   }
