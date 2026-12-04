@@ -214,7 +214,7 @@ test('notification sharing loads only when the drawer is opened or a notificatio
   assert.doesNotMatch(index, /<script[^>]+notification-share\.js/);
   assert.match(index, /notification-share-loader\.js\?v=20261204lazy1/);
   const loader = read('notification-share-loader.js');
-  assert.match(loader, /searchParams\.has\(['"]notification['"]\)/);
+  assert.match(loader, /URLSearchParams\(location\.search\)\.has\(['"]notification['"]\)/);
   assert.match(loader, /window\.Sho1re1OpenNotifications\s*=\s*function/);
   assert.match(loader, /notification-share\.js\?v=20261202notificationsfix1/);
 });
