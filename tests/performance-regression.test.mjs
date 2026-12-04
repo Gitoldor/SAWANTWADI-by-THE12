@@ -50,11 +50,11 @@ test('main map bootstrap is deferred without changing dependency order', () => {
     const index = html.indexOf('src="' + src + '"');
     assert.ok(index > previous, src + ' must retain dependency order');
     const tagEnd = html.indexOf('>', index);
-    assert.match(html.slice(index, tagEnd), /\\bdefer\\b/, src + ' must be deferred');
+    assert.match(html.slice(index, tagEnd), /\bdefer\b/, src + ' must be deferred');
     previous = index;
   }
-  const inline = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi)]
-    .filter(match => !/\\bsrc\\s*=/.test(match[1]));
+  const inline = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)]
+    .filter(match => !/\bsrc\s*=/.test(match[1]));
   assert.equal(inline.length, 1);
   assert.ok(inline[0][2].length < 300, 'only the tiny shared-link flag remains inline');
 });
@@ -63,7 +63,7 @@ test('extracted main map scripts preserve classic-script syntax', () => {
   for (const path of ['main-map-app.js', 'main-interactions.js']) {
     const source = read(path);
     assert.ok(source.length > 10000, path + ' should contain the extracted application code');
-    assert.doesNotMatch(source, /document\\.currentScript/);
+    assert.doesNotMatch(source, /document\.currentScript/);
   }
 });
 
@@ -111,11 +111,11 @@ test('media and secondary pages defer ordered page-specific scripts', () => {
       const index = html.indexOf('src="' + src + '"');
       assert.ok(index > previous, path + ': ' + src + ' must preserve script order');
       const end = html.indexOf('>', index);
-      assert.match(html.slice(index, end), /\\bdefer\\b/, path + ': ' + src + ' must be deferred');
+      assert.match(html.slice(index, end), /\bdefer\b/, path + ': ' + src + ' must be deferred');
       previous = index;
     }
-    const inline = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi)]
-      .filter(match => !/\\bsrc\\s*=/.test(match[1]));
+    const inline = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)]
+      .filter(match => !/\bsrc\s*=/.test(match[1]));
     assert.ok(inline.every(match => match[2].length < 1000), path + ' should not retain large inline application scripts');
   }
 });
