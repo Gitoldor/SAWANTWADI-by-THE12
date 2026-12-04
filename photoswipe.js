@@ -22,8 +22,8 @@
     // MAX members see this image in place of the standard PRO fifth slide.
     maxImage: "https://i.ibb.co/S7XQstn1/1000014686-removebg-preview.png",
 
-    // The MAX-only 3D reveal uses the same artwork, waiting directly below MAX.
-    max3DImage: "https://i.ibb.co/S7XQstn1/1000014686-removebg-preview.png",
+    // The MAX-only 3D reveal artwork.
+    max3DImage: "https://basepic.com/g7XNWCqX/1000016260.png",
 
     // 9:16 portrait
     width: "100%",
