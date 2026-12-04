@@ -161,7 +161,15 @@
       if (userMarker.getElement()) userMarker.getElement().classList.add('sho1re1-live-user-marker');
       userMarker.on('click', function (event) {
         if (L.DomEvent) L.DomEvent.stopPropagation(event);
-        if (window.Sho1re1MarkerCustomizer) window.Sho1re1MarkerCustomizer.open('user');
+        if (window.Sho1re1MarkerCustomizer) {
+          window.Sho1re1MarkerCustomizer.open('user');
+        } else if (window.Sho1re1EnsureMarkerCustomizer) {
+          window.Sho1re1EnsureMarkerCustomizer().then(ready => {
+            if (ready && window.Sho1re1MarkerCustomizer) {
+              window.Sho1re1MarkerCustomizer.open('user');
+            }
+          });
+        }
       });
 
       accuracyCircle = L.circle(userLocation, {
