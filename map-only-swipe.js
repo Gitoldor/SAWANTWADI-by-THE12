@@ -236,8 +236,9 @@
       left: 0 !important;
       right: 0 !important;
       transform: translate3d(0, calc(-100vh + 245px), 0) !important;
-      z-index: 9002 !important;
+      z-index: 9005 !important;
       isolation: isolate;
+      overflow-y: visible !important;
       touch-action: pan-x;
       overscroll-behavior: contain;
     }
