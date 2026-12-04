@@ -249,6 +249,12 @@
     }
     if(data.type==='leave')removePlayer(data.id);
   }
+  function startStateUpdates(){
+    if(document.hidden||!socket||socket.readyState!==WebSocket.OPEN)return;
+    clearInterval(sendTimer);
+    sendTimer=setInterval(sendState,250);
+  }
+
   function connect(id,name){
     if(!id||!name)return;
     if(!markerLayer){const m=getMap();if(m&&window.L)markerLayer=L.layerGroup().addTo(m);}
@@ -270,7 +276,7 @@
       launch.title='Connected to multiplayer';launch.setAttribute('aria-label','Connected to multiplayer');
       status('Connected · sharing your location with this server.');
       startLocationSharing();
-      clearInterval(sendTimer);sendTimer=setInterval(sendState,250);
+      startStateUpdates();
       $('sho-mp-share').style.display='block';
     });
     ws.addEventListener('message',event=>{if(generation===connectGeneration&&socket===ws)handleMessage(event);});
@@ -328,7 +334,18 @@
   if(invite){open();status('Invite detected · enter your name to join.');$('sho-mp-create').style.display='none';$('sho-mp-join').textContent='JOIN THIS SERVER';}
   window.addEventListener('online',()=>{if(roomId&&!socket)scheduleReconnect(connectGeneration);});
   window.addEventListener('offline',()=>{if(roomId)status('Offline · waiting for connection…');});
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&roomId&&!socket)scheduleReconnect(connectGeneration);});
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){
+      clearInterval(sendTimer);
+      sendTimer=0;
+      return;
+    }
+    if(roomId&&socket&&socket.readyState===WebSocket.OPEN){
+      startStateUpdates();
+    }else if(roomId&&!socket){
+      scheduleReconnect(connectGeneration);
+    }
+  });
   window.addEventListener('pagehide',()=>disconnect(true));
   function setAccess(enabled){
     launch.hidden = enabled !== true;
