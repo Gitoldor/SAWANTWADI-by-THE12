@@ -481,8 +481,11 @@
 
   function installAll() {
 
+    var viewport = document.querySelector(VIEWPORT_SELECTOR);
+    if (!viewport) return;
+
     var slides =
-      document.querySelectorAll(
+      viewport.querySelectorAll(
         SLIDE_SELECTOR
       );
 
@@ -496,6 +499,29 @@
       }
     );
 
+  }
+
+  function installAddedSlides(nodes) {
+    var requestedId = getRequestedShortId();
+    var requestedAdded = false;
+
+    Array.from(nodes || []).forEach(function (node) {
+      if (!node || node.nodeType !== 1) return;
+
+      if (node.matches && node.matches(SLIDE_SELECTOR)) {
+        installShareButton(node);
+        if (requestedId && getShortId(node) === requestedId) requestedAdded = true;
+      }
+
+      if (node.querySelectorAll) {
+        node.querySelectorAll(SLIDE_SELECTOR).forEach(function (slide) {
+          installShareButton(slide);
+          if (requestedId && getShortId(slide) === requestedId) requestedAdded = true;
+        });
+      }
+    });
+
+    if (requestedAdded) openRequestedShort();
   }
 
 
@@ -673,41 +699,31 @@
 
   function startObserver() {
 
-    if (!document.body) {
+    var viewport = document.querySelector(VIEWPORT_SELECTOR);
+    if (!viewport) {
       return;
     }
 
-
     var observer =
       new MutationObserver(
-        function () {
+        function (mutations) {
+          var addedNodes = [];
 
-          /*
-             New Shorts may be rendered
-             asynchronously.
-          */
+          mutations.forEach(function (mutation) {
+            mutation.addedNodes.forEach(function (node) {
+              addedNodes.push(node);
+            });
+          });
 
-          installAll();
-
-          /*
-             Deep-link target may also
-             appear asynchronously.
-          */
-
-          if (
-            getRequestedShortId()
-          ) {
-
-            openRequestedShort();
-
-          }
-
+          // Process only newly inserted slides; never rescan the entire feed
+          // for unrelated changes inside the Shorts page.
+          if (addedNodes.length) installAddedSlides(addedNodes);
         }
       );
 
 
     observer.observe(
-      document.body,
+      viewport,
       {
         childList: true,
         subtree: true
