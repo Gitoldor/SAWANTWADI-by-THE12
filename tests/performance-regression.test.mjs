@@ -40,7 +40,7 @@ test('main map bootstrap is deferred without changing dependency order', () => {
     'Universal.js?v=20261130lightpass1',
     './map-location-share.js?v=20261130syntaxfix2',
     './unified-3d-map.js?v=20261204unified4',
-    './main-map-app.js?v=20261204defer5',
+    './main-map-app.js?v=20261204defer6',
     './nearby-sort.js?v=20261128drivetapfix1',
     './carousel-focus.js?v=20261204activecenter3',
     './main-interactions.js?v=20261204defer1'
@@ -231,25 +231,24 @@ test('YouTube preview code loads only after a media card is used', () => {
 });
 
 
-test('map skin long-press enters a unified shared-state MapLibre 3D renderer', () => {
+test('3D long-press reuses the MAX Drive map and is unavailable outside Drive mode', () => {
   const app = read('main-map-app.js');
   const html = read('index.html');
   const renderer = read('unified-3d-map.js');
-  const interactions = read('main-interactions.js');
+  const roadMap = read('max-road-map-openfreemap.js');
+  const drive = read('max-drive-osrm.js');
+  const loader = read('max-feature-loader.js');
+  assert.match(app, /drive\.isActive\(\)/);
+  assert.match(app, /controller\.toggle\(\)/);
   assert.match(app, /setTimeout\(\(\) => \{[\s\S]*?toggleBlank3DMode\(\);[\s\S]*?\}, 600\)/);
-  assert.match(app, /controller\.toggle\(map, activePlaces\)/);
-  assert.match(app, /toggleBtn\.onclick = \(\) => \{/);
-  assert.match(app, /map\.removeLayer\(modes\[currentMode\]\)/);
-  assert.match(html, /unified-3d-map\.js\?v=20261204unified4/);
-  assert.match(renderer, /window\.Sho1re1MapState/);
-  assert.match(renderer, /maplibregl\.Map/);
-  assert.match(renderer, /sho1re1-global-height-buildings/);
-  assert.match(renderer, /sho1re1-terrain-dem/);
-  assert.match(renderer, /function syncPlaces\(items\)/);
-  assert.match(renderer, /function suspendLeafletBasemap\(\)/);
-  assert.match(renderer, /function restoreLeafletBasemap\(\)/);
-  assert.match(renderer, /setBasemapIndex\(index\)/);
-  assert.match(renderer, /map\.flyTo = function\(/);
-  assert.match(interactions, /Sho1re1UnifiedMap\.setActiveIndex\(index\)/);
-  assert.doesNotMatch(html, /sho-3d-placeholder-mode/);
+  assert.match(html, /unified-3d-map\.js\?v=20261204unified5/);
+  assert.match(renderer, /window\.Sho1re1Drive/);
+  assert.match(renderer, /getMaplibreMap\(\)/);
+  assert.match(renderer, /map\.easeTo\(\{ pitch: 62/);
+  assert.match(roadMap, /getMaplibreMap/);
+  assert.match(roadMap, /unified\.active \? Math\.max\(62/);
+  assert.match(drive, /sho1re1:drive-stop/);
+  assert.match(loader, /max-road-map-openfreemap\.js\?v=20261204drive3d1/);
+  assert.doesNotMatch(renderer, /new window\.maplibregl\.Map/);
+  assert.doesNotMatch(renderer, /sho1re1-3d-host/);
 });
