@@ -428,7 +428,8 @@
       inline,
       computedTransform: computed.transform,
       computedTransformOrigin: computed.transformOrigin,
-      ariaHidden: card.getAttribute('aria-hidden')
+      ariaHidden: card.getAttribute('aria-hidden'),
+      inert: !!card.inert
     };
   }
 
@@ -443,6 +444,7 @@
       });
       if (saved.ariaHidden === null) card.removeAttribute('aria-hidden');
       else card.setAttribute('aria-hidden', saved.ariaHidden);
+      card.inert = saved.inert;
       delete card.__shoExploreSavedStyles;
     } else {
       ['transform', 'opacity', 'z-index', 'transform-origin', 'pointer-events',
@@ -466,10 +468,12 @@
     const bento = document.getElementById('sho-explore-bento-embed');
     const carousel = document.getElementById('carousel');
     if (!bento || !carousel) return;
-    // Always begin the bento embed below the complete carousel viewport.
-    // Anchoring it to the tiny focused card makes the iframe cover the other
-    // cards that must remain visible in the rail.
-    const edge = carousel.getBoundingClientRect().bottom;
+    // Follow the actual card while it docks toward the upper-left. When
+    // focus is not active, follow the full carousel rail as usual.
+    let edge = carousel.getBoundingClientRect().bottom;
+    if (useFocusedCard && exploreFocusCard && carousel.contains(exploreFocusCard)) {
+      edge = exploreFocusCard.getBoundingClientRect().bottom;
+    }
     const top = Math.max(0, Math.min(window.innerHeight, edge + 8));
     bento.style.setProperty('top', top + 'px', 'important');
     bento.style.setProperty('height', Math.max(0, window.innerHeight - top) + 'px', 'important');
@@ -531,8 +535,8 @@
     const selectedRect = baseRects[selectedIndex];
     const targetLeft = 16;
     const targetTop = 16;
-    // The chosen card docks at the upper-left. Other cards remain visible
-    // in their original carousel positions behind the selected card.
+    // The selected card docks at the upper-left while side cards move away
+    // in their respective directions, fade out, and become inert.
     const targetWidth = 56;
     cards.forEach((card, cardIndex) => {
       rememberExploreCardStyles(card);
@@ -560,23 +564,34 @@
         card.style.setProperty('z-index', '9004', 'important');
         card.style.setProperty('pointer-events', 'auto', 'important');
         card.setAttribute('aria-hidden', 'false');
+        card.inert = false;
       } else {
-        // Keep every non-selected card in its original carousel position.
-        // The selected card docks at the upper-left; the remaining cards stay
-        // visible behind it instead of being translated away or faded out.
+        // Side cards leave in the direction of their position relative to
+        // the selected card, shrinking and fading fully out as they travel.
         const saved = card.__shoExploreSavedStyles;
+        const rect = baseRects[cardIndex];
         const baseTransform = saved && saved.computedTransform !== 'none'
-          ? saved.computedTransform : 'none';
-        const baseOrigin = saved && saved.computedTransformOrigin
-          ? saved.computedTransformOrigin : 'center center';
-        card.style.setProperty('transform', baseTransform, 'important');
-        card.style.setProperty('transform-origin', baseOrigin, 'important');
+          ? saved.computedTransform : '';
+        const cardScale = rect && rect.width > 0 ? targetWidth / rect.width : 0.21;
+        const currentScale = 1 + (cardScale - 1) * p;
+        const exitsLeft = cardIndex < selectedIndex;
+        const travel = rect
+          ? (exitsLeft
+              ? rect.left + rect.width + 36
+              : window.innerWidth - rect.left + 36)
+          : window.innerWidth;
+        const direction = exitsLeft ? -1 : 1;
+        card.style.setProperty('transform',
+          'translate3d(' + (direction * travel * p) + 'px,0,0) scale(' + currentScale + ')' +
+          (baseTransform ? ' ' + baseTransform : ''), 'important');
+        card.style.setProperty('transform-origin', exitsLeft ? 'top right' : 'top left', 'important');
         card.style.setProperty('animation', 'none', 'important');
         card.style.setProperty('transition', 'none', 'important');
-        card.style.setProperty('opacity', '1', 'important');
-        card.style.setProperty('z-index', '9002', 'important');
+        card.style.setProperty('opacity', String(Math.max(0, 1 - p)), 'important');
+        card.style.setProperty('z-index', '1', 'important');
         card.style.setProperty('pointer-events', 'none', 'important');
-        card.setAttribute('aria-hidden', 'false');
+        card.setAttribute('aria-hidden', 'true');
+        card.inert = true;
       }
     });
     if (p > 0 && !exploreFocusHapticSent && navigator.vibrate) {
