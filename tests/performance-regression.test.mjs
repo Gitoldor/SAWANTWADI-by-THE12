@@ -137,3 +137,12 @@ test('all extracted page scripts are valid classic JavaScript', () => {
     assert.ok(source.length > 500, path + ' should contain its extracted application logic');
   }
 });
+
+
+test('multiplayer pauses periodic state sends while the page is hidden', () => {
+  const source = read('multiplayer.js');
+  assert.match(source, /function startStateUpdates\(\)[\s\S]*?if\(document\.hidden\|\|!socket\|\|socket\.readyState!==WebSocket\.OPEN\)return/);
+  assert.match(source, /if\(document\.hidden\)\{\s*clearInterval\(sendTimer\);\s*sendTimer=0;/);
+  assert.match(source, /if\(roomId&&socket&&socket\.readyState===WebSocket\.OPEN\)\{\s*startStateUpdates\(\);/);
+  assert.match(read('max-feature-loader.js'), /multiplayer\.js\?v=20261204background1/);
+});
