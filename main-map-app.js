@@ -472,9 +472,10 @@ toggleBtn.onclick = () => {
     mapSkinHoldTriggered = false;
     return;
   }
-  if (window.Sho1re1UnifiedMap && window.Sho1re1UnifiedMap.active) {
+  const nativeDriveMap = window.Sho1re1RoadMap;
+  if (nativeDriveMap && typeof nativeDriveMap.isEnabled === 'function' && nativeDriveMap.isEnabled()) {
     currentMode = (currentMode + 1) % modes.length;
-    window.Sho1re1UnifiedMap.setBasemapIndex(currentMode);
+    if (window.Sho1re1UnifiedMap) window.Sho1re1UnifiedMap.setBasemapIndex(currentMode);
     return;
   }
   map.removeLayer(modes[currentMode]);
