@@ -473,6 +473,10 @@ toggleBtn.onclick = () => {
     mapSkinHoldTriggered = false;
     return;
   }
+  if (window.Sho1re1UnifiedMap && window.Sho1re1UnifiedMap.active) {
+    currentMode = (currentMode + 1) % modes.length;
+    return;
+  }
   map.removeLayer(modes[currentMode]);
   currentMode = (currentMode + 1) % modes.length;
   modes[currentMode].addTo(map);
