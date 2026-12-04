@@ -433,6 +433,7 @@
       }
       renderPlaceMarkers(map);
       renderVehicleMarker(map);
+      if (typeof roadMap.syncLeafletLayers === 'function') roadMap.syncLeafletLayers();
     });
     return next;
   }
