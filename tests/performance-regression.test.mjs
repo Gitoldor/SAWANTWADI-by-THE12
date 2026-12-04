@@ -329,3 +329,14 @@ test('Drive map-skin taps switch native basemaps without losing 3D layers or mar
   assert.match(roadMap, /function styleForIndex\(/);
   assert.match(roadMap, /styles\/dark/);
 });
+
+
+test('native Drive renderer mirrors existing Leaflet route, branch, and multiplayer overlays', () => {
+  const roadMap = read('max-road-map-openfreemap.js');
+  assert.match(roadMap, /function syncLeafletLayers\(/);
+  assert.match(roadMap, /function mirrorMarker\(/);
+  assert.match(roadMap, /function mirrorPolyline\(/);
+  assert.match(roadMap, /layeradd/);
+  assert.match(roadMap, /sho1re1-native-line/);
+  assert.match(roadMap, /setLatLng/);
+});
