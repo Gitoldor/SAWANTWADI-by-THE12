@@ -317,3 +317,14 @@ test('native Drive renderer keeps place, media, and active vehicle markers synch
   assert.match(renderer, /sho1re1:map-selection-change/);
   assert.match(interactions, /sho1re1:map-marker-select/);
 });
+
+
+test('Drive map-skin taps switch native basemaps without losing 3D layers or markers', () => {
+  const renderer = read('unified-3d-map.js');
+  const roadMap = read('max-road-map-openfreemap.js');
+  assert.match(renderer, /function setBasemapIndex\(/);
+  assert.match(renderer, /getStyleForIndex/);
+  assert.match(renderer, /style\.load/);
+  assert.match(roadMap, /function styleForIndex\(/);
+  assert.match(roadMap, /styles\/dark/);
+});
