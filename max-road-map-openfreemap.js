@@ -194,6 +194,7 @@
       map.on("move", onGLMove);
       map.on("click", onGLClick);
       map.resize();
+      root.dispatchEvent(new CustomEvent('sho1re1:native-map-ready'));
       return map;
     })().catch(error => {
       removeRenderer();
