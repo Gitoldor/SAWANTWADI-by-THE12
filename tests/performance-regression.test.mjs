@@ -39,7 +39,7 @@ test('main map bootstrap is deferred without changing dependency order', () => {
     './shared-by.js',
     'Universal.js?v=20261130lightpass1',
     './map-location-share.js?v=20261130syntaxfix2',
-    './unified-3d-map.js?v=20261204unified3',
+    './unified-3d-map.js?v=20261204unified4',
     './main-map-app.js?v=20261204defer5',
     './nearby-sort.js?v=20261128drivetapfix1',
     './carousel-focus.js?v=20261204activecenter3',
@@ -240,7 +240,7 @@ test('map skin long-press enters a unified shared-state MapLibre 3D renderer', (
   assert.match(app, /controller\.toggle\(map, activePlaces\)/);
   assert.match(app, /toggleBtn\.onclick = \(\) => \{/);
   assert.match(app, /map\.removeLayer\(modes\[currentMode\]\)/);
-  assert.match(html, /unified-3d-map\.js\?v=20261204unified3/);
+  assert.match(html, /unified-3d-map\.js\?v=20261204unified4/);
   assert.match(renderer, /window\.Sho1re1MapState/);
   assert.match(renderer, /maplibregl\.Map/);
   assert.match(renderer, /sho1re1-global-height-buildings/);
