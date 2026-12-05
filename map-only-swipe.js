@@ -178,16 +178,23 @@
       overflow: hidden;
       transition: opacity .52s cubic-bezier(.22,1,.36,1);
     }
-    #sho-explore-focus-image {
+    #sho-explore-focus-label {
       position: absolute;
       z-index: 2;
       top: 0;
       left: 0;
-      display: block;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       width: 100vw;
       height: 72px;
-      object-fit: cover;
-      object-position: center;
+      color: #111;
+      font-family: 'Anton', Impact, 'Arial Narrow', sans-serif;
+      font-size: clamp(30px, 9vw, 48px);
+      font-weight: 400;
+      letter-spacing: .055em;
+      line-height: 1;
+      white-space: nowrap;
       opacity: 0;
       transform: translate3d(0,-72px,0);
       pointer-events: none;
@@ -330,6 +337,13 @@
       }
     }
   `;
+  if (!document.querySelector('link[data-sho-anton-font]')) {
+    const antonFont = document.createElement('link');
+    antonFont.rel = 'stylesheet';
+    antonFont.href = 'https://fonts.googleapis.com/css2?family=Anton&display=swap';
+    antonFont.setAttribute('data-sho-anton-font', 'true');
+    document.head.appendChild(antonFont);
+  }
   document.head.appendChild(style);
 
   const restore = document.createElement('button');
@@ -358,13 +372,12 @@
   bentoEmbed.setAttribute('scrolling', 'auto');
   exploreWhiteout.appendChild(bentoEmbed);
 
-  // The selected card's artwork expands into a full-bleed 72px top strip.
-  // Its lower edge aligns with the docked card's bottom edge (16px + 56px).
-  const exploreFocusImage = document.createElement('img');
-  exploreFocusImage.id = 'sho-explore-focus-image';
-  exploreFocusImage.alt = '';
-  exploreFocusImage.decoding = 'async';
-  exploreWhiteout.appendChild(exploreFocusImage);
+  // A simple EXPLORE wordmark replaces the former full-bleed card artwork.
+  // Its 72px band aligns with the docked card's bottom edge (16px + 56px).
+  const exploreFocusLabel = document.createElement('div');
+  exploreFocusLabel.id = 'sho-explore-focus-label';
+  exploreFocusLabel.textContent = 'EXPLORE';
+  exploreWhiteout.appendChild(exploreFocusLabel);
 
   let exploreFocusProgress = 0;
   let exploreFocusStartProgress = 0;
@@ -479,9 +492,8 @@
 
   function clearExploreFocusStyles() {
     document.querySelectorAll('#carousel .card').forEach(restoreExploreCardStyles);
-    exploreFocusImage.style.transform = 'translate3d(0,-72px,0)';
-    exploreFocusImage.style.opacity = '0';
-    exploreFocusImage.removeAttribute('src');
+    exploreFocusLabel.style.transform = 'translate3d(0,-72px,0)';
+    exploreFocusLabel.style.opacity = '0';
     exploreFocusCard = null;
     exploreFocusBaseRect = null;
     exploreFocusRailTop = null;
@@ -547,16 +559,10 @@
     }
     if (!exploreFocusCard) return;
     document.body.classList.toggle('sho-explore-focus', p > 0.001);
-    const selected = exploreFocusCard;
-    const selectedArtwork = selected.querySelector('img');
-    if (selectedArtwork && (selectedArtwork.currentSrc || selectedArtwork.src)) {
-      const artworkSrc = selectedArtwork.currentSrc || selectedArtwork.src;
-      if (exploreFocusImage.src !== artworkSrc) exploreFocusImage.src = artworkSrc;
-    }
-    // Match the card's easing/progress exactly: the band enters from above
-    // and finishes with its bottom edge at the docked card's lower edge.
-    exploreFocusImage.style.transform = 'translate3d(0,' + (-72 * (1 - p)) + 'px,0)';
-    exploreFocusImage.style.opacity = String(p);
+    // Match the card's easing/progress exactly: the EXPLORE wordmark
+    // enters from above and finishes within the 72px dock-height band.
+    exploreFocusLabel.style.transform = 'translate3d(0,' + (-72 * (1 - p)) + 'px,0)';
+    exploreFocusLabel.style.opacity = String(p);
     const cards = Array.from(carousel.querySelectorAll('.card'));
     const baseRects = cards.map(card => {
       const saved = card.__shoExploreFocusRect;
