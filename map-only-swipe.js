@@ -862,7 +862,6 @@
   }
 
   function onPointerDown(event) {
-    if (document.body.classList.contains('sho-max-3d-experience')) { active = false; trackingRestore = false; pointerId = null; return; }
     if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return;
 
     const onRestore = event.target === restore || restore.contains(event.target);
@@ -910,7 +909,6 @@
   }
 
   function onPointerMove(event) {
-    if (document.body.classList.contains('sho-max-3d-experience')) return;
     if (!active || event.pointerId !== pointerId || trackingRestore ||
         document.body.classList.contains('sho-map-only')) return;
     const dy = event.clientY - startY;
@@ -972,7 +970,6 @@
   }
 
   function onPointerUp(event) {
-    if (document.body.classList.contains('sho-max-3d-experience')) { active = false; trackingRestore = false; pointerId = null; return; }
     if (!active || event.pointerId !== pointerId) return;
     active = false;
     const dx = event.clientX - startX;
@@ -1070,7 +1067,6 @@
   }
 
   function cancelPointer() {
-    if (document.body.classList.contains('sho-max-3d-experience')) { active = false; trackingRestore = false; pointerId = null; return; }
     if (mapOnlyDragActive) {
       finishMapOnlyDrag(mapOnlyDragProgress > 0.24);
     }
@@ -1098,7 +1094,6 @@
   // so an upward carousel pull always exits Drive, not just reveals the cards.
   let driveTouchStart = null;
   document.addEventListener('touchstart', event => {
-    if (document.body.classList.contains('sho-max-3d-experience')) { driveTouchStart = null; return; }
     if (!event.touches || event.touches.length !== 1) { driveTouchStart = null; return; }
     const drive = window.Sho1re1Drive;
     if (!drive || !drive.isActive || !drive.isActive()) { driveTouchStart = null; return; }
@@ -1118,7 +1113,6 @@
     driveTouchStart = { y: event.touches[0].clientY, x: event.touches[0].clientX };
   }, { passive: true, capture: true });
   document.addEventListener('touchend', event => {
-    if (document.body.classList.contains('sho-max-3d-experience')) { driveTouchStart = null; return; }
     if (!driveTouchStart || !event.changedTouches || !event.changedTouches.length) return;
     const touch = event.changedTouches[0];
     const dy = touch.clientY - driveTouchStart.y;
