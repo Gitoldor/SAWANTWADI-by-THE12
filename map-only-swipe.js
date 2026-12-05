@@ -178,6 +178,21 @@
       overflow: hidden;
       transition: opacity .52s cubic-bezier(.22,1,.36,1);
     }
+    #sho-explore-focus-image {
+      position: absolute;
+      z-index: 2;
+      top: 0;
+      left: 0;
+      display: block;
+      width: 100vw;
+      height: 72px;
+      object-fit: cover;
+      object-position: center;
+      opacity: 0;
+      transform: translate3d(0,-72px,0);
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
     #sho-explore-bento-embed {
       position: absolute;
       top: 240px;
@@ -343,6 +358,14 @@
   bentoEmbed.setAttribute('scrolling', 'auto');
   exploreWhiteout.appendChild(bentoEmbed);
 
+  // The selected card's artwork expands into a full-bleed 72px top strip.
+  // Its lower edge aligns with the docked card's bottom edge (16px + 56px).
+  const exploreFocusImage = document.createElement('img');
+  exploreFocusImage.id = 'sho-explore-focus-image';
+  exploreFocusImage.alt = '';
+  exploreFocusImage.decoding = 'async';
+  exploreWhiteout.appendChild(exploreFocusImage);
+
   let exploreFocusProgress = 0;
   let exploreFocusStartProgress = 0;
   let exploreFocusAnimationFrame = 0;
@@ -456,6 +479,9 @@
 
   function clearExploreFocusStyles() {
     document.querySelectorAll('#carousel .card').forEach(restoreExploreCardStyles);
+    exploreFocusImage.style.transform = 'translate3d(0,-72px,0)';
+    exploreFocusImage.style.opacity = '0';
+    exploreFocusImage.removeAttribute('src');
     exploreFocusCard = null;
     exploreFocusBaseRect = null;
     exploreFocusRailTop = null;
@@ -522,6 +548,15 @@
     if (!exploreFocusCard) return;
     document.body.classList.toggle('sho-explore-focus', p > 0.001);
     const selected = exploreFocusCard;
+    const selectedArtwork = selected.querySelector('img');
+    if (selectedArtwork && (selectedArtwork.currentSrc || selectedArtwork.src)) {
+      const artworkSrc = selectedArtwork.currentSrc || selectedArtwork.src;
+      if (exploreFocusImage.src !== artworkSrc) exploreFocusImage.src = artworkSrc;
+    }
+    // Match the card's easing/progress exactly: the band enters from above
+    // and finishes with its bottom edge at the docked card's lower edge.
+    exploreFocusImage.style.transform = 'translate3d(0,' + (-72 * (1 - p)) + 'px,0)';
+    exploreFocusImage.style.opacity = String(p);
     const cards = Array.from(carousel.querySelectorAll('.card'));
     const baseRects = cards.map(card => {
       const saved = card.__shoExploreFocusRect;
