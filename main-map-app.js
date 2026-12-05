@@ -197,12 +197,14 @@ bindEdgeSwipe(document.getElementById('swipeBottom'), 'up', SWIPE_ROUTES.bottom,
 let hStartX = 0, hStartY = 0, hActive = false;
 
 document.addEventListener('pointerdown', (e) => {
+  if (document.body.classList.contains('sho-max-3d-experience')) { hActive = false; return; }
   hStartX = e.clientX;
   hStartY = e.clientY;
   hActive = true;
 }, { passive: true });
 
 document.addEventListener('pointerup', (e) => {
+  if (document.body.classList.contains('sho-max-3d-experience')) { hActive = false; return; }
   if(!hActive) return;
   const dx = e.clientX - hStartX;
   const dy = e.clientY - hStartY;
@@ -317,9 +319,10 @@ window.Sho1re1World = Sho1re1World;
 
 // Rebase the camera after crossing a seam. The tile matrix and all world
 // markers are periodic, so this changes coordinates but not the visible map.
+let map3DSuspended = false;
 let rebasingWorldCenter = false;
 function rebaseWorldCenter() {
-  if (rebasingWorldCenter) return;
+  if (map3DSuspended || rebasingWorldCenter) return;
   const center = Sho1re1World.project(map.getCenter());
   const x = wrapWorldMeter(center.x), y = wrapWorldMeter(center.y);
   if (Math.abs(center.x - x) < 0.01 && Math.abs(center.y - y) < 0.01) return;
@@ -330,6 +333,7 @@ function rebaseWorldCenter() {
 
 // Keep at least one complete world wider and taller than the viewport.
 function updateWorldMinZoom() {
+  if (map3DSuspended) return;
   const size = map.getSize();
   if (!size.x || !size.y) return;
   map.setMinZoom(Math.max(0, Math.ceil(Math.log2(Math.max(size.x, size.y) / 256))));
@@ -341,7 +345,7 @@ map.on('moveend', rebaseWorldCenter);
 // One logical marker per post. Its position is moved to the nearest periodic
 // image as the camera moves; content, IDs, saves and API data stay singular.
 function syncWorldPostMarkers() {
-  if (!window.Sho1re1World || !markerMap || !markerMap.size) return;
+  if (map3DSuspended || !window.Sho1re1World || !markerMap || !markerMap.size) return;
   markerMap.forEach(marker => {
     const place = marker.options && marker.options.place;
     if (!place || !Number.isFinite(Number(place.lat)) || !Number.isFinite(Number(place.lng))) return;
@@ -354,7 +358,7 @@ function syncWorldPostMarkers() {
 }
 let worldMarkerSyncFrame = 0;
 function queueWorldPostMarkerSync() {
-  if (worldMarkerSyncFrame) return;
+  if (map3DSuspended || worldMarkerSyncFrame) return;
   worldMarkerSyncFrame = requestAnimationFrame(() => {
     worldMarkerSyncFrame = 0;
     syncWorldPostMarkers();
@@ -437,121 +441,109 @@ function toggleBlank3DMode() {
   map.invalidateSize({ pan: false });
 }
 
-// MAX 3D iframe occupies the map layer only. Explore, Multiplayer and PhotoSwipe
-// remain above it, while Leaflet layers and interactions are suspended for performance.
+// MAX 3D replaces the complete map layer. Only the standalone app
+// interfaces remain above it; the map is detached and paused until exit.
 let max3DExperienceFrame = null;
 let max3DSuspendedLayers = [];
 let max3DHandlerStates = [];
+
 function enterMax3DExperience() {
   if (max3DExperienceFrame) return;
+
   const app = document.getElementById('appWrapper') || document.body;
   const mapContainer = map.getContainer();
+  const previousDisplay = mapContainer.style.display;
+
+  // Stop map-driven animation loops before detaching any layers.
+  try {
+    if (window.Sho1re1Drive && window.Sho1re1Drive.pauseFor3D) window.Sho1re1Drive.pauseFor3D();
+  } catch (_) {}
+  try {
+    if (window.Sho1re1Plane && window.Sho1re1Plane.pauseFor3D) window.Sho1re1Plane.pauseFor3D();
+  } catch (_) {}
+
   map.stop();
+  map3DSuspended = true;
+  if (worldMarkerSyncFrame) {
+    cancelAnimationFrame(worldMarkerSyncFrame);
+    worldMarkerSyncFrame = 0;
+  }
+
   max3DSuspendedLayers = [];
   map.eachLayer(layer => max3DSuspendedLayers.push(layer));
   max3DSuspendedLayers.forEach(layer => {
     try { if (map.hasLayer(layer)) map.removeLayer(layer); } catch (_) {}
   });
+
   max3DHandlerStates = ['dragging','touchZoom','doubleClickZoom','scrollWheelZoom','boxZoom','keyboard']
     .map(name => ({ name, enabled: !!(map[name] && map[name].enabled && map[name].enabled()) }));
   max3DHandlerStates.forEach(({name,enabled}) => {
     if (enabled && map[name] && map[name].disable) map[name].disable();
   });
-  mapContainer.style.display = 'none';
+
   document.body.classList.add('sho-max-3d-experience');
+  mapContainer.style.display = 'none';
+
   const overlay = document.createElement('div');
   overlay.id = 'sho-max-3d-experience';
-  overlay.style.cssText = 'position:fixed;inset:0;width:100vw;height:100dvh;height:100vh;z-index:2;background:#fff;overflow:hidden;margin:0;padding:0;pointer-events:auto;';
+  overlay.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:2;background:#fff;overflow:hidden;margin:0;padding:0;pointer-events:auto;';
+
   const frame = document.createElement('iframe');
-  frame.src = './max-3d-mode.html?v=20261206swipeback1';
+  frame.src = './max-3d-mode.html?v=20261206mode-suspend1';
   frame.title = 'MAX 3D mode';
   frame.setAttribute('allow', 'fullscreen; accelerometer; gyroscope');
   frame.setAttribute('allowfullscreen', '');
   frame.style.cssText = 'display:block;border:0;width:100%;height:100%;margin:0;padding:0;background:#fff;';
   overlay.appendChild(frame);
   app.appendChild(overlay);
-  max3DExperienceFrame = { overlay, frame, mapContainer };
-  // Catch downward swipes on parent-layer UI too (PhotoSwipe/Explore can sit above the iframe).
-  max3DParentSwipeStart = null;
-  document.addEventListener('pointerdown', onMax3DParentPointerDown, true);
-  document.addEventListener('pointerup', onMax3DParentPointerUp, true);
-  document.addEventListener('touchstart', onMax3DParentTouchStart, { capture: true, passive: true });
-  document.addEventListener('touchend', onMax3DParentTouchEnd, { capture: true, passive: true });
-  if (window.Sho1re1Drive && window.Sho1re1Drive.pauseFor3D) window.Sho1re1Drive.pauseFor3D();
+
+  max3DExperienceFrame = { overlay, frame, mapContainer, previousDisplay };
 }
-let max3DParentSwipeStart = null;
-function isMax3DSwipeDown(start, end) {
-  if (!start || !end) return false;
-  const dx = end.x - start.x;
-  const dy = end.y - start.y;
-  return dy > 48 && dy > Math.abs(dx) * 1.12;
-}
-function onMax3DParentPointerDown(event) {
-  if (event.isPrimary === false) return;
-  max3DParentSwipeStart = { x: event.clientX, y: event.clientY };
-}
-function onMax3DParentPointerUp(event) {
-  const start = max3DParentSwipeStart;
-  max3DParentSwipeStart = null;
-  if (max3DExperienceFrame && isMax3DSwipeDown(start, { x: event.clientX, y: event.clientY })) exitMax3DExperience();
-}
-function onMax3DParentTouchStart(event) {
-  if (event.touches.length !== 1) { max3DParentSwipeStart = null; return; }
-  max3DParentSwipeStart = { x: event.touches[0].clientX, y: event.touches[0].clientY };
-}
-function onMax3DParentTouchEnd(event) {
-  const start = max3DParentSwipeStart;
-  max3DParentSwipeStart = null;
-  if (!event.changedTouches.length || !max3DExperienceFrame) return;
-  const touch = event.changedTouches[0];
-  if (isMax3DSwipeDown(start, { x: touch.clientX, y: touch.clientY })) exitMax3DExperience();
-}
+
 function exitMax3DExperience() {
   if (!max3DExperienceFrame) return;
-  document.removeEventListener('pointerdown', onMax3DParentPointerDown, true);
-  document.removeEventListener('pointerup', onMax3DParentPointerUp, true);
-  document.removeEventListener('touchstart', onMax3DParentTouchStart, true);
-  document.removeEventListener('touchend', onMax3DParentTouchEnd, true);
-  max3DParentSwipeStart = null;
-  max3DExperienceFrame.overlay.remove();
-  max3DExperienceFrame.mapContainer.style.display = '';
+
+  const state = max3DExperienceFrame;
+  state.overlay.remove();
+  document.body.classList.remove('sho-max-3d-experience');
+  state.mapContainer.style.display = state.previousDisplay;
+
   max3DSuspendedLayers.forEach(layer => {
     try { if (!map.hasLayer(layer)) map.addLayer(layer); } catch (_) {}
   });
   max3DSuspendedLayers = [];
+
   max3DHandlerStates.forEach(({name,enabled}) => {
     if (enabled && map[name] && map[name].enable) map[name].enable();
   });
   max3DHandlerStates = [];
   max3DExperienceFrame = null;
-  document.body.classList.remove('sho-max-3d-experience');
-  if (window.Sho1re1Drive && window.Sho1re1Drive.resumeFrom3D) window.Sho1re1Drive.resumeFrom3D();
-  requestAnimationFrame(() => map.invalidateSize({ pan: false }));
-}
-window.addEventListener('message', event => {
-  if (!max3DExperienceFrame || event.source !== max3DExperienceFrame.frame.contentWindow) return;
-  if (!event.data || event.data.type !== 'sho1re1:max3d-exit') return;
-  exitMax3DExperience();
-  window.dispatchEvent(new Event('sho1re1:max3d-exit'));
-});
+  map3DSuspended = false;
 
-function cancelMapSkinHold() {
-  clearTimeout(mapSkinHoldTimer);
-  mapSkinHoldTimer = null;
-  mapSkinPointerDown = false;
+  // PhotoSwipe owns the visual return to the MAX artwork. All exit sources
+  // converge here so the carousel and map can never enter conflicting states.
+  window.dispatchEvent(new CustomEvent('sho1re1:3dmodeexit'));
+
+  requestAnimationFrame(() => {
+    map.invalidateSize({ pan: false });
+    updateWorldMinZoom();
+    queueWorldPostMarkerSync();
+    try {
+      if (window.Sho1re1Drive && window.Sho1re1Drive.resumeFrom3D) window.Sho1re1Drive.resumeFrom3D();
+    } catch (_) {}
+    try {
+      if (window.Sho1re1Plane && window.Sho1re1Plane.resumeFrom3D) window.Sho1re1Plane.resumeFrom3D();
+    } catch (_) {}
+  });
 }
 
-toggleBtn.addEventListener('pointerdown', event => {
-  if (event.pointerType === 'mouse' && event.button !== 0) return;
-  mapSkinPointerDown = true;
-  mapSkinHoldTriggered = false;
-  clearTimeout(mapSkinHoldTimer);
-  mapSkinHoldTimer = setTimeout(() => {
-    if (!mapSkinPointerDown) return;
-    mapSkinHoldTriggered = true;
-    toggleBlank3DMode();
-  }, 600);
-});
+function onMax3DFrameMessage(event) {
+  const active = max3DExperienceFrame;
+  if (!active || event.source !== active.frame.contentWindow) return;
+  if (event.origin !== window.location.origin) return;
+  if (event.data && event.data.type === 'sho1re1:max3d-exit') exitMax3DExperience();
+}
+window.addEventListener('message', onMax3DFrameMessage);
 
 ['pointerup', 'pointercancel', 'pointerleave'].forEach(type => {
   toggleBtn.addEventListener(type, cancelMapSkinHold);
