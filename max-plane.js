@@ -286,6 +286,7 @@
     ensureUI();active=true;experiencePaused=false;hasTakenOff=false;hasLanded=false;lastProximityCheck=0;landingRequestBusy=false;controls.hidden=false;document.body.classList.add('sho1re1-plane-mode');stage='loading';setStatus('SEARCHING FOR NEAREST AIRPORT…');
     try{
       const rawCenter=mapRef.getCenter(),center=window.Sho1re1World?window.Sho1re1World.canonical(rawCenter):rawCenter,list=await fetchRunways(center,true),near=nearestRunway(center,list);
+      if(!active)return;
       if(!near)throw new Error('No mapped airport runway found within 150 km');
       currentRunway=near.runway;
       const path=runwayTakeoffPath(currentRunway,center);
