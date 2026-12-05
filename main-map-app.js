@@ -471,10 +471,48 @@ function enterMax3DExperience() {
   overlay.appendChild(frame);
   app.appendChild(overlay);
   max3DExperienceFrame = { overlay, frame, mapContainer };
+  // Catch downward swipes on parent-layer UI too (PhotoSwipe/Explore can sit above the iframe).
+  max3DParentSwipeStart = null;
+  document.addEventListener('pointerdown', onMax3DParentPointerDown, true);
+  document.addEventListener('pointerup', onMax3DParentPointerUp, true);
+  document.addEventListener('touchstart', onMax3DParentTouchStart, { capture: true, passive: true });
+  document.addEventListener('touchend', onMax3DParentTouchEnd, { capture: true, passive: true });
   if (window.Sho1re1Drive && window.Sho1re1Drive.pauseFor3D) window.Sho1re1Drive.pauseFor3D();
+}
+let max3DParentSwipeStart = null;
+function isMax3DSwipeDown(start, end) {
+  if (!start || !end) return false;
+  const dx = end.x - start.x;
+  const dy = end.y - start.y;
+  return dy > 48 && dy > Math.abs(dx) * 1.12;
+}
+function onMax3DParentPointerDown(event) {
+  if (event.isPrimary === false) return;
+  max3DParentSwipeStart = { x: event.clientX, y: event.clientY };
+}
+function onMax3DParentPointerUp(event) {
+  const start = max3DParentSwipeStart;
+  max3DParentSwipeStart = null;
+  if (max3DExperienceFrame && isMax3DSwipeDown(start, { x: event.clientX, y: event.clientY })) exitMax3DExperience();
+}
+function onMax3DParentTouchStart(event) {
+  if (event.touches.length !== 1) { max3DParentSwipeStart = null; return; }
+  max3DParentSwipeStart = { x: event.touches[0].clientX, y: event.touches[0].clientY };
+}
+function onMax3DParentTouchEnd(event) {
+  const start = max3DParentSwipeStart;
+  max3DParentSwipeStart = null;
+  if (!event.changedTouches.length || !max3DExperienceFrame) return;
+  const touch = event.changedTouches[0];
+  if (isMax3DSwipeDown(start, { x: touch.clientX, y: touch.clientY })) exitMax3DExperience();
 }
 function exitMax3DExperience() {
   if (!max3DExperienceFrame) return;
+  document.removeEventListener('pointerdown', onMax3DParentPointerDown, true);
+  document.removeEventListener('pointerup', onMax3DParentPointerUp, true);
+  document.removeEventListener('touchstart', onMax3DParentTouchStart, true);
+  document.removeEventListener('touchend', onMax3DParentTouchEnd, true);
+  max3DParentSwipeStart = null;
   max3DExperienceFrame.overlay.remove();
   max3DExperienceFrame.mapContainer.style.display = '';
   max3DSuspendedLayers.forEach(layer => {
