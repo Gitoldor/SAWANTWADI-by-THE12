@@ -2040,6 +2040,7 @@ body { animation: shoAppReveal .72s cubic-bezier(.2,.7,.2,1) both; }
 /* The 3D embed replaces the entire map layer. These standalone app layers
    remain above it: Explore, Multiplayer and PhotoSwipe. */
 #sho-max-3d-experience{position:absolute;inset:0;z-index:2;isolation:isolate;}
+body.sho-max-3d-experience #appWrapper > :not(#sho-max-3d-experience){visibility:hidden!important;pointer-events:none!important;}
 body.sho-max-3d-experience #map,
 body.sho-max-3d-experience #toggleBtn,
 body.sho-max-3d-experience #savedFilterBtn,
