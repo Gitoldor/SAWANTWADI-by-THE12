@@ -2037,18 +2037,21 @@ body { animation: shoAppReveal .72s cubic-bezier(.2,.7,.2,1) both; }
   background: #fff !important;
 }
 
-/* MAX 3D embed sits directly above the map and below app interface layers. */
-#sho-max-3d-experience{z-index:2;isolation:isolate;}
-body.sho-max-3d-experience #map{display:none!important;}
-body.sho-max-3d-experience #sho1re1-joy-base,
-body.sho-max-3d-experience #sho1re1-garage-button,
-body.sho-max-3d-experience #sho1re1-garage-panel,
-body.sho-max-3d-experience #sho1re1-speed-gears,
-body.sho-max-3d-experience #sho1re1-speed-popup,
-body.sho-max-3d-experience #sho1re1-uturn,
-body.sho-max-3d-experience #sho1re1-exit-vehicle,
-body.sho-max-3d-experience #sho1re1-map-skin-button,
-body.sho-max-3d-experience #sho1re1-drive-status{display:none!important;}
+/* The 3D embed replaces the entire map layer. These standalone app layers
+   remain above it: Explore, Multiplayer and PhotoSwipe. */
+#sho-max-3d-experience{position:absolute;inset:0;z-index:2;isolation:isolate;}
+body.sho-max-3d-experience #map,
+body.sho-max-3d-experience #toggleBtn,
+body.sho-max-3d-experience #savedFilterBtn,
+body.sho-max-3d-experience #filterContainer,
+body.sho-max-3d-experience #carousel,
+body.sho-max-3d-experience #swipeTop,
+body.sho-max-3d-experience #swipeBottom,
+body.sho-max-3d-experience #sho1re1-recenter-button,
+body.sho-max-3d-experience #folderPageOverlay,
+body.sho-max-3d-experience #createFolderDialog,
+body.sho-max-3d-experience #sho1re1-drive-button,
+body.sho-max-3d-experience #sho1re1-drive-ui{display:none!important;}
 </style>
   <link rel="stylesheet" href="./google-login.css">
 <script src="./clarity.js" defer></script>
@@ -2136,7 +2139,7 @@ body.sho-max-3d-experience #sho1re1-drive-status{display:none!important;}
   <script src="./shared-by.js" defer></script>
 <script src="Universal.js?v=20261130lightpass1" defer></script>
 <script src="./map-location-share.js?v=20261130syntaxfix2" defer></script>
-<script src="./main-map-app.js?v=20261206swipeback1" defer></script>
+<script src="./main-map-app.js?v=20261206mode-suspend1" defer></script>
 <script src="./nearby-sort.js?v=20261128drivetapfix1" defer></script>
 <script src="./carousel-focus.js?v=20261204activecenter3" defer></script>
 <script src="./main-interactions.js?v=20261204defer1" defer></script>
@@ -2148,12 +2151,12 @@ body.sho-max-3d-experience #sho1re1-drive-status{display:none!important;}
 <script src="install.js?v=20261201retention1" defer></script>
 <script src="notification.js?v=20261202notificationsfix1" defer></script>
     <script src="./notification-share-loader.js?v=20261204lazy1" defer></script>
-    <script src="photoswipe.js?v=20261206fullbleed1" defer></script>
+    <script src="photoswipe.js?v=20261206mode-suspend1" defer></script>
     
-<script src="./my-location.js?v=20261204maxlazy3" defer></script>
-<script src="./max-feature-loader.js?v=20261206layered2" defer></script>
+<script src="./my-location.js?v=20261206mode-suspend1" defer></script>
+<script src="./max-feature-loader.js?v=20261206mode-suspend1" defer></script>
 
-<script src="./map-only-swipe.js?v=20261205explore-anton1" defer></script>
+<script src="./map-only-swipe.js?v=20261206mode-suspend1" defer></script>
 <script src="./photoswipe-guard.js" defer></script>
 <script src="./shared-collection-map.js" defer></script>
 
