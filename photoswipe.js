@@ -268,27 +268,59 @@
 
       let startY = 0;
       let startX = 0;
+      let exitStartY = 0;
+      let exitStartX = 0;
       let revealed = false;
+
+      function request3DExit() {
+        if (!revealed) return;
+        const mapSkin = window.Sho1re1MapSkin;
+        if (mapSkin && typeof mapSkin.exit3DExperience === "function") {
+          mapSkin.exit3DExperience();
+        }
+      }
+
+      // Swipe up on the MAX artwork to reveal the full-screen embed.
       img.addEventListener("touchstart", event => {
         if (event.touches.length !== 1) return;
         startY = event.touches[0].clientY;
         startX = event.touches[0].clientX;
       }, { passive: true });
+
       img.addEventListener("touchend", event => {
         if (revealed || !event.changedTouches.length) return;
         const dy = event.changedTouches[0].clientY - startY;
         const dx = event.changedTouches[0].clientX - startX;
         if (dy > -48 || Math.abs(dy) < Math.abs(dx) * 1.2) return;
-        event.preventDefault();
-        revealed = true;
+        if (event.cancelable) event.preventDefault();
+
         if (moveToNextSlide() && window.Sho1re1MapSkin &&
             typeof window.Sho1re1MapSkin.enter3DExperience === "function") {
+          revealed = true;
           window.Sho1re1MapSkin.enter3DExperience();
         }
       }, { passive: false });
 
-      // The embedded 3D page reports a downward swipe to its parent.
-      window.addEventListener("sho1re1:max3d-exit", () => {
+      // Swipe down on the visible PhotoSwipe MAX 3D slide to return.
+      max3D.addEventListener("touchstart", event => {
+        if (!revealed || event.touches.length !== 1) return;
+        exitStartY = event.touches[0].clientY;
+        exitStartX = event.touches[0].clientX;
+      }, { passive: true });
+
+      max3D.addEventListener("touchend", event => {
+        if (!revealed || !event.changedTouches.length) return;
+        const dy = event.changedTouches[0].clientY - exitStartY;
+        const dx = event.changedTouches[0].clientX - exitStartX;
+        if (dy < 48 || dy < Math.abs(dx) * 1.12) return;
+        if (event.cancelable) event.preventDefault();
+        event.stopPropagation();
+        request3DExit();
+      }, { passive: false });
+
+      // The iframe reports swipes made on its own surface. Both routes use
+      // the same parent exit routine and this single carousel restoration.
+      window.addEventListener("sho1re1:3dmodeexit", () => {
         if (!revealed) return;
         track.style.transition = `transform ${CONFIG.swipeDuration}ms cubic-bezier(.22,1,.36,1)`;
         current = Math.max(0, current - 1);
@@ -296,6 +328,7 @@
         track.style.transform = `translate3d(0, -${offset}px, 0)`;
         revealed = false;
       });
+
     }
 
     if (swipeStarted && wasAtEnd) setTimeout(showNext, 40);
