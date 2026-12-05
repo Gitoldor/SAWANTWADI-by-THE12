@@ -2036,7 +2036,20 @@ body { animation: shoAppReveal .72s cubic-bezier(.2,.7,.2,1) both; }
 #map.sho-3d-placeholder-mode {
   background: #fff !important;
 }
-\n/* MAX 3D embed completely replaces the map and its surrounding controls. */\nbody.sho-max-3d-experience #appWrapper,\nbody.sho-max-3d-experience #sho1re1-drive-ui,\nbody.sho-max-3d-experience #sho1re1-drive-button {\n  visibility:hidden !important;\n  pointer-events:none !important;\n}\n</style>
+
+/* MAX 3D embed sits directly above the map and below app interface layers. */
+#sho-max-3d-experience{z-index:2;isolation:isolate;}
+body.sho-max-3d-experience #map{display:none!important;}
+body.sho-max-3d-experience #sho1re1-joy-base,
+body.sho-max-3d-experience #sho1re1-garage-button,
+body.sho-max-3d-experience #sho1re1-garage-panel,
+body.sho-max-3d-experience #sho1re1-speed-gears,
+body.sho-max-3d-experience #sho1re1-speed-popup,
+body.sho-max-3d-experience #sho1re1-uturn,
+body.sho-max-3d-experience #sho1re1-exit-vehicle,
+body.sho-max-3d-experience #sho1re1-map-skin-button,
+body.sho-max-3d-experience #sho1re1-drive-status{display:none!important;}
+</style>
   <link rel="stylesheet" href="./google-login.css">
 <script src="./clarity.js" defer></script>
 </head>
@@ -2123,7 +2136,7 @@ body { animation: shoAppReveal .72s cubic-bezier(.2,.7,.2,1) both; }
   <script src="./shared-by.js" defer></script>
 <script src="Universal.js?v=20261130lightpass1" defer></script>
 <script src="./map-location-share.js?v=20261130syntaxfix2" defer></script>
-<script src="./main-map-app.js?v=20261206fullbleed1" defer></script>
+<script src="./main-map-app.js?v=20261206layered2" defer></script>
 <script src="./nearby-sort.js?v=20261128drivetapfix1" defer></script>
 <script src="./carousel-focus.js?v=20261204activecenter3" defer></script>
 <script src="./main-interactions.js?v=20261204defer1" defer></script>
@@ -2138,7 +2151,7 @@ body { animation: shoAppReveal .72s cubic-bezier(.2,.7,.2,1) both; }
     <script src="photoswipe.js?v=20261206fullbleed1" defer></script>
     
 <script src="./my-location.js?v=20261204maxlazy3" defer></script>
-<script src="./max-feature-loader.js?v=20261204mapskin5" defer></script>
+<script src="./max-feature-loader.js?v=20261206layered2" defer></script>
 
 <script src="./map-only-swipe.js?v=20261205explore-anton1" defer></script>
 <script src="./photoswipe-guard.js" defer></script>
