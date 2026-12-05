@@ -493,7 +493,7 @@ function onMax3DParentPointerDown(event) {
 function onMax3DParentPointerUp(event) {
   const start = max3DParentSwipeStart;
   max3DParentSwipeStart = null;
-  if (max3DExperienceFrame && isMax3DSwipeDown(start, { x: event.clientX, y: event.clientY })) exitMax3DExperience();
+  if (max3DExperienceFrame && isMax3DSwipeDown(start, { x: event.clientX, y: event.clientY })) finishMax3DExit();
 }
 function onMax3DParentTouchStart(event) {
   if (event.touches.length !== 1) { max3DParentSwipeStart = null; return; }
@@ -504,7 +504,7 @@ function onMax3DParentTouchEnd(event) {
   max3DParentSwipeStart = null;
   if (!event.changedTouches.length || !max3DExperienceFrame) return;
   const touch = event.changedTouches[0];
-  if (isMax3DSwipeDown(start, { x: touch.clientX, y: touch.clientY })) exitMax3DExperience();
+  if (isMax3DSwipeDown(start, { x: touch.clientX, y: touch.clientY })) finishMax3DExit();
 }
 function exitMax3DExperience() {
   if (!max3DExperienceFrame) return;
@@ -528,11 +528,18 @@ function exitMax3DExperience() {
   if (window.Sho1re1Drive && window.Sho1re1Drive.resumeFrom3D) window.Sho1re1Drive.resumeFrom3D();
   requestAnimationFrame(() => map.invalidateSize({ pan: false }));
 }
+function finishMax3DExit() {
+  if (!max3DExperienceFrame) return;
+  exitMax3DExperience();
+  // Keep PhotoSwipe in sync with the restored map: return from the 3D slide
+  // to the preceding normal MAX slide for every exit gesture.
+  window.dispatchEvent(new Event('sho1re1:max3d-exit'));
+}
+
 window.addEventListener('message', event => {
   if (!max3DExperienceFrame || event.source !== max3DExperienceFrame.frame.contentWindow) return;
   if (!event.data || event.data.type !== 'sho1re1:max3d-exit') return;
-  exitMax3DExperience();
-  window.dispatchEvent(new Event('sho1re1:max3d-exit'));
+  finishMax3DExit();
 });
 
 function cancelMapSkinHold() {
