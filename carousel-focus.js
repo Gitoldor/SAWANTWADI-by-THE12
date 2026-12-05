@@ -28,7 +28,6 @@
   }
 
   function focusNearestCard() {
-    if (document.body.classList.contains('sho-max-3d-experience')) return;
     var carousel = getCarousel();
     if (!carousel || typeof activePlaces === 'undefined' ||
         !Array.isArray(activePlaces) || !activePlaces.length ||
