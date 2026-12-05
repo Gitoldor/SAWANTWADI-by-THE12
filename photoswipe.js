@@ -269,6 +269,25 @@
       let startY = 0;
       let startX = 0;
       let revealed = false;
+      let returnStart = null;
+
+      function returnToNormalMaxSlide() {
+        track.style.transition = `transform ${CONFIG.swipeDuration}ms cubic-bezier(.22,1,.36,1)`;
+        current = imageElements.indexOf(img);
+        const offset = current * imageElements[0].offsetHeight;
+        track.style.transform = `translate3d(0, -${offset}px, 0)`;
+        revealed = false;
+      }
+
+      function isVerticalSwipe(start, end, direction) {
+        if (!start || !end) return false;
+        const dx = end.x - start.x;
+        const dy = end.y - start.y;
+        return direction === "up"
+          ? dy < -48 && Math.abs(dy) > Math.abs(dx) * 1.2
+          : dy > 48 && dy > Math.abs(dx) * 1.2;
+      }
+
       img.addEventListener("touchstart", event => {
         if (event.touches.length !== 1) return;
         startY = event.touches[0].clientY;
@@ -276,9 +295,8 @@
       }, { passive: true });
       img.addEventListener("touchend", event => {
         if (revealed || !event.changedTouches.length) return;
-        const dy = event.changedTouches[0].clientY - startY;
-        const dx = event.changedTouches[0].clientX - startX;
-        if (dy > -48 || Math.abs(dy) < Math.abs(dx) * 1.2) return;
+        const touch = event.changedTouches[0];
+        if (!isVerticalSwipe({x:startX,y:startY},{x:touch.clientX,y:touch.clientY},"up")) return;
         event.preventDefault();
         revealed = true;
         if (moveToNextSlide() && window.Sho1re1MapSkin &&
@@ -287,15 +305,43 @@
         }
       }, { passive: false });
 
-      // The embedded 3D page reports a downward swipe to its parent.
-      window.addEventListener("sho1re1:max3d-exit", () => {
-        if (!revealed) return;
-        track.style.transition = `transform ${CONFIG.swipeDuration}ms cubic-bezier(.22,1,.36,1)`;
-        current = Math.max(0, current - 1);
-        const offset = current * imageElements[0].offsetHeight;
-        track.style.transform = `translate3d(0, -${offset}px, 0)`;
-        revealed = false;
-      });
+      // The 3D PhotoSwipe slide itself also supports a downward return gesture.
+      // This is separate from the embedded 3D page's own swipe-to-exit message.
+      max3D.addEventListener("touchstart", event => {
+        if (event.touches.length !== 1) { returnStart = null; return; }
+        returnStart = {x:event.touches[0].clientX,y:event.touches[0].clientY};
+      }, { passive: true });
+      max3D.addEventListener("touchend", event => {
+        if (!event.changedTouches.length || !returnStart) return;
+        const touch = event.changedTouches[0];
+        const shouldReturn = isVerticalSwipe(returnStart,{x:touch.clientX,y:touch.clientY},"down");
+        returnStart = null;
+        if (shouldReturn) {
+          event.preventDefault();
+          if (window.Sho1re1MapSkin && typeof window.Sho1re1MapSkin.exit3DExperience === "function") {
+            window.Sho1re1MapSkin.exit3DExperience();
+          }
+          returnToNormalMaxSlide();
+        }
+      }, { passive: false });
+
+      max3D.addEventListener("pointerdown", event => {
+        if (event.isPrimary === false) return;
+        returnStart = {x:event.clientX,y:event.clientY};
+      }, { passive: true });
+      max3D.addEventListener("pointerup", event => {
+        const start = returnStart;
+        returnStart = null;
+        if (isVerticalSwipe(start,{x:event.clientX,y:event.clientY},"down")) {
+          if (window.Sho1re1MapSkin && typeof window.Sho1re1MapSkin.exit3DExperience === "function") {
+            window.Sho1re1MapSkin.exit3DExperience();
+          }
+          returnToNormalMaxSlide();
+        }
+      }, { passive: true });
+
+      // Exit messages from the embedded 3D page restore the same normal MAX slide.
+      window.addEventListener("sho1re1:max3d-exit", returnToNormalMaxSlide);
     }
 
     if (swipeStarted && wasAtEnd) setTimeout(showNext, 40);
