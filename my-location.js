@@ -17,7 +17,6 @@
   if (!mapInstance || !window.L) return;
 
   let userLocation = null;
-  let deferred3DPosition = null;
   let userMarker = null;
   let accuracyCircle = null;
   let driveHidden = false;
@@ -101,7 +100,7 @@
 
   // Show/hide button
   function updateButton() {
-    if (document.body.classList.contains('sho-max-3d-experience') || !userLocation) return;
+    if (!userLocation) return;
 
     const distance = mapInstance.distance(
       mapInstance.getCenter(),
@@ -128,10 +127,6 @@
       position.coords.latitude,
       position.coords.longitude
     );
-    if (document.body.classList.contains('sho-max-3d-experience')) {
-      deferred3DPosition = position;
-      return;
-    }
 
     // Keep nearby sorting synced with the real GPS fix without changing a
     // manually selected map-search point.
@@ -198,7 +193,7 @@
 
   // Recenter action
   function recenter() {
-    if (document.body.classList.contains('sho-max-3d-experience') || !navigator.geolocation) return;
+    if (!navigator.geolocation) return;
 
     button.disabled = true;
     button.querySelector('span').textContent = 'Locating...';
@@ -206,7 +201,6 @@
     navigator.geolocation.getCurrentPosition(
       position => {
         setUserLocation(position);
-        if (document.body.classList.contains('sho-max-3d-experience')) { button.disabled = false; button.querySelector('span').textContent = 'Recenter'; return; }
 
         // Recenter always exits tap-to-explore mode and restores GPS sorting.
         if (window.Sho1re1NearbySort) window.Sho1re1NearbySort.resetToGps();
@@ -263,7 +257,6 @@
     navigator.geolocation.getCurrentPosition(
       position => {
         setUserLocation(position);
-        if (document.body.classList.contains('sho-max-3d-experience')) return;
 
         mapInstance.flyTo(
           userLocation,
@@ -286,13 +279,6 @@
       }
     );
   }
-
-  window.addEventListener('sho1re1:3dmodeexit', () => {
-    if (!deferred3DPosition) return;
-    const position = deferred3DPosition;
-    deferred3DPosition = null;
-    setUserLocation(position);
-  });
 
   window.Sho1re1LocateMe = recenter;
   window.Sho1re1MyLocation = {
