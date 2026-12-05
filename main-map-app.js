@@ -463,7 +463,7 @@ function enterMax3DExperience() {
   overlay.id = 'sho-max-3d-experience';
   overlay.style.cssText = 'position:fixed;inset:0;width:100vw;height:100dvh;height:100vh;z-index:2;background:#fff;overflow:hidden;margin:0;padding:0;pointer-events:auto;';
   const frame = document.createElement('iframe');
-  frame.src = './max-3d-mode.html?v=20261206layered2';
+  frame.src = './max-3d-mode.html?v=20261206swipeback1';
   frame.title = 'MAX 3D mode';
   frame.setAttribute('allow', 'fullscreen; accelerometer; gyroscope');
   frame.setAttribute('allowfullscreen', '');
