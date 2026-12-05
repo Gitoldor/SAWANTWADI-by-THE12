@@ -100,7 +100,7 @@
 
   // Show/hide button
   function updateButton() {
-    if (!userLocation) return;
+    if (document.body.classList.contains('sho-max-3d-experience') || !userLocation) return;
 
     const distance = mapInstance.distance(
       mapInstance.getCenter(),
@@ -193,7 +193,7 @@
 
   // Recenter action
   function recenter() {
-    if (!navigator.geolocation) return;
+    if (document.body.classList.contains('sho-max-3d-experience') || !navigator.geolocation) return;
 
     button.disabled = true;
     button.querySelector('span').textContent = 'Locating...';
@@ -201,6 +201,7 @@
     navigator.geolocation.getCurrentPosition(
       position => {
         setUserLocation(position);
+        if (document.body.classList.contains('sho-max-3d-experience')) { button.disabled = false; button.querySelector('span').textContent = 'Recenter'; return; }
 
         // Recenter always exits tap-to-explore mode and restores GPS sorting.
         if (window.Sho1re1NearbySort) window.Sho1re1NearbySort.resetToGps();
@@ -257,6 +258,7 @@
     navigator.geolocation.getCurrentPosition(
       position => {
         setUserLocation(position);
+        if (document.body.classList.contains('sho-max-3d-experience')) return;
 
         mapInstance.flyTo(
           userLocation,
