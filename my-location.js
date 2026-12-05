@@ -17,6 +17,7 @@
   if (!mapInstance || !window.L) return;
 
   let userLocation = null;
+  let deferred3DPosition = null;
   let userMarker = null;
   let accuracyCircle = null;
   let driveHidden = false;
@@ -127,6 +128,10 @@
       position.coords.latitude,
       position.coords.longitude
     );
+    if (document.body.classList.contains('sho-max-3d-experience')) {
+      deferred3DPosition = position;
+      return;
+    }
 
     // Keep nearby sorting synced with the real GPS fix without changing a
     // manually selected map-search point.
@@ -281,6 +286,13 @@
       }
     );
   }
+
+  window.addEventListener('sho1re1:3dmodeexit', () => {
+    if (!deferred3DPosition) return;
+    const position = deferred3DPosition;
+    deferred3DPosition = null;
+    setUserLocation(position);
+  });
 
   window.Sho1re1LocateMe = recenter;
   window.Sho1re1MyLocation = {
