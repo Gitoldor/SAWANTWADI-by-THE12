@@ -39,7 +39,7 @@ test('main map bootstrap is deferred without changing dependency order', () => {
     './shared-by.js',
     'Universal.js?v=20261130lightpass1',
     './map-location-share.js?v=20261130syntaxfix2',
-    './main-map-app.js?v=20261204defer3',
+    './main-map-app.js?v=20261206mode-suspend1',
     './nearby-sort.js?v=20261128drivetapfix1',
     './carousel-focus.js?v=20261204activecenter3',
     './main-interactions.js?v=20261204defer1'
@@ -205,7 +205,7 @@ test('MAX marker studio is not downloaded for non-MAX visitors', () => {
   assert.match(location, /refreshMarker\s*:/);
   assert.match(location, /width:42px;height:42px/);
   assert.match(location, /iconSize: \[52, 52\]/);
-  assert.match(read('index.html'), /my-location\.js\?v=20261204maxlazy3/);
+  assert.match(read('index.html'), /my-location\.js\?v=20261206mode-suspend1/);
 });
 
 
@@ -256,6 +256,38 @@ test('MAX PhotoSwipe reveals an identical 3D slide only on upward swipe', () => 
   assert.match(source, /className = "photoSwipeImage max3DTrigger"/);
   assert.match(source, /automaticStopIndex = imageElements\.length - 1/);
   assert.match(source, /dy > -48/);
-  assert.match(source, /Sho1re1MapSkin\.toggleBlank3D\(\)/);
+  assert.match(source, /Sho1re1MapSkin\.enter3DExperience\(\)/);
   assert.match(source, /\["MAX_30D", "BUSINESS_MAX"\]/);
+});
+
+
+test('MAX 3D mode suspends the map while preserving the three app interface layers', () => {
+  const app = read('main-map-app.js');
+  const html = read('index.html');
+  assert.match(app, /map3DSuspended = true/);
+  assert.match(app, /max3DSuspendedLayers\.forEach\(layer =>/);
+  assert.match(app, /map\.removeLayer\(layer\)/);
+  assert.match(app, /map\[name\]\.disable\(\)/);
+  assert.match(app, /map\[name\]\.enable\(\)/);
+  assert.match(app, /Sho1re1Drive\.pauseFor3D/);
+  assert.match(app, /Sho1re1Plane\.pauseFor3D/);
+  assert.match(html, /body\.sho-max-3d-experience #map/);
+  assert.match(html, /body\.sho-max-3d-experience #carousel/);
+  assert.doesNotMatch(html, /body\.sho-max-3d-experience #custom-explore-bar-root/);
+  assert.doesNotMatch(html, /body\.sho-max-3d-experience #sho-mp-launch/);
+  assert.doesNotMatch(html, /body\.sho-max-3d-experience #photoSwipePlugin/);
+});
+
+test('MAX 3D exit has one PhotoSwipe path and a source-validated iframe message bridge', () => {
+  const app = read('main-map-app.js');
+  const swipe = read('photoswipe.js');
+  const frame = read('max-3d-mode.html');
+  assert.match(app, /event\.source !== active\.frame\.contentWindow/);
+  assert.match(app, /event\.origin !== window\.location\.origin/);
+  assert.match(app, /sho1re1:3dmodeexit/);
+  assert.doesNotMatch(app, /onMax3DParentPointerDown|onMax3DParentTouchStart/);
+  assert.match(swipe, /max3D\.addEventListener\("touchend"/);
+  assert.match(swipe, /mapSkin\.exit3DExperience\(\)/);
+  assert.match(swipe, /sho1re1:3dmodeexit/);
+  assert.match(frame, /sho1re1:max3d-exit/);
 });
