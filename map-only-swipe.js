@@ -178,23 +178,16 @@
       overflow: hidden;
       transition: opacity .52s cubic-bezier(.22,1,.36,1);
     }
-    #sho-explore-focus-label {
+    #sho-explore-focus-image {
       position: absolute;
       z-index: 2;
       top: 0;
       left: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      display: block;
       width: 100vw;
       height: 72px;
-      color: #111;
-      font-family: 'Anton', Impact, 'Arial Narrow', sans-serif;
-      font-size: clamp(30px, 9vw, 48px);
-      font-weight: 400;
-      letter-spacing: .055em;
-      line-height: 1;
-      white-space: nowrap;
+      object-fit: cover;
+      object-position: center;
       opacity: 0;
       transform: translate3d(0,-72px,0);
       pointer-events: none;
@@ -372,12 +365,13 @@
   bentoEmbed.setAttribute('scrolling', 'auto');
   exploreWhiteout.appendChild(bentoEmbed);
 
-  // A simple EXPLORE wordmark replaces the former full-bleed card artwork.
-  // Its 72px band aligns with the docked card's bottom edge (16px + 56px).
-  const exploreFocusLabel = document.createElement('div');
-  exploreFocusLabel.id = 'sho-explore-focus-label';
-  exploreFocusLabel.textContent = 'EXPLORE';
-  exploreWhiteout.appendChild(exploreFocusLabel);
+  // Full-width artwork follows the selected card as it shrinks and docks.
+  // The 72px band aligns with the docked card's bottom edge (16px + 56px).
+  const exploreFocusImage = document.createElement('img');
+  exploreFocusImage.id = 'sho-explore-focus-image';
+  exploreFocusImage.alt = '';
+  exploreFocusImage.draggable = false;
+  exploreWhiteout.appendChild(exploreFocusImage);
 
   let exploreFocusProgress = 0;
   let exploreFocusStartProgress = 0;
@@ -492,8 +486,9 @@
 
   function clearExploreFocusStyles() {
     document.querySelectorAll('#carousel .card').forEach(restoreExploreCardStyles);
-    exploreFocusLabel.style.transform = 'translate3d(0,-72px,0)';
-    exploreFocusLabel.style.opacity = '0';
+    exploreFocusImage.style.transform = 'translate3d(0,-72px,0)';
+    exploreFocusImage.style.opacity = '0';
+    exploreFocusImage.removeAttribute('src');
     exploreFocusCard = null;
     exploreFocusBaseRect = null;
     exploreFocusRailTop = null;
@@ -559,10 +554,13 @@
     }
     if (!exploreFocusCard) return;
     document.body.classList.toggle('sho-explore-focus', p > 0.001);
-    // Match the card's easing/progress exactly: the EXPLORE wordmark
-    // enters from above and finishes within the 72px dock-height band.
-    exploreFocusLabel.style.transform = 'translate3d(0,' + (-72 * (1 - p)) + 'px,0)';
-    exploreFocusLabel.style.opacity = String(p);
+    // Use the selected card's own artwork; it enters from above in lockstep
+    // with the card's shrink-and-dock progress.
+    const selectedArtwork = exploreFocusCard.querySelector('img');
+    const artworkSrc = selectedArtwork && (selectedArtwork.currentSrc || selectedArtwork.src);
+    if (artworkSrc && exploreFocusImage.src !== artworkSrc) exploreFocusImage.src = artworkSrc;
+    exploreFocusImage.style.transform = 'translate3d(0,' + (-72 * (1 - p)) + 'px,0)';
+    exploreFocusImage.style.opacity = String(p);
     const cards = Array.from(carousel.querySelectorAll('.card'));
     const baseRects = cards.map(card => {
       const saved = card.__shoExploreFocusRect;
@@ -572,7 +570,7 @@
       card.__shoExploreFocusRect = value;
       return value;
     });
-    const selectedIndex = Math.max(0, cards.indexOf(selected));
+    const selectedIndex = Math.max(0, cards.indexOf(exploreFocusCard));
     const selectedRect = baseRects[selectedIndex];
     const targetLeft = 16;
     const targetTop = 16;
@@ -581,7 +579,7 @@
     const targetWidth = 56;
     cards.forEach((card, cardIndex) => {
       rememberExploreCardStyles(card);
-      const isSelected = card === selected;
+      const isSelected = card === exploreFocusCard;
       card.classList.toggle('sho-explore-focus-card', isSelected);
       if (isSelected) {
         const rect = baseRects[cardIndex];
