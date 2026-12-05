@@ -291,3 +291,13 @@ test('MAX 3D exit has one PhotoSwipe path and a source-validated iframe message 
   assert.match(swipe, /sho1re1:3dmodeexit/);
   assert.match(frame, /sho1re1:max3d-exit/);
 });
+
+
+test('map-owned carousel and studio gestures stay inactive during MAX 3D mode', () => {
+  assert.match(read('map-only-swipe.js'), /sho-max-3d-experience/);
+  assert.match(read('studio-swipe.js'), /sho-max-3d-experience/);
+  assert.match(read('carousel-focus.js'), /sho-max-3d-experience/);
+  const index = read('index.html');
+  assert.match(index, /carousel-focus\.js\?v=20261206mode-suspend1/);
+  assert.match(index, /studio-swipe\.js\?v=20261206mode-suspend1/);
+});
