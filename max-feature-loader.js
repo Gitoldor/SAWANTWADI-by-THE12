@@ -80,7 +80,7 @@
       if (!isMax()) return;
       await addScript('./max-drive-osrm.js?v=20261206layered2');
       if (!isMax()) return;
-      await addScript('./max-plane.js?v=20261201gpsrespawn1');
+      await addScript('./max-plane.js?v=20261206pause3d1');
       if (!isMax()) return;
       await addScript('./multiplayer.js?v=20261204background3');
       if (!isMax()) return;
