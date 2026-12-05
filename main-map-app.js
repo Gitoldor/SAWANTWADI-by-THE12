@@ -437,6 +437,40 @@ function toggleBlank3DMode() {
   map.invalidateSize({ pan: false });
 }
 
+// MAX 3D is a separate full-viewport page, not a mode layered over the map.
+let max3DExperienceFrame = null;
+function enterMax3DExperience() {
+  if (max3DExperienceFrame) return;
+  document.body.classList.add('sho-max-3d-experience');
+  const overlay = document.createElement('div');
+  overlay.id = 'sho-max-3d-experience';
+  overlay.style.cssText = 'position:fixed;inset:0;width:100vw;height:100dvh;height:100vh;z-index:2147483000;background:#fff;overflow:hidden;margin:0;padding:0;';
+  const frame = document.createElement('iframe');
+  frame.src = './max-3d-mode.html?v=20261206fullbleed1';
+  frame.title = 'MAX 3D mode';
+  frame.setAttribute('allow', 'fullscreen; accelerometer; gyroscope');
+  frame.setAttribute('allowfullscreen', '');
+  frame.style.cssText = 'display:block;border:0;width:100%;height:100%;margin:0;padding:0;background:#fff;';
+  overlay.appendChild(frame);
+  document.body.appendChild(overlay);
+  max3DExperienceFrame = { overlay, frame };
+  if (window.Sho1re1Drive && window.Sho1re1Drive.pauseFor3D) window.Sho1re1Drive.pauseFor3D();
+}
+function exitMax3DExperience() {
+  if (!max3DExperienceFrame) return;
+  max3DExperienceFrame.overlay.remove();
+  max3DExperienceFrame = null;
+  document.body.classList.remove('sho-max-3d-experience');
+  if (window.Sho1re1Drive && window.Sho1re1Drive.resumeFrom3D) window.Sho1re1Drive.resumeFrom3D();
+  requestAnimationFrame(() => map.invalidateSize({ pan: false }));
+}
+window.addEventListener('message', event => {
+  if (!max3DExperienceFrame || event.source !== max3DExperienceFrame.frame.contentWindow) return;
+  if (!event.data || event.data.type !== 'sho1re1:max3d-exit') return;
+  exitMax3DExperience();
+  window.dispatchEvent(new Event('sho1re1:max3d-exit'));
+});
+
 function cancelMapSkinHold() {
   clearTimeout(mapSkinHoldTimer);
   mapSkinHoldTimer = null;
@@ -468,7 +502,9 @@ function cycleMapSkin() {
 
 window.Sho1re1MapSkin = {
   cycle: cycleMapSkin,
-  toggleBlank3D: toggleBlank3DMode
+  toggleBlank3D: toggleBlank3DMode,
+  enter3DExperience: enterMax3DExperience,
+  exit3DExperience: exitMax3DExperience
 };
 
 toggleBtn.onclick = () => {
