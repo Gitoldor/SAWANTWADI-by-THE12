@@ -268,8 +268,16 @@
 
       let startY = 0;
       let startX = 0;
+      let entryAllowedAtTouchStart = false;
       let revealed = false;
       let returnStart = null;
+      function isCarouselDocked() {
+        const body = document.body;
+        return !body.classList.contains("sho-explore-expanded") &&
+          !body.classList.contains("sho-map-only") &&
+          !body.classList.contains("sho-explore-dragging") &&
+          !body.classList.contains("sho-map-only-dragging");
+      }
 
       function returnToNormalMaxSlide() {
         track.style.transition = `transform ${CONFIG.swipeDuration}ms cubic-bezier(.22,1,.36,1)`;
@@ -289,17 +297,19 @@
       }
 
       img.addEventListener("touchstart", event => {
-        if (event.touches.length !== 1) return;
+        if (event.touches.length !== 1) { entryAllowedAtTouchStart = false; return; }
+        entryAllowedAtTouchStart = isCarouselDocked();
         startY = event.touches[0].clientY;
         startX = event.touches[0].clientX;
       }, { passive: true });
       img.addEventListener("touchend", event => {
-        if (revealed || !event.changedTouches.length) return;
+        if (revealed || !entryAllowedAtTouchStart || !event.changedTouches.length) return;
+        entryAllowedAtTouchStart = false;
         const touch = event.changedTouches[0];
         if (!isVerticalSwipe({x:startX,y:startY},{x:touch.clientX,y:touch.clientY},"up")) return;
         event.preventDefault();
         revealed = true;
-        if (moveToNextSlide() && window.Sho1re1MapSkin &&
+        if (isCarouselDocked() && moveToNextSlide() && window.Sho1re1MapSkin &&
             typeof window.Sho1re1MapSkin.enter3DExperience === "function") {
           window.Sho1re1MapSkin.enter3DExperience();
         }
