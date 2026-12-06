@@ -44,14 +44,6 @@
 >
 
 
-<!-- =========================================================
-     HTML2CANVAS
-     Used only to capture the real page content for
-     the pixel-glass sampling layer.
-========================================================= -->
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
-
 
 <style>
 
@@ -119,14 +111,6 @@ body::-webkit-scrollbar{
   */
 
   --community-header-height:130px;
-
-  /*
-    Pixel size used by the glass.
-    Larger = chunkier pixels.
-  */
-
-  --pixel-size:7px;
-
 }
 
 
@@ -214,56 +198,6 @@ body{
     );
 
   will-change:transform;
-
-}
-
-
-/* =========================================================
-   PIXEL GLASS CONTAINER
-   ---------------------------------------------------------
-   SAME DIMENSIONS AS IMAGE
-
-   CONTENT
-      ↓
-   THIS
-      ↓
-   IMAGE
-========================================================= */
-
-#pixelGlass{
-
-  position:absolute;
-
-  left:0;
-  top:0;
-
-  width:100%;
-
-  height:
-    var(--community-header-height);
-
-  z-index:2;
-
-  display:block;
-
-  pointer-events:none;
-
-  background:transparent;
-
-  overflow:hidden;
-
-  opacity:
-    var(--pixel-opacity,1);
-
-  transform:
-    translate3d(
-      0,
-      var(--pixel-y,0px),
-      0
-    );
-
-  will-change:
-    transform;
 
 }
 
@@ -654,35 +588,7 @@ body{
 <body>
 
 
-<!-- =======================================================
-     IMAGE + PIXEL GLASS SYSTEM
-
-     CONTENT
-        ↓
-     PIXEL GLASS
-        ↓
-     IMAGE
-======================================================= -->
-
 <div class="community-header">
-
-
-  <!-- =====================================================
-       PIXEL GLASS
-
-       EXACT SAME SIZE AS IMAGE
-  ====================================================== -->
-
-  <canvas
-    id="pixelGlass">
-  </canvas>
-
-
-  <!-- =====================================================
-       REAL IMAGE
-
-       ALWAYS ABOVE PIXEL GLASS
-  ====================================================== -->
 
   <div class="community-image-layer">
 
@@ -690,12 +596,9 @@ body{
       src="https://i.ibb.co/1frFJvCz/1000001666-removebg-preview.png"
       alt="Communities"
     >
-
   </div>
 
-
 </div>
-
 
 
 <!-- =======================================================
