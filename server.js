@@ -6,6 +6,7 @@ const CF_ACCOUNT_ID = process.env.CF_ACCOUNT_ID;
 const CF_DATABASE_ID = process.env.CF_DATABASE_ID;
 const CF_API_TOKEN = process.env.CF_API_TOKEN;
 const AUTH_SESSION_SECRET = process.env.AUTH_SESSION_SECRET || "";
+const IMAGE_UPLOAD_ADMIN_TOKEN = process.env.IMAGE_UPLOAD_ADMIN_TOKEN || "";
 
 const headers = {
   "Access-Control-Allow-Origin": "*",
@@ -106,6 +107,161 @@ const server = http.createServer(async (req, res) => {
     } catch (error) {
       console.error("App session creation failed", error?.message || "Unknown error");
       return send(res, 503, { success: false, error: "Persistent sign-in is temporarily unavailable" });
+    }
+  }
+
+
+  // Private BasePic uploader bridge for the 67 tools page.
+  // The BasePic key is optional; the admin token is kept only in Render env vars.
+  function imageUploadAuthorized(request) {
+    if (!IMAGE_UPLOAD_ADMIN_TOKEN || IMAGE_UPLOAD_ADMIN_TOKEN.length < 32) return false;
+    const header = String(request.headers.authorization || "");
+    if (!header.startsWith("Bearer ")) return false;
+    const supplied = Buffer.from(header.slice(7));
+    const expected = Buffer.from(IMAGE_UPLOAD_ADMIN_TOKEN);
+    return supplied.length === expected.length && crypto.timingSafeEqual(supplied, expected);
+  }
+
+  async function readLimitedBody(request, maxBytes) {
+    const chunks = [];
+    let total = 0;
+    for await (const chunk of request) {
+      total += chunk.length;
+      if (total > maxBytes) {
+        const error = new Error("Upload is too large");
+        error.statusCode = 413;
+        throw error;
+      }
+      chunks.push(chunk);
+    }
+    return Buffer.concat(chunks, total);
+  }
+
+  async function ensureImageUploadsTable() {
+    await queryD1(`
+      CREATE TABLE IF NOT EXISTS image_uploads (
+        id TEXT PRIMARY KEY,
+        image_url TEXT NOT NULL,
+        page_url TEXT,
+        file_name TEXT,
+        mime_type TEXT,
+        size_bytes INTEGER,
+        width INTEGER,
+        height INTEGER,
+        delete_key TEXT,
+        created_at TEXT NOT NULL
+      )
+    `);
+  }
+
+  if (path === "/image-upload" && req.method === "POST") {
+    if (!CF_ACCOUNT_ID || !CF_DATABASE_ID || !CF_API_TOKEN) {
+      return send(res, 503, { success: false, error: "D1 connection is not configured" });
+    }
+    if (!IMAGE_UPLOAD_ADMIN_TOKEN || IMAGE_UPLOAD_ADMIN_TOKEN.length < 32) {
+      return send(res, 503, { success: false, error: "Image uploader access is not configured" });
+    }
+    if (!imageUploadAuthorized(req)) {
+      return send(res, 401, { success: false, error: "Uploader access key is missing or incorrect" });
+    }
+
+    try {
+      const contentType = String(req.headers["content-type"] || "");
+      if (!contentType.toLowerCase().startsWith("multipart/form-data")) {
+        return send(res, 415, { success: false, error: "Send an image as multipart form data" });
+      }
+      const raw = await readLimitedBody(req, 16 * 1024 * 1024 + 128 * 1024);
+      const incoming = new Response(raw, { headers: { "Content-Type": contentType } });
+      const incomingForm = await incoming.formData();
+      const file = incomingForm.get("image");
+      if (!file || typeof file.arrayBuffer !== "function") {
+        return send(res, 400, { success: false, error: "Choose an image file first" });
+      }
+      if (file.size < 1 || file.size > 16 * 1024 * 1024) {
+        return send(res, 413, { success: false, error: "Images must be 16 MB or smaller" });
+      }
+
+      const fileName = String(file.name || "upload-image").replace(/[\\/\\\\]/g, "_").replace(/[\\x00-\\x1f\\x7f]/g, "").slice(0, 180) || "upload-image";
+      const extensionAllowed = /\\.(jpe?g|png|webp|gif|heic|heif|avif|tiff?)$/i.test(fileName);
+      const mimeType = String(file.type || "").toLowerCase();
+      if ((!mimeType.startsWith("image/") || mimeType === "image/svg+xml") && !extensionAllowed) {
+        return send(res, 415, { success: false, error: "Only image files are supported" });
+      }
+
+      const bytes = Buffer.from(await file.arrayBuffer());
+      const basePicForm = new FormData();
+      basePicForm.append("image", new Blob([bytes], { type: mimeType || "application/octet-stream" }), fileName);
+      const basePicResponse = await fetch("https://basepic.com/api/v1/images", {
+        method: "POST",
+        body: basePicForm
+      });
+      const basePicData = await basePicResponse.json().catch(() => ({}));
+      if (!basePicResponse.ok || typeof basePicData.image_url !== "string") {
+        console.error("BasePic upload failed", { status: basePicResponse.status, error: basePicData.error || "Unknown error" });
+        return send(res, 502, { success: false, error: "BasePic could not complete the image upload" });
+      }
+
+      await ensureImageUploadsTable();
+      const record = {
+        id: crypto.randomUUID(),
+        image_url: basePicData.image_url,
+        page_url: typeof basePicData.page_url === "string" ? basePicData.page_url : null,
+        file_name: fileName,
+        mime_type: mimeType || null,
+        size_bytes: Number(basePicData.size_bytes || file.size),
+        width: Number.isFinite(Number(basePicData.width)) ? Number(basePicData.width) : null,
+        height: Number.isFinite(Number(basePicData.height)) ? Number(basePicData.height) : null,
+        delete_key: typeof basePicData.delete_key === "string" ? basePicData.delete_key : null,
+        created_at: new Date().toISOString()
+      };
+      await queryD1(
+        "INSERT INTO image_uploads (id,image_url,page_url,file_name,mime_type,size_bytes,width,height,delete_key,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
+        [record.id, record.image_url, record.page_url, record.file_name, record.mime_type, record.size_bytes, record.width, record.height, record.delete_key, record.created_at]
+      );
+
+      return send(res, 201, {
+        success: true,
+        savedToDatabase: true,
+        image: {
+          id: record.id,
+          image_url: record.image_url,
+          page_url: record.page_url,
+          file_name: record.file_name,
+          mime_type: record.mime_type,
+          size_bytes: record.size_bytes,
+          width: record.width,
+          height: record.height,
+          created_at: record.created_at
+        }
+      });
+    } catch (error) {
+      console.error("Image upload failed", error?.message || "Unknown error");
+      return send(res, error.statusCode || 500, {
+        success: false,
+        error: error.statusCode === 413 ? "Images must be 16 MB or smaller" : "Unable to upload and save this image"
+      });
+    }
+  }
+
+  if (path === "/image-uploads" && req.method === "GET") {
+    if (!CF_ACCOUNT_ID || !CF_DATABASE_ID || !CF_API_TOKEN) {
+      return send(res, 503, { success: false, error: "D1 connection is not configured" });
+    }
+    if (!IMAGE_UPLOAD_ADMIN_TOKEN || IMAGE_UPLOAD_ADMIN_TOKEN.length < 32) {
+      return send(res, 503, { success: false, error: "Image uploader access is not configured" });
+    }
+    if (!imageUploadAuthorized(req)) {
+      return send(res, 401, { success: false, error: "Uploader access key is missing or incorrect" });
+    }
+    try {
+      await ensureImageUploadsTable();
+      const result = await queryD1(
+        "SELECT id,image_url,page_url,file_name,mime_type,size_bytes,width,height,created_at FROM image_uploads ORDER BY created_at DESC LIMIT 100"
+      );
+      return send(res, 200, { success: true, images: result[0]?.results || [] });
+    } catch (error) {
+      console.error("Image upload history failed", error?.message || "Unknown error");
+      return send(res, 500, { success: false, error: "Unable to load image history" });
     }
   }
 
