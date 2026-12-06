@@ -470,21 +470,7 @@ function enterMax3DExperience() {
   overlay.id = 'sho-max-3d-experience';
   overlay.style.cssText = 'position:fixed;inset:0;width:100vw;height:100dvh;height:100vh;z-index:999998;background:#fff;overflow:hidden;margin:0;padding:0;opacity:0;transition:opacity .42s ease;pointer-events:auto;';
   const frame = document.createElement('iframe');
-  frame.srcdoc = `<!doctype html>
-<html lang="en">
-<head>
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:Inter,system-ui,sans-serif;color:#fff}
-body{display:grid;place-items:center;background:radial-gradient(ellipse at 20% 15%,#425b91 0,transparent 42%),radial-gradient(ellipse at 85% 80%,#6b3e82 0,transparent 45%),linear-gradient(145deg,#080b14,#151c2c)}
-.panel{text-align:center;padding:32px;border:1px solid #ffffff30;border-radius:28px;background:#ffffff0d;backdrop-filter:blur(18px);box-shadow:0 24px 80px #0006}
-.mark{width:58px;height:58px;margin:0 auto 20px;border-radius:18px;background:linear-gradient(135deg,#9ad7ff,#9e85ff);display:grid;place-items:center;color:#111;font-size:25px;font-weight:800}
-h1{font-size:clamp(24px,5vw,42px);letter-spacing:.16em;margin:0 0 10px}p{margin:0;color:#c4cadd;font-size:14px;letter-spacing:.04em}
-small{display:block;margin-top:24px;color:#9ba6c0;font-size:11px;letter-spacing:.18em}
-</style>
-</head>
-<body><main class="panel"><div class="mark">3D</div><h1>EMBED ACTIVE</h1><p>Your 3D mode content will appear here.</p><small>SAWANTWADI · THE12</small></main></body>
-</html>`;
+  frame.src = './menu.html?v=20261206menuembed1';
   frame.title = 'MAX 3D mode';
   frame.setAttribute('allow', 'fullscreen; accelerometer; gyroscope');
   frame.setAttribute('allowfullscreen', '');
