@@ -11,7 +11,7 @@ const IMAGE_UPLOAD_ADMIN_TOKEN = process.env.IMAGE_UPLOAD_ADMIN_TOKEN || "";
 const headers = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Accept, Authorization",
+  "Access-Control-Allow-Headers": "Content-Type, Accept, Authorization, X-Image-Session",
   "Cache-Control": "no-store"
 };
 
@@ -111,15 +111,57 @@ const server = http.createServer(async (req, res) => {
   }
 
 
-  // Private BasePic uploader bridge for the 67 tools page.
-  // The BasePic key is optional; the admin token is kept only in Render env vars.
+  // Private BasePic uploader: Google sign-in is exchanged for a short-lived signed session.
+  const IMAGE_UPLOAD_ADMIN_EMAILS = String(process.env.IMAGE_UPLOAD_ADMIN_EMAILS || "")
+    .split(",").map(value => value.trim().toLowerCase()).filter(Boolean);
+
+  function createImageUploadSession(email) {
+    if (!AUTH_SESSION_SECRET || AUTH_SESSION_SECRET.length < 32) throw new Error("Session signing is not configured");
+    const payload = Buffer.from(JSON.stringify({
+      email, typ: "image-uploader-session", exp: Math.floor(Date.now() / 1000) + 12 * 60 * 60
+    })).toString("base64url");
+    const signature = crypto.createHmac("sha256", AUTH_SESSION_SECRET).update(payload).digest("base64url");
+    return payload + "." + signature;
+  }
+  function verifyImageUploadSession(token) {
+    if (!AUTH_SESSION_SECRET || typeof token !== "string" || token.length > 2000) return null;
+    const parts = token.split(".");
+    if (parts.length !== 2) return null;
+    const expected = crypto.createHmac("sha256", AUTH_SESSION_SECRET).update(parts[0]).digest();
+    let actual;
+    try { actual = Buffer.from(parts[1], "base64url"); } catch (_) { return null; }
+    if (actual.length !== expected.length || !crypto.timingSafeEqual(actual, expected)) return null;
+    try {
+      const payload = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));
+      const email = String(payload.email || "").trim().toLowerCase();
+      if (payload.typ !== "image-uploader-session" || !IMAGE_UPLOAD_ADMIN_EMAILS.includes(email) ||
+          Number(payload.exp) * 1000 <= Date.now()) return null;
+      return { email };
+    } catch (_) { return null; }
+  }
   function imageUploadAuthorized(request) {
-    if (!IMAGE_UPLOAD_ADMIN_TOKEN || IMAGE_UPLOAD_ADMIN_TOKEN.length < 32) return false;
-    const header = String(request.headers.authorization || "");
-    if (!header.startsWith("Bearer ")) return false;
-    const supplied = Buffer.from(header.slice(7));
-    const expected = Buffer.from(IMAGE_UPLOAD_ADMIN_TOKEN);
-    return supplied.length === expected.length && crypto.timingSafeEqual(supplied, expected);
+    return Boolean(verifyImageUploadSession(String(request.headers["x-image-session"] || "")));
+  }
+
+  if (req.method === "POST" && path === "/image-upload-auth") {
+    try {
+      let raw = "";
+      for await (const chunk of req) {
+        raw += chunk;
+        if (raw.length > 20000) return send(res, 413, { success: false, error: "Request too large" });
+      }
+      const body = JSON.parse(raw || "{}");
+      const identity = await verifyAccessCredential(body.credential);
+      if (!identity) return send(res, 401, { success: false, error: "Valid Google sign-in required" });
+      if (!IMAGE_UPLOAD_ADMIN_EMAILS.includes(identity.email)) {
+        return send(res, 403, { success: false, error: "This Google account is not authorised for the uploader" });
+      }
+      const sessionToken = createImageUploadSession(identity.email);
+      return send(res, 200, { success: true, sessionToken, email: identity.email, expiresIn: 43200 });
+    } catch (error) {
+      console.error("Image uploader sign-in failed", error?.message || "Unknown error");
+      return send(res, 503, { success: false, error: "Secure uploader sign-in is temporarily unavailable" });
+    }
   }
 
   async function readLimitedBody(request, maxBytes) {
@@ -158,11 +200,11 @@ const server = http.createServer(async (req, res) => {
     if (!CF_ACCOUNT_ID || !CF_DATABASE_ID || !CF_API_TOKEN) {
       return send(res, 503, { success: false, error: "D1 connection is not configured" });
     }
-    if (!IMAGE_UPLOAD_ADMIN_TOKEN || IMAGE_UPLOAD_ADMIN_TOKEN.length < 32) {
-      return send(res, 503, { success: false, error: "Image uploader access is not configured" });
+    if (!AUTH_SESSION_SECRET || AUTH_SESSION_SECRET.length < 32 || IMAGE_UPLOAD_ADMIN_EMAILS.length === 0) {
+      return send(res, 503, { success: false, error: "Google uploader access is not configured" });
     }
     if (!imageUploadAuthorized(req)) {
-      return send(res, 401, { success: false, error: "Uploader access key is missing or incorrect" });
+      return send(res, 401, { success: false, error: "Sign in again to continue" });
     }
 
     try {
@@ -247,11 +289,11 @@ const server = http.createServer(async (req, res) => {
     if (!CF_ACCOUNT_ID || !CF_DATABASE_ID || !CF_API_TOKEN) {
       return send(res, 503, { success: false, error: "D1 connection is not configured" });
     }
-    if (!IMAGE_UPLOAD_ADMIN_TOKEN || IMAGE_UPLOAD_ADMIN_TOKEN.length < 32) {
-      return send(res, 503, { success: false, error: "Image uploader access is not configured" });
+    if (!AUTH_SESSION_SECRET || AUTH_SESSION_SECRET.length < 32 || IMAGE_UPLOAD_ADMIN_EMAILS.length === 0) {
+      return send(res, 503, { success: false, error: "Google uploader access is not configured" });
     }
     if (!imageUploadAuthorized(req)) {
-      return send(res, 401, { success: false, error: "Uploader access key is missing or incorrect" });
+      return send(res, 401, { success: false, error: "Sign in again to continue" });
     }
     try {
       await ensureImageUploadsTable();
