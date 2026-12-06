@@ -470,8 +470,8 @@ function enterMax3DExperience() {
   overlay.id = 'sho-max-3d-experience';
   overlay.style.cssText = 'position:fixed;inset:0;width:100vw;height:100dvh;height:100vh;z-index:999998;background:#fff;overflow:hidden;margin:0;padding:0;opacity:0;transition:opacity .42s ease;pointer-events:auto;';
   const frame = document.createElement('iframe');
-  frame.src = './menu.html?v=20261206menuembed1';
-  frame.title = 'MAX 3D mode';
+  frame.src = './multiplayer-game.html?v=20261206worldembed1';
+  frame.title = 'Sawantwadi 3D Open World';
   frame.setAttribute('allow', 'fullscreen; accelerometer; gyroscope');
   frame.setAttribute('allowfullscreen', '');
   frame.style.cssText = 'display:block;border:0;width:100%;height:100%;margin:0;padding:0;background:#fff;';
