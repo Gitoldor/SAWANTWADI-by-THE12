@@ -444,8 +444,14 @@ let max3DSuspendedLayers = [];
 let max3DHandlerStates = [];
 function enterMax3DExperience() {
   if (max3DExperienceFrame) return;
+  if (document.body.classList.contains('sho-explore-expanded') ||
+      document.body.classList.contains('sho-map-only') ||
+      document.body.classList.contains('sho-explore-dragging') ||
+      document.body.classList.contains('sho-map-only-dragging')) return;
+
   const app = document.getElementById('appWrapper') || document.body;
   const mapContainer = map.getContainer();
+  const previousMapDisplay = mapContainer.style.display;
   map.stop();
   max3DSuspendedLayers = [];
   map.eachLayer(layer => max3DSuspendedLayers.push(layer));
@@ -457,21 +463,43 @@ function enterMax3DExperience() {
   max3DHandlerStates.forEach(({name,enabled}) => {
     if (enabled && map[name] && map[name].disable) map[name].disable();
   });
-  mapContainer.style.display = 'none';
+
   document.body.classList.add('sho-max-3d-experience');
+  mapContainer.style.display = 'none';
   const overlay = document.createElement('div');
   overlay.id = 'sho-max-3d-experience';
-  overlay.style.cssText = 'position:fixed;inset:0;width:100vw;height:100dvh;height:100vh;z-index:2;background:#fff;overflow:hidden;margin:0;padding:0;pointer-events:auto;';
+  overlay.style.cssText = 'position:fixed;inset:0;width:100vw;height:100dvh;height:100vh;z-index:999998;background:#fff;overflow:hidden;margin:0;padding:0;opacity:0;transition:opacity .42s ease;pointer-events:auto;';
   const frame = document.createElement('iframe');
-  frame.src = './max-3d-mode.html?v=20261206swipeback1';
+  frame.src = './max-3d-mode.html?v=20261206isolated3d2';
   frame.title = 'MAX 3D mode';
   frame.setAttribute('allow', 'fullscreen; accelerometer; gyroscope');
   frame.setAttribute('allowfullscreen', '');
   frame.style.cssText = 'display:block;border:0;width:100%;height:100%;margin:0;padding:0;background:#fff;';
   overlay.appendChild(frame);
   app.appendChild(overlay);
-  max3DExperienceFrame = { overlay, frame, mapContainer };
-  // Catch downward swipes on parent-layer UI too (PhotoSwipe/Explore can sit above the iframe).
+  max3DExperienceFrame = { overlay, frame, mapContainer, previousMapDisplay };
+
+  let isolationStyle = document.getElementById('sho-max-3d-isolation-style');
+  if (!isolationStyle) {
+    isolationStyle = document.createElement('style');
+    isolationStyle.id = 'sho-max-3d-isolation-style';
+    isolationStyle.textContent = `
+      body.sho-max-3d-experience #appWrapper > :not(#sho-max-3d-experience) {
+        visibility:hidden !important; opacity:0 !important; pointer-events:none !important;
+      }
+      body.sho-max-3d-experience .left-drawer,
+      body.sho-max-3d-experience > :not(#appWrapper):not(#photoSwipePlugin) {
+        visibility:hidden !important; pointer-events:none !important;
+      }
+      body.sho-max-3d-experience #sho-max-3d-experience { visibility:visible !important; }
+      body.sho-max-3d-experience #photoSwipePlugin {
+        z-index:9999999 !important; pointer-events:auto !important;
+      }
+    `;
+    document.head.appendChild(isolationStyle);
+  }
+  requestAnimationFrame(() => { if (overlay.isConnected) overlay.style.opacity = '1'; });
+
   max3DParentSwipeStart = null;
   document.addEventListener('pointerdown', onMax3DParentPointerDown, true);
   document.addEventListener('pointerup', onMax3DParentPointerUp, true);
@@ -514,7 +542,7 @@ function exitMax3DExperience() {
   document.removeEventListener('touchend', onMax3DParentTouchEnd, true);
   max3DParentSwipeStart = null;
   max3DExperienceFrame.overlay.remove();
-  max3DExperienceFrame.mapContainer.style.display = '';
+  max3DExperienceFrame.mapContainer.style.display = max3DExperienceFrame.previousMapDisplay;
   max3DSuspendedLayers.forEach(layer => {
     try { if (!map.hasLayer(layer)) map.addLayer(layer); } catch (_) {}
   });
