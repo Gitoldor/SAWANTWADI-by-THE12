@@ -181,7 +181,7 @@ const server = http.createServer(async (req, res) => {
         return send(res, 413, { success: false, error: "Images must be 16 MB or smaller" });
       }
 
-      const fileName = String(file.name || "upload-image").replace(/[\\/\\\\]/g, "_").replace(/[\\x00-\\x1f\\x7f]/g, "").slice(0, 180) || "upload-image";
+      const fileName = String(file.name || "upload-image").replaceAll("/", "_").replaceAll("\\\\", "_").replaceAll("\\0", "").slice(0, 180) || "upload-image";
       const extensionAllowed = /\\.(jpe?g|png|webp|gif|heic|heif|avif|tiff?)$/i.test(fileName);
       const mimeType = String(file.type || "").toLowerCase();
       if ((!mimeType.startsWith("image/") || mimeType === "image/svg+xml") && !extensionAllowed) {
