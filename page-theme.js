@@ -51,6 +51,22 @@
     }
 
     /* Give every page a clearly visible identity while retaining its layout. */
+    /* Main controls now visibly use this page's colour family. */
+    :is(button, .btn, .button, .primary-btn, .action-button):not(.search-toggle-btn):not([class*="media"]):not([class*="player"]) {
+      background-color: color-mix(in srgb, ${accent} 13%, #ffffff);
+      color: ${deep};
+      border: 1px solid color-mix(in srgb, ${accent} 34%, #ffffff);
+    }
+    :is(button, .btn, .button, .primary-btn, .action-button):not(.search-toggle-btn):not([class*="media"]):not([class*="player"]):active {
+      background-color: color-mix(in srgb, ${accent} 24%, #ffffff);
+    }
+    :is(.card, .menu-card, .feature-card, .plan-card, .tool-card, .option-card) {
+      border-color: color-mix(in srgb, ${accent} 20%, transparent);
+    }
+    :is(.card, .menu-card, .feature-card, .plan-card, .tool-card, .option-card) :is(.icon, .icon-wrap, .icon-wrapper) {
+      color: ${accent};
+      background-color: ${tint};
+    }
     :is(button, [role="button"], .btn, .button, .action-button, .icon-button) {
       accent-color: ${accent};
       -webkit-tap-highlight-color: ${tint};
