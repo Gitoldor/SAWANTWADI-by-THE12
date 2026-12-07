@@ -476,8 +476,38 @@ function enterMax3DExperience() {
   frame.setAttribute('allowfullscreen', '');
   frame.style.cssText = 'display:block;border:0;width:100%;height:100%;margin:0;padding:0;background:#fff;';
   overlay.appendChild(frame);
+
+  // 3D mode is landscape-only. Request a native orientation lock where supported;
+  // if the browser refuses it, cover the game until the device is rotated.
+  const orientationGate = document.createElement('div');
+  orientationGate.setAttribute('role', 'status');
+  orientationGate.setAttribute('aria-live', 'polite');
+  orientationGate.textContent = 'ROTATE YOUR DEVICE TO LANDSCAPE';
+  orientationGate.style.cssText = 'position:absolute;inset:0;z-index:2;display:none;align-items:center;justify-content:center;padding:28px;text-align:center;background:#000;color:#fff;font:700 14px/1.5 Inter,system-ui,sans-serif;letter-spacing:.12em;';
+  overlay.appendChild(orientationGate);
+  const update3DOrientation = () => {
+    const portrait = window.matchMedia && window.matchMedia('(orientation: portrait)').matches;
+    orientationGate.style.display = portrait ? 'flex' : 'none';
+    frame.style.visibility = portrait ? 'hidden' : 'visible';
+  };
+  update3DOrientation();
+  window.addEventListener('resize', update3DOrientation, { passive: true });
+  window.addEventListener('orientationchange', update3DOrientation, { passive: true });
+  try {
+    if (screen.orientation && screen.orientation.lock) {
+      const lockResult = screen.orientation.lock('landscape');
+      if (lockResult && typeof lockResult.catch === 'function') lockResult.catch(() => {});
+    }
+  } catch (_) {}
+
+  const photoSwipe = document.getElementById('photoSwipePlugin');
+  if (photoSwipe) {
+    photoSwipe.setAttribute('inert', '');
+    photoSwipe.setAttribute('aria-hidden', 'true');
+  }
+
   app.appendChild(overlay);
-  max3DExperienceFrame = { overlay, frame, mapContainer, previousMapDisplay };
+  max3DExperienceFrame = { overlay, frame, mapContainer, previousMapDisplay, update3DOrientation };
 
   let isolationStyle = document.getElementById('sho-max-3d-isolation-style');
   if (!isolationStyle) {
@@ -493,7 +523,10 @@ function enterMax3DExperience() {
       }
       body.sho-max-3d-experience #sho-max-3d-experience { visibility:visible !important; }
       body.sho-max-3d-experience #photoSwipePlugin {
-        z-index:9999999 !important; pointer-events:auto !important;
+        opacity:0 !important;
+        transform:translate3d(0,14px,0) !important;
+        pointer-events:none !important;
+        transition:opacity .42s ease, transform .42s ease !important;
       }
     `;
     document.head.appendChild(isolationStyle);
@@ -541,7 +574,15 @@ function exitMax3DExperience() {
   document.removeEventListener('touchstart', onMax3DParentTouchStart, true);
   document.removeEventListener('touchend', onMax3DParentTouchEnd, true);
   max3DParentSwipeStart = null;
+  window.removeEventListener('resize', max3DExperienceFrame.update3DOrientation);
+  window.removeEventListener('orientationchange', max3DExperienceFrame.update3DOrientation);
+  try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (_) {}
   max3DExperienceFrame.overlay.remove();
+  const photoSwipe = document.getElementById('photoSwipePlugin');
+  if (photoSwipe) {
+    photoSwipe.removeAttribute('inert');
+    photoSwipe.removeAttribute('aria-hidden');
+  }
   max3DExperienceFrame.mapContainer.style.display = max3DExperienceFrame.previousMapDisplay;
   max3DSuspendedLayers.forEach(layer => {
     try { if (!map.hasLayer(layer)) map.addLayer(layer); } catch (_) {}
