@@ -206,9 +206,26 @@
   let current = 0;
   let automaticStopIndex = Infinity;
 
+  let autoplayTimer = null;
+
+  function scheduleNextSlide(delay = CONFIG.displayTime) {
+    clearTimeout(autoplayTimer);
+    autoplayTimer = setTimeout(showNext, delay);
+  }
+
   function moveToNextSlide() {
-    if (current >= imageElements.length - 1) return false;
-    current++;
+    if (!imageElements.length) return false;
+
+    // MAX intentionally pauses on its special slide so the user can swipe
+    // into 3D. Everyone else loops back to slide one after the final slide.
+    if (current >= automaticStopIndex) return false;
+    if (current >= imageElements.length - 1) {
+      if (Number.isFinite(automaticStopIndex)) return false;
+      current = 0;
+    } else {
+      current++;
+    }
+
     const offset = current * imageElements[0].offsetHeight;
     track.style.transition = `transform ${CONFIG.swipeDuration}ms cubic-bezier(.22,1,.36,1)`;
     track.style.transform = `translate3d(0, -${offset}px, 0)`;
@@ -216,10 +233,21 @@
   }
 
   function showNext() {
-    if (current >= automaticStopIndex || current >= imageElements.length - 1) return;
-    moveToNextSlide();
-    if (current < automaticStopIndex) setTimeout(showNext, CONFIG.displayTime);
+    if (document.hidden) {
+      scheduleNextSlide(CONFIG.displayTime);
+      return;
+    }
+    if (current >= automaticStopIndex) return;
+    if (moveToNextSlide()) scheduleNextSlide();
   }
+
+  // Resume the repeating sequence after the app returns to the foreground.
+  document.addEventListener("visibilitychange", function () {
+    clearTimeout(autoplayTimer);
+    if (!document.hidden && swipeStarted && current < automaticStopIndex) {
+      scheduleNextSlide(CONFIG.displayTime);
+    }
+  });
 
   /* ==========================================================
      FIRST FOUR SLIDES ARE SHOWN TO EVERYONE.
@@ -354,7 +382,7 @@
       window.addEventListener("sho1re1:max3d-exit", returnToNormalMaxSlide);
     }
 
-    if (swipeStarted && wasAtEnd) setTimeout(showNext, 40);
+    if (swipeStarted && wasAtEnd && !Number.isFinite(automaticStopIndex)) scheduleNextSlide(40);
   }
 
   function refreshProSlide() {
@@ -363,7 +391,7 @@
       if (!swipeStarted) {
         swipeStarted = true;
         // Image 1 is already visible. Start the first swipe after its display time.
-        setTimeout(showNext, CONFIG.displayTime);
+        scheduleNextSlide(CONFIG.displayTime);
       }
     });
   }
