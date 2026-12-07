@@ -95,14 +95,14 @@ async function buildTileCanvas(kind){
  }
  // Keep the same geographic coverage while fetching real high-zoom map pixels.
  const maxTexture=renderer&&renderer.capabilities?renderer.capabilities.maxTextureSize:2048;
- const levels=maxTexture>=4096?2:1,scale=1<<levels,zoom=DEM_Z+levels,side=3*scale,size=side*TILE;
+ const mobile=innerWidth<900||/Android|iPhone|iPad/i.test(navigator.userAgent),memory=navigator.deviceMemory||4;const levels=!mobile&&memory>=8&&maxTexture>=4096?2:1,scale=1<<levels,zoom=DEM_Z+levels,side=3*scale,size=side*TILE;
  const canvas=document.createElement('canvas');canvas.width=size;canvas.height=size;
  const ctx=canvas.getContext('2d');ctx.fillStyle='#87977d';ctx.fillRect(0,0,size,size);
  const startX=(baseX-1)*scale,startY=(baseY-1)*scale,tasks=[];
  for(let iy=0;iy<side;iy++)for(let ix=0;ix<side;ix++)tasks.push({x:startX+ix,y:startY+iy,px:ix*TILE,py:iy*TILE});
  let successes=0,next=0;
  async function worker(){while(next<tasks.length){const t=tasks[next++],urls=['https://tile.opentopomap.org/'+zoom+'/'+t.x+'/'+t.y+'.png','https://tile.openstreetmap.org/'+zoom+'/'+t.x+'/'+t.y+'.png'];for(const url of urls){try{const im=await imageLoad(url);ctx.drawImage(im,t.px,t.py,TILE,TILE);successes++;break}catch(_){}}}}
- await Promise.all(Array.from({length:Math.min(8,tasks.length)},()=>worker()));
+ const concurrency=mobile?3:Math.min(6,navigator.hardwareConcurrency||4);await Promise.all(Array.from({length:Math.min(concurrency,tasks.length)},()=>worker()));
  if(successes===0)throw new Error('map tiles unavailable');
  $('loadSub').textContent='High-detail terrain · zoom '+zoom+' · '+successes+'/'+tasks.length+' tiles';
  return canvas;
@@ -118,7 +118,7 @@ function fallbackHeight(x,z){return 45+20*Math.sin(x*.00055)*Math.cos(z*.00045)+
 function readHeightAtPixel(px,py){if(!demData)return fallbackHeight((px/768-.5)*origin.tileSize*3,(py/768-.5)*origin.tileSize*3);const x=clamp(Math.round(px),0,demSize-1),y=clamp(Math.round(py),0,demSize-1),i=(y*demSize+x)*4;return demData[i]*256+demData[i+1]+demData[i+2]/256-32768}
 function elevationAt(x,z){const px=384+x/(origin.tileSize*3)*768,py=384+z/(origin.tileSize*3)*768;return readHeightAtPixel(px,py)}
 function makeFallbackTexture(){const c=document.createElement('canvas');c.width=768;c.height=768;const x=c.getContext('2d');x.fillStyle='#71896a';x.fillRect(0,0,768,768);for(let i=0;i<1200;i++){const px=Math.random()*768,py=Math.random()*768,r=2+Math.random()*16;x.fillStyle=Math.random()>.5?'rgba(53,83,55,.12)':'rgba(184,172,126,.10)';x.beginPath();x.arc(px,py,r,0,Math.PI*2);x.fill()}x.strokeStyle='rgba(228,217,181,.7)';x.lineWidth=4;x.beginPath();x.moveTo(40,550);x.bezierCurveTo(200,500,270,360,410,390);x.bezierCurveTo(540,420,580,180,740,120);x.stroke();return c}
-function makeTerrain(texture){const seg=innerWidth<600?220:290,span=origin.tileSize*3,positions=[],uvs=[],indices=[];for(let j=0;j<=seg;j++){for(let i=0;i<=seg;i++){const x=(i/seg-.5)*span,z=(j/seg-.5)*span,y=elevationAt(x,z);positions.push(x,y,z);uvs.push(i/seg,1-j/seg)}}
+function makeTerrain(texture){const lowPower=(navigator.deviceMemory||4)<=4||innerWidth<600,seg=lowPower?150:innerWidth<1000?210:270,span=origin.tileSize*3,positions=[],uvs=[],indices=[];for(let j=0;j<=seg;j++){for(let i=0;i<=seg;i++){const x=(i/seg-.5)*span,z=(j/seg-.5)*span,y=elevationAt(x,z);positions.push(x,y,z);uvs.push(i/seg,1-j/seg)}}
 for(let j=0;j<seg;j++)for(let i=0;i<seg;i++){const a=j*(seg+1)+i,b=a+1,c=a+seg+1,d=c+1;indices.push(a,c,b,b,c,d)}
 const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));g.setIndex(indices);g.computeVertexNormals();
 const tex=new THREE.CanvasTexture(texture);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());tex.minFilter=THREE.LinearMipmapLinearFilter;tex.magFilter=THREE.LinearFilter;tex.generateMipmaps=true;tex.wrapS=tex.wrapT=THREE.ClampToEdgeWrapping;
@@ -215,10 +215,10 @@ function makeOcean(){
 function updateOcean(time){if(waterUniforms&&waterUniforms.uOceanTime)waterUniforms.uOceanTime.value=time}
 
 function createScene(){scene=new THREE.Scene();scene.background=new THREE.Color(0x88b8da);scene.fog=new THREE.FogExp2(0x9bbbd0,.000012);camera=new THREE.PerspectiveCamera(67,innerWidth/innerHeight,.2,65000);camera.position.set(0,170,215);
-renderer=new THREE.WebGLRenderer({canvas:$('sim'),antialias:false,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(innerWidth,innerHeight,false);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
+renderer=new THREE.WebGLRenderer({canvas:$('sim'),antialias:false,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,(innerWidth<900||(navigator.deviceMemory||4)<=4)?1.15:1.5));renderer.setSize(innerWidth,innerHeight,false);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
 scene.add(new THREE.HemisphereLight(0xd9edff,0x59664d,1.5));const sun=new THREE.DirectionalLight(0xfff0d5,2.1);sun.position.set(-5000,9000,4000);scene.add(sun);worldGroup=new THREE.Group();scene.add(worldGroup);clock=new THREE.Clock();
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(90000,90000),new THREE.MeshBasicMaterial({color:0x8ba77a}));floor.rotation.x=-Math.PI/2;floor.position.y=-45;scene.add(floor);makeOcean();
-window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(innerWidth,innerHeight,false)})}
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio||1,(innerWidth<900||(navigator.deviceMemory||4)<=4)?1.15:1.5));renderer.setSize(innerWidth,innerHeight,false)})}
 function cameraUpdate(dt){if(sim.cameraMode===3){const cp=Math.cos(freeCamera.pitch),sp=Math.sin(freeCamera.pitch),sy=Math.sin(freeCamera.yaw),cy=Math.cos(freeCamera.yaw);const offset=v3(sy*cp*freeCamera.distance,sp*freeCamera.distance,cy*cp*freeCamera.distance);const desired=plane.position.clone().add(offset);camera.position.lerp(desired,1-Math.exp(-dt*5));camera.lookAt(plane.position.clone().add(v3(0,2,0)));return}if(sim.cameraMode===1){const pos=plane.position.clone().add(v3(0,1.2,-1.1).applyEuler(plane.rotation));camera.position.lerp(pos,.42);camera.quaternion.slerp(plane.quaternion,.42);return}
 const offset=sim.cameraMode===2?v3(-38,22,62):v3(0,13,48),desired=plane.position.clone().add(offset.applyEuler(plane.rotation));camera.position.lerp(desired,1-Math.exp(-dt*(sim.cameraMode===2?1.8:2.8)));const fwd=v3(-Math.sin(sim.yaw)*Math.cos(sim.pitch),Math.sin(sim.pitch),-Math.cos(sim.yaw)*Math.cos(sim.pitch));camera.lookAt(plane.position.clone().add(fwd.multiplyScalar(sim.cameraMode===2?32:22)).add(v3(0,2,0)))}
 function assistedTakeoff(reason='ASSISTED TAKEOFF'){
@@ -235,16 +235,11 @@ function assistedTakeoff(reason='ASSISTED TAKEOFF'){
  if(waterborne){sim.vx*=Math.max(0,1-dt*.9);sim.vz*=Math.max(0,1-dt*.9);sim.x+=sim.vx*dt;sim.z+=sim.vz*dt;sim.y=3.8+Math.sin(gameTime*1.35)*.16;sim.pitch*=Math.max(0,1-dt*1.4);sim.roll*=Math.max(0,1-dt*1.8);sim.yaw+=sim.yawRate*dt*.25;plane.position.set(sim.x,sim.y,sim.z);plane.rotation.set(sim.pitch,sim.yaw,sim.roll,'YXZ');sim.speed=Math.hypot(sim.vx,sim.vz);updateHUD(elevationAt(sim.x,sim.z));cameraUpdate(dt);return}
  const oldSpeed=sim.speed;
  let elevator=clamp(-stick.y+sim.trim,-1,1),aileron=clamp(-stick.x,-1,1),rudder=clamp(rudderInput,-1,1);
- // Beginner flight assist: the joystick requests a gentle target attitude,
- // rather than directly commanding full aerodynamic control deflection.
- // Releasing the stick smoothly returns the aircraft to wings-level flight.
+ // Direct fighter controls: full stick authority with no auto-level spring.
+ // Release the stick and the aircraft keeps its current attitude; use LEVEL to reset.
  if(!sim.autopilot&&!sim.onGround){
-  const desiredRoll=clamp(-stick.x*.48,-.48,.48);
-  let desiredPitch=clamp(.055-stick.y*.22,-.10,.24);
-  // Prevent an excessive nose-up command at low speed from developing into a stall.
-  if(sim.speed<82)desiredPitch=Math.min(desiredPitch,.035);
-  aileron=clamp((desiredRoll-sim.roll)*2.35-sim.rollRate*1.35,-.62,.62);
-  elevator=clamp((desiredPitch-sim.pitch)*2.15-sim.pitchRate*1.25+sim.trim*.25,-.48,.48);
+  elevator=clamp(-stick.y+sim.trim,-1,1);
+  aileron=clamp(-stick.x,-1,1);
  }
  if(sim.autopilot&&!sim.onGround){
   if(Math.abs(stick.x)>.18||Math.abs(stick.y)>.18||Math.abs(rudderInput)>.18){sim.autopilot=false;$('autopilot').querySelector('span').textContent='OFF';notice('AUTOPILOT DISCONNECTED · PILOT INPUT')}
@@ -271,9 +266,9 @@ function assistedTakeoff(reason='ASSISTED TAKEOFF'){
  sim.aoa=-Math.atan2(verticalAir,Math.max(1,forwardAir));
  const beta=Math.atan2(sideAir,Math.max(1,forwardAir)),q=.5*rho*airspeed*airspeed;
  const authority=clamp(q/5200,.055,1.35),flapCL=sim.flaps===1?.28:sim.flaps===2?.58:0,gearDrag=sim.gearDown&&!sim.onGround?.018:0,brakeDrag=sim.brake&&!sim.onGround?.075:0;
- const targetRPM=clamp(sim.throttle,0,1),spoolRate=targetRPM>sim.engineRPM?.34:.52;
+ const targetRPM=clamp(sim.throttle,0,1),spoolRate=targetRPM>sim.engineRPM?1.15:1.55;
  sim.engineRPM+=(targetRPM-sim.engineRPM)*Math.min(1,spoolRate*dt);
- const afterburner=sim.throttle>.92&&!sim.onGround,thrust=sim.fuelKg>0?(sim.engineRPM*.92+.08)*(afterburner?108000:79000):0;
+ const afterburner=sim.throttle>.92&&!sim.onGround,thrust=sim.fuelKg>0?(sim.engineRPM*.92+.08)*(afterburner?168000:122000):0;
  const mach=airspeed/Math.max(285,340-Math.max(0,atmosphereAlt-11000)*.0025);sim.mach=mach;
  const stallAlpha=clamp(.265-sim.flaps*.018,.205,.265),alphaRatio=sim.aoa/stallAlpha;
  let cl=clamp(.18+5.15*sim.aoa+flapCL,-1.15,1.55);
@@ -302,22 +297,24 @@ function assistedTakeoff(reason='ASSISTED TAKEOFF'){
  sim.aoa=sim.pitch-flightPath;
  const buffet=clamp((Math.abs(sim.aoa)-stallAlpha+.015)/.09,0,1);
  sim.stall=!sim.onGround&&(sim.speed<66-sim.flaps*5||Math.abs(sim.aoa)>stallAlpha);
- const controlScale=authority*(1+clamp(sim.speed/250,0,.3));
- const pitchAccel=elevator*.78*controlScale-sim.pitchRate*(1.25+authority*.85);
- const rollAccel=aileron*1.55*controlScale-sim.rollRate*(1.65+authority*1.05);
+ const controlScale=clamp(authority*(1+clamp(sim.speed/220,0,.55)),.22,2.05);
+ // Fighter response: the stick commands angular acceleration directly. Neutral input
+ // preserves the current attitude instead of forcing the jet back toward level.
+ const pitchAccel=elevator*3.15*controlScale-sim.pitchRate*.34;
+ const rollAccel=aileron*7.4*controlScale-sim.rollRate*.48;
  const coordinatedYaw=sim.speed>12?9.80665*Math.tan(sim.roll)/sim.speed:0;
  const yawAccel=(coordinatedYaw-sim.yawRate)*1.6-rudder*.9*controlScale-beta*1.25;
- sim.pitchRate=clamp(sim.pitchRate+pitchAccel*dt,-1.05,1.05);
- sim.rollRate=clamp(sim.rollRate+rollAccel*dt,-2.1,2.1);
+ sim.pitchRate=clamp(sim.pitchRate+pitchAccel*dt,-2.35,2.35);
+ sim.rollRate=clamp(sim.rollRate+rollAccel*dt,-3.25,3.25);
  if(sim.onGround){
   // Crosswind creates sideslip, but must not yaw the aircraft while it is parked or rolling straight.
   // Keep the nose aligned with the runway until airborne; deliberate rudder input remains available for steering.
   sim.yawRate=clamp(rudder*0.12*controlScale,-0.16,0.16);
  }else{
-  sim.yawRate=clamp(sim.yawRate+yawAccel*dt,-1.2,1.2);
+  sim.yawRate=clamp(sim.yawRate+yawAccel*dt,-1.85,1.85);
  }
- sim.pitch=clamp(sim.pitch+sim.pitchRate*dt,-.75,.75);
- sim.roll=clamp(sim.roll+sim.rollRate*dt,-1.45,1.45);
+ sim.pitch=clamp(sim.pitch+sim.pitchRate*dt,-1.22,1.22);
+ sim.roll=clamp(sim.roll+sim.rollRate*dt,-1.55,1.55);
  sim.yaw+=sim.yawRate*dt;
  if(sim.onGround){
   // Hard-lock heading to the runway: no crosswind drift, yaw integration or idle rudder can steer the parked/rolling jet.
