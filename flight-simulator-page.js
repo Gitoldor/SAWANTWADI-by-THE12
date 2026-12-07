@@ -358,9 +358,24 @@ function assistedTakeoff(reason='ASSISTED TAKEOFF'){
 function updateHUD(ground){const agl=Math.max(0,plane.position.y-ground),kmh=sim.speed*3.6,hdg=(-sim.yaw*180/Math.PI+360)%360;$('alt').textContent=Math.round(agl).toLocaleString('en-IN');$('speed').textContent=Math.round(kmh);$('heading').textContent=String(Math.round(hdg)).padStart(3,'0')+'°';$('vsi').textContent=(sim.vs>=0?'+':'')+sim.vs.toFixed(1);$('throttleValue').textContent=Math.round(sim.throttle*100)+'%';$('mach').textContent=sim.mach.toFixed(2);$('aoa').textContent=(sim.aoa*180/Math.PI).toFixed(1)+'°';$('gload').textContent=sim.gLoad.toFixed(1);$('fuel').textContent=Math.round(sim.fuelKg/3200*100)+'%';$('rpm').textContent=Math.round(sim.engineRPM*100)+'%';$('wind').textContent=Math.round(Math.hypot(sim.windX,sim.windZ))+' M/S';$('trim').textContent=(sim.trim>=0?'+':'')+Math.round(sim.trim*100);$('status').textContent=sim.stall?'STALL · LOWER NOSE':sim.onGround?'RUNWAY · '+Math.round(kmh)+' KM/H · PITCH '+(sim.pitch*180/Math.PI).toFixed(0)+'°':sim.brake?'AIR BRAKE · DEPLOYED':sim.autopilot?'AUTOPILOT · ALT '+Math.round(sim.targetAltitude)+' M':'AIRBORNE · '+sim.gLoad.toFixed(1)+' G';$('status').style.color=sim.stall?'#ff9d85':'#fff';if(checkpoints.length)updateMission()}
 
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(plane&&worldReady){if(!paused&&!crashed)updatePhysics(dt);sendMultiplayerState();updateRemoteJets();updateOcean(gameTime);renderer.render(scene,camera)}}
-function setupControls(){const base=$('stick'),knob=$('knob');function update(e){const r=base.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),max=r.width*.32,len=Math.hypot(dx,dy),k=len>max?max/len:1;stick.x=clamp(dx*k/max,-1,1);stick.y=clamp(dy*k/max,-1,1);knob.style.left='calc(50% + '+dx*k+'px)';knob.style.top='calc(50% + '+dy*k+'px)'}function release(){stick.x=0;stick.y=0;stick.active=false;stick.pointer=null;knob.style.left='50%';knob.style.top='50%'}
-base.addEventListener('pointerdown',e=>{e.preventDefault();stick.active=true;stick.pointer=e.pointerId;base.setPointerCapture(e.pointerId);update(e)});base.addEventListener('pointermove',e=>{if(stick.active&&e.pointerId===stick.pointer)update(e)});base.addEventListener('pointerup',release);base.addEventListener('pointercancel',release);
-$('throttle').addEventListener('input',e=>sim.throttle=Number(e.target.value)/100);
+function setupControls(){
+  const leftBase=$('stick'),leftKnob=$('knob'),rightBase=$('stickRight'),rightKnob=$('knobRight');
+  const bindAxis=(base,knob,axis)=>{
+   const state={active:false,pointer:null};
+   function update(e){
+    const r=base.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),max=r.width*.32;
+    const raw=axis==='y'?dy:dx,offset=clamp(raw,-max,max),value=clamp(offset/max,-1,1);
+    if(axis==='y')stick.y=value;else stick.x=value;
+    knob.style.left=axis==='x'?'calc(50% + '+offset+'px)':'50%';
+    knob.style.top=axis==='y'?'calc(50% + '+offset+'px)':'50%';
+   }
+   function release(){if(axis==='y')stick.y=0;else stick.x=0;state.active=false;state.pointer=null;knob.style.left='50%';knob.style.top='50%'}
+   base.addEventListener('pointerdown',e=>{e.preventDefault();state.active=true;state.pointer=e.pointerId;base.setPointerCapture(e.pointerId);update(e)});
+   base.addEventListener('pointermove',e=>{if(state.active&&e.pointerId===state.pointer)update(e)});
+   ['pointerup','pointercancel','lostpointercapture'].forEach(type=>base.addEventListener(type,release));
+  };
+  bindAxis(leftBase,leftKnob,'y');bindAxis(rightBase,rightKnob,'x');
+  $('throttle').addEventListener('input',e=>sim.throttle=Number(e.target.value)/100);
 $('moreControls').addEventListener('click',()=>{
  const panel=$('advancedControls'),open=panel.hidden;
  panel.hidden=!open;$('moreControls').setAttribute('aria-expanded',String(open));
@@ -370,7 +385,7 @@ const rudderDown=(value)=>{rudderInput=value};['rudderLeft','rudderRight'].forEa
 $('brake').addEventListener('click',()=>{sim.brake=!sim.brake;$('brake').querySelector('span').textContent=sim.brake?'ON':'OFF'});
 $('flaps').addEventListener('click',()=>{setFlaps((sim.flaps+1)%3);notice('Flaps '+(sim.flaps===0?'retracted':sim.flaps===1?'10 degrees':'25 degrees'))});
 $('gear').addEventListener('click',toggleGear);
-$('level').addEventListener('click',()=>{sim.roll=0;sim.pitch=0;sim.rollRate=0;sim.pitchRate=0;sim.yawRate=0;stick.x=0;stick.y=0;knob.style.left='50%';knob.style.top='50%';notice('Wings level · attitude stabilized')});
+$('level').addEventListener('click',()=>{sim.roll=0;sim.pitch=0;sim.rollRate=0;sim.pitchRate=0;sim.yawRate=0;stick.x=0;stick.y=0;$('knob').style.left='50%';$('knob').style.top='50%';$('knobRight').style.left='50%';$('knobRight').style.top='50%';notice('Wings level · attitude stabilized')});
 $('autopilot').addEventListener('click',()=>{if(sim.onGround){notice('Autopilot available after takeoff');return}sim.autopilot=!sim.autopilot;if(sim.autopilot){sim.targetAltitude=sim.y;sim.targetHeading=sim.yaw;notice('Autopilot engaged · altitude and heading hold')}else notice('Autopilot disconnected');$('autopilot').querySelector('span').textContent=sim.autopilot?'ON':'OFF'});
 $('cam').addEventListener('click',()=>{sim.cameraMode=(sim.cameraMode+1)%4;$('cam').querySelector('span').textContent=['CHASE','COCKPIT','SIDE','FREE'][sim.cameraMode];notice(['Chase camera','Cockpit camera','Cinematic side camera','Free camera · drag to look around'][sim.cameraMode])});
 $('continueFloat').addEventListener('click',()=>{waterborne=true;paused=false;$('crash').hidden=true;document.body.classList.remove('paused');$('pause').textContent='PAUSE';notice('FLOATING ON WATER · RESTART ANYTIME')});
