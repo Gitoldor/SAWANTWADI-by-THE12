@@ -16,25 +16,25 @@
       .menu-account-dock {
         position:fixed; left:0; right:0; bottom:0; z-index:2147483000;
         padding:10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
-        background:#159447;
+        background:#b9dfc2;
         -webkit-backdrop-filter:blur(20px) saturate(1.4);
         backdrop-filter:blur(20px) saturate(1.4);
-        border-top:1px solid rgba(0,70,25,.22);
-        box-shadow:0 -7px 22px rgba(0,70,25,.16);
+        border-top:1px solid rgba(45,110,60,.14);
+        box-shadow:0 -7px 22px rgba(40,90,50,.08);
       }
       .menu-account-dock .list-item {
         display:flex; align-items:center; gap:12px;
         width:100%; min-height:68px; margin:0; padding:9px 12px;
-        border:1px solid rgba(145,0,0,.18); border-radius:18px;
-        background:#e53935; color:#fff; opacity:1; transform:none;
-        animation:none; box-shadow:0 3px 12px rgba(90,0,0,.18);
+        border:1px solid rgba(175,70,70,.12); border-radius:18px;
+        background:#e9a3a3; color:#fff; opacity:1; transform:none;
+        animation:none; box-shadow:0 2px 9px rgba(120,55,55,.10);
         text-decoration:none; -webkit-tap-highlight-color:transparent;
       }
       .menu-account-dock .feed-icon {
         display:flex; align-items:center; justify-content:center;
         flex:0 0 48px; width:48px; height:48px; overflow:hidden;
-        border-radius:14px; background:rgba(255,255,255,.16);
-        border:1px solid rgba(255,255,255,.22);
+        border-radius:14px; background:rgba(255,255,255,.34);
+        border:1px solid rgba(255,255,255,.42);
       }
       .menu-account-dock .feed-icon img {
         display:block; width:100%; height:100%; object-fit:cover;
@@ -63,7 +63,7 @@
         flex:0 0 18px; width:18px; height:18px; color:#fff;
       }
       .menu-account-dock .list-item:active {
-        background:#cf2929; transform:scale(.99);
+        background:#dc9090; transform:scale(.99);
       }
       .menu-account-dock .list-item:focus-visible {
         outline:2px solid #fff; outline-offset:3px;
