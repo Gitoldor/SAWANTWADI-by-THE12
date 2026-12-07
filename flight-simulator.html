@@ -20,14 +20,19 @@ header{position:absolute;top:calc(12px + env(safe-area-inset-top));left:14px;rig
 #reticle:before{left:16px;top:0;width:1px;height:34px}#reticle:after{left:0;top:16px;width:34px;height:1px}
 #reticle i{position:absolute;left:13px;top:13px;width:7px;height:7px;border:1px solid #fff;border-radius:50%}
 #controls{position:absolute;left:13px;right:13px;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;align-items:flex-end;justify-content:space-between;gap:10px;pointer-events:none}
-#stick{width:132px;height:132px;flex:none;position:relative;border:1px solid rgba(255,255,255,.24);border-radius:50%;background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.19),rgba(9,14,22,.76) 68%);box-shadow:0 16px 40px #0007,inset 0 1px #ffffff27;backdrop-filter:blur(12px);touch-action:none;pointer-events:auto}
+#stick{width:158px;height:158px;flex:none;position:relative;border:1px solid rgba(255,255,255,.24);border-radius:50%;background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.19),rgba(9,14,22,.76) 68%);box-shadow:0 16px 40px #0007,inset 0 1px #ffffff27;backdrop-filter:blur(12px);touch-action:none;pointer-events:auto}
 #stick:before{content:"PITCH / ROLL";position:absolute;inset:0;display:grid;place-items:center;color:#ffffff65;font-size:8px;font-weight:900;letter-spacing:.12em}
-#knob{position:absolute;left:50%;top:50%;width:52px;height:52px;transform:translate(-50%,-50%);border-radius:50%;border:1px solid #ffffff65;background:linear-gradient(145deg,#f7f9fc,#9da8b8);box-shadow:0 6px 18px #0009,inset 0 1px #fff;pointer-events:none}
+#knob{position:absolute;left:50%;top:50%;width:60px;height:60px;transform:translate(-50%,-50%);border-radius:50%;border:1px solid #ffffff65;background:linear-gradient(145deg,#f7f9fc,#9da8b8);box-shadow:0 6px 18px #0009,inset 0 1px #fff;pointer-events:none}
 .right-controls{display:flex;flex-direction:column;align-items:flex-end;gap:7px;pointer-events:auto}
 .control-row{display:flex;gap:7px;align-items:center}
 .ctrl{min-width:54px;height:43px;border:1px solid var(--line);border-radius:13px;background:var(--glass);color:#fff;font-size:11px;font-weight:900;backdrop-filter:blur(14px);box-shadow:0 8px 22px #0005;touch-action:manipulation}
 .ctrl:active,.pill:active{transform:scale(.95);background:#fff;color:#111}
 .ctrl span{display:block;color:#aab6c5;font-size:7px;letter-spacing:.1em;margin-top:3px}
+
+.yaw-controls{width:100%;gap:7px}
+.yaw-btn{flex:1;min-width:0;height:52px;font-size:12px;letter-spacing:.04em;border-color:rgba(255,255,255,.28);background:rgba(18,30,45,.86);touch-action:none;user-select:none;-webkit-user-select:none}
+.yaw-btn span{font-size:7px;letter-spacing:.12em}
+.yaw-btn:active{background:#e8eef5;color:#111;transform:scale(.97)}
 #throttleBox{width:min(174px,45vw);padding:8px 10px;border:1px solid var(--line);border-radius:13px;background:var(--glass);backdrop-filter:blur(14px);box-shadow:0 8px 22px #0005}
 #throttleTop{display:flex;justify-content:space-between;align-items:center;font-size:8px;font-weight:900;letter-spacing:.12em;color:#c2ccd8}
 #throttleValue{color:#fff;font-size:10px}
@@ -49,8 +54,8 @@ header{position:absolute;top:calc(12px + env(safe-area-inset-top));left:14px;rig
 #pauseOverlay{position:absolute;inset:0;z-index:7;display:none;place-items:center;background:#05080e66;backdrop-filter:blur(8px);font-size:14px;font-weight:900;letter-spacing:.2em;pointer-events:none}
 body.paused #pauseOverlay{display:grid}
 @keyframes spin{to{transform:rotate(360deg)}}
-@media(max-width:370px){#stick{width:116px;height:116px}#knob{width:46px;height:46px}.metric{padding:8px 7px}.metric strong{font-size:16px}.ctrl{min-width:48px;height:40px}}
-@media(min-width:700px){#controls{left:28px;right:28px;bottom:24px}#stick{width:150px;height:150px}#knob{width:58px;height:58px}.hud{max-width:560px;left:22px;right:auto}.right-controls{margin-right:10px}}
+@media(max-width:370px){#stick{width:140px;height:140px}#knob{width:54px;height:54px}.metric{padding:8px 7px}.metric strong{font-size:16px}.ctrl{min-width:48px;height:40px}}
+@media(min-width:700px){#controls{left:28px;right:28px;bottom:24px}#stick{width:174px;height:174px}#knob{width:66px;height:66px}.hud{max-width:560px;left:22px;right:auto}.right-controls{margin-right:10px}}
 
 /* Beginner-friendly landscape cockpit */
 .more-controls-toggle{width:100%;height:34px;min-width:0;font-size:9px;letter-spacing:.1em}
@@ -67,13 +72,14 @@ body.paused #pauseOverlay{display:grid}
  #flightData,#status,#networkStatus,#mission,#attrib{display:none}
  #reticle{top:47%;width:26px;height:26px}#reticle:before{height:26px;left:12px}#reticle:after{width:26px;top:12px}
  #controls{left:12px;right:12px;bottom:max(8px,env(safe-area-inset-bottom));align-items:flex-end;gap:12px}
- #stick{width:112px;height:112px}
+ #stick{width:126px;height:126px}
  #stick:before{font-size:7px;content:"STEER"}
- #knob{width:42px;height:42px}
+ #knob{width:48px;height:48px}
  .right-controls{width:min(230px,38vw);gap:5px}
  .control-row{gap:5px}
  .ctrl{min-width:50px;height:35px;border-radius:10px;font-size:9px;padding:3px 6px}
  .ctrl span{font-size:6px;margin-top:2px}
+ .yaw-btn{height:42px;font-size:10px}
  #throttleBox{width:100%;padding:6px 9px;border-radius:10px}
  #throttleTop{font-size:7px}#throttle{height:20px;margin:2px 0 0}
  .more-controls-toggle{height:28px}
@@ -84,8 +90,8 @@ body.paused #pauseOverlay{display:grid}
 @media (orientation:landscape) and (max-height:430px){
  .hud{top:42px;width:285px}
  .metric strong{font-size:12px}
- #stick{width:94px;height:94px}
- #knob{width:36px;height:36px}
+ #stick{width:112px;height:112px}
+ #knob{width:42px;height:42px}
  #controls{bottom:5px}
  .right-controls{width:205px}
  header .brand{display:none}
@@ -108,6 +114,10 @@ body.paused #pauseOverlay{display:grid}
 <div id="controls">
  <div id="stick"><div id="knob"></div></div>
  <div class="right-controls">
+  <div class="control-row yaw-controls">
+   <button class="ctrl yaw-btn" id="rudderLeft">◀ YAW<span>LEFT · HOLD</span></button>
+   <button class="ctrl yaw-btn" id="rudderRight">YAW ▶<span>RIGHT · HOLD</span></button>
+  </div>
   <div class="control-row primary-controls">
    <button class="ctrl" id="cam">CAM<span>CHASE</span></button>
    <button class="ctrl" id="level">LEVEL<span>WINGS</span></button>
@@ -116,7 +126,7 @@ body.paused #pauseOverlay{display:grid}
   <button class="ctrl more-controls-toggle" id="moreControls" aria-expanded="false">MORE CONTROLS <span>＋</span></button>
   <div id="advancedControls" hidden>
    <div class="control-row"><button class="ctrl" id="autopilot">AUTO PILOT<span>OFF</span></button><button class="ctrl" id="flaps">FLAPS<span>10°</span></button><button class="ctrl" id="gear">GEAR<span>DOWN</span></button></div>
-   <div class="control-row"><button class="ctrl" id="brake">BRAKES<span>OFF</span></button><button class="ctrl" id="rudderLeft">YAW<span>LEFT</span></button><button class="ctrl" id="rudderRight">YAW<span>RIGHT</span></button></div>
+   <div class="control-row"><button class="ctrl" id="brake">BRAKES<span>OFF</span></button></div>
    <div class="control-row"><button class="ctrl" id="gps">◎<span>GPS START</span></button></div>
   </div>
  </div>
@@ -124,6 +134,6 @@ body.paused #pauseOverlay{display:grid}
 <div id="attrib">© OpenTopoMap · © OpenStreetMap contributors · Elevation © AWS Open Data</div><div id="pauseOverlay">PAUSED</div>
 <div id="crash" hidden><div class="crashCard"><small>FLIGHT INTERRUPTED</small><strong id="crashTitle">HARD LANDING</strong><p id="crashText">Aircraft contact with terrain.</p><button id="continueFloat" hidden>CONTINUE FLOATING</button><button id="restart">RESTART FLIGHT</button></div></div><div id="loading"><div class="loadbox"><div class="spinner"></div><div id="loadTitle">PREPARING FLIGHT WORLD</div><div id="loadSub">Building terrain, scenery and aircraft</div></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js" defer></script>
-<script src="./flight-simulator-page.js?v=20261207fighterresponse2" defer></script>
+<script src="./flight-simulator-page.js?v=20261207yawcontrols1" defer></script>
 </body>
 </html>
