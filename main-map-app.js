@@ -485,10 +485,23 @@ function enterMax3DExperience() {
   orientationGate.textContent = 'ROTATE YOUR DEVICE TO LANDSCAPE';
   orientationGate.style.cssText = 'position:absolute;inset:0;z-index:2;display:none;align-items:center;justify-content:center;padding:28px;text-align:center;background:#000;color:#fff;font:700 14px/1.5 Inter,system-ui,sans-serif;letter-spacing:.12em;';
   overlay.appendChild(orientationGate);
+  const photoSwipe = document.getElementById('photoSwipePlugin');
   const update3DOrientation = () => {
     const portrait = window.matchMedia && window.matchMedia('(orientation: portrait)').matches;
     orientationGate.style.display = portrait ? 'flex' : 'none';
     frame.style.visibility = portrait ? 'hidden' : 'visible';
+
+    // Keep PhotoSwipe active in portrait; fade and disable it only in landscape.
+    document.body.classList.toggle('sho-max-3d-landscape', !portrait);
+    if (photoSwipe) {
+      if (portrait) {
+        photoSwipe.removeAttribute('inert');
+        photoSwipe.removeAttribute('aria-hidden');
+      } else {
+        photoSwipe.setAttribute('inert', '');
+        photoSwipe.setAttribute('aria-hidden', 'true');
+      }
+    }
   };
   update3DOrientation();
   window.addEventListener('resize', update3DOrientation, { passive: true });
@@ -499,12 +512,6 @@ function enterMax3DExperience() {
       if (lockResult && typeof lockResult.catch === 'function') lockResult.catch(() => {});
     }
   } catch (_) {}
-
-  const photoSwipe = document.getElementById('photoSwipePlugin');
-  if (photoSwipe) {
-    photoSwipe.setAttribute('inert', '');
-    photoSwipe.setAttribute('aria-hidden', 'true');
-  }
 
   app.appendChild(overlay);
   max3DExperienceFrame = { overlay, frame, mapContainer, previousMapDisplay, update3DOrientation };
@@ -523,10 +530,15 @@ function enterMax3DExperience() {
       }
       body.sho-max-3d-experience #sho-max-3d-experience { visibility:visible !important; }
       body.sho-max-3d-experience #photoSwipePlugin {
+        opacity:1 !important;
+        transform:translate3d(0,0,0) !important;
+        pointer-events:auto !important;
+        transition:opacity .42s ease, transform .42s ease !important;
+      }
+      body.sho-max-3d-experience.sho-max-3d-landscape #photoSwipePlugin {
         opacity:0 !important;
         transform:translate3d(0,14px,0) !important;
         pointer-events:none !important;
-        transition:opacity .42s ease, transform .42s ease !important;
       }
     `;
     document.head.appendChild(isolationStyle);
@@ -593,7 +605,7 @@ function exitMax3DExperience() {
   });
   max3DHandlerStates = [];
   max3DExperienceFrame = null;
-  document.body.classList.remove('sho-max-3d-experience');
+  document.body.classList.remove('sho-max-3d-experience', 'sho-max-3d-landscape');
   if (window.Sho1re1Drive && window.Sho1re1Drive.resumeFrom3D) window.Sho1re1Drive.resumeFrom3D();
   requestAnimationFrame(() => map.invalidateSize({ pan: false }));
 }
