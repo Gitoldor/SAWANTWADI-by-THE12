@@ -186,6 +186,32 @@ try{const res=await fetch('https://overpass-api.de/api/interpreter?data='+encode
 for(const el of elements){if(!el.center)continue;const p=worldFromLngLat(el.center.lat,el.center.lon);if(Math.abs(p.x)>origin.tileSize*1.4||Math.abs(p.z)>origin.tileSize*1.4||(Math.abs(p.x-runwayStart.x)<34&&p.z<runwayStart.z+24&&p.z>runwayStart.z-710))continue;const tags=el.tags||{},levels=parseFloat(tags['building:levels'])||0,tagH=parseFloat(tags.height)||0,h=clamp(tagH||levels*3||5+Math.random()*8,3,48),w=8+Math.random()*12,d=7+Math.random()*12;dummy.position.set(p.x,elevationAt(p.x,p.z)+h/2,p.z);dummy.scale.set(w,h,d);dummy.rotation.set(0,Math.random()*.35,0);dummy.updateMatrix();mesh.setMatrixAt(count,dummy.matrix);mesh.setColorAt(count,new THREE.Color().setHSL(.53+Math.random()*.05,.08,.56+Math.random()*.16));count++}
 mesh.count=count;mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.computeBoundingSphere();worldGroup.add(mesh);buildingsReady=true;notice('Local 3D buildings loaded')}
 catch(e){console.warn('3D building data unavailable:',e);notice('Flying over terrain · detailed buildings unavailable')}}
+
+let waterMesh=null,waterUniforms=null;
+function makeOcean(){
+ const span=origin.tileSize*3;
+ const geometry=new THREE.PlaneGeometry(span,span,128,128);
+ const material=new THREE.MeshPhysicalMaterial({color:0x287f9e,metalness:.12,roughness:.22,clearcoat:.9,clearcoatRoughness:.16,reflectivity:.65});
+ material.onBeforeCompile=shader=>{
+  shader.uniforms.uOceanTime={value:0};waterUniforms=shader.uniforms;
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nuniform float uOceanTime;');
+  shader.vertexShader=shader.vertexShader.replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
+   float wx=position.x; float wz=position.y;
+   float d1=0.010*cos(wx*0.010+uOceanTime*1.15)*sin(wz*0.008-uOceanTime*.72);
+   float d2=0.007*cos((wx+wz)*0.017-uOceanTime*1.55);
+   objectNormal=normalize(vec3(-d1,-d2,1.0));`);
+  shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+   float waveA=1.05*sin(wx*0.010+uOceanTime*1.15)*sin(wz*0.008-uOceanTime*.72);
+   float waveB=.48*sin((wx+wz)*0.017-uOceanTime*1.55);
+   float waveC=.22*sin(wz*.031+uOceanTime*1.9);
+   transformed.z += waveA+waveB+waveC;`);
+ };
+ const mesh=new THREE.Mesh(geometry,material);
+ mesh.rotation.x=-Math.PI/2;mesh.position.set(0,.25,0);mesh.frustumCulled=false;
+ mesh.renderOrder=0;scene.add(mesh);waterMesh=mesh;
+}
+function updateOcean(time){if(waterUniforms&&waterUniforms.uOceanTime)waterUniforms.uOceanTime.value=time}
+
 function createScene(){scene=new THREE.Scene();scene.background=new THREE.Color(0x88b8da);scene.fog=new THREE.FogExp2(0x9bbbd0,.000012);camera=new THREE.PerspectiveCamera(67,innerWidth/innerHeight,.2,65000);camera.position.set(0,170,215);
 renderer=new THREE.WebGLRenderer({canvas:$('sim'),antialias:false,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(innerWidth,innerHeight,false);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
 scene.add(new THREE.HemisphereLight(0xd9edff,0x59664d,1.5));const sun=new THREE.DirectionalLight(0xfff0d5,2.1);sun.position.set(-5000,9000,4000);scene.add(sun);worldGroup=new THREE.Group();scene.add(worldGroup);clock=new THREE.Clock();
@@ -206,6 +232,12 @@ function assistedTakeoff(reason='ASSISTED TAKEOFF'){
  gameTime+=dt;
  const oldSpeed=sim.speed;
  let elevator=clamp(-stick.y+sim.trim,-1,1),aileron=clamp(-stick.x,-1,1),rudder=clamp(rudderInput,-1,1);
+ // Gentle flight-assist: when the stick is released, ease the aircraft back
+ // toward level instead of letting a beginner fight a persistent bank.
+ if(!sim.autopilot&&!sim.onGround&&!stick.active&&Math.abs(stick.x)<.08&&Math.abs(stick.y)<.08){
+  aileron=clamp(-sim.roll*.82-sim.rollRate*.38,-.42,.42);
+  elevator=clamp((.035-sim.pitch)*.62-sim.pitchRate*.34+sim.trim,-.34,.34);
+ }
  if(sim.autopilot&&!sim.onGround){
   if(Math.abs(stick.x)>.18||Math.abs(stick.y)>.18||Math.abs(rudderInput)>.18){sim.autopilot=false;$('autopilot').querySelector('span').textContent='OFF';notice('AUTOPILOT DISCONNECTED · PILOT INPUT')}
   else{
@@ -263,8 +295,8 @@ function assistedTakeoff(reason='ASSISTED TAKEOFF'){
  const buffet=clamp((Math.abs(sim.aoa)-stallAlpha+.015)/.09,0,1);
  sim.stall=!sim.onGround&&(sim.speed<66-sim.flaps*5||Math.abs(sim.aoa)>stallAlpha);
  const controlScale=authority*(1+clamp(sim.speed/250,0,.3));
- const pitchAccel=elevator*1.05*controlScale-sim.pitchRate*(1.05+authority*.7);
- const rollAccel=aileron*2.15*controlScale-sim.rollRate*(1.3+authority*.9);
+ const pitchAccel=elevator*.78*controlScale-sim.pitchRate*(1.25+authority*.85);
+ const rollAccel=aileron*1.55*controlScale-sim.rollRate*(1.65+authority*1.05);
  const coordinatedYaw=sim.speed>12?9.80665*Math.tan(sim.roll)/sim.speed:0;
  const yawAccel=(coordinatedYaw-sim.yawRate)*1.6-rudder*.9*controlScale-beta*1.25;
  sim.pitchRate=clamp(sim.pitchRate+pitchAccel*dt,-1.05,1.05);
@@ -316,10 +348,15 @@ function assistedTakeoff(reason='ASSISTED TAKEOFF'){
 }
 function updateHUD(ground){const agl=Math.max(0,plane.position.y-ground),kmh=sim.speed*3.6,hdg=(-sim.yaw*180/Math.PI+360)%360;$('alt').textContent=Math.round(agl).toLocaleString('en-IN');$('speed').textContent=Math.round(kmh);$('heading').textContent=String(Math.round(hdg)).padStart(3,'0')+'°';$('vsi').textContent=(sim.vs>=0?'+':'')+sim.vs.toFixed(1);$('throttleValue').textContent=Math.round(sim.throttle*100)+'%';$('mach').textContent=sim.mach.toFixed(2);$('aoa').textContent=(sim.aoa*180/Math.PI).toFixed(1)+'°';$('gload').textContent=sim.gLoad.toFixed(1);$('fuel').textContent=Math.round(sim.fuelKg/3200*100)+'%';$('rpm').textContent=Math.round(sim.engineRPM*100)+'%';$('wind').textContent=Math.round(Math.hypot(sim.windX,sim.windZ))+' M/S';$('trim').textContent=(sim.trim>=0?'+':'')+Math.round(sim.trim*100);$('status').textContent=sim.stall?'STALL · LOWER NOSE':sim.onGround?'RUNWAY · '+Math.round(kmh)+' KM/H · PITCH '+(sim.pitch*180/Math.PI).toFixed(0)+'°':sim.brake?'AIR BRAKE · DEPLOYED':sim.autopilot?'AUTOPILOT · ALT '+Math.round(sim.targetAltitude)+' M':'AIRBORNE · '+sim.gLoad.toFixed(1)+' G';$('status').style.color=sim.stall?'#ff9d85':'#fff';if(checkpoints.length)updateMission()}
 
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(plane&&worldReady){if(!paused&&!crashed)updatePhysics(dt);sendMultiplayerState();updateRemoteJets();renderer.render(scene,camera)}}
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(plane&&worldReady){if(!paused&&!crashed)updatePhysics(dt);sendMultiplayerState();updateRemoteJets();updateOcean(gameTime);renderer.render(scene,camera)}}
 function setupControls(){const base=$('stick'),knob=$('knob');function update(e){const r=base.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),max=r.width*.32,len=Math.hypot(dx,dy),k=len>max?max/len:1;stick.x=clamp(dx*k/max,-1,1);stick.y=clamp(dy*k/max,-1,1);knob.style.left='calc(50% + '+dx*k+'px)';knob.style.top='calc(50% + '+dy*k+'px)'}function release(){stick.x=0;stick.y=0;stick.active=false;stick.pointer=null;knob.style.left='50%';knob.style.top='50%'}
 base.addEventListener('pointerdown',e=>{e.preventDefault();stick.active=true;stick.pointer=e.pointerId;base.setPointerCapture(e.pointerId);update(e)});base.addEventListener('pointermove',e=>{if(stick.active&&e.pointerId===stick.pointer)update(e)});base.addEventListener('pointerup',release);base.addEventListener('pointercancel',release);
 $('throttle').addEventListener('input',e=>sim.throttle=Number(e.target.value)/100);
+$('moreControls').addEventListener('click',()=>{
+ const panel=$('advancedControls'),open=panel.hidden;
+ panel.hidden=!open;$('moreControls').setAttribute('aria-expanded',String(open));
+ $('moreControls').innerHTML=open?'LESS CONTROLS <span>−</span>':'MORE CONTROLS <span>＋</span>';
+});
 const rudderDown=(value)=>{rudderInput=value};['rudderLeft','rudderRight'].forEach((id,index)=>{const b=$(id),value=index===0?-1:1;b.addEventListener('pointerdown',e=>{e.preventDefault();rudderDown(value);try{b.setPointerCapture(e.pointerId)}catch(_){}});['pointerup','pointercancel','lostpointercapture'].forEach(type=>b.addEventListener(type,()=>rudderDown(0)))});
 $('brake').addEventListener('click',()=>{sim.brake=!sim.brake;$('brake').querySelector('span').textContent=sim.brake?'ON':'OFF'});
 $('flaps').addEventListener('click',()=>{setFlaps((sim.flaps+1)%3);notice('Flaps '+(sim.flaps===0?'retracted':sim.flaps===1?'10 degrees':'25 degrees'))});
