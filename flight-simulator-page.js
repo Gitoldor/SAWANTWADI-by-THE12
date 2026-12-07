@@ -239,10 +239,10 @@ function assistedTakeoff(reason='ASSISTED TAKEOFF'){
  // bank and pitch. Active rate damping stops runaway rotation and makes
  // the aircraft follow the pilot's hand accurately.
  if(!sim.autopilot&&!sim.onGround){
-  const targetBank=clamp(-stick.x*.92,-1.05,1.05);
-  const targetPitch=clamp(.045-stick.y*.30,-.30,.36);
-  aileron=clamp((targetBank-sim.roll)*1.65-sim.rollRate*1.25,-.82,.82);
-  elevator=clamp((targetPitch-sim.pitch)*1.9-sim.pitchRate*1.35+sim.trim*.18,-.72,.72);
+  const targetBank=clamp(-stick.x*1.12,-1.18,1.18);
+  const targetPitch=clamp(.035-stick.y*.40,-.40,.44);
+  aileron=clamp((targetBank-sim.roll)*2.15-sim.rollRate*1.35,-.96,.96);
+  elevator=clamp((targetPitch-sim.pitch)*2.35-sim.pitchRate*1.45+sim.trim*.18,-.88,.88);
  }
  if(sim.autopilot&&!sim.onGround){
   if(Math.abs(stick.x)>.18||Math.abs(stick.y)>.18||Math.abs(rudderInput)>.18){sim.autopilot=false;$('autopilot').querySelector('span').textContent='OFF';notice('AUTOPILOT DISCONNECTED · PILOT INPUT')}
@@ -300,15 +300,15 @@ function assistedTakeoff(reason='ASSISTED TAKEOFF'){
  sim.aoa=sim.pitch-flightPath;
  const buffet=clamp((Math.abs(sim.aoa)-stallAlpha+.015)/.09,0,1);
  sim.stall=!sim.onGround&&(sim.speed<66-sim.flaps*5||Math.abs(sim.aoa)>stallAlpha);
- const controlScale=clamp(authority*(1+clamp(sim.speed/220,0,.55)),.22,2.05);
- // Fighter response: the stick commands angular acceleration directly. Neutral input
- // preserves the current attitude instead of forcing the jet back toward level.
- const pitchAccel=elevator*1.15*controlScale-sim.pitchRate*2.1;
- const rollAccel=aileron*2.0*controlScale-sim.rollRate*2.4;
+ const controlScale=clamp(authority*(1+clamp(sim.speed/200,0,.65)),.22,2.35);
+ // Fighter response: the stick commands a target attitude with stronger authority.
+ // Rate damping keeps fast manoeuvres precise without allowing runaway rotation.
+ const pitchAccel=elevator*1.45*controlScale-sim.pitchRate*2.25;
+ const rollAccel=aileron*2.55*controlScale-sim.rollRate*2.65;
  const coordinatedYaw=sim.speed>12?9.80665*Math.tan(sim.roll)/sim.speed:0;
  const yawAccel=(coordinatedYaw-sim.yawRate)*1.6-rudder*.9*controlScale-beta*1.25;
- sim.pitchRate=clamp(sim.pitchRate+pitchAccel*dt,-1.05,1.05);
- sim.rollRate=clamp(sim.rollRate+rollAccel*dt,-1.55,1.55);
+ sim.pitchRate=clamp(sim.pitchRate+pitchAccel*dt,-1.30,1.30);
+ sim.rollRate=clamp(sim.rollRate+rollAccel*dt,-1.95,1.95);
  if(sim.onGround){
   // Crosswind creates sideslip, but must not yaw the aircraft while it is parked or rolling straight.
   // Keep the nose aligned with the runway until airborne; deliberate rudder input remains available for steering.
