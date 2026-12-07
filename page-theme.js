@@ -50,6 +50,16 @@
       --sho-accent-rgb: ${accent};
     }
 
+    /* Menu page: make its blue identity visible across the full canvas. */
+    ${file === "menu.html" ? `
+      html, body { background: #eaf1ff !important; }
+      body { background-image: linear-gradient(180deg, #eaf1ff 0%, #f1f5ff 48%, #f7f9ff 100%) !important; }
+      .community-header { background: linear-gradient(180deg, rgba(40,100,200,.10), transparent) !important; }
+      .list-item { background-color: rgba(40,100,200,.045); border: 1px solid rgba(40,100,200,.09); }
+      .list-item:active { background-color: #d5e2ff !important; }
+      .feed-icon { background: #d5e2ff; }
+      .feed-icon svg { stroke: #194a9b; }
+    ` : ""}
     /* Give every page a clearly visible identity while retaining its layout. */
     /* Main controls now visibly use this page's colour family. */
     :is(button, .btn, .button, .primary-btn, .action-button):not(.search-toggle-btn):not([class*="media"]):not([class*="player"]) {
