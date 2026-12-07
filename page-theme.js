@@ -47,34 +47,54 @@
       --sho-soft: ${soft};
       --sho-deep: ${deep};
       --sho-wash: ${wash};
+      --sho-accent-rgb: ${accent};
     }
-    /* Restrained monochrome accents: avoid recolouring photos, maps or media. */
-    a:not([class*="brand"]):not([class*="image"]),
-    button:not([class*="media"]):not([class*="player"]),
-    [role="button"] {
+
+    /* Give every page a clearly visible identity while retaining its layout. */
+    :is(button, [role="button"], .btn, .button, .action-button, .icon-button) {
+      accent-color: ${accent};
       -webkit-tap-highlight-color: ${tint};
+    }
+    :is(button, [role="button"], .btn, .button):not(.map-style-btn):not(.saved-posts-btn):not(.search-toggle-btn):not([class*="media"]):not([class*="player"]) {
+      border-color: color-mix(in srgb, ${accent} 30%, transparent);
     }
     :is(.active, .selected, [aria-current="page"], [aria-selected="true"]) {
       --sho-state-accent: ${accent};
     }
-    :is(.active, .selected, [aria-current="page"], [aria-selected="true"]):is(a,button,[role="button"],.nav-chip,.filter-chip) {
-      border-color: ${soft};
+    :is(.active, .selected, [aria-current="page"], [aria-selected="true"]):is(a,button,[role="button"],.nav-chip,.filter-chip,.tab,.category) {
+      background-color: ${accent} !important;
+      border-color: ${accent} !important;
+      color: #fff !important;
+    }
+    :is(.nav-chip, .filter-chip, .tab, .category):not(.active) {
+      border-color: color-mix(in srgb, ${accent} 24%, transparent);
+    }
+    :is(.section-label, .eyebrow, .muted-accent, .section-title, .page-kicker) {
+      color: ${accent};
     }
     :is(input, textarea, select):focus-visible {
       outline-color: ${accent};
       border-color: ${accent};
     }
-    :is(.nav-chip.active, .filter-chip.active, .tab.active, .category.active) {
-      background: ${accent};
-      color: #fff;
-    }
-    :is(.section-label, .eyebrow, .muted-accent) { color: ${deep}; }
     :is(.icon-button, .action-button, .back-button):focus-visible {
       outline: 2px solid ${accent};
       outline-offset: 3px;
     }
+    :is(.icon-button, .action-button, .back-button, .map-style-btn, .saved-posts-btn) {
+      box-shadow: 0 5px 18px color-mix(in srgb, ${accent} 18%, transparent);
+    }
+    :is(.list-item, .menu-item, .setting-item, .feed-item, .option-card, .feature-card, .plan-card, .tool-card) {
+      --sho-item-tint: ${tint};
+    }
+    :is(.list-item, .menu-item, .setting-item, .feed-item, .option-card, .feature-card, .plan-card, .tool-card):focus-visible,
+    :is(.list-item, .menu-item, .setting-item, .feed-item, .option-card, .feature-card, .plan-card, .tool-card):active {
+      background-color: ${tint};
+    }
+    :is(svg [stroke="currentColor"], svg [fill="currentColor"]) {
+      color: ${accent};
+    }
     @media (prefers-reduced-motion: no-preference) {
-      :is(.nav-chip, .filter-chip, .icon-button, .action-button, .back-button) {
+      :is(button, [role="button"], .nav-chip, .filter-chip, .icon-button, .action-button, .back-button) {
         transition-property: color, background-color, border-color, box-shadow, transform;
       }
     }
