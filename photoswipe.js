@@ -213,12 +213,12 @@
     autoplayTimer = setTimeout(showNext, delay);
   }
 
-  function moveToNextSlide() {
+  function moveToNextSlide(manual3DEntry = false) {
     if (!imageElements.length) return false;
 
-    // MAX intentionally pauses on its special slide so the user can swipe
-    // into 3D. Everyone else loops back to slide one after the final slide.
-    if (current >= automaticStopIndex) return false;
+    // MAX autoplay pauses on its special slide, but a deliberate upward
+    // gesture must be allowed to advance from that slide to the 3D artwork.
+    if (current >= automaticStopIndex && !manual3DEntry) return false;
     if (current >= imageElements.length - 1) {
       if (Number.isFinite(automaticStopIndex)) return false;
       current = 0;
@@ -336,11 +336,14 @@
         const touch = event.changedTouches[0];
         if (!isVerticalSwipe({x:startX,y:startY},{x:touch.clientX,y:touch.clientY},"up")) return;
         event.preventDefault();
+        if (!isCarouselDocked() || !window.Sho1re1MapSkin ||
+            typeof window.Sho1re1MapSkin.enter3DExperience !== "function") return;
+
+        // This is a user-triggered transition, so bypass MAX's autoplay stop
+        // index and move from the MAX artwork to the following 3D artwork.
+        if (!moveToNextSlide(true)) return;
         revealed = true;
-        if (isCarouselDocked() && moveToNextSlide() && window.Sho1re1MapSkin &&
-            typeof window.Sho1re1MapSkin.enter3DExperience === "function") {
-          window.Sho1re1MapSkin.enter3DExperience();
-        }
+        window.Sho1re1MapSkin.enter3DExperience();
       }, { passive: false });
 
       // The 3D PhotoSwipe slide itself also supports a downward return gesture.
