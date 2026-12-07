@@ -306,7 +306,7 @@ function assistedTakeoff(reason='ASSISTED TAKEOFF'){
  const pitchAccel=elevator*1.45*controlScale-sim.pitchRate*2.25;
  const rollAccel=aileron*2.55*controlScale-sim.rollRate*2.65;
  const coordinatedYaw=sim.speed>12?9.80665*Math.tan(sim.roll)/sim.speed:0;
- const yawAccel=(coordinatedYaw-sim.yawRate)*1.6-rudder*.9*controlScale-beta*1.25;
+ const yawAccel=(coordinatedYaw-sim.yawRate)*1.9+rudder*1.65*controlScale-beta*1.35;
  sim.pitchRate=clamp(sim.pitchRate+pitchAccel*dt,-1.30,1.30);
  sim.rollRate=clamp(sim.rollRate+rollAccel*dt,-1.95,1.95);
  if(sim.onGround){
@@ -314,7 +314,7 @@ function assistedTakeoff(reason='ASSISTED TAKEOFF'){
   // Keep the nose aligned with the runway until airborne; deliberate rudder input remains available for steering.
   sim.yawRate=clamp(rudder*0.12*controlScale,-0.16,0.16);
  }else{
-  sim.yawRate=clamp(sim.yawRate+yawAccel*dt,-1.85,1.85);
+  sim.yawRate=clamp(sim.yawRate+yawAccel*dt,-2.35,2.35);
  }
  sim.pitch=clamp(sim.pitch+sim.pitchRate*dt,-1.22,1.22);
  sim.roll=clamp(sim.roll+sim.rollRate*dt,-1.55,1.55);
