@@ -51,6 +51,45 @@ body.paused #pauseOverlay{display:grid}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(max-width:370px){#stick{width:116px;height:116px}#knob{width:46px;height:46px}.metric{padding:8px 7px}.metric strong{font-size:16px}.ctrl{min-width:48px;height:40px}}
 @media(min-width:700px){#controls{left:28px;right:28px;bottom:24px}#stick{width:150px;height:150px}#knob{width:58px;height:58px}.hud{max-width:560px;left:22px;right:auto}.right-controls{margin-right:10px}}
+
+/* Beginner-friendly landscape cockpit */
+.more-controls-toggle{width:100%;height:34px;min-width:0;font-size:9px;letter-spacing:.1em}
+.more-controls-toggle span{display:inline;margin:0 0 0 5px;font-size:12px}
+#advancedControls{display:grid;gap:6px;padding:8px;border:1px solid rgba(255,255,255,.13);border-radius:15px;background:rgba(5,10,17,.58);backdrop-filter:blur(14px);max-width:min(300px,52vw)}
+#advancedControls[hidden]{display:none}
+@media (orientation:landscape) and (max-height:600px){
+ header{top:7px;left:10px;right:10px}
+ .brand{font-size:9px}.brand span{display:none}
+ .pill{padding:7px 10px;font-size:8px}
+ .hud{top:48px;left:10px;right:auto;width:min(330px,44vw);grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ .metric{padding:6px 7px;border-radius:9px}
+ .metric small{font-size:6px;letter-spacing:.08em}.metric strong{font-size:14px;margin-top:3px}.metric em{font-size:6px;margin-top:2px}
+ #flightData,#status,#networkStatus,#mission,#attrib{display:none}
+ #reticle{top:47%;width:26px;height:26px}#reticle:before{height:26px;left:12px}#reticle:after{width:26px;top:12px}
+ #controls{left:12px;right:12px;bottom:max(8px,env(safe-area-inset-bottom));align-items:flex-end;gap:12px}
+ #stick{width:112px;height:112px}
+ #stick:before{font-size:7px;content:"STEER"}
+ #knob{width:42px;height:42px}
+ .right-controls{width:min(230px,38vw);gap:5px}
+ .control-row{gap:5px}
+ .ctrl{min-width:50px;height:35px;border-radius:10px;font-size:9px;padding:3px 6px}
+ .ctrl span{font-size:6px;margin-top:2px}
+ #throttleBox{width:100%;padding:6px 9px;border-radius:10px}
+ #throttleTop{font-size:7px}#throttle{height:20px;margin:2px 0 0}
+ .more-controls-toggle{height:28px}
+ #advancedControls{max-width:100%;padding:6px;gap:4px}
+ #advancedControls .ctrl{min-width:0;flex:1}
+ #notice{top:50%;font-size:8px}
+}
+@media (orientation:landscape) and (max-height:430px){
+ .hud{top:42px;width:285px}
+ .metric strong{font-size:12px}
+ #stick{width:94px;height:94px}
+ #knob{width:36px;height:36px}
+ #controls{bottom:5px}
+ .right-controls{width:205px}
+ header .brand{display:none}
+}
 </style>
 <script src="./page-theme.js?v=20261207palette3" defer id="the12-page-theme-loader"></script>
 </head>
@@ -69,17 +108,22 @@ body.paused #pauseOverlay{display:grid}
 <div id="controls">
  <div id="stick"><div id="knob"></div></div>
  <div class="right-controls">
-  <div class="control-row">
+  <div class="control-row primary-controls">
    <button class="ctrl" id="cam">CAM<span>CHASE</span></button>
-   <button class="ctrl" id="level">LEVEL<span>WINGS</span></button><button class="ctrl" id="autopilot">AP<span>OFF</span></button>
+   <button class="ctrl" id="level">LEVEL<span>WINGS</span></button>
   </div>
-  <div id="throttleBox"><div id="throttleTop"><span>ENGINE THROTTLE</span><span id="throttleValue">58%</span></div><input id="throttle" type="range" min="0" max="100" value="58" step="1"></div>
-  <div class="control-row"><button class="ctrl" id="flaps">FLAPS<span>10°</span></button><button class="ctrl" id="gear">GEAR<span>DOWN</span></button><button class="ctrl" id="brake">BRAKES<span>OFF</span></button></div><div class="control-row"><button class="ctrl" id="rudderLeft">YAW<span>LEFT</span></button><button class="ctrl" id="rudderRight">YAW<span>RIGHT</span></button></div><div class="control-row"><button class="ctrl" id="gps">◎<span>GPS START</span></button></div>
+  <div id="throttleBox"><div id="throttleTop"><span>THROTTLE</span><span id="throttleValue">58%</span></div><input id="throttle" type="range" min="0" max="100" value="58" step="1"></div>
+  <button class="ctrl more-controls-toggle" id="moreControls" aria-expanded="false">MORE CONTROLS <span>＋</span></button>
+  <div id="advancedControls" hidden>
+   <div class="control-row"><button class="ctrl" id="autopilot">AUTO PILOT<span>OFF</span></button><button class="ctrl" id="flaps">FLAPS<span>10°</span></button><button class="ctrl" id="gear">GEAR<span>DOWN</span></button></div>
+   <div class="control-row"><button class="ctrl" id="brake">BRAKES<span>OFF</span></button><button class="ctrl" id="rudderLeft">YAW<span>LEFT</span></button><button class="ctrl" id="rudderRight">YAW<span>RIGHT</span></button></div>
+   <div class="control-row"><button class="ctrl" id="gps">◎<span>GPS START</span></button></div>
+  </div>
  </div>
 </div>
 <div id="attrib">© OpenTopoMap · © OpenStreetMap contributors · Elevation © AWS Open Data</div><div id="pauseOverlay">PAUSED</div>
 <div id="crash" hidden><div class="crashCard"><small>FLIGHT INTERRUPTED</small><strong id="crashTitle">HARD LANDING</strong><p id="crashText">Aircraft contact with terrain.</p><button id="restart">RESTART FLIGHT</button></div></div><div id="loading"><div class="loadbox"><div class="spinner"></div><div id="loadTitle">PREPARING FLIGHT WORLD</div><div id="loadSub">Building terrain, scenery and aircraft</div></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js" defer></script>
-<script src="./flight-simulator-page.js?v=20261204defer1" defer></script>
+<script src="./flight-simulator-page.js?v=20261207beginnerwater1" defer></script>
 </body>
 </html>
