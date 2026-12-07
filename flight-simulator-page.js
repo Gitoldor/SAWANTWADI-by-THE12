@@ -235,11 +235,16 @@ function assistedTakeoff(reason='ASSISTED TAKEOFF'){
  if(waterborne){sim.vx*=Math.max(0,1-dt*.9);sim.vz*=Math.max(0,1-dt*.9);sim.x+=sim.vx*dt;sim.z+=sim.vz*dt;sim.y=3.8+Math.sin(gameTime*1.35)*.16;sim.pitch*=Math.max(0,1-dt*1.4);sim.roll*=Math.max(0,1-dt*1.8);sim.yaw+=sim.yawRate*dt*.25;plane.position.set(sim.x,sim.y,sim.z);plane.rotation.set(sim.pitch,sim.yaw,sim.roll,'YXZ');sim.speed=Math.hypot(sim.vx,sim.vz);updateHUD(elevationAt(sim.x,sim.z));cameraUpdate(dt);return}
  const oldSpeed=sim.speed;
  let elevator=clamp(-stick.y+sim.trim,-1,1),aileron=clamp(-stick.x,-1,1),rudder=clamp(rudderInput,-1,1);
- // Gentle flight-assist: when the stick is released, ease the aircraft back
- // toward level instead of letting a beginner fight a persistent bank.
- if(!sim.autopilot&&!sim.onGround&&!stick.active&&Math.abs(stick.x)<.08&&Math.abs(stick.y)<.08){
-  aileron=clamp(-sim.roll*.82-sim.rollRate*.38,-.42,.42);
-  elevator=clamp((.035-sim.pitch)*.62-sim.pitchRate*.34+sim.trim,-.34,.34);
+ // Beginner flight assist: the joystick requests a gentle target attitude,
+ // rather than directly commanding full aerodynamic control deflection.
+ // Releasing the stick smoothly returns the aircraft to wings-level flight.
+ if(!sim.autopilot&&!sim.onGround){
+  const desiredRoll=clamp(-stick.x*.48,-.48,.48);
+  let desiredPitch=clamp(.055-stick.y*.22,-.10,.24);
+  // Prevent an excessive nose-up command at low speed from developing into a stall.
+  if(sim.speed<82)desiredPitch=Math.min(desiredPitch,.035);
+  aileron=clamp((desiredRoll-sim.roll)*2.35-sim.rollRate*1.35,-.62,.62);
+  elevator=clamp((desiredPitch-sim.pitch)*2.15-sim.pitchRate*1.25+sim.trim*.25,-.48,.48);
  }
  if(sim.autopilot&&!sim.onGround){
   if(Math.abs(stick.x)>.18||Math.abs(stick.y)>.18||Math.abs(rudderInput)>.18){sim.autopilot=false;$('autopilot').querySelector('span').textContent='OFF';notice('AUTOPILOT DISCONNECTED · PILOT INPUT')}
