@@ -42,7 +42,6 @@
 
   const css = `
     :root {
-      color-scheme: light;
       --sho-accent: ${accent};
       --sho-tint: ${tint};
       --sho-soft: ${soft};
