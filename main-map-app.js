@@ -257,8 +257,6 @@ const map = L.map('map', {
   minZoom: 0,
   maxBounds: null
 }).setView([15.9041, 73.8219], 15);
-// Public read-only bridge for the optional globe renderer; Leaflet remains the primary map.
-window.Sho1re1LeafletMap = map;
 
 function wrapWorldMeter(value) {
   return ((value + WORLD_HALF) % WORLD_PERIOD + WORLD_PERIOD) % WORLD_PERIOD - WORLD_HALF;
