@@ -59,7 +59,7 @@
       script.src = CDN + 'maplibre-gl.js';
       script.async = true;
       script.onload = () => window.maplibregl ? resolve(window.maplibregl) : reject(new Error('MapLibre did not initialize'));
-      script.onerror = () => reject(new Error('MapLibre could not be loaded'));
+      script.onerror = () => { libraryPromise = null; reject(new Error('MapLibre could not be loaded')); };
       document.head.appendChild(script);
     });
     return libraryPromise;
@@ -126,6 +126,7 @@
       touchZoomRotate: true,
       style: {
         version: 8,
+        glyphs: 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf',
         projection: { type: 'globe' },
         sources: {
           imagery: {
@@ -238,6 +239,10 @@
         setTimeout(() => { cameraSync = false; }, 500);
       });
     } catch (error) {
+      if (globe && !globeReady) {
+        try { globe.remove(); } catch (_) {}
+        globe = null;
+      }
       stage.style.display = 'none';
       document.body.classList.remove('sho1re1-globe-loading', 'sho1re1-globe-active');
       console.warn('Sho1re1 globe unavailable; the normal map remains active.', error);
