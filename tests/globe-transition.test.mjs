@@ -39,3 +39,8 @@ test('Leaflet remains the primary map and exposes only a read-only bridge', () =
   assert.match(source, /const map = L\.map\('map'/);
   assert.match(source, /new TwoWayRepeatingTileLayer/);
 });
+
+test('new globe and existing map scripts remain valid classic JavaScript', () => {
+  assert.doesNotThrow(() => new Function(read('globe-transition.js')));
+  assert.doesNotThrow(() => new Function(read('main-map-app.js')));
+});
