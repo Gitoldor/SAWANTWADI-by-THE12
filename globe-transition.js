@@ -209,7 +209,7 @@
   }
 
   async function enterGlobe() {
-    if (active || entering || document.body.classList.contains('sho-max-3d-experience')) return;
+    if (active || entering || document.body.classList.contains('sho-max-3d-experience') || document.body.classList.contains('sho1re1-driving')) return;
     entering = true;
     document.body.classList.add('sho1re1-globe-loading');
     stage.style.display = 'block';
@@ -233,10 +233,12 @@
       globe.resize();
       refreshPlaceFeatures();
       active = true;
-      document.body.classList.add('sho1re1-globe-active');
       requestAnimationFrame(() => {
         stage.style.opacity = '1';
-        setTimeout(() => { cameraSync = false; }, 500);
+        setTimeout(() => {
+          cameraSync = false;
+          if (active) document.body.classList.add('sho1re1-globe-active');
+        }, 500);
       });
     } catch (error) {
       if (globe && !globeReady) {
