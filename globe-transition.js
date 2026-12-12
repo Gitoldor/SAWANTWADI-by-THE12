@@ -26,10 +26,11 @@
 
   const style = document.createElement('style');
   style.textContent =
-    '#sho1re1-globe-stage{position:fixed;inset:0;z-index:2;display:none;opacity:0;overflow:hidden;background:#020713;transition:opacity .48s cubic-bezier(.22,.78,.25,1);contain:layout paint style;}' +
+    '#sho1re1-globe-stage{position:fixed;inset:0;z-index:2147483000;display:none;opacity:0;overflow:hidden;background:#020713;transition:opacity .48s cubic-bezier(.22,.78,.25,1);contain:layout paint style;}' +
     '#sho1re1-globe-canvas{position:absolute;inset:0;width:100%;height:100%;}' +
     '#sho1re1-globe-stage .maplibregl-ctrl-attrib{font:10px/1.3 system-ui,sans-serif;}' +
     'body.sho1re1-globe-active #map{visibility:hidden!important;}' +
+    'body.sho1re1-globe-active .app-wrapper{visibility:hidden!important;}' +
     'body.sho1re1-globe-loading #sho1re1-globe-stage{display:block;}' +
     '@media(prefers-reduced-motion:reduce){#sho1re1-globe-stage{transition-duration:.01ms;}}';
   document.head.appendChild(style);
@@ -40,7 +41,7 @@
   const canvas = document.createElement('div');
   canvas.id = 'sho1re1-globe-canvas';
   stage.appendChild(canvas);
-  (document.getElementById('appWrapper') || document.body).appendChild(stage);
+  document.body.appendChild(stage);
 
   let libraryPromise = null;
   let globe = null;
@@ -270,10 +271,15 @@
     }, 500);
   }
 
-  leaflet.on('zoomend', () => {
+  function checkLeafletZoom() {
     if (active || entering) return;
     if (leaflet.getZoom() <= ENTER_AT) enterGlobe();
-  });
+  }
+  // Listen during the gesture as well as at its end so fast pinch/wheel zooms cannot miss the threshold.
+  leaflet.on('zoom', checkLeafletZoom);
+  leaflet.on('zoomend', checkLeafletZoom);
+  // Also handle a map that was restored or initialized already at world zoom.
+  requestAnimationFrame(checkLeafletZoom);
 
   window.addEventListener('Sho1re1DataLoaded', refreshPlaceFeatures);
   window.addEventListener('Sho1re1VisibilityChanged', refreshPlaceFeatures);
