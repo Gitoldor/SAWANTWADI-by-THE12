@@ -110,7 +110,7 @@
 
   root.innerHTML = `
 
-    <div class="explore-wrapper is-hidden">
+    <div class="explore-wrapper">
 
       <button class="toggle-arrow-btn"
       aria-label="Toggle navigation">
@@ -1228,9 +1228,9 @@
           transform .55s cubic-bezier(.22,1,.36,1),
           box-shadow .35s ease;
       }
-      /* One physical dock surface morphs into its own reveal button. */
+      /* Separate left-side control collapses the open dock. */
       #custom-explore-bar-root .toggle-arrow-btn {
-        display: none !important;
+        display: flex;
       }
       #custom-explore-bar-root .explore-dropdown {
         width: 100%;
@@ -1531,11 +1531,8 @@
      TOGGLE
   ========================================= */
 
-  /* The dock surface itself is the toggle when contracted.
-     When expanded, tapping its empty edge contracts the same surface. */
-  const dockSurface = root.querySelector(".explore-dropdown");
-  dockSurface.addEventListener("click", function (e) {
-    if (!wrapper.classList.contains("is-hidden") && e.target !== dockSurface) return;
+  /* The left-side arrow is the dedicated collapse / expand control. */
+  toggle.addEventListener("click", function (e) {
     e.stopPropagation();
     wrapper.classList.toggle("is-hidden");
     if (wrapper.classList.contains("is-hidden")) {
