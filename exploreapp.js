@@ -402,7 +402,7 @@
 
         height: 28px;
 
-        border: 1px solid #e5e5e5;
+        border: 0 !important;
 
         border-radius: 50%;
 
@@ -491,8 +491,7 @@
         background:
           ${config.backgroundColor};
 
-        border:
-          1px solid #eee;
+        border: 0 !important;
 
         box-shadow:
           0 6px 20px
@@ -721,8 +720,7 @@
 
         background: #f8f9fa;
 
-        border:
-          2px solid #e9ecef;
+        border: 0 !important;
 
         border-radius: 22px;
 
@@ -902,11 +900,11 @@
 
         min-height: 110px;
 
-        background: #111;
+        background: #f5f6f8;
 
-        color: white;
+        color: #111;
 
-        border-color: #111;
+        border: 0 !important;
 
         border-radius: 26px;
 
@@ -920,7 +918,7 @@
       .tile-map
       .tile-icon {
 
-        color: white;
+        color: #111;
 
       }
 
@@ -929,7 +927,7 @@
       .tile-map
       .tile-desc {
 
-        color: #aaa;
+        color: #666;
 
       }
 
@@ -950,7 +948,7 @@
 
         background: #f0f4ff;
 
-        border-color: #d0e0ff;
+        border: 0 !important;
 
         border-radius: 26px;
 
@@ -1108,8 +1106,7 @@
 
         opacity: 1 !important;
 
-        border-color:
-          #111 !important;
+        border: 0 !important;
 
         transform:
           translateY(-4px)
