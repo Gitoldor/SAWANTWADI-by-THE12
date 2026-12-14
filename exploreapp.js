@@ -567,25 +567,24 @@
       ========================================= */
 
       #custom-explore-bar-root
-      input {
+      input,
+      #custom-explore-bar-root input:focus,
+      #custom-explore-bar-root input:active,
+      #custom-explore-bar-root input:hover {
 
         width: 100%;
-
         height: 100%;
-
         min-width: 0;
-
-        border: none;
-
-        outline: none;
-
-        background: transparent;
-
-        color:
-          ${config.textColor};
-
+        border: 0 !important;
+        outline: 0 !important;
+        box-shadow: none !important;
+        background: transparent !important;
+        background-image: none !important;
+        appearance: none;
+        -webkit-appearance: none;
+        text-decoration: none !important;
+        color: ${config.textColor};
         font-size: 15px;
-
         font-weight: 600;
 
       }
