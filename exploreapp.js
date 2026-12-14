@@ -1186,6 +1186,125 @@
 
       }
 
+    
+
+      /* iOS-style floating navigation dock */
+      #custom-explore-bar-root {
+        left: 50%;
+        right: auto;
+        bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+        width: auto;
+        max-width: calc(100vw - 24px);
+        transform: translateX(-50%);
+      }
+      #custom-explore-bar-root .explore-wrapper {
+        display: block;
+      }
+      #custom-explore-bar-root .toggle-arrow-btn,
+      #custom-explore-bar-root .explore-bar-inner {
+        display: none !important;
+      }
+      #custom-explore-bar-root .explore-bar-container {
+        width: auto;
+      }
+      #custom-explore-bar-root .explore-dropdown {
+        position: static;
+        left: auto;
+        bottom: auto;
+        width: max-content;
+        max-width: calc(100vw - 24px);
+        padding: 7px;
+        border: 1px solid rgba(255,255,255,.68);
+        border-radius: 23px;
+        background: rgba(250,250,252,.78);
+        -webkit-backdrop-filter: saturate(180%) blur(24px);
+        backdrop-filter: saturate(180%) blur(24px);
+        box-shadow: 0 8px 32px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,255,255,.8);
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transform: none;
+        transition: box-shadow .25s ease, background .25s ease;
+      }
+      #custom-explore-bar-root .navigation-grid {
+        display: flex;
+        align-items: stretch;
+        justify-content: space-around;
+        gap: 2px;
+      }
+      #custom-explore-bar-root .nav-tile,
+      #custom-explore-bar-root .is-open .nav-tile {
+        min-width: 57px;
+        min-height: 54px;
+        flex: 1 1 0;
+        gap: 4px;
+        padding: 5px 7px 4px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        border: 0;
+        border-radius: 15px;
+        background: transparent;
+        color: #25252a;
+        opacity: 1;
+        transform: none;
+        transition: background .2s ease, color .2s ease, transform .2s ease;
+        -webkit-tap-highlight-color: transparent;
+      }
+      #custom-explore-bar-root .nav-tile:hover,
+      #custom-explore-bar-root .nav-tile:active {
+        transform: scale(.94);
+        background: rgba(0,0,0,.055);
+        box-shadow: none;
+      }
+      #custom-explore-bar-root .tile-icon {
+        width: 23px;
+        height: 23px;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      #custom-explore-bar-root .tile-icon svg {
+        width: 22px;
+        height: 22px;
+        stroke-width: 1.8;
+      }
+      #custom-explore-bar-root .tile-title {
+        margin: 0;
+        font-size: 10px;
+        line-height: 1.15;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      #custom-explore-bar-root .tile-desc,
+      #custom-explore-bar-root .badge-main {
+        display: none !important;
+      }
+      #custom-explore-bar-root .nav-tile.is-active {
+        color: #087cff;
+        background: rgba(0,122,255,.105);
+      }
+      #custom-explore-bar-root .nav-tile.is-active .tile-icon svg {
+        stroke-width: 2.35;
+      }
+      @media (max-width: 370px) {
+        #custom-explore-bar-root .explore-dropdown { padding: 5px; }
+        #custom-explore-bar-root .nav-tile,
+        #custom-explore-bar-root .is-open .nav-tile {
+          min-width: 51px;
+          padding-inline: 4px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #custom-explore-bar-root *, #custom-explore-bar-root *::before,
+        #custom-explore-bar-root *::after {
+          transition-duration: .01ms !important;
+          animation-duration: .01ms !important;
+        }
+      }
+
     </style>
 
   `;
@@ -1269,6 +1388,20 @@
     Array.from(
       root.querySelectorAll(".nav-tile")
     );
+
+  /* Mark the current destination in the floating dock. */
+  (function markCurrentTab() {
+    const current = new URL(window.location.href);
+    tiles.forEach(function (tile) {
+      const href = tile.getAttribute("href");
+      if (!href || href === "#" || /^https?:\/\//i.test(href)) return;
+      const target = new URL(href, window.location.href);
+      const active = target.pathname === current.pathname;
+      tile.classList.toggle("is-active", active);
+      if (active) tile.setAttribute("aria-current", "page");
+      else tile.removeAttribute("aria-current");
+    });
+  })();
 
 
   /* =========================================
