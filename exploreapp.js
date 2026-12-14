@@ -1228,45 +1228,49 @@
           transform .55s cubic-bezier(.22,1,.36,1),
           box-shadow .35s ease;
       }
+      /* The whole dock contracts into the reveal button — no fade-out. */
       #custom-explore-bar-root .explore-dropdown {
-        opacity: 1;
-        clip-path: inset(0 0 0 0 round 9999px);
+        width: 100%;
+        height: auto;
+        margin-inline: auto;
+        clip-path: inset(0 round 9999px);
+        transform: scale(1);
+        transform-origin: center center;
         transition:
-          opacity .58s ease,
-          transform .68s cubic-bezier(.22,1,.36,1),
-          clip-path .68s cubic-bezier(.22,1,.36,1),
-          visibility 0s linear 0s,
-          box-shadow .3s ease;
-        will-change: opacity, transform, clip-path;
+          width .72s cubic-bezier(.22,1,.36,1),
+          height .72s cubic-bezier(.22,1,.36,1),
+          padding .72s cubic-bezier(.22,1,.36,1),
+          border-radius .72s cubic-bezier(.22,1,.36,1),
+          transform .72s cubic-bezier(.22,1,.36,1),
+          box-shadow .4s ease;
+        will-change: width, height, padding, border-radius, transform;
       }
       #custom-explore-bar-root .navigation-grid {
-        transition: transform .62s cubic-bezier(.22,1,.36,1);
-        transform: translateY(0) scale(1);
+        transition: transform .68s cubic-bezier(.22,1,.36,1);
+        transform: scale(1);
+        transform-origin: center center;
       }
       #custom-explore-bar-root .explore-wrapper.is-hidden .explore-dropdown {
-        opacity: 0;
-        visibility: hidden;
+        width: 48px;
+        height: 48px;
+        padding: 0;
+        border-radius: 17px;
+        overflow: hidden;
         pointer-events: none;
-        transform: translateY(30px) scale(.9);
-        clip-path: inset(0 0 100% 0 round 9999px);
-        transition:
-          opacity .58s ease,
-          transform .68s cubic-bezier(.22,1,.36,1),
-          clip-path .68s cubic-bezier(.22,1,.36,1),
-          visibility 0s linear .68s,
-          box-shadow .3s ease;
+        transform: scale(1);
+        box-shadow: 0 5px 18px rgba(0,0,0,.18);
       }
       #custom-explore-bar-root .explore-wrapper.is-hidden .navigation-grid {
-        transform: translateY(12px) scale(.96);
+        transform: scale(.06);
       }
       #custom-explore-bar-root .explore-wrapper.is-hidden .toggle-arrow-btn {
         left: 50%;
-        top: 16px;
+        top: 19px;
         width: 48px;
         height: 48px;
         border-radius: 17px;
         transform: translateX(-50%) rotate(-90deg);
-        box-shadow: 0 5px 18px rgba(0,0,0,.18);
+        box-shadow: none;
       }
       #custom-explore-bar-root .explore-wrapper.is-hidden .toggle-arrow-btn svg {
         width: 19px;
