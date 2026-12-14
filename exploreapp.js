@@ -1228,13 +1228,16 @@
           transform .55s cubic-bezier(.22,1,.36,1),
           box-shadow .35s ease;
       }
-      /* The whole dock contracts into the reveal button — no fade-out. */
+      /* One physical dock surface morphs into its own reveal button. */
+      #custom-explore-bar-root .toggle-arrow-btn {
+        display: none !important;
+      }
       #custom-explore-bar-root .explore-dropdown {
         width: 100%;
         height: auto;
         margin-inline: auto;
         clip-path: inset(0 round 9999px);
-        transform: scale(1);
+        transform: translateY(0) scale(1);
         transform-origin: center center;
         transition:
           width .72s cubic-bezier(.22,1,.36,1),
@@ -1246,7 +1249,7 @@
         will-change: width, height, padding, border-radius, transform;
       }
       #custom-explore-bar-root .navigation-grid {
-        transition: transform .68s cubic-bezier(.22,1,.36,1);
+        transition: transform .62s cubic-bezier(.22,1,.36,1);
         transform: scale(1);
         transform-origin: center center;
       }
@@ -1256,31 +1259,32 @@
         padding: 0;
         border-radius: 17px;
         overflow: hidden;
-        pointer-events: none;
-        transform: scale(1);
+        pointer-events: auto;
+        cursor: pointer;
+        transform: translateY(3px) scale(1);
         box-shadow: 0 5px 18px rgba(0,0,0,.18);
       }
-      #custom-explore-bar-root .explore-wrapper.is-hidden .navigation-grid {
-        transform: scale(.06);
-      }
-      #custom-explore-bar-root .explore-wrapper.is-hidden .toggle-arrow-btn {
+      #custom-explore-bar-root .explore-wrapper.is-hidden .explore-dropdown::after {
+        content: "";
+        position: absolute;
         left: 50%;
-        top: 19px;
-        width: 48px;
-        height: 48px;
-        border-radius: 17px;
-        transform: translateX(-50%) rotate(-90deg);
-        box-shadow: none;
+        top: 50%;
+        width: 10px;
+        height: 10px;
+        border-top: 2.5px solid #333;
+        border-right: 2.5px solid #333;
+        transform: translate(-65%,-50%) rotate(45deg);
+        pointer-events: none;
       }
-      #custom-explore-bar-root .explore-wrapper.is-hidden .toggle-arrow-btn svg {
-        width: 19px;
-        height: 19px;
+      #custom-explore-bar-root .explore-wrapper.is-hidden .navigation-grid {
+        visibility: hidden;
+        pointer-events: none;
+        transform: scale(.01);
+        transition: transform .58s cubic-bezier(.22,1,.36,1), visibility 0s linear .58s;
       }
-      #custom-explore-bar-root .toggle-arrow-btn:active {
-        transform: scale(.92);
-      }
-      #custom-explore-bar-root .explore-wrapper.is-hidden .toggle-arrow-btn:active {
-        transform: translateX(-50%) rotate(-90deg) scale(.94);
+      #custom-explore-bar-root .explore-wrapper:not(.is-hidden) .navigation-grid {
+        visibility: visible;
+        transition: transform .62s cubic-bezier(.22,1,.36,1), visibility 0s;
       }
       #custom-explore-bar-root .explore-bar-container,
       #custom-explore-bar-root .explore-dropdown,
@@ -1515,22 +1519,17 @@
      TOGGLE
   ========================================= */
 
-  toggle.addEventListener("click", function (e) {
-
+  /* The dock surface itself is the toggle when contracted.
+     When expanded, tapping its empty edge contracts the same surface. */
+  const dockSurface = root.querySelector(".explore-dropdown");
+  dockSurface.addEventListener("click", function (e) {
+    if (!wrapper.classList.contains("is-hidden") && e.target !== dockSurface) return;
     e.stopPropagation();
-
     wrapper.classList.toggle("is-hidden");
-
-    if (
-      wrapper.classList.contains("is-hidden")
-    ) {
-
+    if (wrapper.classList.contains("is-hidden")) {
       closeMenu();
-
       input.blur();
-
     }
-
   });
 
 
