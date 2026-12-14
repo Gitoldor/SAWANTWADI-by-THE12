@@ -1179,14 +1179,16 @@
         to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
       }
       #custom-explore-bar-root {
-        left: 50%;
-        right: auto;
+        left: 0 !important;
+        right: 0 !important;
         bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-        width: calc(100vw - 30px);
-        max-width: none;
-        transform: translateX(-50%);
+        width: calc(100% - 30px);
+        max-width: 520px;
+        margin-left: auto;
+        margin-right: auto;
+        transform: none !important;
         box-sizing: border-box;
-        animation: exploreDockEnter .7s cubic-bezier(.16,1,.3,1) both;
+        animation: none !important;
       }
       #custom-explore-bar-root .explore-wrapper {
         display: block;
