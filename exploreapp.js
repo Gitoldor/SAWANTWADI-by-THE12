@@ -1267,6 +1267,8 @@
       }
       #custom-explore-bar-root .explore-wrapper.is-hidden .explore-dropdown::after {
         content: "";
+        z-index: 2;
+        display: block;
         position: absolute;
         left: 50%;
         top: 50%;
@@ -1294,7 +1296,8 @@
         box-sizing: border-box;
       }
       #custom-explore-bar-root .explore-dropdown {
-        position: static;
+        position: relative;
+        flex: 0 0 auto;
         left: auto;
         bottom: auto;
         max-width: none;
