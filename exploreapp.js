@@ -112,21 +112,6 @@
 
     <div class="explore-wrapper">
 
-      <button class="toggle-arrow-btn"
-      aria-label="Toggle navigation">
-
-        <svg viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2.5">
-
-          <polyline points="9 18 15 12 9 6"/>
-
-        </svg>
-
-      </button>
-
-
       <div class="explore-bar-container">
 
 
@@ -1228,8 +1213,6 @@
           transform .55s cubic-bezier(.22,1,.36,1),
           box-shadow .35s ease;
       }
-      /* One dock surface; no separate toggle button. */
-      #custom-explore-bar-root .toggle-arrow-btn { display: none !important; }
       #custom-explore-bar-root .explore-dropdown {
         width: 100%;
         height: auto;
@@ -1479,8 +1462,6 @@
     root.querySelector(".explore-wrapper");
 
   const toggle =
-    root.querySelector(".toggle-arrow-btn");
-
   const bar =
     root.querySelector(".explore-bar-container");
 
