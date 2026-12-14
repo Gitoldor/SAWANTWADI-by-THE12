@@ -1256,6 +1256,7 @@
       #custom-explore-bar-root .explore-wrapper.is-hidden .explore-dropdown {
         width: 48px;
         height: 48px;
+        min-height: 48px;
         padding: 0;
         border-radius: 17px;
         overflow: hidden;
@@ -1310,7 +1311,15 @@
         visibility: visible;
         pointer-events: auto;
         transform: none;
-        transition: box-shadow .25s ease, background .25s ease;
+        transition:
+          width .78s cubic-bezier(.22,1,.36,1),
+          height .78s cubic-bezier(.22,1,.36,1),
+          min-height .78s cubic-bezier(.22,1,.36,1),
+          padding .78s cubic-bezier(.22,1,.36,1),
+          border-radius .78s cubic-bezier(.22,1,.36,1),
+          transform .78s cubic-bezier(.22,1,.36,1),
+          box-shadow .5s ease,
+          background .25s ease;
       }
       #custom-explore-bar-root .navigation-grid {
         display: flex;
