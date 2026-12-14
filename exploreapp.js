@@ -1190,12 +1190,13 @@
 
       /* iOS-style floating navigation dock */
       #custom-explore-bar-root {
-        left: 50%;
-        right: auto;
+        left: 12px;
+        right: 12px;
         bottom: calc(12px + env(safe-area-inset-bottom, 0px));
         width: auto;
-        max-width: calc(100vw - 24px);
-        transform: translateX(-50%);
+        max-width: none;
+        transform: none;
+        box-sizing: border-box;
       }
       #custom-explore-bar-root .explore-wrapper {
         display: block;
@@ -1204,16 +1205,18 @@
       #custom-explore-bar-root .explore-bar-inner {
         display: none !important;
       }
-      #custom-explore-bar-root .explore-bar-container {
-        width: auto;
+      #custom-explore-bar-root .explore-bar-container,
+      #custom-explore-bar-root .explore-dropdown,
+      #custom-explore-bar-root .navigation-grid {
+        width: 100%;
+        box-sizing: border-box;
       }
       #custom-explore-bar-root .explore-dropdown {
         position: static;
         left: auto;
         bottom: auto;
-        width: max-content;
-        max-width: calc(100vw - 24px);
-        padding: 7px;
+        max-width: none;
+        padding: 8px 10px;
         border: 1px solid rgba(255,255,255,.68);
         border-radius: 23px;
         background: rgba(250,250,252,.78);
