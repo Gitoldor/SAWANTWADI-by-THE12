@@ -8,7 +8,7 @@
   ========================================= */
 
   const config = {
-    text: "Type to navigate...",
+    text: "Search posts...",
     width: "210px",
     height: "55px",
     bottom: "15px",
@@ -1358,86 +1358,23 @@
 
 
   input.addEventListener("input", function () {
+    const query = input.value.trim();
 
-    const query =
-      input.value.trim();
+    // Filter the posts already loaded on the map; do not make another request.
+    closeMenu();
+    const mapSearch = document.getElementById("searchInput");
+    const mapSearchChip = document.getElementById("searchChipWrapper");
 
-    bestMatch = null;
-
-    let highest = 0;
-
-
-    tiles.forEach(function (tile) {
-
-      tile.classList.remove(
-        "is-dimmed",
-        "is-best-match"
-      );
-
-    });
-
-
-    if (!query) return;
-
-
-    tiles.forEach(function (tile) {
-
-      const title =
-        tile.querySelector(".tile-title")
-        ?.textContent || "";
-
-      const desc =
-        tile.querySelector(".tile-desc")
-        ?.textContent || "";
-
-      const currentScore =
-        Math.max(
-          score(title, query),
-          score(desc, query)
-        );
-
-      if (currentScore > highest) {
-
-        highest = currentScore;
-
-        bestMatch = tile;
-
-      }
-
-    });
-
-
-    if (!bestMatch) {
-
-      tiles.forEach(function (tile) {
-
-        tile.classList.add("is-dimmed");
-
-      });
-
-      return;
-
+    if (mapSearch) {
+      if (mapSearchChip) mapSearchChip.style.display = "none";
+      mapSearch.value = query;
+      mapSearch.dispatchEvent(new Event("input", { bubbles: true }));
     }
 
-
+    bestMatch = null;
     tiles.forEach(function (tile) {
-
-      if (tile === bestMatch) {
-
-        tile.classList.add(
-          "is-best-match"
-        );
-
-      } else {
-
-        tile.classList.add(
-          "is-dimmed"
-        );
-
-      }
-
+      tile.classList.remove("is-dimmed", "is-best-match");
     });
-
   });
 
 
@@ -1449,22 +1386,10 @@
     "keydown",
     function (e) {
 
-      if (
-        e.key === "Enter" &&
-        bestMatch
-      ) {
-
+      if (e.key === "Enter") {
         e.preventDefault();
-
-        const url =
-          bestMatch.getAttribute("href");
-
-        if (url && url !== "#") {
-
-          window.location.href = url;
-
-        }
-
+        closeMenu();
+        input.blur();
       }
 
 
