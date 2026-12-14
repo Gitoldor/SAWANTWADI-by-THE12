@@ -1189,6 +1189,10 @@
     
 
       /* iOS-style floating navigation dock */
+      @keyframes exploreDockEnter {
+        from { opacity: 0; transform: translateY(24px) scale(.98); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
+      }
       #custom-explore-bar-root {
         left: 12px;
         right: 12px;
@@ -1197,6 +1201,7 @@
         max-width: none;
         transform: none;
         box-sizing: border-box;
+        animation: exploreDockEnter .7s cubic-bezier(.16,1,.3,1) both;
       }
       #custom-explore-bar-root .explore-wrapper {
         display: block;
@@ -1216,9 +1221,11 @@
         left: auto;
         bottom: auto;
         max-width: none;
-        padding: 8px 10px;
-        border: 1px solid rgba(255,255,255,.68);
-        border-radius: 23px;
+        padding: 7px 10px;
+        border: 1px solid rgba(255,255,255,.72);
+        border-radius: 9999px;
+        overflow: hidden;
+        clip-path: inset(0 round 9999px);
         background: rgba(250,250,252,.78);
         -webkit-backdrop-filter: saturate(180%) blur(24px);
         backdrop-filter: saturate(180%) blur(24px);
@@ -1247,7 +1254,7 @@
         align-items: center;
         justify-content: center;
         border: 0;
-        border-radius: 15px;
+        border-radius: 9999px;
         background: transparent;
         color: #25252a;
         opacity: 1;
@@ -1288,6 +1295,7 @@
       #custom-explore-bar-root .nav-tile.is-active {
         color: #087cff;
         background: rgba(0,122,255,.105);
+        border-radius: 9999px;
       }
       #custom-explore-bar-root .nav-tile.is-active .tile-icon svg {
         stroke-width: 2.35;
