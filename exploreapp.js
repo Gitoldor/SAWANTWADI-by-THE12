@@ -1410,6 +1410,20 @@
 
     document.body.appendChild(root);
 
+  /* Pin the mobile dock to the real viewport, not a possibly narrow parent. */
+  if (window.matchMedia("(max-width: 768px)").matches) {
+    root.style.setProperty("position", "fixed", "important");
+    root.style.setProperty("left", "50vw", "important");
+    root.style.setProperty("right", "auto", "important");
+    root.style.setProperty("width", "calc(100vw - 30px)", "important");
+    root.style.setProperty("max-width", "520px", "important");
+    root.style.setProperty("margin-left", "0", "important");
+    root.style.setProperty("margin-right", "0", "important");
+    root.style.setProperty("transform", "translateX(-50%)", "important");
+    root.style.setProperty("animation", "none", "important");
+    root.style.setProperty("box-sizing", "border-box", "important");
+  }
+
   }
 
 
