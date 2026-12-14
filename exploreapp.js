@@ -110,7 +110,7 @@
 
   root.innerHTML = `
 
-    <div class="explore-wrapper">
+    <div class="explore-wrapper is-hidden">
 
       <button class="toggle-arrow-btn"
       aria-label="Toggle navigation">
