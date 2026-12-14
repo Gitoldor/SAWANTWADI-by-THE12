@@ -476,10 +476,12 @@ function applyFilters() {
     }
 
     const matchesFilter = selectedFilter === 'All' || place.type === selectedFilter;
-    const matchesSearch = !searchQuery || 
-      (place.type && place.type.toLowerCase().includes(searchQuery)) ||
-      (place.subtype && place.subtype.toLowerCase().includes(searchQuery)) ||
-      (place.title && place.title.toLowerCase().includes(searchQuery));
+    const searchableText = [
+      place.title, place.type, place.subtype, place.location,
+      place.address, place.description, place.story, place.category,
+      place.tags, place.name
+    ].flat().filter(Boolean).join(" ").toLowerCase();
+    const matchesSearch = !searchQuery || searchableText.includes(searchQuery);
     return matchesFilter && matchesSearch;
   });
   renderMapAndCarousel();
