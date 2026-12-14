@@ -1175,21 +1175,25 @@
 
       /* iOS-style floating navigation dock */
       @keyframes exploreDockEnter {
-        from { opacity: 0; transform: translateY(24px) scale(.98); }
-        to { opacity: 1; transform: translateY(0) scale(1); }
+        from { opacity: 0; transform: translateX(-50%) translateY(24px) scale(.98); }
+        to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
       }
       #custom-explore-bar-root {
-        left: 12px;
-        right: 12px;
+        left: 50%;
+        right: auto;
         bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-        width: auto;
+        width: calc(100vw - 30px);
         max-width: none;
-        transform: none;
+        transform: translateX(-50%);
         box-sizing: border-box;
         animation: exploreDockEnter .7s cubic-bezier(.16,1,.3,1) both;
       }
       #custom-explore-bar-root .explore-wrapper {
         display: block;
+        width: 100%;
+      }
+      #custom-explore-bar-root .explore-bar-container {
+        width: 100%;
       }
       #custom-explore-bar-root .explore-bar-inner {
         display: none !important;
