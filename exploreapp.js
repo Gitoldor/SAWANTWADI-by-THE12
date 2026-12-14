@@ -1229,22 +1229,39 @@
           box-shadow .35s ease;
       }
       #custom-explore-bar-root .explore-dropdown {
+        opacity: 1;
+        clip-path: inset(0 0 0 0 round 9999px);
         transition:
-          opacity .48s ease,
-          transform .6s cubic-bezier(.22,1,.36,1),
-          visibility .48s,
+          opacity .58s ease,
+          transform .68s cubic-bezier(.22,1,.36,1),
+          clip-path .68s cubic-bezier(.22,1,.36,1),
+          visibility 0s linear 0s,
           box-shadow .3s ease;
-        will-change: opacity, transform;
+        will-change: opacity, transform, clip-path;
+      }
+      #custom-explore-bar-root .navigation-grid {
+        transition: transform .62s cubic-bezier(.22,1,.36,1);
+        transform: translateY(0) scale(1);
       }
       #custom-explore-bar-root .explore-wrapper.is-hidden .explore-dropdown {
         opacity: 0;
         visibility: hidden;
         pointer-events: none;
-        transform: translateY(22px) scale(.94);
+        transform: translateY(30px) scale(.9);
+        clip-path: inset(0 0 100% 0 round 9999px);
+        transition:
+          opacity .58s ease,
+          transform .68s cubic-bezier(.22,1,.36,1),
+          clip-path .68s cubic-bezier(.22,1,.36,1),
+          visibility 0s linear .68s,
+          box-shadow .3s ease;
+      }
+      #custom-explore-bar-root .explore-wrapper.is-hidden .navigation-grid {
+        transform: translateY(12px) scale(.96);
       }
       #custom-explore-bar-root .explore-wrapper.is-hidden .toggle-arrow-btn {
         left: 50%;
-        top: 0;
+        top: 16px;
         width: 48px;
         height: 48px;
         border-radius: 17px;
