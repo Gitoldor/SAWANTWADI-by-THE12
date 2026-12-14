@@ -1206,9 +1206,27 @@
       #custom-explore-bar-root .explore-wrapper {
         display: block;
       }
-      #custom-explore-bar-root .toggle-arrow-btn,
       #custom-explore-bar-root .explore-bar-inner {
         display: none !important;
+      }
+      #custom-explore-bar-root .toggle-arrow-btn {
+        display: flex;
+        left: -8px;
+        top: -10px;
+        width: 26px;
+        height: 26px;
+        border: 1px solid #e8e8e8;
+        background: #ffffff;
+        color: #333333;
+        box-shadow: 0 3px 12px rgba(0,0,0,.14);
+      }
+      #custom-explore-bar-root .explore-wrapper.is-hidden .explore-dropdown {
+        display: none !important;
+      }
+      #custom-explore-bar-root .explore-wrapper.is-hidden .toggle-arrow-btn {
+        left: 0;
+        top: 0;
+        transform: rotate(180deg);
       }
       #custom-explore-bar-root .explore-bar-container,
       #custom-explore-bar-root .explore-dropdown,
