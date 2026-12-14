@@ -1228,10 +1228,8 @@
           transform .55s cubic-bezier(.22,1,.36,1),
           box-shadow .35s ease;
       }
-      /* Separate left-side control collapses the open dock. */
-      #custom-explore-bar-root .toggle-arrow-btn {
-        display: flex;
-      }
+      /* One dock surface; no separate toggle button. */
+      #custom-explore-bar-root .toggle-arrow-btn { display: none !important; }
       #custom-explore-bar-root .explore-dropdown {
         width: 100%;
         height: auto;
@@ -1264,6 +1262,12 @@
         cursor: pointer;
         transform: translateY(3px) scale(1);
         box-shadow: 0 5px 18px rgba(0,0,0,.18);
+      }
+      #custom-explore-bar-root .explore-wrapper:not(.is-hidden) .explore-dropdown::before {
+        content: ""; position: absolute; z-index: 3;
+        left: 15px; top: 50%; width: 9px; height: 9px;
+        border-left: 2.5px solid #333; border-bottom: 2.5px solid #333;
+        transform: translateY(-50%) rotate(45deg); pointer-events: none;
       }
       #custom-explore-bar-root .explore-wrapper.is-hidden .explore-dropdown::after {
         content: "";
@@ -1531,8 +1535,12 @@
      TOGGLE
   ========================================= */
 
-  /* The left-side arrow is the dedicated collapse / expand control. */
-  toggle.addEventListener("click", function (e) {
+  /* One physical dock surface handles both states. */
+  const dockSurface = root.querySelector(".explore-dropdown");
+  dockSurface.addEventListener("click", function (e) {
+    const bounds = dockSurface.getBoundingClientRect();
+    const hitLeftArrow = e.clientX - bounds.left <= 42;
+    if (!wrapper.classList.contains("is-hidden") && !hitLeftArrow) return;
     e.stopPropagation();
     wrapper.classList.toggle("is-hidden");
     if (wrapper.classList.contains("is-hidden")) {
