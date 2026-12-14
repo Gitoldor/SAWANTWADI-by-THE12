@@ -1179,13 +1179,12 @@
         to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
       }
       #custom-explore-bar-root {
-        left: 0 !important;
-        right: 0 !important;
+        left: 12px !important;
+        right: 12px !important;
         bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-        width: calc(100% - 30px);
-        max-width: 520px;
-        margin-left: auto;
-        margin-right: auto;
+        width: auto !important;
+        max-width: none !important;
+        margin: 0 !important;
         transform: none !important;
         box-sizing: border-box;
         animation: none !important;
