@@ -1461,7 +1461,6 @@
   const wrapper =
     root.querySelector(".explore-wrapper");
 
-  const toggle =
   const bar =
     root.querySelector(".explore-bar-container");
 
