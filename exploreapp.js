@@ -1468,6 +1468,9 @@
   const input =
     root.querySelector("input");
 
+  /* The dock starts expanded, so expose its dropdown immediately. */
+  bar.classList.add("is-open");
+
   const tiles =
     Array.from(
       root.querySelectorAll(".nav-tile")
