@@ -131,6 +131,16 @@
     body.sho-map-only-dragging .map-style-btn,
     body.sho-map-only-dragging .s1trigger,
     body.sho-map-only-dragging .s1hint,
+    body.sho-map-only-dragging #sho1re1-explore-left-button,
+    body.sho-map-only-dragging #sho1re1-explore-right-button,
+    body.sho-map-only-dragging #sho-mp-launch,
+    body.sho-map-only-dragging #sho1re1-drive-button,
+    body.sho-map-only-dragging #sho1re1-map-skin-button,
+    body.sho-map-only-dragging #sho1re1-garage-button,
+    body.sho-map-only-dragging #sho1re1-exit-vehicle,
+    body.sho-map-only-dragging #sho1re1-uturn,
+    body.sho-map-only-dragging #sho1re1-speed-gears,
+    body.sho-map-only-dragging #sho1re1-joy-base,
     body.sho-map-only-dragging #map .sho-map-recenter-control,
     body.sho-map-only-dragging #sho-map-restore-handle {
       transition: none !important;
@@ -293,7 +303,6 @@
       opacity: 0 !important;
     }
     body.sho-explore-expanded #sho-mp-launch {
-      transform: translate3d(calc(100vw + 90px),0,0) !important;
       opacity: 0 !important;
       pointer-events: none !important;
     }
@@ -302,6 +311,15 @@
     body.sho-explore-dragging #sho-explore-whiteout,
     body.sho-explore-dragging #photoSwipePlugin,
     body.sho-explore-dragging #sho-mp-launch,
+    body.sho-explore-dragging #sho1re1-explore-left-button,
+    body.sho-explore-dragging #sho1re1-explore-right-button,
+    body.sho-explore-dragging #sho1re1-drive-button,
+    body.sho-explore-dragging #sho1re1-map-skin-button,
+    body.sho-explore-dragging #sho1re1-garage-button,
+    body.sho-explore-dragging #sho1re1-exit-vehicle,
+    body.sho-explore-dragging #sho1re1-uturn,
+    body.sho-explore-dragging #sho1re1-speed-gears,
+    body.sho-explore-dragging #sho1re1-joy-base,
     body.sho-explore-dragging .sho1re1-ai-button,
     body.sho-explore-dragging .saved-posts-btn,
     body.sho-explore-dragging .map-style-btn,
@@ -755,12 +773,6 @@
       photoSwipe.style.setProperty('transform', 'translate3d(0,' + (-photoSwipeTravel * exploreProgress) + 'px,0)', 'important');
       photoSwipe.style.setProperty('opacity', String(1 - exploreProgress), 'important');
     }
-    const multiplayer = document.getElementById('sho-mp-launch');
-    if (multiplayer) {
-      multiplayer.style.setProperty('transform', 'translate3d(' + ((window.innerWidth + 90) * exploreProgress) + 'px,0,0)', 'important');
-      multiplayer.style.setProperty('opacity', String(1 - exploreProgress), 'important');
-    }
-
     // Every movable control exits toward the side where it is currently placed.
     paintExitingControls(exploreProgress);
     const hint = document.querySelector('.s1hint');
