@@ -9,6 +9,7 @@
   const KEY = 'the12-map-ui-positions-v1';
   const SELECTOR = [
     '#savedFilterBtn', '#toggleBtn', '.sho1re1-ai-button', '.s1trigger',
+    '#sho1re1-explore-left-button', '#sho1re1-explore-right-button',
     '#sho1re1-drive-button',
     '#sho1re1-drive-ui #sho1re1-map-skin-button',
     '#sho1re1-garage-button', '#sho1re1-exit-vehicle', '#sho1re1-uturn',
@@ -184,7 +185,7 @@
 
   document.addEventListener('click', event => {
     const clicked = event.target instanceof Element
-      ? event.target.closest('button,[role="button"],#savedFilterBtn,#toggleBtn,.sho1re1-ai-button,.s1trigger,#sho1re1-drive-button,#sho1re1-map-skin-button,#sho1re1-garage-button,#sho1re1-exit-vehicle,#sho1re1-uturn,#sho1re1-speed-gears,#sho1re1-joy-base,#sho-mp-launch')
+      ? event.target.closest('button,[role="button"],#savedFilterBtn,#toggleBtn,.sho1re1-ai-button,.s1trigger,#sho1re1-explore-left-button,#sho1re1-explore-right-button,#sho1re1-drive-button,#sho1re1-map-skin-button,#sho1re1-garage-button,#sho1re1-exit-vehicle,#sho1re1-uturn,#sho1re1-speed-gears,#sho1re1-joy-base,#sho-mp-launch')
       : null;
 
     if (Date.now() < suppressClickUntil) {
