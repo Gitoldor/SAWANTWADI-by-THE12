@@ -139,6 +139,9 @@
       dy: event.clientY - (rect.top + rect.height/2),
       moved: false, started: false
     };
+    // In arrange mode, don't let button-specific pointer/touch handlers
+    // start long-press actions. A normal click is still allowed on release.
+    event.stopImmediatePropagation();
   }, { capture: true, passive: false });
 
   document.addEventListener('pointermove', event => {
@@ -204,6 +207,12 @@
   }
   document.addEventListener('pointerup', finishPointer, true);
   document.addEventListener('pointercancel', finishPointer, true);
+  document.addEventListener('contextmenu', event => {
+    if (!editMode) return;
+    const target = event.target instanceof Element ? event.target.closest('.the12-map-ui-arrange-target') : null;
+    if (target) { event.preventDefault(); event.stopImmediatePropagation(); }
+  }, true);
+
   document.addEventListener('click', event => {
     if (Date.now() < suppressClickUntil) {
       const target = event.target instanceof Element ? event.target.closest('.the12-map-ui-arrange-target') : null;
