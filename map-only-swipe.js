@@ -698,17 +698,30 @@
       if (!metrics) {
         const rect = el.getBoundingClientRect();
         const computed = getComputedStyle(el).transform;
+        const exploreBar = document.querySelector('#custom-explore-bar-root .explore-wrapper');
+        const barRect = exploreBar ? exploreBar.getBoundingClientRect() : null;
+        // Controls below the Explore bar's horizontal centre leave downward.
+        // All other controls leave horizontally, toward their current side.
+        const belowExploreBar = !!barRect &&
+          (rect.top + rect.height / 2) > (barRect.top + barRect.height / 2);
         metrics = {
           width: rect.width,
-          direction: (rect.left + rect.width / 2) < (window.innerWidth / 2) ? -1 : 1,
+          height: rect.height,
+          axis: belowExploreBar ? 'y' : 'x',
+          direction: belowExploreBar ? 1 :
+            ((rect.left + rect.width / 2) < (window.innerWidth / 2) ? -1 : 1),
           baseTransform: computed && computed !== 'none' ? computed : ''
         };
         exploreExitMetrics.set(el, metrics);
       }
-      const distance = window.innerWidth + metrics.width + 24;
+      const distance = metrics.axis === 'y'
+        ? window.innerHeight + metrics.height + 24
+        : window.innerWidth + metrics.width + 24;
+      const x = metrics.axis === 'x' ? metrics.direction * distance * progress : 0;
+      const y = metrics.axis === 'y' ? distance * progress : 0;
       el.style.setProperty(
         'transform',
-        'translate3d(' + (metrics.direction * distance * progress) + 'px,0,0)' +
+        'translate3d(' + x + 'px,' + y + 'px,0)' +
           (metrics.baseTransform ? ' ' + metrics.baseTransform : ''),
         'important'
       );
