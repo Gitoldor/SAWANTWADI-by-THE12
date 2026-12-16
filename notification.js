@@ -583,7 +583,7 @@ style.textContent=`
 
   inset:0;
 
-  z-index:1000;
+  z-index:2147483646 !important;
 
   background:transparent;
 
@@ -626,7 +626,7 @@ style.textContent=`
 
   border-radius:40px;
 
-  z-index:1001;
+  z-index:2147483647 !important;
 
   transform:
     translateY(-105%)
