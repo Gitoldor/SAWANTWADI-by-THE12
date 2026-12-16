@@ -491,10 +491,10 @@
 
         border-radius: 999px;
 
-        background: rgba(255,255,255,.58);
+        background: #ffffff;
 
-        -webkit-backdrop-filter: blur(24px) saturate(165%);
-        backdrop-filter: blur(24px) saturate(165%);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
 
         border: 0 !important;
 
@@ -507,10 +507,20 @@
           padding .55s cubic-bezier(.16,1,.3,1),
           opacity .35s ease,
           transform .35s ease,
-          box-shadow .35s ease;
+          box-shadow .35s ease,
+          background 1s ease,
+          backdrop-filter 1s ease,
+          -webkit-backdrop-filter 1s ease;
 
       }
 
+
+
+      #custom-explore-bar-root.bar-glass-ready .explore-bar-inner {
+        background: rgba(255,255,255,.58);
+        -webkit-backdrop-filter: blur(24px) saturate(165%);
+        backdrop-filter: blur(24px) saturate(165%);
+      }
 
 
       /* =========================================
@@ -1230,6 +1240,12 @@
     );
 
   }
+
+
+  // Keep the bar solid white briefly, then return to its glass appearance.
+  setTimeout(function () {
+    root.classList.add("bar-glass-ready");
+  }, 3000);
 
 
   /* =========================================
