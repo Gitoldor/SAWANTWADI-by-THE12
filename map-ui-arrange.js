@@ -134,7 +134,7 @@
     const rect = target.getBoundingClientRect();
     drag = {
       el: target, pointerId: event.pointerId,
-      startX: event.clientX, startY: event.clientY,
+      startX: event.clientX, startY: event.clientY, startedAt: Date.now(),
       dx: event.clientX - (rect.left + rect.width/2),
       dy: event.clientY - (rect.top + rect.height/2),
       moved: false, started: false
@@ -146,11 +146,11 @@
     if (point) {
       point.x = event.clientX; point.y = event.clientY;
       if (tapStart && tapStart.id === event.pointerId &&
-          Math.hypot(event.clientX-tapStart.x, event.clientY-tapStart.y) > 12) tapStart.moved = true;
+          Math.hypot(event.clientX-tapStart.x, event.clientY-tapStart.y) > 14) tapStart.moved = true;
     }
     if (!editMode || !drag || drag.pointerId !== event.pointerId) return;
     if (!drag.started) {
-      if (Math.hypot(event.clientX-drag.startX, event.clientY-drag.startY) < 8) return;
+      if (Date.now() - drag.startedAt < 250 || Math.hypot(event.clientX-drag.startX, event.clientY-drag.startY) < 14) return;
       drag.started = true;
       drag.moved = true;
       try { drag.el.setPointerCapture(event.pointerId); } catch (_) {}
