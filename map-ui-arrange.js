@@ -179,8 +179,6 @@
     const sx = Math.round(x/grid)*grid, sy = Math.round(y/grid)*grid;
     el.style.setProperty('--the12-map-x', sx+'px');
     el.style.setProperty('--the12-map-y', sy+'px');
-    el.style.setProperty('left', sx+'px', 'important');
-    el.style.setProperty('top', sy+'px', 'important');
     drag.moved = true;
   }, { capture: true, passive: false });
 
@@ -194,6 +192,8 @@
         const x = Math.max(0, Math.min(1, (rect.left+rect.width/2)/innerWidth));
         const y = Math.max(0, Math.min(1, (rect.top+rect.height/2)/innerHeight));
         positions[el.dataset.the12MapUiId] = { x, y };
+        el.style.setProperty('--the12-map-x', (x*100)+'%');
+        el.style.setProperty('--the12-map-y', (y*100)+'%');
         try { localStorage.setItem(KEY, JSON.stringify(positions)); } catch (_) {}
         suppressClickUntil = Date.now()+450;
       }
