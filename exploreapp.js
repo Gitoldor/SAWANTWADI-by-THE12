@@ -110,9 +110,6 @@
 
   root.innerHTML = `
 
-    <button class="explore-side-button explore-side-left" id="sho1re1-explore-left-button" type="button" aria-label="Explore left button"></button>
-    <button class="explore-side-button explore-side-right" id="sho1re1-explore-right-button" type="button" aria-label="Explore right button"></button>
-
     <div class="explore-wrapper">
 
       <button class="toggle-arrow-btn"
@@ -390,9 +387,9 @@
 
 
       /* Side buttons flanking the Explore search bar */
-      #custom-explore-bar-root .explore-side-button {
-        position: fixed;
-        bottom: ${config.bottom};
+      #sho1re1-explore-side-buttons .explore-side-button {
+        position: absolute;
+        bottom: 15px;
         top: auto;
         width: 58px;
         height: 58px;
@@ -411,11 +408,11 @@
         transition: left .45s cubic-bezier(.16,1,.3,1), transform .24s cubic-bezier(.22,.75,.25,1), box-shadow .24s ease;
         -webkit-tap-highlight-color: transparent;
       }
-      #custom-explore-bar-root .explore-side-left { left: calc(50% - 146px); }
-      #custom-explore-bar-root .explore-side-right { left: calc(50% + 146px); }
-      #custom-explore-bar-root.explore-is-minimized .explore-side-left { left: calc(50% - 43px); }
-      #custom-explore-bar-root.explore-is-minimized .explore-side-right { left: calc(50% + 43px); }
-      #custom-explore-bar-root .explore-side-button:active {
+      #sho1re1-explore-side-buttons .explore-side-left { left: calc(50% - 146px); }
+      #sho1re1-explore-side-buttons .explore-side-right { left: calc(50% + 146px); }
+      #sho1re1-explore-side-buttons.explore-is-minimized .explore-side-left { left: calc(50% - 43px); }
+      #sho1re1-explore-side-buttons.explore-is-minimized .explore-side-right { left: calc(50% + 43px); }
+      #sho1re1-explore-side-buttons .explore-side-button:active {
         transform: translateX(-50%) scale(.88);
       }
 
@@ -1310,10 +1307,20 @@
      MOUNT
   ========================================= */
 
+  const sideButtonsRoot = document.createElement("div");
+  sideButtonsRoot.id = "sho1re1-explore-side-buttons";
+  sideButtonsRoot.innerHTML = `
+    <button class="explore-side-button explore-side-left" id="sho1re1-explore-left-button" type="button" aria-label="Explore left button"></button>
+    <button class="explore-side-button explore-side-right" id="sho1re1-explore-right-button" type="button" aria-label="Explore right button"></button>
+  `;
+  sideButtonsRoot.style.cssText = "position:fixed;inset:0;z-index:1000000;pointer-events:none;";
+
   function mount() {
-
     document.body.appendChild(root);
-
+    document.body.appendChild(sideButtonsRoot);
+    sideButtonsRoot.querySelectorAll("button").forEach(button => {
+      button.style.pointerEvents = "auto";
+    });
   }
 
 
@@ -1425,7 +1432,7 @@
     e.stopPropagation();
 
     wrapper.classList.toggle("is-hidden");
-    root.classList.toggle("explore-is-minimized", wrapper.classList.contains("is-hidden"));
+    sideButtonsRoot.classList.toggle("explore-is-minimized", wrapper.classList.contains("is-hidden"));
 
     if (
       wrapper.classList.contains("is-hidden")
