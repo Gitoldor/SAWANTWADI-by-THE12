@@ -639,199 +639,54 @@ body { background: linear-gradient(180deg, #ccebd3 0%, #d9efde 55%, #e6f4e8 100%
 <!-- =======================================================
      OTHER FEEDS
 ======================================================= -->
-
 <div class="section-header">
-
-  <span class="section-label">
-    Other feeds
-  </span>
-
+  <span class="section-label">Other feeds</span>
+  <button type="button" class="see-all-btn" id="otherFeedsToggle" aria-expanded="false" aria-controls="otherFeedsList">See all</button>
 </div>
 
-
-<div class="list-group">
-
-
-  <!-- =====================================================
-       UPDATES
-  ====================================================== -->
-
-  <a
-    href="news.html"
-    target="_top"
-    class="list-item"
-  >
-
-    <div class="feed-icon">
-
-      <svg viewBox="0 0 24 24">
-
-        <path
-          d="
-            M4 5
-            a2 2 0 0 1 2-2
-            h14
-            v16
-            a2 2 0 0 1-2 2
-            H6
-            a2 2 0 0 1-2-2
-            V5z
-          "
-        />
-
-        <path d="M8 7h8"/>
-        <path d="M8 11h8"/>
-        <path d="M8 15h5"/>
-
-      </svg>
-
-    </div>
-
-
-    <span class="item-title">
-      Updates
-    </span>
-
+<div class="list-group" id="otherFeedsList">
+  <!-- Primary items: always visible -->
+  <a href="nofeature.html" target="_top" class="list-item">
+    <div class="feed-icon"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div>
+    <span class="item-title">Liked</span>
   </a>
-
-
-  <!-- COMMUNITY INBOX -->
+  <a href="saved.html" target="_top" class="list-item">
+    <div class="feed-icon"><svg viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></div>
+    <span class="item-title">Saved</span>
+  </a>
   <a href="inbox.html" target="_top" class="list-item">
-    <div class="feed-icon">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H10l-5 4v-4.2A2.5 2.5 0 0 1 4 14.5z"></path>
-        <path d="M8 8h8M8 12h5"></path>
-      </svg>
-    </div>
+    <div class="feed-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H10l-5 4v-4.2A2.5 2.5 0 0 1 4 14.5z"/><path d="M8 8h8M8 12h5"/></svg></div>
     <span class="item-title">Inbox</span>
   </a>
 
-
-  <!-- =====================================================
-       SAVED
-  ====================================================== -->
-
-  <a
-    href="saved.html"
-    target="_top"
-    class="list-item"
-  >
-
-    <div class="feed-icon">
-
-      <svg viewBox="0 0 24 24">
-
-        <path
-          d="
-            M19 21
-            l-7-5
-            -7 5
-            V5
-            a2 2 0 0 1 2-2
-            h10
-            a2 2 0 0 1 2 2
-            z
-          "
-        />
-
-      </svg>
-
-    </div>
-
-
-    <span class="item-title">
-      Saved
-    </span>
-
+  <!-- Additional feeds: revealed with See all -->
+  <a href="news.html" target="_top" class="list-item other-feed-item">
+    <div class="feed-icon"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h14v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5z"/><path d="M8 7h8M8 11h8M8 15h5"/></svg></div>
+    <span class="item-title">Updates</span>
   </a>
-
-
-  <!-- =====================================================
-       LIKED
-  ====================================================== -->
-
-  <a
-    href="nofeature.html"
-    target="_top"
-    class="list-item"
-  >
-
-    <div class="feed-icon">
-
-      <svg viewBox="0 0 24 24">
-
-        <path
-          d="
-            M20.84 4.61
-            a5.5 5.5 0 0 0-7.78 0
-            L12 5.67
-            l-1.06-1.06
-            a5.5 5.5 0 0 0-7.78 7.78
-            l1.06 1.06
-            L12 21.23
-            l7.78-7.78
-            1.06-1.06
-            a5.5 5.5 0 0 0 0-7.78
-            z
-          "
-        />
-
-      </svg>
-
-    </div>
-
-
-    <span class="item-title">
-      Liked
-    </span>
-
+  <a href="nofeature.html" target="_top" class="list-item other-feed-item">
+    <div class="feed-icon"><svg viewBox="0 0 24 24"><path d="M9 10h.01M15 10h.01M12 2a8 8 0 0 0-8 8v12l3-3 2.5 2.5L17 19l3 3V10a8 8 0 0 0-8-8z"/></svg></div>
+    <span class="item-title">Ghost posts</span>
   </a>
-
-
-  <!-- =====================================================
-       GHOST POSTS
-  ====================================================== -->
-
-  <a
-    href="nofeature.html"
-    target="_top"
-    class="list-item"
-  >
-
-    <div class="feed-icon">
-
-      <svg viewBox="0 0 24 24">
-
-        <path
-          d="
-            M9 10h.01
-            M15 10h.01
-            M12 2
-            a8 8 0 0 0-8 8
-            v12
-            l3-3
-            2.5 2.5
-            L17 19
-            l3 3
-            V10
-            a8 8 0 0 0-8-8
-            z
-          "
-        />
-
-      </svg>
-
-    </div>
-
-
-    <span class="item-title">
-      Ghost posts
-    </span>
-
-  </a>
-
-
 </div>
+
+<style>
+.other-feed-item{display:none}
+#otherFeedsList.expanded .other-feed-item{display:flex}
+#otherFeedsToggle{border:0;background:transparent;padding:0;cursor:pointer;font:inherit;color:#8e8e93}
+</style>
+<script>
+(function(){
+  const list=document.getElementById('otherFeedsList');
+  const toggle=document.getElementById('otherFeedsToggle');
+  if(!list||!toggle)return;
+  toggle.addEventListener('click',function(){
+    const expanded=list.classList.toggle('expanded');
+    toggle.textContent=expanded?'See less':'See all';
+    toggle.setAttribute('aria-expanded',String(expanded));
+  });
+})();
+</script>
 
 
   <div class="list-group">
