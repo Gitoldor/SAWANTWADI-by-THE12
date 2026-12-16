@@ -61,23 +61,22 @@
     .s1hint {
       transition: opacity var(--sho-map-slide-duration) var(--sho-map-slide-ease) !important;
     }
-    body.sho-map-only .sho1re1-ai-button {
-      transform: translate3d(calc(-100vw - 100%), 0, 0) !important;
-      opacity: 0 !important;
-      pointer-events: none !important;
-    }
-
+    /* Direction and travel are applied by JS from each control's live
+       edited screen position. CSS only disables interaction in map-only mode. */
+    body.sho-map-only .sho1re1-ai-button,
     body.sho-map-only .saved-posts-btn,
-    body.sho-map-only .map-style-btn {
-      transform: translate3d(calc(100vw + 100%), 0, 0) !important;
-      opacity: 0 !important;
-      pointer-events: none !important;
-    }
-
-    /* Notifications exits to the right with Saved and Map-style. */
-    body.sho-map-only .s1trigger {
-      transform: translate3d(calc(100vw + 100%), -50%, 0) scale(1) !important;
-      opacity: 0 !important;
+    body.sho-map-only .map-style-btn,
+    body.sho-map-only .s1trigger,
+    body.sho-map-only #sho1re1-explore-left-button,
+    body.sho-map-only #sho1re1-explore-right-button,
+    body.sho-map-only #sho-mp-launch,
+    body.sho-map-only #sho1re1-drive-button,
+    body.sho-map-only #sho1re1-map-skin-button,
+    body.sho-map-only #sho1re1-garage-button,
+    body.sho-map-only #sho1re1-exit-vehicle,
+    body.sho-map-only #sho1re1-uturn,
+    body.sho-map-only #sho1re1-speed-gears,
+    body.sho-map-only #sho1re1-joy-base {
       pointer-events: none !important;
     }
 
@@ -655,7 +654,42 @@
   let mapOnlyDragProgress = 0;
   let mapOnlyDragActive = false;
 
-  let mapOnlyDragMetrics = null;
+  // Cache each control's unanimated screen position and original transform for
+  // one gesture. The side is recalculated after the user repositions a button.
+  let exploreExitMetrics = new WeakMap();
+  function resetExploreExitMetrics() {
+    exploreExitMetrics = new WeakMap();
+  }
+  const EXITING_CONTROLS = [
+    '.sho1re1-ai-button', '.saved-posts-btn', '.map-style-btn', '.s1trigger',
+    '#sho1re1-explore-left-button', '#sho1re1-explore-right-button',
+    '#sho-mp-launch', '#sho1re1-drive-button', '#sho1re1-map-skin-button',
+    '#sho1re1-garage-button', '#sho1re1-exit-vehicle', '#sho1re1-uturn',
+    '#sho1re1-speed-gears', '#sho1re1-joy-base'
+  ].join(',');
+  function paintExitingControls(progress) {
+    document.querySelectorAll(EXITING_CONTROLS).forEach(el => {
+      let metrics = exploreExitMetrics.get(el);
+      if (!metrics) {
+        const rect = el.getBoundingClientRect();
+        const computed = getComputedStyle(el).transform;
+        metrics = {
+          width: rect.width,
+          direction: (rect.left + rect.width / 2) < (window.innerWidth / 2) ? -1 : 1,
+          baseTransform: computed && computed !== 'none' ? computed : ''
+        };
+        exploreExitMetrics.set(el, metrics);
+      }
+      const distance = window.innerWidth + metrics.width + 24;
+      el.style.setProperty(
+        'transform',
+        'translate3d(' + (metrics.direction * distance * progress) + 'px,0,0)' +
+          (metrics.baseTransform ? ' ' + metrics.baseTransform : ''),
+        'important'
+      );
+      el.style.setProperty('opacity', String(1 - progress), 'important');
+    });
+  }
 
   function paintMapOnlyProgress(progress) {
     mapOnlyDragProgress = Math.max(0, Math.min(1, progress));
@@ -665,28 +699,7 @@
     const filters = document.getElementById('filterContainer');
     if (carousel) carousel.style.setProperty('transform', 'translate3d(0,' + (down * p) + 'px,0)', 'important');
     if (filters) filters.style.setProperty('transform', 'translate3d(0,' + (down * p) + 'px,0)', 'important');
-    const left = document.querySelector('.sho1re1-ai-button');
-    const right = document.querySelectorAll('.saved-posts-btn, .map-style-btn');
-    if (!mapOnlyDragMetrics) {
-      mapOnlyDragMetrics = {
-        leftWidth: left ? left.getBoundingClientRect().width : 0,
-        rightWidths: Array.from(right, el => el.getBoundingClientRect().width)
-      };
-    }
-    if (left) {
-      left.style.setProperty('transform', 'translate3d(' + (-((window.innerWidth + mapOnlyDragMetrics.leftWidth) * p)) + 'px,0,0)', 'important');
-      left.style.setProperty('opacity', String(1-p), 'important');
-    }
-    right.forEach((el, index) => {
-      const width = mapOnlyDragMetrics.rightWidths[index] || 0;
-      el.style.setProperty('transform', 'translate3d(' + ((window.innerWidth + width) * p) + 'px,0,0)', 'important');
-      el.style.setProperty('opacity', String(1-p), 'important');
-    });
-    const notify = document.querySelector('.s1trigger');
-    if (notify) {
-      notify.style.setProperty('transform', 'translate3d(' + ((window.innerWidth + 100) * p) + 'px,-50%,0) scale(1)', 'important');
-      notify.style.setProperty('opacity', String(1-p), 'important');
-    }
+    paintExitingControls(p);
     const hint = document.querySelector('.s1hint');
     if (hint) hint.style.setProperty('opacity', String(1-p), 'important');
     const recenter = document.querySelector('#map .sho-map-recenter-control');
@@ -697,8 +710,7 @@
 
   function finishMapOnlyDrag(enterMapOnly) {
     document.body.classList.remove('sho-map-only-dragging');
-    document.body.classList.toggle('sho-map-only', !!enterMapOnly);
-    ['#carousel','#filterContainer','.sho1re1-ai-button','.saved-posts-btn','.map-style-btn','.s1trigger','.s1hint','#map .sho-map-recenter-control'].forEach(selector => {
+    ['#carousel','#filterContainer',EXITING_CONTROLS,'.s1hint','#map .sho-map-recenter-control'].forEach(selector => {
       document.querySelectorAll(selector).forEach(el => {
         el.style.removeProperty('transform');
         el.style.removeProperty('opacity');
@@ -706,9 +718,11 @@
     });
     restore.style.removeProperty('transform');
     restore.style.removeProperty('opacity');
+    resetExploreExitMetrics();
+    document.body.classList.toggle('sho-map-only', !!enterMapOnly);
     mapOnlyDragProgress = enterMapOnly ? 1 : 0;
     mapOnlyDragActive = false;
-    mapOnlyDragMetrics = null;
+    if (enterMapOnly) paintMapOnlyProgress(1);
   }
 
   // Keep each control's original transform (centering/hover scale/etc.) and
@@ -747,20 +761,8 @@
       multiplayer.style.setProperty('opacity', String(1 - exploreProgress), 'important');
     }
 
-    // Left actions travel left; right actions travel right. Preserve each
-    // button's original transform so its vertical alignment and styling remain.
-    document.querySelectorAll('.sho1re1-ai-button').forEach(el => {
-      const distance = window.innerWidth + el.getBoundingClientRect().width + 24;
-      const base = getExploreBaseTransform(el);
-      el.style.setProperty('transform', 'translate3d(' + (-distance * exploreProgress) + 'px,0,0)' + (base ? ' ' + base : ''), 'important');
-      el.style.setProperty('opacity', String(1 - exploreProgress), 'important');
-    });
-    document.querySelectorAll('.saved-posts-btn, .map-style-btn, .s1trigger').forEach(el => {
-      const distance = window.innerWidth + el.getBoundingClientRect().width + 24;
-      const base = getExploreBaseTransform(el);
-      el.style.setProperty('transform', 'translate3d(' + (distance * exploreProgress) + 'px,0,0)' + (base ? ' ' + base : ''), 'important');
-      el.style.setProperty('opacity', String(1 - exploreProgress), 'important');
-    });
+    // Every movable control exits toward the side where it is currently placed.
+    paintExitingControls(exploreProgress);
     const hint = document.querySelector('.s1hint');
     if (hint) hint.style.setProperty('opacity', String(1 - exploreProgress), 'important');
 
@@ -807,10 +809,12 @@
       multiplayer.style.removeProperty('transform');
       multiplayer.style.removeProperty('opacity');
     }
-    document.querySelectorAll('.sho1re1-ai-button, .saved-posts-btn, .map-style-btn, .s1trigger, .s1hint').forEach(el => {
+    document.querySelectorAll(EXITING_CONTROLS + ', .s1hint').forEach(el => {
       el.style.removeProperty('transform');
       el.style.removeProperty('opacity');
     });
+    resetExploreExitMetrics();
+    if (expanded) paintExitingControls(1);
     exploreWhiteout.style.opacity = '';
     exploreWhiteout.style.pointerEvents = '';
     exploreProgress = expanded ? 1 : 0;
@@ -886,6 +890,7 @@
     }
 
     stopExploreFocusSettle();
+    resetExploreExitMetrics();
     startX = event.clientX;
     startY = event.clientY;
     active = true;
