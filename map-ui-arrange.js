@@ -131,15 +131,14 @@
     if (!editMode) return;
     const target = event.target instanceof Element ? event.target.closest('.the12-map-ui-arrange-target') : null;
     if (!target || !target.dataset.the12MapUiId) return;
-    event.preventDefault();
     const rect = target.getBoundingClientRect();
     drag = {
       el: target, pointerId: event.pointerId,
+      startX: event.clientX, startY: event.clientY,
       dx: event.clientX - (rect.left + rect.width/2),
       dy: event.clientY - (rect.top + rect.height/2),
-      moved: false
+      moved: false, started: false
     };
-    try { target.setPointerCapture(event.pointerId); } catch (_) {}
   }, { capture: true, passive: false });
 
   document.addEventListener('pointermove', event => {
@@ -150,6 +149,12 @@
           Math.hypot(event.clientX-tapStart.x, event.clientY-tapStart.y) > 12) tapStart.moved = true;
     }
     if (!editMode || !drag || drag.pointerId !== event.pointerId) return;
+    if (!drag.started) {
+      if (Math.hypot(event.clientX-drag.startX, event.clientY-drag.startY) < 8) return;
+      drag.started = true;
+      drag.moved = true;
+      try { drag.el.setPointerCapture(event.pointerId); } catch (_) {}
+    }
     event.preventDefault();
     const el = drag.el, rect = el.getBoundingClientRect();
     const x = Math.max(12 + rect.width/2, Math.min(innerWidth-12-rect.width/2, event.clientX-drag.dx));
