@@ -16,6 +16,7 @@
   ].join(',');
   const activePointers = new Map();
   let holdTimer = 0;
+  let holdStart = null;
   let editMode = false;
   let drag = null;
   let suppressClickUntil = 0;
@@ -94,8 +95,13 @@
         el.classList.contains('sho-map-recenter-control') ? 'recenter' : '');
       if (!id) return;
       el.dataset.the12MapUiId = id;
+      if (editMode && !positions[id]) {
+        const rect = el.getBoundingClientRect();
+        positions[id] = { x: (rect.left + rect.width/2) / innerWidth, y: (rect.top + rect.height/2) / innerHeight };
+      }
       if (positions[id]) applySavedPosition(el);
     });
+    if (Object.keys(positions).length) document.body.classList.add('the12-map-ui-arranged');
   }
 
   function setEditMode(value) {
@@ -114,6 +120,7 @@
   function cancelHold() {
     if (holdTimer) clearTimeout(holdTimer);
     holdTimer = 0;
+    holdStart = null;
   }
 
   document.addEventListener('pointerdown', event => {
@@ -122,12 +129,15 @@
     if (activePointers.size === 3) {
       cancelHold();
       const start = new Map(activePointers);
+      holdStart = start;
       holdTimer = setTimeout(() => {
         if (activePointers.size !== 3) return;
         for (const [id, point] of start) {
           const now = activePointers.get(id);
           if (!now || Math.hypot(now.x-point.x, now.y-point.y) > 12) return;
         }
+        holdTimer = 0;
+        holdStart = null;
         setEditMode(!editMode);
         if (navigator.vibrate) { try { navigator.vibrate(22); } catch (_) {} }
         holdTimer = 0;
@@ -152,9 +162,11 @@
     const point = activePointers.get(event.pointerId);
     if (point) {
       point.x = event.clientX; point.y = event.clientY;
-      if (holdTimer) {
-        const moved = Array.from(activePointers.values()).some(p =>
-          Math.hypot(p.x - (event.pointerId === [...activePointers.keys()][0] ? p.x : p.x), p.y-p.y) > 1000);
+      if (holdTimer && holdStart) {
+        const moved = Array.from(holdStart.entries()).some(([id, start]) => {
+          const current = activePointers.get(id);
+          return !current || Math.hypot(current.x-start.x, current.y-start.y) > 12;
+        });
         if (moved) cancelHold();
       }
     }
