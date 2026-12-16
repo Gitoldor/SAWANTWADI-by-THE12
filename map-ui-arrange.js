@@ -1,5 +1,5 @@
 /* THE12 Map UI control arranger.
-   A one-finger double tap toggles edit mode for map controls only.
+   Triple-click any button to toggle edit mode for map controls only.
    Navigation dock/container controls are deliberately excluded. */
 (() => {
   'use strict';
@@ -14,10 +14,7 @@
     '#sho1re1-garage-button', '#sho1re1-exit-vehicle', '#sho1re1-uturn',
     '#sho1re1-speed-gears', '#sho1re1-joy-base', '#sho-mp-launch'
   ].join(',');
-  const activePointers = new Map();
-  let tapStart = null;
-  let lastTapAt = 0;
-  let lastTapPoint = null;
+  let lastButtonClick = null;
   let editMode = false;
   let drag = null;
   let suppressClickUntil = 0;
@@ -126,13 +123,6 @@
 
   document.addEventListener('pointerdown', event => {
     if (event.pointerType !== 'touch') return;
-    activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    if (activePointers.size === 1) {
-      tapStart = { id: event.pointerId, x: event.clientX, y: event.clientY, at: Date.now(), moved: false };
-    } else {
-      tapStart = null;
-    }
-
     if (!editMode) return;
     const target = event.target instanceof Element ? event.target.closest('.the12-map-ui-arrange-target') : null;
     if (!target || !target.dataset.the12MapUiId) return;
@@ -150,12 +140,6 @@
   }, { capture: true, passive: false });
 
   document.addEventListener('pointermove', event => {
-    const point = activePointers.get(event.pointerId);
-    if (point) {
-      point.x = event.clientX; point.y = event.clientY;
-      if (tapStart && tapStart.id === event.pointerId &&
-          Math.hypot(event.clientX-tapStart.x, event.clientY-tapStart.y) > 14) tapStart.moved = true;
-    }
     if (!editMode || !drag || drag.pointerId !== event.pointerId) return;
     if (!drag.started) {
       if (Date.now() - drag.startedAt < 250 || Math.hypot(event.clientX-drag.startX, event.clientY-drag.startY) < 14) return;
@@ -175,26 +159,6 @@
   }, { capture: true, passive: false });
 
   function finishPointer(event) {
-    activePointers.delete(event.pointerId);
-    const tap = tapStart && tapStart.id === event.pointerId ? tapStart : null;
-    tapStart = null;
-    if (tap && !tap.moved && Date.now()-tap.at < 280 && activePointers.size === 0 &&
-        !(drag && drag.pointerId === event.pointerId)) {
-      const now = Date.now();
-      const closeToLast = lastTapPoint && Math.hypot(tap.x-lastTapPoint.x, tap.y-lastTapPoint.y) < 48;
-      if (now-lastTapAt < 360 && closeToLast) {
-        lastTapAt = 0;
-        lastTapPoint = null;
-        setEditMode(!editMode);
-        if (navigator.vibrate) { try { navigator.vibrate(22); } catch (_) {} }
-      } else {
-        lastTapAt = now;
-        lastTapPoint = { x: tap.x, y: tap.y };
-      }
-    } else if (activePointers.size === 0) {
-      lastTapAt = 0;
-      lastTapPoint = null;
-    }
     if (drag && drag.pointerId === event.pointerId) {
       const el = drag.el;
       if (drag.moved) {
@@ -219,9 +183,27 @@
   }, true);
 
   document.addEventListener('click', event => {
+    const clicked = event.target instanceof Element
+      ? event.target.closest('button,[role="button"],#savedFilterBtn,#toggleBtn,.sho1re1-ai-button,.s1trigger,#sho1re1-drive-button,#sho1re1-map-skin-button,#sho1re1-garage-button,#sho1re1-exit-vehicle,#sho1re1-uturn,#sho1re1-speed-gears,#sho1re1-joy-base,#sho-mp-launch')
+      : null;
+
     if (Date.now() < suppressClickUntil) {
       const target = event.target instanceof Element ? event.target.closest('.the12-map-ui-arrange-target') : null;
-      if (target) { event.preventDefault(); event.stopImmediatePropagation(); }
+      if (target) { event.preventDefault(); event.stopImmediatePropagation(); return; }
+    }
+
+    if (!clicked) { lastButtonClick = null; return; }
+    const now = Date.now();
+    if (lastButtonClick && lastButtonClick.el === clicked && now-lastButtonClick.at <= 750) {
+      lastButtonClick.count += 1;
+      lastButtonClick.at = now;
+    } else {
+      lastButtonClick = { el: clicked, count: 1, at: now };
+    }
+    if (lastButtonClick.count >= 3) {
+      lastButtonClick = null;
+      setEditMode(!editMode);
+      if (navigator.vibrate) { try { navigator.vibrate(22); } catch (_) {} }
     }
   }, true);
 
