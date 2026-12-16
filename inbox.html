@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f7f8f7">
+<title>Sawantwadi · Inbox</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700;750;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#171918;--muted:#858b87;--line:#eceeeb;--paper:#f7f8f7;--green:#dff1e4}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--paper);color:var(--ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent}body{padding:env(safe-area-inset-top) 0 calc(28px + env(safe-area-inset-bottom));overflow-x:hidden}.page{width:min(100%,620px);margin:0 auto;padding:0 18px}.topbar{height:66px;display:flex;align-items:center;justify-content:space-between}.brand{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:800;letter-spacing:-.7px}.brand-mark{width:34px;height:34px;border-radius:12px;background:#dcefe1;display:grid;place-items:center;font-size:14px;font-weight:800}.actions{display:flex;gap:9px}.round{width:39px;height:39px;border:1px solid var(--line);border-radius:50%;background:#fff;display:grid;place-items:center;color:#202421;text-decoration:none}.round svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.hero{position:relative;overflow:hidden;height:146px;border-radius:25px;background:#dcefe1;margin:5px 0 24px;padding:20px;display:flex;align-items:flex-end}.hero:before,.hero:after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.3)}.hero:before{width:210px;height:210px;right:-48px;top:-95px}.hero:after{width:120px;height:120px;right:90px;top:66px;background:rgba(255,255,255,.2)}.hero-copy{position:relative;z-index:1}.eyebrow{font-size:10px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;color:#5d7864}.hero h1{font-size:29px;letter-spacing:-1.2px;line-height:1;margin:8px 0 0;font-weight:800}.hero p{font-size:12px;color:#5f7163;margin:7px 0 0}.section-head{display:flex;align-items:center;justify-content:space-between;margin:0 2px 13px}.section-head h2{font-size:18px;letter-spacing:-.5px;margin:0;font-weight:800}.see-all{border:0;background:none;color:#818782;font:600 12px Inter;cursor:pointer}.updates{display:flex;gap:12px;overflow-x:auto;padding:2px 2px 18px;margin:0 -2px 13px;scrollbar-width:none;scroll-snap-type:x mandatory}.updates::-webkit-scrollbar,.filters::-webkit-scrollbar{display:none}.update{flex:0 0 118px;height:148px;border-radius:19px;overflow:hidden;position:relative;background:#d6ded8;scroll-snap-align:start;color:white;text-decoration:none}.update img{width:100%;height:100%;object-fit:cover;display:block}.update:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 35%,rgba(0,0,0,.62))}.update .label{position:absolute;z-index:1;bottom:12px;left:11px;right:9px;font-size:12px;line-height:1.2;font-weight:750}.update.add{background:#fff;border:1px dashed #cfd6d0;color:#6f7b72;display:grid;place-items:center;text-align:center}.addmark{width:34px;height:34px;border-radius:50%;background:#edf4ee;display:grid;place-items:center;font-size:22px;margin:0 auto 8px}.add small{font-size:11px;font-weight:650}.inbox-head{display:flex;align-items:center;justify-content:space-between;margin:8px 2px 12px}.inbox-head h2{font-size:22px;letter-spacing:-.8px;margin:0;font-weight:800}.inbox-head span{font-size:11px;color:var(--muted)}.search{height:44px;border-radius:15px;background:#fff;border:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:0 13px;margin-bottom:13px}.search svg{width:17px;height:17px;stroke:#8b918d;fill:none;stroke-width:2}.search input{border:0;outline:0;background:transparent;width:100%;font:500 13px Inter;color:var(--ink)}.filters{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:1px 0 14px}.filter{flex:0 0 auto;border:1px solid #e7eae6;background:#fff;border-radius:99px;padding:9px 15px;font:650 11px Inter;color:#737a75;cursor:pointer}.filter.active{background:#171a18;border-color:#171a18;color:#fff}.feed{display:flex;flex-direction:column;gap:11px}.post{background:#fff;border:1px solid #eef0ed;border-radius:20px;padding:14px;box-shadow:0 5px 20px rgba(20,30,22,.025)}.post-top{display:flex;align-items:center;gap:10px}.avatar{width:38px;height:38px;border-radius:14px;object-fit:cover;background:#e8eee9}.person{min-width:0;flex:1}.person strong{display:block;font-size:12px;font-weight:750}.person small{display:block;color:#929892;font-size:10px;margin-top:3px}.more{border:0;background:none;font-size:20px;color:#909791;padding:0 4px}.post p{font-size:13px;line-height:1.55;color:#343a35;margin:12px 0}.post-image{width:100%;height:190px;border-radius:14px;object-fit:cover;display:block;background:#edf0ed}.post-actions{display:flex;align-items:center;gap:18px;margin-top:12px}.post-action{border:0;background:none;display:flex;align-items:center;gap:6px;padding:2px 0;color:#7d857e;font:600 10px Inter}.post-action svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.post-action.liked{color:#df5d66}.empty{display:none;text-align:center;padding:30px 12px;color:#858b87;font-size:13px}.bottom-note{text-align:center;color:#a1a7a2;font-size:10px;padding:24px 0 0}.backdrop{position:fixed;inset:0;background:rgba(0,0,0,.24);display:none;z-index:5}.toast{position:fixed;left:50%;bottom:calc(25px + env(safe-area-inset-bottom));transform:translate(-50%,12px);opacity:0;background:#202421;color:white;padding:11px 16px;border-radius:99px;font-size:11px;z-index:6;transition:.2s;pointer-events:none}.toast.show{opacity:1;transform:translate(-50%,0)}@media(min-width:560px){.page{padding-left:24px;padding-right:24px}.hero{height:165px}.update{flex-basis:132px;height:158px}}
+</style>
+</head>
+<body>
+<main class="page">
+<header class="topbar">
+  <a class="round" href="index.html" aria-label="Back to map"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6M9 12h11"/></svg></a>
+  <div class="brand"><span class="brand-mark">S</span> Sawantwadi</div>
+  <div class="actions">
+    <a class="round" href="explore.html" aria-label="Explore"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></a>
+    <a class="round" href="account.html" aria-label="Profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg></a>
+  </div>
+</header>
+<section class="hero"><div class="hero-copy"><div class="eyebrow">Your local community</div><h1>What's happening<br>in Sawantwadi?</h1><p>Discover updates, people and places around you.</p></div></section>
+<section aria-label="Updates">
+  <div class="section-head"><h2>Updates</h2><button class="see-all" id="allUpdates">See all</button></div>
+  <div class="updates">
+    <a class="update add" href="news.html"><span><span class="addmark">+</span><small>Share an update</small></span></a>
+    <a class="update" href="news.html"><img src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=420&q=75" alt=""><span class="label">Around town</span></a>
+    <a class="update" href="news.html"><img src="https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=420&q=75" alt=""><span class="label">Local stories</span></a>
+    <a class="update" href="news.html"><img src="https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=420&q=75" alt=""><span class="label">Weekend plans</span></a>
+    <a class="update" href="news.html"><img src="https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=420&q=75" alt=""><span class="label">Nearby places</span></a>
+  </div>
+</section>
+<section aria-label="Inbox">
+  <div class="inbox-head"><h2>Inbox</h2><span id="resultCount">Community feed</span></div>
+  <label class="search"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input id="searchInput" type="search" placeholder="Search posts, people or places"></label>
+  <nav class="filters" aria-label="Filter posts">
+    <button class="filter active" data-filter="all">All</button><button class="filter" data-filter="bikes">Bikes</button><button class="filter" data-filter="cars">Cars</button><button class="filter" data-filter="trending">Trending</button><button class="filter" data-filter="community">Community</button>
+  </nav>
+  <div class="feed" id="feed">
+    <article class="post" data-category="community trending" data-search="sawantwadi market local community weekend">
+      <div class="post-top"><img class="avatar" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=75" alt=""><div class="person"><strong>Sawantwadi Community</strong><small>Local update · 2h ago</small></div><button class="more" aria-label="More">···</button></div>
+      <p>Something happening around town? Share local updates, useful information and moments with the community.</p>
+      <img class="post-image" src="https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=900&q=78" alt="Evening town view">
+      <div class="post-actions"><button class="post-action like"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg><span>Like</span></button><button class="post-action"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-4-.9L3 21l1.4-4.2A8.4 8.4 0 1 1 21 11.5z"/></svg><span>Reply</span></button><button class="post-action save"><svg viewBox="0 0 24 24"><path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4-6 4z"/></svg><span>Save</span></button></div>
+    </article>
+    <article class="post" data-category="bikes trending" data-search="bike riders motorcycles ride">
+      <div class="post-top"><img class="avatar" src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=100&q=75" alt=""><div class="person"><strong>Rider's Corner</strong><small>Bikes · 5h ago</small></div><button class="more" aria-label="More">···</button></div>
+      <p>Bike owners and riders — share your rides, builds and favourite routes around Sawantwadi.</p>
+      <img class="post-image" src="https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=900&q=78" alt="Motorcycle on a road">
+      <div class="post-actions"><button class="post-action like"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg><span>Like</span></button><button class="post-action"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-4-.9L3 21l1.4-4.2A8.4 8.4 0 1 1 21 11.5z"/></svg><span>Reply</span></button><button class="post-action save"><svg viewBox="0 0 24 24"><path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4-6 4z"/></svg><span>Save</span></button></div>
+    </article>
+    <article class="post" data-category="cars" data-search="cars automobile car enthusiasts">
+      <div class="post-top"><img class="avatar" src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=100&q=75" alt=""><div class="person"><strong>Auto Circle</strong><small>Cars · Yesterday</small></div><button class="more" aria-label="More">···</button></div>
+      <p>Car lovers, this space is yours. Post your car photos, questions and local meet-up ideas.</p>
+      <img class="post-image" src="https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=900&q=78" alt="Sports car">
+      <div class="post-actions"><button class="post-action like"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg><span>Like</span></button><button class="post-action"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-4-.9L3 21l1.4-4.2A8.4 8.4 0 1 1 21 11.5z"/></svg><span>Reply</span></button><button class="post-action save"><svg viewBox="0 0 24 24"><path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4-6 4z"/></svg><span>Save</span></button></div>
+    </article>
+  </div>
+  <div class="empty" id="empty">No posts match that search.</div>
+  <div class="bottom-note">A little closer to your neighbourhood.</div>
+</section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(()=>{'use strict';
+const filters=[...document.querySelectorAll('.filter')],posts=[...document.querySelectorAll('.post')],search=document.getElementById('searchInput'),empty=document.getElementById('empty'),count=document.getElementById('resultCount');let active='all',toastTimer;
+function render(){const q=search.value.trim().toLowerCase();let n=0;posts.forEach(p=>{const cats=p.dataset.category.split(' '),match=(active==='all'||cats.includes(active))&&(!q||(p.dataset.search+' '+p.innerText).toLowerCase().includes(q));p.hidden=!match;if(match)n++});empty.style.display=n?'none':'block';count.textContent=n+' '+(n===1?'post':'posts')}
+filters.forEach(b=>b.addEventListener('click',()=>{active=b.dataset.filter;filters.forEach(x=>x.classList.toggle('active',x===b));render()}));search.addEventListener('input',render);
+function toast(message){const t=document.getElementById('toast');t.textContent=message;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),1700)}
+document.querySelectorAll('.like').forEach(b=>b.addEventListener('click',()=>{b.classList.toggle('liked');b.querySelector('span').textContent=b.classList.contains('liked')?'Liked':'Like'}));
+document.querySelectorAll('.save').forEach(b=>b.addEventListener('click',()=>{b.classList.toggle('liked');b.querySelector('span').textContent=b.classList.contains('liked')?'Saved':'Save';toast(b.classList.contains('liked')?'Saved on this device':'Removed from saved')}));
+document.getElementById('allUpdates').addEventListener('click',()=>location.href='news.html');
+document.querySelectorAll('.more').forEach(b=>b.addEventListener('click',()=>toast('More post options coming soon')));
+render();
+})();
+</script>
+</body>
+</html>
