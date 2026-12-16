@@ -12,7 +12,7 @@
     '#map .sho-map-recenter-control', '#sho1re1-drive-button',
     '#sho1re1-drive-ui #sho1re1-map-skin-button',
     '#sho1re1-garage-button', '#sho1re1-exit-vehicle', '#sho1re1-uturn',
-    '#sho1re1-speed-gears', '#sho1re1-joy-base'
+    '#sho1re1-speed-gears', '#sho1re1-joy-base', '#sho-mp-launch'
   ].join(',');
   const activePointers = new Map();
   let tapStart = null;
