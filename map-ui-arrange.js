@@ -9,7 +9,7 @@
   const KEY = 'the12-map-ui-positions-v1';
   const SELECTOR = [
     '#savedFilterBtn', '#toggleBtn', '.sho1re1-ai-button', '.s1trigger',
-    '#map .sho-map-recenter-control', '#sho1re1-drive-button',
+    '#sho1re1-drive-button',
     '#sho1re1-drive-ui #sho1re1-map-skin-button',
     '#sho1re1-garage-button', '#sho1re1-exit-vehicle', '#sho1re1-uturn',
     '#sho1re1-speed-gears', '#sho1re1-joy-base', '#sho-mp-launch'
@@ -78,8 +78,7 @@
 
   function applySavedPosition(el) {
     const id = el.id || (el.classList.contains('sho1re1-ai-button') ? 'ai' :
-      el.classList.contains('s1trigger') ? 'notifications' :
-      el.classList.contains('sho-map-recenter-control') ? 'recenter' : '');
+      el.classList.contains('s1trigger') ? 'notifications' : '');
     if (!id) return;
     const p = positions[id];
     if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) return;
@@ -90,10 +89,16 @@
   }
 
   function registerTargets() {
+    // The recenter control is fixed in its original position and never arranged.
+    document.querySelectorAll('#map .sho-map-recenter-control').forEach(el => {
+      el.classList.remove('the12-map-ui-arrange-target');
+      el.removeAttribute('data-the12-map-ui-id');
+      el.style.removeProperty('--the12-map-x');
+      el.style.removeProperty('--the12-map-y');
+    });
     allTargets().forEach(el => {
       const id = el.id || (el.classList.contains('sho1re1-ai-button') ? 'ai' :
-        el.classList.contains('s1trigger') ? 'notifications' :
-        el.classList.contains('sho-map-recenter-control') ? 'recenter' : '');
+        el.classList.contains('s1trigger') ? 'notifications' : '');
       if (!id) return;
       el.dataset.the12MapUiId = id;
       if (editMode && !positions[id]) {
