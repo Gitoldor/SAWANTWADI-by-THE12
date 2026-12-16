@@ -110,10 +110,10 @@
 
   root.innerHTML = `
 
-    <div class="explore-wrapper">
+    <button class="explore-side-button explore-side-left" id="sho1re1-explore-left-button" type="button" aria-label="Explore left button"></button>
+    <button class="explore-side-button explore-side-right" id="sho1re1-explore-right-button" type="button" aria-label="Explore right button"></button>
 
-      <button class="explore-side-button explore-side-left" id="sho1re1-explore-left-button" type="button" aria-label="Explore left button"></button>
-      <button class="explore-side-button explore-side-right" id="sho1re1-explore-right-button" type="button" aria-label="Explore right button"></button>
+    <div class="explore-wrapper">
 
       <button class="toggle-arrow-btn"
       aria-label="Toggle navigation">
@@ -391,8 +391,9 @@
 
       /* Side buttons flanking the Explore search bar */
       #custom-explore-bar-root .explore-side-button {
-        position: absolute;
-        top: 50%;
+        position: fixed;
+        bottom: ${config.bottom};
+        top: auto;
         width: 58px;
         height: 58px;
         padding: 0;
@@ -406,14 +407,16 @@
         align-items: center;
         justify-content: center;
         cursor: pointer;
-        transform: translateY(-50%);
-        transition: transform .24s cubic-bezier(.22,.75,.25,1), box-shadow .24s ease;
+        transform: translateX(-50%);
+        transition: left .45s cubic-bezier(.16,1,.3,1), transform .24s cubic-bezier(.22,.75,.25,1), box-shadow .24s ease;
         -webkit-tap-highlight-color: transparent;
       }
-      #custom-explore-bar-root .explore-side-left { left: -70px; }
-      #custom-explore-bar-root .explore-side-right { right: -70px; }
+      #custom-explore-bar-root .explore-side-left { left: calc(50% - 146px); }
+      #custom-explore-bar-root .explore-side-right { left: calc(50% + 146px); }
+      #custom-explore-bar-root.explore-is-minimized .explore-side-left { left: calc(50% - 43px); }
+      #custom-explore-bar-root.explore-is-minimized .explore-side-right { left: calc(50% + 43px); }
       #custom-explore-bar-root .explore-side-button:active {
-        transform: translateY(-50%) scale(.88);
+        transform: translateX(-50%) scale(.88);
       }
 
       /* =========================================
@@ -1422,6 +1425,7 @@
     e.stopPropagation();
 
     wrapper.classList.toggle("is-hidden");
+    root.classList.toggle("explore-is-minimized", wrapper.classList.contains("is-hidden"));
 
     if (
       wrapper.classList.contains("is-hidden")
