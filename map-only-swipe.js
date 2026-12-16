@@ -67,6 +67,8 @@
     body.sho-map-only .saved-posts-btn,
     body.sho-map-only .map-style-btn,
     body.sho-map-only .s1trigger,
+    body.sho-map-only #savedFilterBtn,
+    body.sho-map-only #toggleBtn,
     body.sho-map-only #sho1re1-explore-left-button,
     body.sho-map-only #sho1re1-explore-right-button,
     body.sho-map-only #sho-mp-launch,
@@ -680,6 +682,7 @@
   }
   const EXITING_CONTROLS = [
     '.sho1re1-ai-button', '.saved-posts-btn', '.map-style-btn', '.s1trigger',
+    '#savedFilterBtn', '#toggleBtn',
     '#sho1re1-explore-left-button', '#sho1re1-explore-right-button',
     '#sho-mp-launch', '#sho1re1-drive-button', '#sho1re1-map-skin-button',
     '#sho1re1-garage-button', '#sho1re1-exit-vehicle', '#sho1re1-uturn',
