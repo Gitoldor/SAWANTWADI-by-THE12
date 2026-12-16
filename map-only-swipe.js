@@ -746,18 +746,6 @@
     if (enterMapOnly) paintMapOnlyProgress(1);
   }
 
-  // Keep each control's original transform (centering/hover scale/etc.) and
-  // add the horizontal exit as a separate transform component. Replacing the
-  // original transform outright made right-side controls lose their own layout.
-  const exploreBaseTransforms = new WeakMap();
-  function getExploreBaseTransform(el) {
-    if (!exploreBaseTransforms.has(el)) {
-      const computed = getComputedStyle(el).transform;
-      exploreBaseTransforms.set(el, computed && computed !== 'none' ? computed : '');
-    }
-    return exploreBaseTransforms.get(el);
-  }
-
   function paintExploreProgress(progress) {
     exploreProgress = Math.max(0, Math.min(1, progress));
     const carousel = document.getElementById('carousel');
