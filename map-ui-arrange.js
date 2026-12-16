@@ -1,5 +1,5 @@
 /* THE12 Map UI control arranger.
-   Three-finger, one-second hold toggles edit mode for map controls only.
+   A one-finger double tap toggles edit mode for map controls only.
    Navigation dock/container controls are deliberately excluded. */
 (() => {
   'use strict';
@@ -15,8 +15,9 @@
     '#sho1re1-speed-gears', '#sho1re1-joy-base'
   ].join(',');
   const activePointers = new Map();
-  let holdTimer = 0;
-  let holdStart = null;
+  let tapStart = null;
+  let lastTapAt = 0;
+  let lastTapPoint = null;
   let editMode = false;
   let drag = null;
   let suppressClickUntil = 0;
@@ -117,32 +118,15 @@
     }
   }
 
-  function cancelHold() {
-    if (holdTimer) clearTimeout(holdTimer);
-    holdTimer = 0;
-    holdStart = null;
-  }
 
   document.addEventListener('pointerdown', event => {
     if (event.pointerType !== 'touch') return;
     activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    if (activePointers.size === 3) {
-      cancelHold();
-      const start = new Map(activePointers);
-      holdStart = start;
-      holdTimer = setTimeout(() => {
-        if (activePointers.size !== 3) return;
-        for (const [id, point] of start) {
-          const now = activePointers.get(id);
-          if (!now || Math.hypot(now.x-point.x, now.y-point.y) > 12) return;
-        }
-        holdTimer = 0;
-        holdStart = null;
-        setEditMode(!editMode);
-        if (navigator.vibrate) { try { navigator.vibrate(22); } catch (_) {} }
-        holdTimer = 0;
-      }, 1000);
-    } else if (activePointers.size > 3) cancelHold();
+    if (activePointers.size === 1) {
+      tapStart = { id: event.pointerId, x: event.clientX, y: event.clientY, at: Date.now(), moved: false };
+    } else {
+      tapStart = null;
+    }
 
     if (!editMode) return;
     const target = event.target instanceof Element ? event.target.closest('.the12-map-ui-arrange-target') : null;
@@ -162,13 +146,8 @@
     const point = activePointers.get(event.pointerId);
     if (point) {
       point.x = event.clientX; point.y = event.clientY;
-      if (holdTimer && holdStart) {
-        const moved = Array.from(holdStart.entries()).some(([id, start]) => {
-          const current = activePointers.get(id);
-          return !current || Math.hypot(current.x-start.x, current.y-start.y) > 12;
-        });
-        if (moved) cancelHold();
-      }
+      if (tapStart && tapStart.id === event.pointerId &&
+          Math.hypot(event.clientX-tapStart.x, event.clientY-tapStart.y) > 12) tapStart.moved = true;
     }
     if (!editMode || !drag || drag.pointerId !== event.pointerId) return;
     event.preventDefault();
@@ -184,7 +163,25 @@
 
   function finishPointer(event) {
     activePointers.delete(event.pointerId);
-    if (activePointers.size !== 3) cancelHold();
+    const tap = tapStart && tapStart.id === event.pointerId ? tapStart : null;
+    tapStart = null;
+    if (tap && !tap.moved && Date.now()-tap.at < 280 && activePointers.size === 0 &&
+        !(drag && drag.pointerId === event.pointerId)) {
+      const now = Date.now();
+      const closeToLast = lastTapPoint && Math.hypot(tap.x-lastTapPoint.x, tap.y-lastTapPoint.y) < 48;
+      if (now-lastTapAt < 360 && closeToLast) {
+        lastTapAt = 0;
+        lastTapPoint = null;
+        setEditMode(!editMode);
+        if (navigator.vibrate) { try { navigator.vibrate(22); } catch (_) {} }
+      } else {
+        lastTapAt = now;
+        lastTapPoint = { x: tap.x, y: tap.y };
+      }
+    } else if (activePointers.size === 0) {
+      lastTapAt = 0;
+      lastTapPoint = null;
+    }
     if (drag && drag.pointerId === event.pointerId) {
       const el = drag.el;
       if (drag.moved) {
