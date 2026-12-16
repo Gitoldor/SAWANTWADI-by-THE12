@@ -112,6 +112,9 @@
 
     <div class="explore-wrapper">
 
+      <button class="explore-side-button explore-side-left" id="sho1re1-explore-left-button" type="button" aria-label="Explore left button"></button>
+      <button class="explore-side-button explore-side-right" id="sho1re1-explore-right-button" type="button" aria-label="Explore right button"></button>
+
       <button class="toggle-arrow-btn"
       aria-label="Toggle navigation">
 
@@ -385,6 +388,33 @@
       }
 
 
+
+      /* Side buttons flanking the Explore search bar */
+      #custom-explore-bar-root .explore-side-button {
+        position: absolute;
+        top: 50%;
+        width: 58px;
+        height: 58px;
+        padding: 0;
+        border: 0 !important;
+        border-radius: 24px;
+        background: rgba(255,255,255,.92);
+        -webkit-backdrop-filter: blur(10px);
+        backdrop-filter: blur(10px);
+        box-shadow: 0 16px 40px rgba(0,0,0,.28), 0 4px 10px rgba(0,0,0,.10);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transform: translateY(-50%);
+        transition: transform .24s cubic-bezier(.22,.75,.25,1), box-shadow .24s ease;
+        -webkit-tap-highlight-color: transparent;
+      }
+      #custom-explore-bar-root .explore-side-left { left: -70px; }
+      #custom-explore-bar-root .explore-side-right { right: -70px; }
+      #custom-explore-bar-root .explore-side-button:active {
+        transform: translateY(-50%) scale(.88);
+      }
 
       /* =========================================
          TOGGLE
