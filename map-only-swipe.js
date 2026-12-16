@@ -890,7 +890,10 @@
     }
 
     stopExploreFocusSettle();
-    resetExploreExitMetrics();
+    // Expanded/map-only controls are already translated off-screen. Keep the
+    // original-position measurements from the gesture that hid them.
+    if (!document.body.classList.contains('sho-explore-expanded') &&
+        !document.body.classList.contains('sho-map-only')) resetExploreExitMetrics();
     startX = event.clientX;
     startY = event.clientY;
     active = true;
@@ -933,6 +936,10 @@
     const isExpandedNow = document.body.classList.contains('sho-explore-expanded');
     if (isExpandedNow) {
       paintExploreFocus(exploreFocusStartProgress - dy / exploreFocusTravel);
+      // Pulling the expanded rail down brings every control back from the
+      // same side it exited, using its saved pre-animation screen position.
+      const revealTravel = Math.max(1, window.innerHeight - 245);
+      paintExitingControls(Math.max(0, Math.min(1, 1 - Math.max(0, dy) / revealTravel)));
     } else if (!document.body.classList.contains('sho-map-only') && dy > 0) {
       if (!mapOnlyDragActive) {
         mapOnlyDragActive = true;
@@ -965,6 +972,18 @@
     // restore the normal map UI while Drive/Plane is still active.
     if (wasDriving && drive.stop && drive.stop() === false) return false;
     document.body.classList.remove('sho-map-only');
+    // These controls were moved with inline styles while entering map-only.
+    // Clear them here too, because the restore handle can be tapped/swiped
+    // without passing through finishMapOnlyDrag().
+    ['#carousel','#filterContainer',EXITING_CONTROLS,'.s1hint','#map .sho-map-recenter-control'].forEach(selector => {
+      document.querySelectorAll(selector).forEach(el => {
+        el.style.removeProperty('transform');
+        el.style.removeProperty('opacity');
+      });
+    });
+    restore.style.removeProperty('transform');
+    restore.style.removeProperty('opacity');
+    resetExploreExitMetrics();
     if (wasDriving) {
       // Let the carousel and map controls return before restoring the live GPS view.
       window.setTimeout(() => {
@@ -998,6 +1017,9 @@
         const deliberateDock = nextFocus >= 0.42 || (dy < -115 && exploreVelocity < -0.72);
         const settleTo = deliberateDock ? 1 : 0;
         settleExploreFocus(settleTo);
+        // If the pull did not close Explore, return controls to their fully
+        // hidden state rather than leaving them part-way through the fade.
+        paintExitingControls(1);
       }
       active = false;
       pointerId = null;
