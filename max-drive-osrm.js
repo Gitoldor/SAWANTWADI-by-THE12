@@ -215,7 +215,8 @@
 
   function hasMaxAccess(){
     const a=window.Sho1re1Pro;
-    return !!(a&&a.getCached()===true&&['MAX_30D','BUSINESS_MAX'].includes(String(a.getPlanId()||'').trim().toUpperCase()));
+    const plan=String(a&&a.getPlanId?a.getPlanId()||'':'').trim().toUpperCase();
+    return !!(a&&a.getCached()===true&&plan.includes('MAX'));
   }
   function setStatus(v){
     if(status)status.textContent=String(v||'');
