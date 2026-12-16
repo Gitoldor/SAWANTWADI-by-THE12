@@ -101,7 +101,7 @@ style.textContent=`
   left:12px;
   right:12px;
 
-  z-index:999999999999;
+  z-index:2147483645;
 
   pointer-events:none;
 
@@ -394,7 +394,7 @@ style.textContent=`
 
   position:fixed;
 
-  z-index:1002;
+  z-index:2147483645;
 
   width:58px;
   height:58px;
@@ -529,7 +529,7 @@ style.textContent=`
   top:50%;
   right:76px;
 
-  z-index:998;
+  z-index:2147483644;
 
   transform:
     translateY(-50%);
