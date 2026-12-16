@@ -159,6 +159,7 @@
 
 
         <div class="explore-dropdown">
+          <div class="edit-mode-label">EDIT MODE · Drag buttons to rearrange</div>
 
 
           <div class="navigation-grid">
@@ -1211,6 +1212,61 @@
 
       }
 
+    
+      /* EDIT MODE + GRID PLACEMENT */
+      #custom-explore-bar-root .navigation-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-auto-rows: 70px;
+        grid-auto-flow: dense;
+        gap: 10px;
+      }
+      #custom-explore-bar-root .nav-tile {
+        grid-column: auto !important;
+        grid-row: auto !important;
+        min-width: 0;
+        touch-action: pan-y;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      #custom-explore-bar-root .tile-map,
+      #custom-explore-bar-root .tile-explore {
+        grid-column: span 2 !important;
+        grid-row: span 2 !important;
+        min-height: 150px;
+      }
+      #custom-explore-bar-root.edit-mode .nav-tile {
+        cursor: grab;
+        outline: 2px dashed rgba(45,95,180,.42);
+        outline-offset: -3px;
+        animation: editWiggle .22s ease-in-out infinite alternate;
+        transition: opacity .15s ease, transform .15s ease, box-shadow .15s ease;
+      }
+      #custom-explore-bar-root.edit-mode .nav-tile.is-being-dragged {
+        cursor: grabbing;
+        opacity: .55 !important;
+        transform: scale(.94) !important;
+        outline: 2px solid rgba(37,99,235,.9);
+        z-index: 20;
+      }
+      #custom-explore-bar-root .edit-mode-label {
+        display: none;
+        position: absolute;
+        left: 50%;
+        bottom: calc(100% + 8px);
+        transform: translateX(-50%);
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: rgba(20,25,35,.88);
+        color: white;
+        font-size: 11px;
+        font-weight: 650;
+        white-space: nowrap;
+        pointer-events: none;
+      }
+      #custom-explore-bar-root.edit-mode .edit-mode-label { display: block; }
+      #custom-explore-bar-root.edit-mode .nav-tile:hover { transform: none; }
+      @keyframes editWiggle { from { rotate: -.35deg; } to { rotate: .35deg; } }
+
     </style>
 
   `;
@@ -1435,6 +1491,116 @@
     }
   );
 
+
+
+  /* TWO-FINGER EDIT MODE + GRID DRAG */
+  const EDIT_ORDER_KEY = "the12-explore-button-order-v1";
+  const grid = root.querySelector(".navigation-grid");
+  let editMode = false;
+  let draggedTile = null;
+  let longHoldTimer = null;
+  const holdStartPoints = new Map();
+  let suppressTileClickUntil = 0;
+
+  function saveTileOrder() {
+    try {
+      localStorage.setItem(EDIT_ORDER_KEY, JSON.stringify(
+        Array.from(grid.querySelectorAll(".nav-tile")).map(el => el.classList[1])
+      ));
+    } catch (_) {}
+  }
+
+  function restoreTileOrder() {
+    try {
+      const order = JSON.parse(localStorage.getItem(EDIT_ORDER_KEY) || "[]");
+      order.forEach(cls => {
+        const tile = Array.from(grid.querySelectorAll(".nav-tile"))
+          .find(el => el.classList.contains(cls));
+        if (tile) grid.appendChild(tile);
+      });
+    } catch (_) {}
+  }
+
+  function setEditMode(enabled) {
+    editMode = enabled;
+    root.classList.toggle("edit-mode", enabled);
+    if (draggedTile) {
+      draggedTile.classList.remove("is-being-dragged");
+      draggedTile = null;
+    }
+    closeMenu();
+    if (enabled) openMenu();
+  }
+
+  restoreTileOrder();
+
+  function clearHoldTimer() {
+    if (longHoldTimer) clearTimeout(longHoldTimer);
+    longHoldTimer = null;
+  }
+
+  function startTwoFingerHold() {
+    clearHoldTimer();
+    if (holdStartPoints.size !== 2) return;
+    const initial = Array.from(holdStartPoints.entries()).map(([id, p]) => [id, p.x, p.y]);
+    longHoldTimer = setTimeout(() => {
+      if (holdStartPoints.size !== 2) return;
+      const stable = initial.every(([id, x, y]) => {
+        const p = holdStartPoints.get(id);
+        return p && Math.hypot(p.x - x, p.y - y) <= 10;
+      });
+      if (!stable) return;
+      suppressTileClickUntil = Date.now() + 900;
+      setEditMode(!editMode);
+    }, 3000);
+  }
+
+  document.addEventListener("pointerdown", function(e) {
+    if (e.pointerType !== "touch") return;
+    holdStartPoints.set(e.pointerId, {x:e.clientX, y:e.clientY});
+    if (holdStartPoints.size === 2) startTwoFingerHold();
+    else if (holdStartPoints.size > 2) clearHoldTimer();
+  }, {passive:true});
+
+  document.addEventListener("pointermove", function(e) {
+    const p = holdStartPoints.get(e.pointerId);
+    if (p && Math.hypot(e.clientX-p.x, e.clientY-p.y) > 10) clearHoldTimer();
+    if (!editMode || !draggedTile) return;
+    e.preventDefault();
+    const over = document.elementFromPoint(e.clientX,e.clientY);
+    const target = over && over.closest && over.closest("#custom-explore-bar-root .nav-tile");
+    if (!target || target === draggedTile || target.parentElement !== grid) return;
+    const rect = target.getBoundingClientRect();
+    grid.insertBefore(draggedTile, e.clientY < rect.top + rect.height/2 ? target : target.nextSibling);
+  }, {passive:false});
+
+  function finishPointer(e) {
+    holdStartPoints.delete(e.pointerId);
+    if (holdStartPoints.size !== 2) clearHoldTimer();
+    if (draggedTile) {
+      draggedTile.classList.remove("is-being-dragged");
+      draggedTile = null;
+      saveTileOrder();
+    }
+  }
+  document.addEventListener("pointerup", finishPointer, {passive:true});
+  document.addEventListener("pointercancel", finishPointer, {passive:true});
+
+  grid.addEventListener("pointerdown", function(e) {
+    if (!editMode || (e.pointerType === "touch" && holdStartPoints.size === 2)) return;
+    const tile = e.target.closest(".nav-tile");
+    if (!tile) return;
+    e.preventDefault();
+    draggedTile = tile;
+    tile.classList.add("is-being-dragged");
+  });
+
+  grid.addEventListener("click", function(e) {
+    if (editMode || Date.now() < suppressTileClickUntil) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
 
   /* =========================================
      OUTSIDE CLICK
