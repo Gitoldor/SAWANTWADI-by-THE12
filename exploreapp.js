@@ -1235,6 +1235,7 @@
         min-height: 150px;
       }
       #custom-explore-bar-root.edit-mode .nav-tile {
+        touch-action: none;
         cursor: grab;
         outline: 2px dashed rgba(45,95,180,.42);
         outline-offset: -3px;
@@ -1571,7 +1572,9 @@
     const target = over && over.closest && over.closest("#custom-explore-bar-root .nav-tile");
     if (!target || target === draggedTile || target.parentElement !== grid) return;
     const rect = target.getBoundingClientRect();
-    grid.insertBefore(draggedTile, e.clientY < rect.top + rect.height/2 ? target : target.nextSibling);
+    const sameRow = e.clientY >= rect.top && e.clientY <= rect.bottom;
+    const before = sameRow ? e.clientX < rect.left + rect.width/2 : e.clientY < rect.top + rect.height/2;
+    grid.insertBefore(draggedTile, before ? target : target.nextSibling);
   }, {passive:false});
 
   function finishPointer(e) {
