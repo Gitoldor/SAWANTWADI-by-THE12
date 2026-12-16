@@ -1302,7 +1302,7 @@
   // Keep the bar solid white briefly, then return to its glass appearance.
   setTimeout(function () {
     root.classList.add("bar-glass-ready");
-  }, 3000);
+  }, 1000);
 
 
   /* =========================================
@@ -1494,7 +1494,7 @@
 
 
 
-  /* TWO-FINGER EDIT MODE + GRID DRAG */
+  /* THREE-FINGER EDIT MODE + GRID DRAG */
   const EDIT_ORDER_KEY = "the12-explore-button-order-v1";
   const grid = root.querySelector(".navigation-grid");
   let editMode = false;
@@ -1540,12 +1540,12 @@
     longHoldTimer = null;
   }
 
-  function startTwoFingerHold() {
+  function startThreeFingerHold() {
     clearHoldTimer();
-    if (holdStartPoints.size !== 2) return;
+    if (holdStartPoints.size !== 3) return;
     const initial = Array.from(holdStartPoints.entries()).map(([id, p]) => [id, p.x, p.y]);
     longHoldTimer = setTimeout(() => {
-      if (holdStartPoints.size !== 2) return;
+      if (holdStartPoints.size !== 3) return;
       const stable = initial.every(([id, x, y]) => {
         const p = holdStartPoints.get(id);
         return p && Math.hypot(p.x - x, p.y - y) <= 10;
@@ -1553,14 +1553,14 @@
       if (!stable) return;
       suppressTileClickUntil = Date.now() + 900;
       setEditMode(!editMode);
-    }, 3000);
+    }, 1000);
   }
 
   document.addEventListener("pointerdown", function(e) {
     if (e.pointerType !== "touch") return;
     holdStartPoints.set(e.pointerId, {x:e.clientX, y:e.clientY});
-    if (holdStartPoints.size === 2) startTwoFingerHold();
-    else if (holdStartPoints.size > 2) clearHoldTimer();
+    if (holdStartPoints.size === 3) startThreeFingerHold();
+    else if (holdStartPoints.size > 3) clearHoldTimer();
   }, {passive:true});
 
   document.addEventListener("pointermove", function(e) {
@@ -1579,7 +1579,7 @@
 
   function finishPointer(e) {
     holdStartPoints.delete(e.pointerId);
-    if (holdStartPoints.size !== 2) clearHoldTimer();
+    if (holdStartPoints.size !== 3) clearHoldTimer();
     if (draggedTile) {
       draggedTile.classList.remove("is-being-dragged");
       draggedTile = null;
@@ -1590,7 +1590,7 @@
   document.addEventListener("pointercancel", finishPointer, {passive:true});
 
   grid.addEventListener("pointerdown", function(e) {
-    if (!editMode || (e.pointerType === "touch" && holdStartPoints.size === 2)) return;
+    if (!editMode || (e.pointerType === "touch" && holdStartPoints.size === 3)) return;
     const tile = e.target.closest(".nav-tile");
     if (!tile) return;
     e.preventDefault();
