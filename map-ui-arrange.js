@@ -71,7 +71,7 @@
 
   function allTargets() {
     return Array.from(document.querySelectorAll(SELECTOR))
-      .filter(el => el instanceof HTMLElement && el.isConnected &&
+      .filter(el => el instanceof HTMLElement && el.isConnected && el.getClientRects().length > 0 &&
         !el.closest('#sho1re1-garage-panel,#sho1re1-speed-popup,.explore-nav,.explore-dock'));
   }
 
