@@ -406,7 +406,10 @@
 
         border-radius: 50%;
 
-        background: white;
+        background: rgba(255,255,255,.62);
+
+        -webkit-backdrop-filter: blur(18px) saturate(160%);
+        backdrop-filter: blur(18px) saturate(160%);
 
         color: #555;
 
@@ -488,8 +491,10 @@
 
         border-radius: 999px;
 
-        background:
-          ${config.backgroundColor};
+        background: rgba(255,255,255,.58);
+
+        -webkit-backdrop-filter: blur(24px) saturate(165%);
+        backdrop-filter: blur(24px) saturate(165%);
 
         border: 0 !important;
 
@@ -620,14 +625,16 @@
 
         border-radius: 30px;
 
-        background: white;
+        background: rgba(255,255,255,.62);
 
-        border:
-          1px solid #eee;
+        -webkit-backdrop-filter: blur(28px) saturate(170%);
+        backdrop-filter: blur(28px) saturate(170%);
+
+        border: 1px solid rgba(255,255,255,.42);
 
         box-shadow:
           0 25px 60px
-          rgba(0,0,0,.16);
+          rgba(0,0,0,.10);
 
         opacity: 0;
 
@@ -718,7 +725,10 @@
 
         color: #111;
 
-        background: #f8f9fa;
+        background: rgba(255,255,255,.38);
+
+        -webkit-backdrop-filter: blur(14px) saturate(150%);
+        backdrop-filter: blur(14px) saturate(150%);
 
         border: 0 !important;
 
@@ -900,7 +910,7 @@
 
         min-height: 110px;
 
-        background: #f5f6f8;
+        background: rgba(255,255,255,.48);
 
         color: #111;
 
@@ -946,7 +956,7 @@
 
         min-height: 110px;
 
-        background: #f0f4ff;
+        background: rgba(225,235,255,.42);
 
         border: 0 !important;
 
