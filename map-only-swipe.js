@@ -125,6 +125,15 @@
 
     /* While the cards are being pulled down, every map control follows the
        same finger progress instead of waiting for the map-only snap. */
+    body.sho-drive-exit-dragging #sho1re1-drive-ui #sho1re1-map-skin-button,
+    body.sho-drive-exit-dragging #sho1re1-drive-ui #sho1re1-garage-button,
+    body.sho-drive-exit-dragging #sho1re1-drive-ui #sho1re1-exit-vehicle,
+    body.sho-drive-exit-dragging #sho1re1-drive-ui #sho1re1-uturn,
+    body.sho-drive-exit-dragging #sho1re1-drive-ui #sho1re1-speed-gears,
+    body.sho-drive-exit-dragging #sho1re1-drive-ui #sho1re1-joy-base {
+      transition: none !important;
+    }
+
     body.sho-map-only-dragging #carousel,
     body.sho-map-only-dragging #filterContainer,
     body.sho-map-only-dragging .sho1re1-ai-button,
@@ -728,6 +737,114 @@
     });
   }
 
+  const DRIVE_EXIT_CONTROLS = [
+    '#sho1re1-map-skin-button', '#sho1re1-garage-button',
+    '#sho1re1-exit-vehicle', '#sho1re1-uturn',
+    '#sho1re1-speed-gears', '#sho1re1-joy-base'
+  ].join(',');
+  let driveExitGesture = null;
+  let driveExitMetrics = new WeakMap();
+
+  function beginDriveExitGesture(x, y, source, pointerId) {
+    if (driveExitGesture) return;
+    driveExitGesture = {
+      x, y, lastX: x, lastY: y, source, pointerId,
+      axis: null, recognized: false, progress: 0
+    };
+    driveExitMetrics = new WeakMap();
+  }
+
+  function paintDriveExitProgress(progress) {
+    const p = Math.max(0, Math.min(1, progress));
+    if (p > 0) document.body.classList.add('sho-drive-exit-dragging');
+    document.querySelectorAll(DRIVE_EXIT_CONTROLS).forEach(el => {
+      let metrics = driveExitMetrics.get(el);
+      if (!metrics) {
+        const rect = el.getBoundingClientRect();
+        const computed = getComputedStyle(el);
+        metrics = {
+          side: rect.left + rect.width / 2 < window.innerWidth / 2 ? -1 : 1,
+          width: rect.width,
+          baseTransform: computed.transform,
+          baseOpacity: computed.opacity
+        };
+        driveExitMetrics.set(el, metrics);
+      }
+      const distance = window.innerWidth + metrics.width + 28;
+      const x = metrics.side * distance * p;
+      const base = metrics.baseTransform && metrics.baseTransform !== 'none'
+        ? ' ' + metrics.baseTransform : '';
+      el.style.setProperty('transform', 'translate3d(' + x + 'px,0,0)' + base, 'important');
+      el.style.setProperty('opacity', String(Number(metrics.baseOpacity) * (1 - p)), 'important');
+    });
+  }
+
+  function updateDriveExitGesture(x, y) {
+    const gesture = driveExitGesture;
+    if (!gesture) return false;
+    const dx = x - gesture.x;
+    const dy = y - gesture.y;
+    if (!gesture.axis && Math.max(Math.abs(dx), Math.abs(dy)) > 8) {
+      gesture.axis = Math.abs(dx) > Math.abs(dy) * 1.15 ? 'horizontal' : 'vertical';
+    }
+    if (gesture.axis !== 'vertical' || dy >= 0) return false;
+    gesture.recognized = true;
+    gesture.lastX = x;
+    gesture.lastY = y;
+    gesture.progress = Math.max(0, Math.min(1, -dy / 280));
+    paintDriveExitProgress(gesture.progress);
+    return true;
+  }
+
+  async function finishDriveExitGesture(x, y) {
+    const gesture = driveExitGesture;
+    if (!gesture) return;
+    driveExitGesture = null;
+    if (Number.isFinite(x) && Number.isFinite(y)) updateDriveExitGesture(x, y);
+    const dx = (Number.isFinite(x) ? x : gesture.lastX) - gesture.x;
+    const dy = (Number.isFinite(y) ? y : gesture.lastY) - gesture.y;
+    const commit = gesture.recognized && dy < -70 && Math.abs(dy) > Math.abs(dx) * 1.2;
+    const jobs = [];
+    document.querySelectorAll(DRIVE_EXIT_CONTROLS).forEach(el => {
+      const metrics = driveExitMetrics.get(el);
+      if (!metrics) return;
+      const current = getComputedStyle(el);
+      const fromTransform = current.transform === 'none' ? 'translate3d(0,0,0)' : current.transform;
+      const fromOpacity = current.opacity;
+      const distance = window.innerWidth + metrics.width + 28;
+      const base = metrics.baseTransform && metrics.baseTransform !== 'none'
+        ? ' ' + metrics.baseTransform : '';
+      const endTransform = commit
+        ? 'translate3d(' + (metrics.side * distance) + 'px,0,0)' + base
+        : (metrics.baseTransform && metrics.baseTransform !== 'none' ? metrics.baseTransform : 'translate3d(0,0,0)');
+      const animation = el.animate([
+        { transform: fromTransform, opacity: fromOpacity },
+        { transform: endTransform, opacity: commit ? 0 : metrics.baseOpacity }
+      ], {
+        duration: commit ? 145 : 190,
+        easing: commit ? 'cubic-bezier(.22,.72,.18,1)' : 'cubic-bezier(.2,.8,.2,1)',
+        fill: 'forwards'
+      });
+      jobs.push(animation.finished.catch(() => {}));
+    });
+    if (jobs.length) await Promise.all(jobs);
+    document.body.classList.remove('sho-drive-exit-dragging');
+    if (commit) {
+      if (!restoreCardsAndExitDrive()) {
+        document.querySelectorAll(DRIVE_EXIT_CONTROLS).forEach(el => {
+          el.style.removeProperty('transform');
+          el.style.removeProperty('opacity');
+        });
+      }
+    } else {
+      document.querySelectorAll(DRIVE_EXIT_CONTROLS).forEach(el => {
+        el.style.removeProperty('transform');
+        el.style.removeProperty('opacity');
+      });
+    }
+    driveExitMetrics = new WeakMap();
+  }
+
   function paintMapOnlyProgress(progress) {
     mapOnlyDragProgress = Math.max(0, Math.min(1, progress));
     const p = mapOnlyDragProgress;
@@ -988,6 +1105,9 @@
     active = true;
     trackingRestore = onRestore;
     pointerId = event.pointerId;
+    if (driving && mapOnly && onRestore) {
+      beginDriveExitGesture(event.clientX, event.clientY, 'pointer', event.pointerId);
+    }
     const isExpanded = document.body.classList.contains('sho-explore-expanded');
     exploreStartProgress = isExpanded ? 1 : 0;
     exploreProgress = exploreStartProgress;
@@ -1006,8 +1126,12 @@
   }
 
   function onPointerMove(event) {
-    if (!active || event.pointerId !== pointerId || trackingRestore ||
-        document.body.classList.contains('sho-map-only')) return;
+    if (!active || event.pointerId !== pointerId) return;
+    if (driveExitGesture && driveExitGesture.source === 'pointer') {
+      if (updateDriveExitGesture(event.clientX, event.clientY) && event.cancelable) event.preventDefault();
+      return;
+    }
+    if (trackingRestore || document.body.classList.contains('sho-map-only')) return;
     const dy = event.clientY - startY;
     const dx = event.clientX - startX;
     if (!exploreGestureAxis && Math.max(Math.abs(dx), Math.abs(dy)) > 8) {
@@ -1084,6 +1208,13 @@
 
   function onPointerUp(event) {
     if (!active || event.pointerId !== pointerId) return;
+    if (driveExitGesture && driveExitGesture.source === 'pointer') {
+      active = false;
+      trackingRestore = false;
+      pointerId = null;
+      finishDriveExitGesture(event.clientX, event.clientY);
+      return;
+    }
     active = false;
     const dx = event.clientX - startX;
     const dy = event.clientY - startY;
@@ -1183,6 +1314,13 @@
   }
 
   function cancelPointer() {
+    if (driveExitGesture && driveExitGesture.source === 'pointer') {
+      active = false;
+      trackingRestore = false;
+      pointerId = null;
+      finishDriveExitGesture(driveExitGesture.x, driveExitGesture.y);
+      return;
+    }
     if (mapOnlyDragActive) {
       finishMapOnlyDrag(mapOnlyDragProgress > 0.24);
     }
@@ -1205,9 +1343,8 @@
   document.addEventListener('pointerup', onPointerUp, { passive: true, capture: true });
   document.addEventListener('pointercancel', cancelPointer, { passive: true, capture: true });
 
-  // Android WebViews can cancel Pointer Events when the carousel's own
-  // horizontal/vertical touch handling takes over. Keep a touch-event fallback
-  // so an upward carousel pull always exits Drive, not just reveals the cards.
+  // Touch fallback for Android WebViews: animate the controls continuously
+  // with the upward finger movement, then finish the same gesture as Pointer Events.
   let driveTouchStart = null;
   document.addEventListener('touchstart', event => {
     if (!event.touches || event.touches.length !== 1) { driveTouchStart = null; return; }
@@ -1215,37 +1352,34 @@
     if (!drive || !drive.isActive || !drive.isActive()) { driveTouchStart = null; return; }
     const target = event.target;
     if (!(target instanceof Element)) { driveTouchStart = null; return; }
-
-    // The restore handle is a transparent full-width swipe surface in Drive.
-    // Allow that button itself through this fallback (the previous generic
-    // button exclusion accidentally disabled Android's touch fallback there).
     const onRestoreSurface = target === restore || restore.contains(target);
     if (!onRestoreSurface && target.closest('#sho1re1-drive-ui, #sho1re1-drive-button, #sho1re1-garage-panel, button, input, textarea, select, a')) {
       driveTouchStart = null; return;
     }
-    if (!onRestoreSurface && !target.closest('#carousel, #filterContainer')) {
-      driveTouchStart = null; return;
-    }
-    driveTouchStart = { y: event.touches[0].clientY, x: event.touches[0].clientX };
+    if (!onRestoreSurface) { driveTouchStart = null; return; }
+    const touch = event.touches[0];
+    driveTouchStart = { x: touch.clientX, y: touch.clientY };
+    if (!driveExitGesture) beginDriveExitGesture(touch.clientX, touch.clientY, 'touch', null);
   }, { passive: true, capture: true });
+  document.addEventListener('touchmove', event => {
+    if (!driveTouchStart || !event.touches || !event.touches.length) return;
+    const touch = event.touches[0];
+    if (updateDriveExitGesture(touch.clientX, touch.clientY) && event.cancelable) event.preventDefault();
+  }, { passive: false, capture: true });
   document.addEventListener('touchend', event => {
     if (!driveTouchStart || !event.changedTouches || !event.changedTouches.length) return;
     const touch = event.changedTouches[0];
-    const dy = touch.clientY - driveTouchStart.y;
-    const dx = touch.clientX - driveTouchStart.x;
     driveTouchStart = null;
-    if (dy < -70 && Math.abs(dy) > Math.abs(dx) * 1.25) {
-      const drive = window.Sho1re1Drive;
-      if (drive && drive.isActive && drive.isActive()) {
-        const stopped = drive.stop && drive.stop();
-        if (stopped !== false) {
-          document.body.classList.remove('sho-map-only');
-          if (typeof window.Sho1re1LocateMe === 'function') window.Sho1re1LocateMe();
-        }
-      }
+    if (driveExitGesture && driveExitGesture.source === 'touch') {
+      finishDriveExitGesture(touch.clientX, touch.clientY);
     }
   }, { passive: true, capture: true });
-  document.addEventListener('touchcancel', () => { driveTouchStart = null; }, { passive: true, capture: true });
+  document.addEventListener('touchcancel', () => {
+    driveTouchStart = null;
+    if (driveExitGesture && driveExitGesture.source === 'touch') {
+      finishDriveExitGesture(driveExitGesture.x, driveExitGesture.y);
+    }
+  }, { passive: true, capture: true });
 
   restore.addEventListener('click', event => {
     const drive = window.Sho1re1Drive;
