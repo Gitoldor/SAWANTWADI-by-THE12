@@ -413,8 +413,11 @@
     driveButton.hidden=true;driveButton.setAttribute('aria-hidden','true');driveButton.tabIndex=-1;
     document.addEventListener('click',event=>{
       const launcher=event.target instanceof Element?event.target.closest('#sho1re1-explore-left-button'):null;
-      if(!launcher||!hasMaxAccess()||active||loading)return;
-      event.preventDefault();event.stopPropagation();startFromDriveButton();
+      if(!launcher||active||loading)return;
+      // Do not reject a tap just because the cached MAX flag is stale.
+      // startFromDriveButton refreshes access before changing the map layout.
+      event.preventDefault();event.stopPropagation();
+      startFromDriveButton().catch(error=>console.warn('MAX Drive launch failed:',error));
     },true);
     ui=document.createElement('div');ui.id='sho1re1-drive-ui';ui.hidden=true;
     ui.innerHTML='<div id="sho1re1-drive-status">READY</div><button id="sho1re1-map-skin-button" class="map-style-btn" type="button" title="Toggle Map Style" aria-label="Toggle map style" aria-pressed="false"><div class="map-icon"></div></button><button id="sho1re1-garage-button" type="button" aria-label="Open garage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M8 21v-7h8v7M8 10h8"/></svg></button><button id="sho1re1-exit-vehicle" type="button">EXIT VEHICLE</button><section id="sho1re1-garage-panel" hidden><div class="sho1re1-garage-handle"></div><header class="sho1re1-garage-header"><div><small>MAX DRIVE · COLLECTION</small><h3>Your Garage</h3><p>Pick a ride and get moving.</p></div><button id="sho1re1-garage-close" type="button" aria-label="Close garage">×</button></header><div class="sho1re1-garage-note">Free rides are always available <span>·</span> Paid vehicles include 30-day maintenance</div><div id="sho1re1-garage-list">Loading garage…</div></section><button id="sho1re1-uturn" type="button" data-reversed="false" aria-label="Turn the car around" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg></button><div id="sho1re1-speed-gears"><button class="sho1re1-gear" type="button" data-gear="up" aria-label="Increase speed">＋</button><button class="sho1re1-gear" type="button" data-gear="down" aria-label="Decrease speed">−</button></div><section id="sho1re1-speed-popup" hidden role="dialog" aria-modal="true" aria-labelledby="sho1re1-speed-title"><h3 id="sho1re1-speed-title">Set custom speed</h3><p>Enter a speed in km/h.</p><input id="sho1re1-speed-value" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 25"><div id="sho1re1-speed-actions"><button type="button" data-speed-cancel>Cancel</button><button type="button" data-speed-apply>Apply</button></div></section><div id="sho1re1-joy-base" aria-label="Driving joystick"><div id="sho1re1-joy-knob"></div></div>';
@@ -1190,6 +1193,16 @@
   }
   async function startFromDriveButton(){
     if(active||loading)return;
+    // Refresh MAX access before animating the normal map away. A stale cached
+    // value must never make the visible Drive button appear dead.
+    if(!hasMaxAccess()){
+      const access=window.Sho1re1Pro;
+      try{if(access&&typeof access.refresh==='function')await access.refresh()}catch(error){
+        console.warn('MAX Drive access refresh:',error);
+        return;
+      }
+      if(!hasMaxAccess())return;
+    }
     const prepare=window.Sho1re1PrepareDriveLayout;
     if(typeof prepare==='function')await prepare();
     else{
