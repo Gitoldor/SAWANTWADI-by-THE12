@@ -1210,7 +1210,10 @@
       document.body.classList.add('sho-map-only');
       try{if(mapRef.dragging&&mapRef.dragging.disable)mapRef.dragging.disable()}catch(_){}
     }
-    await start();
+    // Do not keep the global launcher locked while optional road-graph
+    // preloads finish. start() sets its own loading guard synchronously and
+    // continues in the background; stop() clears that guard on exit.
+    void start();
   }
   async function start(spawnPoint){
     if(active||loading)return;
