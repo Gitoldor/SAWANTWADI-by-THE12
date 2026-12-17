@@ -787,8 +787,9 @@
     if (!gesture.axis && Math.max(Math.abs(dx), Math.abs(dy)) > 8) {
       gesture.axis = Math.abs(dx) > Math.abs(dy) * 1.15 ? 'horizontal' : 'vertical';
     }
-    if (gesture.axis !== 'vertical' || dy >= 0) return false;
-    gesture.recognized = true;
+    if (gesture.axis !== 'vertical') return false;
+    if (dy < -8) gesture.recognized = true;
+    if (!gesture.recognized) return false;
     gesture.lastX = x;
     gesture.lastY = y;
     gesture.progress = Math.max(0, Math.min(1, -dy / 280));
@@ -805,6 +806,7 @@
     const dy = (Number.isFinite(y) ? y : gesture.lastY) - gesture.y;
     const commit = gesture.recognized && dy < -70 && Math.abs(dy) > Math.abs(dx) * 1.2;
     const jobs = [];
+    const animations = [];
     document.querySelectorAll(DRIVE_EXIT_CONTROLS).forEach(el => {
       const metrics = driveExitMetrics.get(el);
       if (!metrics) return;
@@ -825,9 +827,11 @@
         easing: commit ? 'cubic-bezier(.22,.72,.18,1)' : 'cubic-bezier(.2,.8,.2,1)',
         fill: 'forwards'
       });
+      animations.push(animation);
       jobs.push(animation.finished.catch(() => {}));
     });
     if (jobs.length) await Promise.all(jobs);
+    animations.forEach(animation => { try { animation.cancel(); } catch (_) {} });
     document.body.classList.remove('sho-drive-exit-dragging');
     if (commit) {
       if (!restoreCardsAndExitDrive()) {
