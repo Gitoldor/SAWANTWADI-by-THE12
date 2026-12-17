@@ -15,11 +15,21 @@
 
   function addScript(src) {
     return new Promise((resolve, reject) => {
-      const existing = document.querySelector('script[data-max-feature="' + src + '"]');
+      let existing = document.querySelector('script[data-max-feature="' + src + '"]');
+      if (existing && existing.dataset.loaded === '1') return resolve();
+      // A script element left behind by an earlier network error will never
+      // emit another load/error event. Remove it and retry instead of waiting
+      // forever on a dead element.
+      if (existing && existing.dataset.failed === '1') {
+        existing.remove();
+        existing = null;
+      }
       if (existing) {
-        if (existing.dataset.loaded === '1') return resolve();
-        existing.addEventListener('load', resolve, { once: true });
-        existing.addEventListener('error', reject, { once: true });
+        existing.addEventListener('load', () => resolve(), { once: true });
+        existing.addEventListener('error', () => {
+          existing.dataset.failed = '1';
+          reject(new Error('Could not load MAX feature: ' + src));
+        }, { once: true });
         return;
       }
       const script = document.createElement('script');
@@ -27,7 +37,10 @@
       script.async = false;
       script.dataset.maxFeature = src;
       script.onload = () => { script.dataset.loaded = '1'; resolve(); };
-      script.onerror = () => reject(new Error('Could not load MAX feature: ' + src));
+      script.onerror = () => {
+        script.dataset.failed = '1';
+        reject(new Error('Could not load MAX feature: ' + src));
+      };
       document.body.appendChild(script);
     });
   }
