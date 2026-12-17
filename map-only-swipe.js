@@ -1192,6 +1192,103 @@
     exploreStartTime = now;
   }
 
+  // One authoritative recovery path for every way Drive can stop.
+  // Reuse Explore's own reset routine so its progress and card styles are reset.
+  function restoreNormalMapUI() {
+    const body = document.body;
+
+    // If a 3D session was left underneath Drive, close it through its owner.
+    if (body.classList.contains('sho-max-3d-experience') &&
+        typeof window.Sho1re1ExitMax3DExperience === 'function') {
+      try { window.Sho1re1ExitMax3DExperience(); } catch (error) {
+        console.warn('Could not close suspended 3D view:', error);
+      }
+    }
+
+    body.classList.remove(
+      'sho-map-only', 'sho-map-only-dragging', 'sho-drive-exit-dragging',
+      'sho1re1-driving', 'sho1re1-walking',
+      'sho-explore-expanded', 'sho-explore-focus',
+      'sho-explore-dragging', 'sho-explore-map-locked'
+    );
+
+    stopExploreFocusSettle();
+    setExploreExpanded(false);
+    exploreProgress = 0;
+    exploreStartProgress = 0;
+    exploreFocusProgress = 0;
+    exploreFocusStartProgress = 0;
+    mapOnlyDragProgress = 0;
+    mapOnlyDragActive = false;
+    driveExitGesture = null;
+    body.classList.remove(
+      'sho-map-only', 'sho-map-only-dragging', 'sho-drive-exit-dragging',
+      'sho1re1-driving', 'sho1re1-walking',
+      'sho-explore-expanded', 'sho-explore-focus',
+      'sho-explore-dragging', 'sho-explore-map-locked'
+    );
+
+    const carousel = document.getElementById('carousel');
+    if (carousel) {
+      carousel.hidden = false;
+      carousel.removeAttribute('hidden');
+      ['display', 'position', 'top', 'right', 'bottom', 'left', 'height',
+        'transform', 'opacity', 'visibility', 'pointer-events', 'z-index']
+        .forEach(property => carousel.style.removeProperty(property));
+    }
+
+    const filters = document.getElementById('filterContainer');
+    if (filters) {
+      filters.hidden = false;
+      filters.removeAttribute('hidden');
+      ['display', 'transform', 'opacity', 'visibility', 'pointer-events']
+        .forEach(property => filters.style.removeProperty(property));
+    }
+
+    const normalControls = [
+      EXITING_CONTROLS,
+      '.sho1re1-ai-button', '.saved-posts-btn', '.map-style-btn', '.s1trigger',
+      '.s1hint', '#savedFilterBtn', '#toggleBtn',
+      '#sho1re1-explore-left-button', '#sho1re1-explore-right-button',
+      '#sho-mp-launch', '#map .sho-map-recenter-control'
+    ].join(',');
+    document.querySelectorAll(normalControls).forEach(el => {
+      ['transform', 'opacity', 'visibility', 'pointer-events']
+        .forEach(property => el.style.removeProperty(property));
+    });
+
+    const mapRoot = document.getElementById('map');
+    if (mapRoot) {
+      mapRoot.setAttribute('aria-hidden', 'false');
+      mapRoot.style.removeProperty('visibility');
+      mapRoot.style.removeProperty('pointer-events');
+    }
+
+    exploreWhiteout.style.removeProperty('opacity');
+    exploreWhiteout.style.removeProperty('pointer-events');
+    exploreFocusLabel.style.removeProperty('transform');
+    exploreFocusLabel.style.removeProperty('opacity');
+
+    restore.style.removeProperty('display');
+    restore.style.removeProperty('transform');
+    restore.style.removeProperty('opacity');
+    restore.style.removeProperty('pointer-events');
+    resetExploreExitMetrics();
+
+    // Drive preparation disables Leaflet dragging before Drive takes over.
+    try {
+      if (window.Sho1re1Map && window.Sho1re1Map.dragging &&
+          typeof window.Sho1re1Map.dragging.enable === 'function') {
+        window.Sho1re1Map.dragging.enable();
+      }
+      if (window.Sho1re1Map && typeof window.Sho1re1Map.invalidateSize === 'function') {
+        requestAnimationFrame(() => window.Sho1re1Map.invalidateSize({ pan: false }));
+      }
+    } catch (_) {}
+  }
+
+  window.Sho1re1RestoreNormalMapUI = restoreNormalMapUI;
+
   function restoreCardsAndExitDrive() {
     const drive = window.Sho1re1Drive;
     const wasDriving = !!(drive && drive.isActive && drive.isActive());
@@ -1199,48 +1296,7 @@
     // restore the normal map UI while Drive/Plane is still active.
     if (wasDriving && drive.stop && drive.stop() === false) return false;
 
-    const body = document.body;
-    body.classList.remove(
-      'sho-map-only',
-      'sho-map-only-dragging',
-      'sho-drive-exit-dragging',
-      'sho1re1-driving',
-      'sho1re1-walking',
-      'sho-explore-expanded',
-      'sho-explore-focus',
-      'sho-explore-dragging',
-      'sho-explore-map-locked'
-    );
-
-    // Both transitions temporarily write inline styles. Reset the complete
-    // normal-map control set after Drive.stop(), not just the carousel rail.
-    // This also clears stale visibility/pointer-event overrides left by an
-    // interrupted Android touch gesture or a cancelled WAAPI animation.
-    const normalMapControls = [
-      '#carousel', '#filterContainer', EXITING_CONTROLS,
-      '.sho1re1-ai-button', '.saved-posts-btn', '.map-style-btn', '.s1trigger',
-      '.s1hint', '#savedFilterBtn', '#toggleBtn',
-      '#sho1re1-explore-left-button', '#sho1re1-explore-right-button',
-      '#sho-mp-launch', '#map .sho-map-recenter-control'
-    ].join(',');
-    document.querySelectorAll(normalMapControls).forEach(el => {
-      ['transform', 'opacity', 'visibility', 'pointer-events'].forEach(property => {
-        el.style.removeProperty(property);
-      });
-    });
-
-    // The Drive overlay is never part of the normal map presentation.
-    const driveUI = document.getElementById('sho1re1-drive-ui');
-    if (driveUI) {
-      driveUI.hidden = true;
-      driveUI.setAttribute('hidden', '');
-      driveUI.style.removeProperty('opacity');
-      driveUI.style.removeProperty('visibility');
-      driveUI.style.removeProperty('pointer-events');
-    }
-    restore.style.removeProperty('transform');
-    restore.style.removeProperty('opacity');
-    resetExploreExitMetrics();
+    restoreNormalMapUI();
 
     if (wasDriving) {
       // Let the restored controls settle before returning the live GPS marker.
