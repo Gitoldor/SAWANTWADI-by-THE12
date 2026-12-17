@@ -1146,9 +1146,29 @@
       window.Sho1re1MyLocation.setDriveHidden(false);
     document.querySelectorAll('[data-drive-hidden="1"]').forEach(el=>{el.style.opacity='';delete el.dataset.driveHidden});
   }
+  function restoreDriveControlPresentation(){
+    if(!ui)return;
+    // Map-only swipe deliberately fades and translates these controls away.
+    // Drive is the exception: restore their presentation when Drive opens.
+    const controls=ui.querySelectorAll(
+      '#sho1re1-map-skin-button,#sho1re1-garage-button,#sho1re1-exit-vehicle,'+
+      '#sho1re1-uturn,#sho1re1-speed-gears,#sho1re1-joy-base'
+    );
+    controls.forEach(control=>{
+      control.style.removeProperty('transform');
+      control.style.removeProperty('opacity');
+      control.style.removeProperty('visibility');
+      control.style.setProperty('pointer-events','auto','important');
+    });
+    ui.style.removeProperty('opacity');
+    ui.style.removeProperty('visibility');
+    ui.style.setProperty('z-index','1000008','important');
+  }
   async function start(spawnPoint){
     if(active||loading)return;
-    loading=true;buildUI();ui.hidden=false;ui.removeAttribute('hidden');ui.style.removeProperty('display');ui.style.removeProperty('pointer-events');setStatus('VERIFYING MAX ACCESS…');
+    loading=true;buildUI();ui.hidden=false;ui.removeAttribute('hidden');ui.style.removeProperty('display');ui.style.removeProperty('pointer-events');
+    restoreDriveControlPresentation();
+    setStatus('VERIFYING MAX ACCESS…');
     if(!hasMaxAccess()){
       const access=window.Sho1re1Pro;
       try{
