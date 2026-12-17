@@ -671,6 +671,7 @@
     const dx=current.width?current.left-left:0;
     const dy=current.height?current.top-top:0;
     driveButton.style.left=left+'px';
+    driveButton.style.right='auto';
     driveButton.style.top=top+'px';
     driveButton.style.bottom='auto';
     driveButton.style.transform='translate('+dx+'px,'+dy+'px)';
