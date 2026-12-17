@@ -88,15 +88,15 @@
     width: 46px;
     height: 46px;
     padding: 0;
-    border: 1px solid rgba(255,255,255,.38);
+    border: 1px solid rgba(255,255,255,.62);
     border-radius: 14px;
-    background: rgba(255,255,255,.22);
+    background: rgba(255,255,255,.46);
     -webkit-backdrop-filter: blur(16px) saturate(1.4);
     backdrop-filter: blur(16px) saturate(1.4);
     color: #171717;
 
     font: 600 13px Arial, sans-serif;
-    box-shadow: 0 3px 15px rgba(0,0,0,.13), inset 0 1px 0 rgba(255,255,255,.28);
+    box-shadow: 0 3px 15px rgba(0,0,0,.10), inset 0 1px 0 rgba(255,255,255,.58);
 
     opacity: 0;
     visibility: hidden;
@@ -113,8 +113,8 @@
     #sho1re1-recenter-button svg { display:block; }
     #sho1re1-recenter-button:active { transform: translateY(0) scale(.91); }
     #sho1re1-recenter-button.is-scanning {
-      background: rgba(255,255,255,.34);
-      border-color: rgba(255,255,255,.62);
+      background: rgba(255,255,255,.58);
+      border-color: rgba(255,255,255,.78);
       pointer-events: none;
     }
     #sho1re1-recenter-button .sho1re1-recenter-spinner {
