@@ -1197,12 +1197,25 @@
   function restoreNormalMapUI() {
     const body = document.body;
 
-    // If a 3D session was left underneath Drive, close it through its owner.
+    // Close a real 3D session through its owner first, then also clear orphaned
+    // 3D state. The 3D isolation CSS hides every appWrapper child (including
+    // the carousel and normal controls), so removing only Drive classes is not
+    // enough when that state was left behind.
     if (body.classList.contains('sho-max-3d-experience') &&
         typeof window.Sho1re1ExitMax3DExperience === 'function') {
       try { window.Sho1re1ExitMax3DExperience(); } catch (error) {
         console.warn('Could not close suspended 3D view:', error);
       }
+    }
+    body.classList.remove('sho-max-3d-experience', 'sho-max-3d-landscape');
+    const stale3DOverlay = document.getElementById('sho-max-3d-experience');
+    if (stale3DOverlay) stale3DOverlay.remove();
+    const stale3DStyle = document.getElementById('sho-max-3d-isolation-style');
+    if (stale3DStyle) stale3DStyle.remove();
+    const photoSwipe = document.getElementById('photoSwipePlugin');
+    if (photoSwipe) {
+      photoSwipe.removeAttribute('inert');
+      photoSwipe.removeAttribute('aria-hidden');
     }
 
     body.classList.remove(
@@ -1225,7 +1238,8 @@
       'sho-map-only', 'sho-map-only-dragging', 'sho-drive-exit-dragging',
       'sho1re1-driving', 'sho1re1-walking',
       'sho-explore-expanded', 'sho-explore-focus',
-      'sho-explore-dragging', 'sho-explore-map-locked'
+      'sho-explore-dragging', 'sho-explore-map-locked',
+      'sho-max-3d-experience', 'sho-max-3d-landscape'
     );
 
     const carousel = document.getElementById('carousel');
@@ -1260,8 +1274,15 @@
     const mapRoot = document.getElementById('map');
     if (mapRoot) {
       mapRoot.setAttribute('aria-hidden', 'false');
+      mapRoot.style.removeProperty('display');
       mapRoot.style.removeProperty('visibility');
       mapRoot.style.removeProperty('pointer-events');
+    }
+    const appWrapper = document.getElementById('appWrapper');
+    if (appWrapper) {
+      appWrapper.style.removeProperty('visibility');
+      appWrapper.style.removeProperty('opacity');
+      appWrapper.style.removeProperty('pointer-events');
     }
 
     exploreWhiteout.style.removeProperty('opacity');
@@ -1275,7 +1296,7 @@
     restore.style.removeProperty('pointer-events');
     resetExploreExitMetrics();
 
-    // Drive preparation disables Leaflet dragging before Drive takes over.
+    // Use the actual Leaflet map instance exposed by main-map-app.js.
     try {
       if (window.Sho1re1Map && window.Sho1re1Map.dragging &&
           typeof window.Sho1re1Map.dragging.enable === 'function') {
