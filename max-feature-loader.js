@@ -55,6 +55,82 @@
 
   window.Sho1re1EnsureMarkerCustomizer = ensureMarkerCustomizer;
 
+  // Keep the Explore Drive icon functional while MAX modules are lazy-loading.
+  let driveLaunchPending = false;
+
+  function waitForDriveModule() {
+    if (window.Sho1re1Drive && typeof window.Sho1re1Drive.startFromLauncher === 'function') {
+      return Promise.resolve(window.Sho1re1Drive);
+    }
+    return new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => {
+        window.removeEventListener('sho1re1:drive-ready', onReady);
+        reject(new Error('MAX Drive module did not become ready.'));
+      }, 20000);
+      function onReady() {
+        clearTimeout(timeout);
+        if (window.Sho1re1Drive && typeof window.Sho1re1Drive.startFromLauncher === 'function') {
+          resolve(window.Sho1re1Drive);
+        } else {
+          reject(new Error('MAX Drive loaded without its launcher.'));
+        }
+      }
+      window.addEventListener('sho1re1:drive-ready', onReady, { once: true });
+      if (window.Sho1re1Drive && typeof window.Sho1re1Drive.startFromLauncher === 'function') {
+        window.removeEventListener('sho1re1:drive-ready', onReady);
+        clearTimeout(timeout);
+        resolve(window.Sho1re1Drive);
+      }
+    });
+  }
+
+  async function launchDriveFromExplore(launcher) {
+    if (driveLaunchPending) return;
+    driveLaunchPending = true;
+    if (launcher) {
+      launcher.setAttribute('aria-busy', 'true');
+      launcher.dataset.driveLaunchState = 'loading';
+    }
+    try {
+      const access = window.Sho1re1Pro;
+      if (!access) throw new Error('Membership checker is not ready.');
+      await access.refresh();
+      if (!isMax()) {
+        if (launcher) {
+          launcher.dataset.driveLaunchState = 'locked';
+          launcher.title = 'MAX access is required for Drive';
+        }
+        throw new Error('This account does not currently have MAX access.');
+      }
+      await sync();
+      const drive = await waitForDriveModule();
+      await drive.startFromLauncher();
+      if (launcher) {
+        launcher.dataset.driveLaunchState = 'ready';
+        launcher.title = 'Drive';
+      }
+    } catch (error) {
+      if (launcher) {
+        launcher.dataset.driveLaunchState = 'error';
+        launcher.title = 'Drive could not start — tap to retry';
+      }
+      console.warn('MAX Drive launcher:', error);
+    } finally {
+      if (launcher) launcher.removeAttribute('aria-busy');
+      driveLaunchPending = false;
+    }
+  }
+
+  document.addEventListener('click', event => {
+    const launcher = event.target instanceof Element
+      ? event.target.closest('#sho1re1-explore-left-button') : null;
+    if (!launcher) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    launchDriveFromExplore(launcher);
+  }, true);
+
+
   async function sync() {
     if (!isMax()) {
       if (window.Sho1re1Multiplayer && window.Sho1re1Multiplayer.setAccess) window.Sho1re1Multiplayer.setAccess(false);
@@ -78,7 +154,7 @@
       if (!isMax()) return;
       await addScript('./max-road-graph.js?v=20261128curvefix1');
       if (!isMax()) return;
-      await addScript('./max-drive-osrm.js?v=20261218launcherfix1');
+      await addScript('./max-drive-osrm.js?v=20261218launcherbridge1');
       if (!isMax()) return;
       await addScript('./max-plane.js?v=20261201gpsrespawn1');
       if (!isMax()) return;
