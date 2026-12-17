@@ -20,13 +20,17 @@
       // A script element left behind by an earlier network error will never
       // emit another load/error event. Remove it and retry instead of waiting
       // forever on a dead element.
-      if (existing && existing.dataset.failed === '1') {
+      if (existing && existing.dataset.loaded !== '1' &&
+          (existing.dataset.failed === '1' || existing.dataset.loading !== '1')) {
+        // Also recover script tags created by older loader versions, which
+        // did not record a loading state and may already have errored.
         existing.remove();
         existing = null;
       }
       if (existing) {
         existing.addEventListener('load', () => resolve(), { once: true });
         existing.addEventListener('error', () => {
+          existing.dataset.loading = '0';
           existing.dataset.failed = '1';
           reject(new Error('Could not load MAX feature: ' + src));
         }, { once: true });
@@ -36,8 +40,10 @@
       script.src = src;
       script.async = false;
       script.dataset.maxFeature = src;
-      script.onload = () => { script.dataset.loaded = '1'; resolve(); };
+      script.dataset.loading = '1';
+      script.onload = () => { script.dataset.loading = '0'; script.dataset.loaded = '1'; resolve(); };
       script.onerror = () => {
+        script.dataset.loading = '0';
         script.dataset.failed = '1';
         reject(new Error('Could not load MAX feature: ' + src));
       };
@@ -134,14 +140,19 @@
     }
   }
 
-  document.addEventListener('click', event => {
+  function interceptDriveLauncher(event) {
     const launcher = event.target instanceof Element
       ? event.target.closest('#sho1re1-explore-left-button') : null;
     if (!launcher) return;
+    if (event.type === 'pointerup' && event.pointerType === 'mouse' && event.button !== 0) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     launchDriveFromExplore(launcher);
-  }, true);
+  }
+  // Pointer-up covers Android WebViews that occasionally fail to synthesize
+  // click after a transformed/animated control. Click remains the fallback.
+  document.addEventListener('pointerup', interceptDriveLauncher, true);
+  document.addEventListener('click', interceptDriveLauncher, true);
 
 
   async function sync() {
