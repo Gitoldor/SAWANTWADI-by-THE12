@@ -178,6 +178,112 @@
 
     body:not(.sho-map-only) #sho-map-restore-handle { display: none; }
 
+
+    /* Expanded Explore state: morph the search capsule into a full-width
+       floating icon dock. The dock keeps the original 55px bar height. */
+    body.sho-explore-expanded #custom-explore-bar-root {
+      left: 50% !important;
+      right: auto !important;
+      bottom: max(12px, env(safe-area-inset-bottom)) !important;
+      width: 100vw !important;
+      padding: 0 9px !important;
+      box-sizing: border-box !important;
+      transform: translate3d(-50%,0,0) !important;
+      z-index: 1000000 !important;
+      animation: none !important;
+      pointer-events: none !important;
+    }
+    body.sho-explore-expanded #custom-explore-bar-root .explore-wrapper {
+      width: 100% !important;
+      justify-content: center !important;
+      pointer-events: none !important;
+    }
+    body.sho-explore-expanded #custom-explore-bar-root .explore-bar-inner,
+    body.sho-explore-expanded #custom-explore-bar-root .toggle-arrow-btn {
+      display: none !important;
+    }
+    body.sho-explore-expanded #custom-explore-bar-root .explore-dropdown {
+      position: relative !important;
+      left: auto !important;
+      bottom: auto !important;
+      width: 100% !important;
+      max-width: none !important;
+      height: 55px !important;
+      margin: 0 !important;
+      padding: 5px 8px !important;
+      border-radius: 19px !important;
+      display: flex !important;
+      align-items: center !important;
+      opacity: 1 !important;
+      visibility: visible !important;
+      pointer-events: auto !important;
+      transform: none !important;
+      background: rgba(255,255,255,.82) !important;
+      border: 1px solid rgba(0,0,0,.07) !important;
+      box-shadow: 0 8px 30px rgba(0,0,0,.16) !important;
+      -webkit-backdrop-filter: blur(22px) saturate(160%) !important;
+      backdrop-filter: blur(22px) saturate(160%) !important;
+      overflow: hidden !important;
+    }
+    body.sho-explore-expanded #custom-explore-bar-root .navigation-grid {
+      width: 100% !important;
+      height: 100% !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-around !important;
+      gap: 3px !important;
+      grid-template-columns: none !important;
+    }
+    body.sho-explore-expanded #custom-explore-bar-root .nav-tile,
+    body.sho-explore-expanded #custom-explore-bar-root .tile-map,
+    body.sho-explore-expanded #custom-explore-bar-root .tile-explore {
+      flex: 1 1 0 !important;
+      min-width: 0 !important;
+      min-height: 0 !important;
+      height: 45px !important;
+      padding: 3px 1px !important;
+      border: 0 !important;
+      border-radius: 12px !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 2px !important;
+      opacity: 1 !important;
+      visibility: visible !important;
+      transform: none !important;
+      pointer-events: auto !important;
+    }
+    body.sho-explore-expanded #custom-explore-bar-root .nav-tile .tile-icon {
+      width: 21px !important;
+      height: 21px !important;
+      margin: 0 !important;
+      display: grid !important;
+      place-items: center !important;
+    }
+    body.sho-explore-expanded #custom-explore-bar-root .nav-tile .tile-icon svg {
+      width: 20px !important;
+      height: 20px !important;
+    }
+    body.sho-explore-expanded #custom-explore-bar-root .nav-tile .tile-title {
+      display: block !important;
+      margin: 0 !important;
+      font-size: 8px !important;
+      line-height: 1 !important;
+      white-space: nowrap !important;
+    }
+    body.sho-explore-expanded #custom-explore-bar-root .nav-tile .tile-desc,
+    body.sho-explore-expanded #custom-explore-bar-root .nav-tile .badge-main,
+    body.sho-explore-expanded #custom-explore-bar-root .edit-mode-label {
+      display: none !important;
+    }
+    body.sho-explore-expanded #custom-explore-bar-root .nav-tile:active {
+      background: rgba(0,0,0,.07) !important;
+      transform: scale(.94) !important;
+    }
+
     /* Full-screen Explore expansion: white surface covers the map and captures
        input while the card rail moves to the top edge. */
     #sho-explore-whiteout {
