@@ -33,21 +33,24 @@
     /* Sho1re1's native white-glass control language: restrained, rounded,
        black typography, soft shadows and the same Inter type system. */
     #sho1re1-drive-button{
-      position:fixed;left:50%;top:auto;bottom:calc(22px + env(safe-area-inset-bottom));
-      transform:translate(-50%,18px) scale(.96);z-index:1000002;
+      position:fixed;left:auto;right:18px;top:auto;bottom:calc(22px + env(safe-area-inset-bottom));
+      transform:translateY(10px) scale(.96);z-index:1000002;
       border:1px solid rgba(0,0,0,.10);border-radius:999px;padding:13px 24px;
       background:rgba(255,255,255,.94);color:#111;
       font:800 13px Inter,system-ui,sans-serif;letter-spacing:.045em;
       box-shadow:0 10px 28px rgba(0,0,0,.20),inset 0 1px 0 rgba(255,255,255,.9);
       backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
       opacity:0;pointer-events:none;
-      transition:opacity .24s ease,transform .72s cubic-bezier(.22,1,.36,1),box-shadow .2s ease;
+      transition:opacity .24s ease,transform .42s cubic-bezier(.22,1,.36,1),box-shadow .2s ease;
       cursor:pointer;touch-action:manipulation;
     }
-    body.sho-map-only #sho1re1-drive-button{
-      opacity:1;pointer-events:auto;transform:translate(-50%,0) scale(1)
+    body:not(.sho-map-only) #sho1re1-drive-button{
+      opacity:1;pointer-events:auto;transform:translateY(0) scale(1)
     }
-    #sho1re1-drive-button:active{transform:translate(-50%,1px) scale(.96);box-shadow:0 4px 12px rgba(0,0,0,.16)}
+    body.sho-map-only #sho1re1-drive-button{
+      opacity:1;pointer-events:auto;transform:translateY(0) scale(1)
+    }
+    #sho1re1-drive-button:active{transform:translateY(1px) scale(.96);box-shadow:0 4px 12px rgba(0,0,0,.16)}
     #sho1re1-drive-ui #sho1re1-map-skin-button{
       position:absolute;right:15px;bottom:calc(245px + env(safe-area-inset-bottom));
       z-index:8;width:58px;height:58px;min-height:58px;padding:0;
@@ -605,7 +608,7 @@
     garageButton.addEventListener('click',()=>{garagePanel.hidden=!garagePanel.hidden;if(!garagePanel.hidden){loadGarageCache();refreshGarage()}});
     ui.querySelector('#sho1re1-garage-close').addEventListener('click',()=>garagePanel.hidden=true);
     window.addEventListener('focus',()=>{if(active&&!garagePanel.hidden&&Date.now()-garageLastSync>30000)refreshGarage(true)});
-    driveButton.addEventListener('click',start);
+    driveButton.addEventListener('click',startFromDriveButton);
     joystickBase.addEventListener('pointerdown',joyStart);joystickBase.addEventListener('pointermove',joyMove);joystickBase.addEventListener('pointerup',joyEnd);joystickBase.addEventListener('pointercancel',joyEnd);joystickBase.addEventListener('lostpointercapture',joyEnd);
     const gearPanel=ui.querySelector('#sho1re1-speed-gears');
     const plusButton=gearPanel.querySelector('[data-gear="up"]');
@@ -679,24 +682,38 @@
   }
   function syncVisibility(){
     if(!driveButton)return;
-    const show=document.body.classList.contains('sho-map-only')&&!active&&hasMaxAccess();
-    driveButton.hidden=!show;driveButton.style.display=show?'block':'none';driveButton.setAttribute('aria-hidden',show?'false':'true');
+    const body=document.body;
+    const transitioning=body.classList.contains('sho-explore-expanded')||
+      body.classList.contains('sho-explore-dragging')||
+      body.classList.contains('sho-map-only-dragging');
+    const show=!active&&!loading&&!transitioning&&hasMaxAccess();
+    driveButton.hidden=!show;
+    driveButton.style.display=show?'block':'none';
+    driveButton.style.opacity=show?'1':'0';
+    driveButton.style.pointerEvents=show?'auto':'none';
+    driveButton.setAttribute('aria-hidden',show?'false':'true');
     if(show){
-      // Wait until the carousel-collapse class has been applied and the
-      // Recenter control's 205px slide transform has reached its final position.
-      requestAnimationFrame(()=>requestAnimationFrame(placeDriveButtonAboveRecenter));
-      const recenter=document.querySelector('#map .sho-map-recenter-control')||
-        document.getElementById('sho1re1-recenter-button');
-      if(recenter&&!recenter.__shoDrivePositionHook){
-        recenter.__shoDrivePositionHook=true;
-        recenter.addEventListener('transitionend',e=>{
-          if(e.propertyName==='transform')placeDriveButtonAboveRecenter();
-        });
+      if(body.classList.contains('sho-map-only')){
+        // Preserve the familiar raised position when the user entered map-only manually.
+        requestAnimationFrame(()=>requestAnimationFrame(placeDriveButtonAboveRecenter));
+        const recenter=document.querySelector('#map .sho-map-recenter-control')||
+          document.getElementById('sho1re1-recenter-button');
+        if(recenter&&!recenter.__shoDrivePositionHook){
+          recenter.__shoDrivePositionHook=true;
+          recenter.addEventListener('transitionend',e=>{
+            if(e.propertyName==='transform')placeDriveButtonAboveRecenter();
+          });
+        }
+        clearTimeout(syncVisibility._settle);
+        syncVisibility._settle=setTimeout(placeDriveButtonAboveRecenter,1550);
       }
-      clearTimeout(syncVisibility._settle);
-      syncVisibility._settle=setTimeout(placeDriveButtonAboveRecenter,1550);
     }else{
-      driveButton.style.left='50%';driveButton.style.top='auto';driveButton.style.bottom='calc(22px + env(safe-area-inset-bottom))';driveButton.style.transform='translate(-50%,18px) scale(.96)';
+      clearTimeout(syncVisibility._settle);
+      driveButton.style.left='auto';
+      driveButton.style.right='18px';
+      driveButton.style.top='auto';
+      driveButton.style.bottom='calc(22px + env(safe-area-inset-bottom))';
+      driveButton.style.transform='translateY(10px) scale(.96)';
     }
   }
   window.addEventListener('resize',()=>{syncVisibility();placeDriveButtonAboveRecenter()},{passive:true});
@@ -1163,6 +1180,17 @@
     ui.style.removeProperty('opacity');
     ui.style.removeProperty('visibility');
     ui.style.setProperty('z-index','1000008','important');
+  }
+  async function startFromDriveButton(){
+    if(active||loading)return;
+    const prepare=window.Sho1re1PrepareDriveLayout;
+    if(typeof prepare==='function')prepare();
+    else{
+      document.body.classList.remove('sho-explore-expanded','sho-explore-dragging','sho-map-only-dragging');
+      document.body.classList.add('sho-map-only');
+      try{if(mapRef.dragging&&mapRef.dragging.disable)mapRef.dragging.disable()}catch(_){}
+    }
+    await start();
   }
   async function start(spawnPoint){
     if(active||loading)return;
