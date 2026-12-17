@@ -762,6 +762,23 @@
     if (enterMapOnly) paintMapOnlyProgress(1);
   }
 
+  // Shared entry point for one-tap Drive launch. Reuse the same complete
+  // map-only transition as a deliberate carousel pull, including side controls.
+  window.Sho1re1PrepareDriveLayout = function () {
+    stopExploreFocusSettle();
+    if (document.body.classList.contains('sho-explore-expanded')) {
+      setExploreExpanded(false);
+    }
+    document.body.classList.remove('sho-explore-dragging');
+    finishMapOnlyDrag(true);
+    const mapRoot = document.getElementById('map');
+    if (mapRoot) mapRoot.setAttribute('aria-hidden', 'false');
+    if (window.Sho1re1Map && typeof window.Sho1re1Map.dragging?.disable === 'function') {
+      window.Sho1re1Map.dragging.disable();
+    }
+    return true;
+  };
+
   function paintExploreProgress(progress) {
     exploreProgress = Math.max(0, Math.min(1, progress));
     const carousel = document.getElementById('carousel');
