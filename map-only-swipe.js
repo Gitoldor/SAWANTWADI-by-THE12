@@ -943,7 +943,10 @@
         fill: 'forwards'
       });
       targets.push(anim.finished.catch(() => {}));
-      anim.onfinish = () => { delete el.dataset.shoDriveAnimating; };
+      // Keep the marker until the post-transition cleanup below. Removing
+      // it on finish made cleanup miss this element, leaving the WAAPI
+      // fill:forwards transform/opacity permanently applied after Drive.
+      anim.onfinish = () => {};
       anim.oncancel = () => { delete el.dataset.shoDriveAnimating; };
     }));
 
