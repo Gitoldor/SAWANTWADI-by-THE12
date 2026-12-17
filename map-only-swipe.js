@@ -799,8 +799,8 @@
   async function finishDriveExitGesture(x, y) {
     const gesture = driveExitGesture;
     if (!gesture) return;
-    driveExitGesture = null;
     if (Number.isFinite(x) && Number.isFinite(y)) updateDriveExitGesture(x, y);
+    driveExitGesture = null;
     const dx = (Number.isFinite(x) ? x : gesture.lastX) - gesture.x;
     const dy = (Number.isFinite(y) ? y : gesture.lastY) - gesture.y;
     const commit = gesture.recognized && dy < -70 && Math.abs(dy) > Math.abs(dx) * 1.2;
