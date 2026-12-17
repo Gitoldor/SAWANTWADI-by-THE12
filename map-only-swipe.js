@@ -878,6 +878,14 @@
     });
     restore.style.removeProperty('transform');
     restore.style.removeProperty('opacity');
+
+    // Explore's expanded/focus stage can leave its whiteout and focus label
+    // active if Drive was launched while that transition was interrupted.
+    exploreWhiteout.style.removeProperty('opacity');
+    exploreWhiteout.style.removeProperty('pointer-events');
+    exploreFocusLabel.style.removeProperty('transform');
+    exploreFocusLabel.style.removeProperty('opacity');
+    clearExploreFocusStyles();
     resetExploreExitMetrics();
     document.body.classList.toggle('sho-map-only', !!enterMapOnly);
     mapOnlyDragProgress = enterMapOnly ? 1 : 0;
@@ -1197,7 +1205,11 @@
       'sho-map-only-dragging',
       'sho-drive-exit-dragging',
       'sho1re1-driving',
-      'sho1re1-walking'
+      'sho1re1-walking',
+      'sho-explore-expanded',
+      'sho-explore-focus',
+      'sho-explore-dragging',
+      'sho-explore-map-locked'
     );
 
     // Both transitions temporarily write inline styles. Reset the complete
