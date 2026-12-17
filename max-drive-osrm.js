@@ -32,7 +32,7 @@
   style.textContent=`
     /* Sho1re1's native white-glass control language: restrained, rounded,
        black typography, soft shadows and the same Inter type system. */
-    #sho1re1-drive-button{
+    #sho1re1-drive-button{display:none!important;
       position:fixed;left:auto;right:18px;top:auto;bottom:calc(22px + env(safe-area-inset-bottom));
       transform:translateY(10px) scale(.96);z-index:1000002;
       border:1px solid rgba(0,0,0,.10);border-radius:999px;padding:13px 24px;
@@ -410,6 +410,12 @@
   function buildUI(){
     if(ui)return;
     driveButton=document.createElement('button');driveButton.id='sho1re1-drive-button';driveButton.type='button';driveButton.textContent='START DRIVE';driveButton.hidden=true;document.body.appendChild(driveButton);
+    driveButton.hidden=true;driveButton.setAttribute('aria-hidden','true');driveButton.tabIndex=-1;
+    document.addEventListener('click',event=>{
+      const launcher=event.target instanceof Element?event.target.closest('#sho1re1-explore-left-button'):null;
+      if(!launcher||!hasMaxAccess()||active||loading)return;
+      event.preventDefault();event.stopPropagation();startFromDriveButton();
+    },true);
     ui=document.createElement('div');ui.id='sho1re1-drive-ui';ui.hidden=true;
     ui.innerHTML='<div id="sho1re1-drive-status">READY</div><button id="sho1re1-map-skin-button" class="map-style-btn" type="button" title="Toggle Map Style" aria-label="Toggle map style" aria-pressed="false"><div class="map-icon"></div></button><button id="sho1re1-garage-button" type="button" aria-label="Open garage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M8 21v-7h8v7M8 10h8"/></svg></button><button id="sho1re1-exit-vehicle" type="button">EXIT VEHICLE</button><section id="sho1re1-garage-panel" hidden><div class="sho1re1-garage-handle"></div><header class="sho1re1-garage-header"><div><small>MAX DRIVE · COLLECTION</small><h3>Your Garage</h3><p>Pick a ride and get moving.</p></div><button id="sho1re1-garage-close" type="button" aria-label="Close garage">×</button></header><div class="sho1re1-garage-note">Free rides are always available <span>·</span> Paid vehicles include 30-day maintenance</div><div id="sho1re1-garage-list">Loading garage…</div></section><button id="sho1re1-uturn" type="button" data-reversed="false" aria-label="Turn the car around" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg></button><div id="sho1re1-speed-gears"><button class="sho1re1-gear" type="button" data-gear="up" aria-label="Increase speed">＋</button><button class="sho1re1-gear" type="button" data-gear="down" aria-label="Decrease speed">−</button></div><section id="sho1re1-speed-popup" hidden role="dialog" aria-modal="true" aria-labelledby="sho1re1-speed-title"><h3 id="sho1re1-speed-title">Set custom speed</h3><p>Enter a speed in km/h.</p><input id="sho1re1-speed-value" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 25"><div id="sho1re1-speed-actions"><button type="button" data-speed-cancel>Cancel</button><button type="button" data-speed-apply>Apply</button></div></section><div id="sho1re1-joy-base" aria-label="Driving joystick"><div id="sho1re1-joy-knob"></div></div>';
     document.body.appendChild(ui);
@@ -608,7 +614,7 @@
     garageButton.addEventListener('click',()=>{garagePanel.hidden=!garagePanel.hidden;if(!garagePanel.hidden){loadGarageCache();refreshGarage()}});
     ui.querySelector('#sho1re1-garage-close').addEventListener('click',()=>garagePanel.hidden=true);
     window.addEventListener('focus',()=>{if(active&&!garagePanel.hidden&&Date.now()-garageLastSync>30000)refreshGarage(true)});
-    driveButton.addEventListener('click',startFromDriveButton);
+    driveButton.hidden=true;
     joystickBase.addEventListener('pointerdown',joyStart);joystickBase.addEventListener('pointermove',joyMove);joystickBase.addEventListener('pointerup',joyEnd);joystickBase.addEventListener('pointercancel',joyEnd);joystickBase.addEventListener('lostpointercapture',joyEnd);
     const gearPanel=ui.querySelector('#sho1re1-speed-gears');
     const plusButton=gearPanel.querySelector('[data-gear="up"]');
@@ -687,12 +693,12 @@
     const transitioning=body.classList.contains('sho-explore-expanded')||
       body.classList.contains('sho-explore-dragging')||
       body.classList.contains('sho-map-only-dragging');
-    const show=!active&&!loading&&!transitioning&&hasMaxAccess();
-    driveButton.hidden=!show;
-    driveButton.style.display=show?'block':'none';
-    driveButton.style.opacity=show?'1':'0';
-    driveButton.style.pointerEvents=show?'auto':'none';
-    driveButton.setAttribute('aria-hidden',show?'false':'true');
+    const show=false;
+    driveButton.hidden=true;
+    driveButton.style.display='none';
+    driveButton.style.opacity='0';
+    driveButton.style.pointerEvents='none';
+    driveButton.setAttribute('aria-hidden','true');
     if(show){
       if(body.classList.contains('sho-map-only')){
         // Preserve the familiar raised position when the user entered map-only manually.
