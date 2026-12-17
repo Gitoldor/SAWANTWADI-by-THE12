@@ -1191,7 +1191,7 @@
   async function startFromDriveButton(){
     if(active||loading)return;
     const prepare=window.Sho1re1PrepareDriveLayout;
-    if(typeof prepare==='function')prepare();
+    if(typeof prepare==='function')await prepare();
     else{
       document.body.classList.remove('sho-explore-expanded','sho-explore-dragging','sho-map-only-dragging');
       document.body.classList.add('sho-map-only');
