@@ -1190,24 +1190,53 @@
     // A plane in flight deliberately refuses to exit until it lands. Never
     // restore the normal map UI while Drive/Plane is still active.
     if (wasDriving && drive.stop && drive.stop() === false) return false;
-    document.body.classList.remove('sho-map-only');
-    // These controls were moved with inline styles while entering map-only.
-    // Clear them here too, because the restore handle can be tapped/swiped
-    // without passing through finishMapOnlyDrag().
-    ['#carousel','#filterContainer',EXITING_CONTROLS,'.s1hint','#map .sho-map-recenter-control'].forEach(selector => {
-      document.querySelectorAll(selector).forEach(el => {
-        el.style.removeProperty('transform');
-        el.style.removeProperty('opacity');
+
+    const body = document.body;
+    body.classList.remove(
+      'sho-map-only',
+      'sho-map-only-dragging',
+      'sho-drive-exit-dragging',
+      'sho1re1-driving',
+      'sho1re1-walking'
+    );
+
+    // Both transitions temporarily write inline styles. Reset the complete
+    // normal-map control set after Drive.stop(), not just the carousel rail.
+    // This also clears stale visibility/pointer-event overrides left by an
+    // interrupted Android touch gesture or a cancelled WAAPI animation.
+    const normalMapControls = [
+      '#carousel', '#filterContainer', EXITING_CONTROLS,
+      '.sho1re1-ai-button', '.saved-posts-btn', '.map-style-btn', '.s1trigger',
+      '.s1hint', '#savedFilterBtn', '#toggleBtn',
+      '#sho1re1-explore-left-button', '#sho1re1-explore-right-button',
+      '#sho-mp-launch', '#map .sho-map-recenter-control'
+    ].join(',');
+    document.querySelectorAll(normalMapControls).forEach(el => {
+      ['transform', 'opacity', 'visibility', 'pointer-events'].forEach(property => {
+        el.style.removeProperty(property);
       });
     });
+
+    // The Drive overlay is never part of the normal map presentation.
+    const driveUI = document.getElementById('sho1re1-drive-ui');
+    if (driveUI) {
+      driveUI.hidden = true;
+      driveUI.setAttribute('hidden', '');
+      driveUI.style.removeProperty('opacity');
+      driveUI.style.removeProperty('visibility');
+      driveUI.style.removeProperty('pointer-events');
+    }
     restore.style.removeProperty('transform');
     restore.style.removeProperty('opacity');
     resetExploreExitMetrics();
+
     if (wasDriving) {
-      // Let the carousel and map controls return before restoring the live GPS view.
-      window.setTimeout(() => {
-        if (typeof window.Sho1re1LocateMe === 'function') window.Sho1re1LocateMe();
-      }, 100);
+      // Let the restored controls settle before returning the live GPS marker.
+      window.requestAnimationFrame(() => {
+        window.setTimeout(() => {
+          if (typeof window.Sho1re1LocateMe === 'function') window.Sho1re1LocateMe();
+        }, 100);
+      });
     }
     return true;
   }
