@@ -257,6 +257,8 @@ const map = L.map('map', {
   minZoom: 0,
   maxBounds: null
 }).setView([15.9041, 73.8219], 15);
+// Shared read-only handle for map recovery and UI modules.
+window.Sho1re1Map = map;
 
 function wrapWorldMeter(value) {
   return ((value + WORLD_HALF) % WORLD_PERIOD + WORLD_PERIOD) % WORLD_PERIOD - WORLD_HALF;
