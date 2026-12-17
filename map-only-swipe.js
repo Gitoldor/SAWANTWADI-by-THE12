@@ -764,18 +764,61 @@
 
   // Shared entry point for one-tap Drive launch. Reuse the same complete
   // map-only transition as a deliberate carousel pull, including side controls.
-  window.Sho1re1PrepareDriveLayout = function () {
+  window.Sho1re1PrepareDriveLayout = async function () {
     stopExploreFocusSettle();
-    if (document.body.classList.contains('sho-explore-expanded')) {
-      setExploreExpanded(false);
-    }
-    document.body.classList.remove('sho-explore-dragging');
+    const body = document.body;
+    body.classList.remove('sho-explore-dragging');
+    const launcher = document.getElementById('sho1re1-explore-left-button');
+    const origin = launcher ? launcher.getBoundingClientRect() : null;
+    const ox = origin ? origin.left + origin.width / 2 : window.innerWidth - 44;
+    const oy = origin ? origin.top + origin.height / 2 : window.innerHeight - 44;
+
+    // Animate the actual UI layers toward the Drive icon before switching
+    // to map-only mode. Each element calculates its own travel from its
+    // current screen position, so the motion feels anchored to the tap.
+    const selectors = [
+      '#carousel', '#filterContainer',
+      '.sho1re1-ai-button', '.saved-posts-btn', '.map-style-btn',
+      '.s1trigger', '#savedFilterBtn', '#toggleBtn',
+      '#sho1re1-explore-right-button', '#sho-mp-launch',
+      '.s1hint', '#map .sho-map-recenter-control'
+    ];
+    const targets = [];
+    selectors.forEach(selector => document.querySelectorAll(selector).forEach(el => {
+      if (!el || el === launcher || el.dataset.shoDriveAnimating === '1') return;
+      const rect = el.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      el.dataset.shoDriveAnimating = '1';
+      const dx = ox - (rect.left + rect.width / 2);
+      const dy = oy - (rect.top + rect.height / 2);
+      const from = getComputedStyle(el).transform;
+      const anim = el.animate([
+        { transform: from === 'none' ? 'translate3d(0,0,0) scale(1)' : from, opacity: getComputedStyle(el).opacity },
+        { transform: 'translate3d(' + dx + 'px,' + dy + 'px,0) scale(.16)', opacity: 0 }
+      ], {
+        duration: 430,
+        delay: Math.min(targets.length * 14, 105),
+        easing: 'cubic-bezier(.22,.72,.18,1)',
+        fill: 'forwards'
+      });
+      targets.push(anim.finished.catch(() => {}));
+      anim.onfinish = () => { delete el.dataset.shoDriveAnimating; };
+      anim.oncancel = () => { delete el.dataset.shoDriveAnimating; };
+    }));
+
+    if (targets.length) await Promise.all(targets);
+    if (body.classList.contains('sho-explore-expanded')) setExploreExpanded(false);
     finishMapOnlyDrag(true);
     const mapRoot = document.getElementById('map');
     if (mapRoot) mapRoot.setAttribute('aria-hidden', 'false');
     if (window.Sho1re1Map && typeof window.Sho1re1Map.dragging?.disable === 'function') {
       window.Sho1re1Map.dragging.disable();
     }
+    // Remove finished animation effects after map-only CSS has taken over.
+    document.querySelectorAll('[data-sho-drive-animating="1"]').forEach(el => {
+      if (el.getAnimations) el.getAnimations().forEach(anim => anim.cancel());
+      delete el.dataset.shoDriveAnimating;
+    });
     return true;
   };
 
