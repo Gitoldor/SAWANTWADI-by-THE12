@@ -399,13 +399,13 @@
         background: rgba(255,255,255,.92);
         -webkit-backdrop-filter: blur(10px);
         backdrop-filter: blur(10px);
-        box-shadow: 0 16px 40px rgba(0,0,0,.28), 0 4px 10px rgba(0,0,0,.10);
+        box-shadow: 0 8px 22px rgba(0,0,0,.16), 0 2px 6px rgba(0,0,0,.07);
         display: flex;
         align-items: center;
         justify-content: center;
         cursor: pointer;
         transform: translateX(-50%);
-        transition: left .45s cubic-bezier(.16,1,.3,1), transform .24s cubic-bezier(.22,.75,.25,1), box-shadow .24s ease;
+        transition: left .32s cubic-bezier(.2,.7,.25,1), transform .18s ease, box-shadow .18s ease;
         -webkit-tap-highlight-color: transparent;
       }
       #sho1re1-explore-side-buttons .explore-side-button svg {
@@ -416,8 +416,8 @@
         stroke-width: 1.7;
         stroke-linecap: round;
         stroke-linejoin: round;
-        animation: exploreIconFloat 3.2s ease-in-out infinite;
-        transition: transform .25s ease;
+        animation: none;
+        transition: transform .18s ease, opacity .18s ease;
       }
       #sho1re1-explore-side-buttons .explore-side-right svg { animation-delay: -1.6s; }
       #sho1re1-explore-side-buttons .explore-side-button:active svg { transform: scale(.82) rotate(-10deg); }
@@ -1330,8 +1330,8 @@
   const sideButtonsRoot = document.createElement("div");
   sideButtonsRoot.id = "sho1re1-explore-side-buttons";
   sideButtonsRoot.innerHTML = `
-    <button class="explore-side-button explore-side-left" id="sho1re1-explore-left-button" type="button" aria-label="Explore left button">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/></svg>
+    <button class="explore-side-button explore-side-left" id="sho1re1-explore-left-button" type="button" aria-label="Start Drive" title="Start Drive">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16.5 6.4 10a2 2 0 0 1 2-1.5h7.2a2 2 0 0 1 2 1.5l1.4 6.5"/><path d="M4 16.5h16v2a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-2Z"/><path d="M7 16.5h.01M17 16.5h.01M7 12h10"/></svg>
     </button>
     <button class="explore-side-button explore-side-right" id="sho1re1-explore-right-button" type="button" aria-label="Explore right button">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.8 8.2-2.4 5.2-5.2 2.4 2.4-5.2 5.2-2.4Z"/></svg>
