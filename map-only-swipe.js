@@ -189,14 +189,24 @@
       padding: 0 9px !important;
       box-sizing: border-box !important;
       transform: translate3d(-50%,0,0) !important;
-      z-index: 1000000 !important;
+      z-index: 1000002 !important;
       animation: none !important;
       pointer-events: none !important;
     }
     body.sho-explore-expanded #custom-explore-bar-root .explore-wrapper {
       width: 100% !important;
-      justify-content: center !important;
+      min-width: 0 !important;
+      justify-content: stretch !important;
       pointer-events: none !important;
+    }
+    /* The dropdown normally sizes itself against the search capsule.
+       Give its parent a real width after the capsule is hidden. */
+    body.sho-explore-expanded #custom-explore-bar-root .explore-bar-container {
+      position: relative !important;
+      display: block !important;
+      width: 100% !important;
+      min-width: 0 !important;
+      flex: 1 1 100% !important;
     }
     body.sho-explore-expanded #custom-explore-bar-root .explore-bar-inner,
     body.sho-explore-expanded #custom-explore-bar-root .toggle-arrow-btn {
