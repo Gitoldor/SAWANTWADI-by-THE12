@@ -1380,6 +1380,10 @@
     document.body.classList.remove('sho-map-only');
     if(ui){ui.hidden=true;ui.setAttribute('hidden','');ui.style.setProperty('display','none','important');}
     syncVisibility();
+    // Every stop path must return the app to its interactive normal map.
+    if (typeof window.Sho1re1RestoreNormalMapUI === 'function') {
+      window.Sho1re1RestoreNormalMapUI();
+    }
     return true;
   }
   mapRef.on('click',e=>{
