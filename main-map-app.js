@@ -616,6 +616,8 @@ function finishMax3DExit() {
   // to the preceding normal MAX slide for every exit gesture.
   window.dispatchEvent(new Event('sho1re1:max3d-exit'));
 }
+// Let Drive recovery close a suspended 3D layer through its owner.
+window.Sho1re1ExitMax3DExperience = finishMax3DExit;
 
 window.addEventListener('message', event => {
   if (!max3DExperienceFrame || event.source !== max3DExperienceFrame.frame.contentWindow) return;
