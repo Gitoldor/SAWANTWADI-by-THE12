@@ -89,17 +89,16 @@
     #sho-map-restore-handle {
       position: fixed;
       z-index: 1000001;
-      left: 50%;
-      bottom: max(12px, env(safe-area-inset-bottom));
-      width: 76px;
-      height: 30px;
-      transform: translate3d(-50%, 18px, 0);
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100vw;
+      height: 48vh;
+      transform: translate3d(0, 18px, 0);
       border: 0;
-      border-radius: 18px;
-      background: rgba(255,255,255,.88);
-      box-shadow: 0 4px 18px rgba(0,0,0,.22);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
       opacity: 0;
       pointer-events: none;
       transition:
@@ -107,15 +106,18 @@
         opacity var(--sho-map-slide-duration) var(--sho-map-slide-ease);
       touch-action: none;
       display: flex;
-      align-items: center;
+      align-items: flex-end;
       justify-content: center;
+      padding-bottom: max(18px, env(safe-area-inset-bottom));
+      box-sizing: border-box;
     }
     #sho-map-restore-handle::before {
       content: '';
-      width: 28px;
+      width: 42px;
       height: 4px;
       border-radius: 8px;
-      background: rgba(0,0,0,.58);
+      background: rgba(0,0,0,.42);
+      box-shadow: 0 1px 5px rgba(255,255,255,.55);
     }
     body.sho-map-only #sho-map-restore-handle {
       transform: translate3d(-50%, 0, 0);
