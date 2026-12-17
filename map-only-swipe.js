@@ -178,8 +178,186 @@
 
     body:not(.sho-map-only) #sho-map-restore-handle { display: none; }
 
+    /* Full-screen Explore expansion: white surface covers the map and captures
+       input while the card rail moves to the top edge. */
+    #sho-explore-whiteout {
+      position: fixed;
+      inset: 0;
+      z-index: 9001;
+      background: #fff;
+      opacity: 0;
+      pointer-events: none;
+      overflow: hidden;
+      transition: opacity .52s cubic-bezier(.22,1,.36,1);
+    }
+    #sho-explore-focus-label {
+      position: absolute;
+      z-index: 2;
+      top: 0;
+      left: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100vw;
+      height: 72px;
+      color: #111;
+      font-family: 'Anton', Impact, 'Arial Narrow', sans-serif;
+      font-size: clamp(30px, 9vw, 48px);
+      font-weight: 400;
+      letter-spacing: .055em;
+      line-height: 1;
+      white-space: nowrap;
+      opacity: 0;
+      transform: translate3d(0,-72px,0);
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+    #sho-explore-bento-embed {
+      position: absolute;
+      top: 240px;
+      left: 0;
+      display: block;
+      width: 100%;
+      height: calc(100% - 240px);
+      border: 0;
+      background: transparent;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    body.sho-explore-expanded #sho-explore-bento-embed {
+      pointer-events: auto;
+    }
+    body.sho-explore-expanded #sho-explore-whiteout {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    /* Second Explore stage: isolate the centered card and dock it at the
+       upper-left while the remaining rail fades away. */
+    body.sho-explore-focus #carousel {
+      scroll-snap-type: none !important;
+      scroll-behavior: auto !important;
+      overflow-anchor: none !important;
+    }
+    body.sho-explore-focus #carousel .card {
+      transition: none !important;
+      will-change: transform, opacity;
+    }
+    body.sho-explore-focus #carousel .card.sho-explore-focus-card {
+      position: relative;
+      z-index: 9004 !important;
+      transform-origin: top left !important;
+      pointer-events: auto !important;
+    }
+    body.sho-explore-focus #carousel .card:not(.sho-explore-focus-card) {
+      pointer-events: none !important;
+    }
+    body.sho-explore-expanded #map {
+      pointer-events: none !important;
+      visibility: hidden !important;
+    }
+    #carousel {
+      transition:
+        transform .64s cubic-bezier(.22,1,.36,1),
+        opacity .46s cubic-bezier(.22,1,.36,1),
+        height .64s cubic-bezier(.22,1,.36,1) !important;
+    }
+    body.sho-explore-expanded #carousel {
+      /* Keep the carousel's original 240px viewport so the full card row
+         remains visible above the bento content. */
+      position: fixed !important;
+      top: auto !important;
+      bottom: -5px !important;
+      left: 0 !important;
+      right: 0 !important;
+      transform: translate3d(0, calc(-100vh + 245px), 0) !important;
+      z-index: 9005 !important;
+      isolation: isolate;
+      touch-action: pan-x;
+      overscroll-behavior: contain;
+    }
+    body.sho-explore-expanded #filterContainer,
+    body.sho-explore-expanded .saved-posts-btn,
+    body.sho-explore-expanded .map-style-btn,
+    body.sho-explore-expanded .sho1re1-ai-button,
+    body.sho-explore-expanded .s1trigger,
+    body.sho-explore-expanded .s1hint,
+    body.sho-explore-expanded #map .sho-map-recenter-control {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+    body.sho-explore-expanded #sho-explore-whiteout {
+      cursor: default;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
 
+    /* Header art and multiplayer launcher travel with the same drag progress
+       as the Explore rail, then return with it when pulled down. */
+    /* PhotoSwipe is the full-bleed brand artwork at the top of the map. */
+    #photoSwipePlugin {
+      transition: transform .64s cubic-bezier(.22,1,.36,1), opacity .46s cubic-bezier(.22,1,.36,1) !important;
+    }
+    #sho-mp-launch {
+      transition: transform .58s cubic-bezier(.16,1,.3,1), opacity .42s ease !important;
+    }
+    body.sho-explore-expanded #photoSwipePlugin {
+      transform: translate3d(0,-100%,0) !important;
+      opacity: 0 !important;
+    }
+    body.sho-explore-expanded #sho-mp-launch {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
 
+    body.sho-explore-dragging #carousel,
+    body.sho-explore-dragging #sho-explore-whiteout,
+    body.sho-explore-dragging #photoSwipePlugin,
+    body.sho-explore-dragging #sho-mp-launch,
+    body.sho-explore-dragging #savedFilterBtn,
+    body.sho-explore-dragging #toggleBtn,
+    body.sho-explore-dragging #sho1re1-explore-left-button,
+    body.sho-explore-dragging #sho1re1-explore-right-button,
+    body.sho-explore-dragging #sho1re1-drive-button,
+    body.sho-explore-dragging #sho1re1-map-skin-button,
+    body.sho-explore-dragging #sho1re1-garage-button,
+    body.sho-explore-dragging #sho1re1-exit-vehicle,
+    body.sho-explore-dragging #sho1re1-uturn,
+    body.sho-explore-dragging #sho1re1-speed-gears,
+    body.sho-explore-dragging #sho1re1-joy-base,
+    body.sho-explore-dragging .sho1re1-ai-button,
+    body.sho-explore-dragging .saved-posts-btn,
+    body.sho-explore-dragging .map-style-btn,
+    body.sho-explore-dragging .s1trigger,
+    body.sho-explore-dragging .s1hint,
+    body.sho-explore-dragging #filterContainer {
+      transition: none !important;
+    }
+    /* The map remains interactive during the first part of the drag.
+       JS adds this lock only after the Explore transition crosses its threshold. */
+    body.sho-explore-dragging.sho-explore-map-locked #map {
+      pointer-events: none !important;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #sho-explore-whiteout,
+      #carousel {
+        transition-duration: .01ms !important;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      body.sho-map-only #carousel,
+      body.sho-map-only #filterContainer,
+      body.sho-map-only .saved-posts-btn,
+      body.sho-map-only .map-style-btn,
+      body.sho-map-only .sho1re1-ai-button,
+      body.sho-map-only .s1trigger,
+      body.sho-map-only .s1hint,
+      body.sho-map-only #map .sho-map-recenter-control,
+      #sho-map-restore-handle {
+        transition-duration: .01ms !important;
+      }
+    }
   `;
   if (!document.querySelector('link[data-sho-anton-font]')) {
     const antonFont = document.createElement('link');
