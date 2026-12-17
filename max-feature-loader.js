@@ -147,6 +147,8 @@
     const launcher = event.target instanceof Element
       ? event.target.closest('#sho1re1-explore-left-button') : null;
     if (!launcher) return;
+    // Map UI edit mode owns pointer-up so button dragging remains functional.
+    if (document.body.classList.contains('the12-map-ui-edit')) return;
     if (event.type === 'pointerup' && event.pointerType === 'mouse' && event.button !== 0) return;
     event.preventDefault();
     event.stopImmediatePropagation();
@@ -154,7 +156,7 @@
   }
   // Pointer-up covers Android WebViews that occasionally fail to synthesize
   // click after a transformed/animated control. Click remains the fallback.
-  document.addEventListener('pointerup', interceptDriveLauncher, true);
+  document.addEventListener('pointerup', interceptDriveLauncher, false);
   document.addEventListener('click', interceptDriveLauncher, true);
 
 
