@@ -55,7 +55,7 @@
   button.type = 'button';
   button.id = 'sho1re1-recenter-button';
   button.innerHTML = `
-    <svg width="22" height="22" viewBox="0 0 24 24"
+    <svg width="19" height="19" viewBox="0 0 24 24"
          fill="none" stroke="currentColor"
          stroke-width="2" stroke-linecap="round"
          stroke-linejoin="round">
@@ -68,8 +68,10 @@
 
   button.style.cssText = `
     position: absolute !important;
-    right: 140px !important;
+    right: 50% !important;
     bottom: 275px !important;
+    left: auto !important;
+    translate: 50% 0 !important;
     z-index: 999999 !important;
 
     display: flex;
@@ -77,11 +79,11 @@
     justify-content: center;
     gap: 0;
 
-    width: 58px;
-    height: 58px;
+    width: 46px;
+    height: 46px;
     padding: 0;
     border: 1px solid #e5e5e5;
-    border-radius: 17px;
+    border-radius: 14px;
     background: white;
     color: #171717;
 
