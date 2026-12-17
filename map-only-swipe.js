@@ -1294,9 +1294,12 @@
     const wasDriving = !!(drive && drive.isActive && drive.isActive());
     // A plane in flight deliberately refuses to exit until it lands. Never
     // restore the normal map UI while Drive/Plane is still active.
-    if (wasDriving && drive.stop && drive.stop() === false) return false;
-
-    restoreNormalMapUI();
+    if (wasDriving && drive.stop) {
+      if (drive.stop() === false) return false;
+      // Drive.stop() now owns the single full UI reset.
+    } else {
+      restoreNormalMapUI();
+    }
 
     if (wasDriving) {
       // Let the restored controls settle before returning the live GPS marker.
