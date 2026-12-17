@@ -54,17 +54,23 @@
 
   button.type = 'button';
   button.id = 'sho1re1-recenter-button';
-  button.innerHTML = `
-    <svg width="19" height="19" viewBox="0 0 24 24"
-         fill="none" stroke="currentColor"
-         stroke-width="2" stroke-linecap="round"
-         stroke-linejoin="round">
+  const aimIcon = `
+    <svg class="sho1re1-recenter-aim" width="19" height="19" viewBox="0 0 24 24"
+         fill="none" stroke="currentColor" stroke-width="2"
+         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <circle cx="12" cy="12" r="9"/>
       <circle cx="12" cy="12" r="3"/>
       <path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>
-    </svg>
-
-  `;
+    </svg>`;
+  const loadingIcon = `
+    <svg class="sho1re1-recenter-spinner" width="19" height="19" viewBox="0 0 24 24"
+         fill="none" stroke="currentColor" stroke-width="2.4"
+         stroke-linecap="round" aria-hidden="true">
+      <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+    </svg>`;
+  button.innerHTML = aimIcon;
+  button.setAttribute('aria-label', 'Recenter map');
+  button.setAttribute('title', 'Recenter map');
 
   button.style.cssText = `
     position: absolute !important;
@@ -82,13 +88,15 @@
     width: 46px;
     height: 46px;
     padding: 0;
-    border: 1px solid #e5e5e5;
+    border: 1px solid rgba(255,255,255,.38);
     border-radius: 14px;
-    background: white;
+    background: rgba(255,255,255,.22);
+    -webkit-backdrop-filter: blur(16px) saturate(1.4);
+    backdrop-filter: blur(16px) saturate(1.4);
     color: #171717;
 
     font: 600 13px Arial, sans-serif;
-    box-shadow: 0 3px 15px rgba(0,0,0,.22);
+    box-shadow: 0 3px 15px rgba(0,0,0,.13), inset 0 1px 0 rgba(255,255,255,.28);
 
     opacity: 0;
     visibility: hidden;
@@ -96,7 +104,28 @@
     transform: translateY(8px);
     transition: .2s ease;
     cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
   `;
+
+  const recenterStyle = document.createElement('style');
+  recenterStyle.textContent = `
+    #sho1re1-recenter-button svg { display:block; }
+    #sho1re1-recenter-button:active { transform: translateY(0) scale(.91); }
+    #sho1re1-recenter-button.is-scanning {
+      background: rgba(255,255,255,.34);
+      border-color: rgba(255,255,255,.62);
+      pointer-events: none;
+    }
+    #sho1re1-recenter-button .sho1re1-recenter-spinner {
+      animation: sho1re1RecenterSpin .8s linear infinite;
+    }
+    @keyframes sho1re1RecenterSpin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) {
+      #sho1re1-recenter-button .sho1re1-recenter-spinner { animation-duration: 1.8s; }
+    }
+  `;
+  document.head.appendChild(recenterStyle);
 
   const mapContainer = mapInstance.getContainer();
 
@@ -195,12 +224,23 @@
     updateButton();
   }
 
-  // Recenter action
-  function recenter() {
-    if (!navigator.geolocation) return;
+  // Recenter action: give tactile feedback and show a spinner while GPS scans.
+  let scanning = false;
+  function setScanning(active) {
+    scanning = active;
+    button.classList.toggle('is-scanning', active);
+    button.innerHTML = active ? loadingIcon : aimIcon;
+    button.setAttribute('aria-label', active ? 'Scanning for location' : 'Recenter map');
+    button.setAttribute('title', active ? 'Scanning for location' : 'Recenter map');
+    button.disabled = active;
+  }
 
-    button.disabled = true;
-    button.querySelector('span').textContent = 'Locating...';
+  function recenter() {
+    if (!navigator.geolocation || scanning) return;
+    if (navigator.vibrate) {
+      try { navigator.vibrate(12); } catch (_) {}
+    }
+    setScanning(true);
 
     navigator.geolocation.getCurrentPosition(
       position => {
@@ -215,9 +255,7 @@
           cameraMotion(1.25)
         );
 
-        button.disabled = false;
-        button.querySelector('span').textContent = 'Recenter';
-
+        setScanning(false);
         setTimeout(updateButton, 1300);
       },
 
@@ -233,8 +271,7 @@
           );
         }
 
-        button.disabled = false;
-        button.querySelector('span').textContent = 'Recenter';
+        setScanning(false);
       },
 
       {
