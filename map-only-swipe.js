@@ -772,6 +772,16 @@
     const origin = launcher ? launcher.getBoundingClientRect() : null;
     const ox = origin ? origin.left + origin.width / 2 : window.innerWidth - 44;
     const oy = origin ? origin.top + origin.height / 2 : window.innerHeight - 44;
+    const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reducedMotion) {
+      if (body.classList.contains('sho-explore-expanded')) setExploreExpanded(false);
+      finishMapOnlyDrag(true);
+      const mapRoot = document.getElementById('map');
+      if (mapRoot) mapRoot.setAttribute('aria-hidden', 'false');
+      if (window.Sho1re1Map && typeof window.Sho1re1Map.dragging?.disable === 'function') window.Sho1re1Map.dragging.disable();
+      return true;
+    }
+
 
     // Animate the actual UI layers toward the Drive icon before switching
     // to map-only mode. Each element calculates its own travel from its
