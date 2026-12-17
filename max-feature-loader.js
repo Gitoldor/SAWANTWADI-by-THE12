@@ -113,7 +113,10 @@
     try {
       const access = window.Sho1re1Pro;
       if (!access) throw new Error('Membership checker is not ready.');
-      await access.refresh();
+      // Keep a recently verified MAX cache usable offline/under a
+      // transient API failure. Refresh only when the current identity has
+      // no valid cached MAX entitlement.
+      if (!isMax()) await access.refresh();
       if (!isMax()) {
         if (launcher) {
           launcher.dataset.driveLaunchState = 'locked';
