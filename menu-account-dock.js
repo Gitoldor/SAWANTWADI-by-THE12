@@ -26,7 +26,7 @@
         display:flex; align-items:center; gap:12px;
         width:100%; min-height:68px; margin:0; padding:9px 12px;
         border:1px solid rgba(0,0,0,.07); border-radius:18px;
-        background:#fff !important; background-color:#fff !important; color:#111; opacity:1; transform:none;
+        background:#f5f5f5 !important; background-color:#f5f5f5 !important; color:#111; opacity:1; transform:none;
         animation:none; box-shadow:0 0 0 1px rgba(255,255,255,1), 0 3px 12px rgba(255,255,255,.95), 0 8px 22px rgba(0,0,0,.10);
         text-decoration:none; -webkit-tap-highlight-color:transparent;
       }
@@ -63,7 +63,7 @@
         flex:0 0 18px; width:18px; height:18px; color:#333;
       }
       .menu-account-dock .list-item:active {
-        background:#f5f5f5; transform:scale(.99);
+        background:#ededed !important; background-color:#ededed !important; transform:scale(.99);
       }
       .menu-account-dock .list-item:focus-visible {
         outline:2px solid #aaa; outline-offset:3px;
