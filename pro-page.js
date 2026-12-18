@@ -20,7 +20,20 @@
     function token(){try{return window.Sho1re1Auth&&window.Sho1re1Auth.getCredential();}catch(_){return "";}}
     function readPending(){try{const p=JSON.parse(localStorage.getItem(PENDING_KEY)||"null");return p&&p.orderId?p:null;}catch(_){return null;}}
     function show(value){message.textContent=value;message.classList.add("show");}
-    function renderAccount(){if(!account)return;const u=readUser();account.textContent=u&&u.email?"Google account: "+u.email:"Sign in with Google to check your membership."; }
+    function renderAccount(){
+      const u=readUser();
+      const strip=document.getElementById("pro-account-strip");
+      const avatar=document.getElementById("pro-account-avatar");
+      const email=document.getElementById("pro-account-email");
+      if(!strip||!avatar||!email)return;
+      const signedIn=!!(u&&u.email);
+      strip.hidden=!signedIn;
+      if(!signedIn){avatar.removeAttribute("src");email.textContent="";return;}
+      email.textContent=u.email;
+      if(u.picture){avatar.src=u.picture;avatar.hidden=false;}
+      else{avatar.removeAttribute("src");avatar.hidden=true;}
+      avatar.alt="";
+    }
     function membershipView(title,detail,showPlans,retry){
       membershipHeading.textContent=title;
       membershipDetail.textContent=detail;
