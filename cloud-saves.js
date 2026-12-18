@@ -44,6 +44,9 @@
     let token = "";
     try { token = auth && auth.getSessionToken ? auth.getSessionToken() : ""; } catch (_) {}
     if (token) return token;
+    if (auth && typeof auth.ensureSessionToken === "function") {
+      return auth.ensureSessionToken();
+    }
 
     const credential = await getCredential(auth);
     const response = await fetch(SESSION_API, {
