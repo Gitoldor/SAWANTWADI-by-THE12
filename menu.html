@@ -579,9 +579,8 @@ body{
   stroke: #2878ff;
 }
 
-/* THE12 menu: near-white with a barely visible green cast. */
-html { background: #d7f0dc !important; }
-body { background: linear-gradient(180deg, #ccebd3 0%, #d9efde 55%, #e6f4e8 100%) !important; }
+/* Menu base: clean white, neutral monochrome. */
+html, body { background: #fff !important; }
 
 </style>
 
@@ -776,19 +775,19 @@ body { background: linear-gradient(180deg, #ccebd3 0%, #d9efde 55%, #e6f4e8 100%
 <script src="./interaction-feedback.js?v=1" defer></script>
 
 <style id="menu-monochrome-theme">
-/* THE12 menu: strict black, white and neutral greys only. */
-html,body{background:#f5f5f5!important;color:#111!important}
-body{background:linear-gradient(180deg,#ededed 0%,#f7f7f7 58%,#fff 100%)!important}
-.community-header,.community-image-layer{background:#e5e5e5!important}
-.community-image-layer img{filter:grayscale(1)!important}
+/* THE12 menu: clean white canvas with soft neutral surfaces.
+   Community artwork keeps its original colours. */
+html,body{background:#fff!important;color:#111!important}
+body{background:linear-gradient(180deg,#fff 0%,#fff 100%)!important}
+.community-header,.community-image-layer{background:transparent!important}
+.community-image-layer img,.community-image{filter:none!important}
 .section-label,.see-all-btn,#otherFeedsToggle{color:#777!important}
 .item-title{color:#111!important}
 .list-item{color:#111!important;background:transparent!important}
-.list-item:active{background:#e9e9e9!important}
-.feed-icon{background:#ededed!important}
+.list-item:active{background:#f2f2f2!important}
+.feed-icon{background:#f5f5f5!important}
 .feed-icon svg,.feed-icon svg path,.feed-icon svg circle{stroke:#111!important;fill:none!important}
-.icon-wrapper{background:#e5e5e5!important}
-.community-image{filter:grayscale(1)!important}
+.icon-wrapper{background:#f5f5f5!important}
 .pro-menu-link.pro-active .item-title,.pro-menu-link.pro-active .feed-icon svg{color:#111!important;stroke:#111!important}
 #otherFeedsToggle{background:transparent!important}
 </style>
