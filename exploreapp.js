@@ -1318,6 +1318,18 @@
       #custom-explore-bar-root.edit-mode .nav-tile:hover { transform: none; }
       @keyframes editWiggle { from { rotate: -.35deg; } to { rotate: .35deg; } }
 
+      /* Search layout: cards sit above filters, and filters sit above the Explore bar. */
+      .filter-container,
+      .carousel {
+        transition: bottom .42s cubic-bezier(.2,.75,.25,1);
+      }
+      body.explore-search-active .filter-container {
+        bottom: 82px !important;
+      }
+      body.explore-search-active .carousel {
+        bottom: 126px !important;
+      }
+
     </style>
 
   `;
@@ -1512,6 +1524,10 @@
 
   input.addEventListener("input", function () {
     const query = input.value.trim();
+
+    // Only rearrange the lower map controls after actual text entry.
+    // The Explore bar itself stays fixed in its normal position.
+    document.body.classList.toggle("explore-search-active", query.length > 0);
 
     // Filter the posts already loaded on the map; do not make another request.
     closeMenu();
