@@ -16,25 +16,25 @@
       .menu-account-dock {
         position:fixed; left:0; right:0; bottom:0; z-index:2147483000;
         padding:10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
-        background:#b9dfc2;
+        background:rgba(255,255,255,.96);
         -webkit-backdrop-filter:blur(20px) saturate(1.4);
         backdrop-filter:blur(20px) saturate(1.4);
-        border-top:1px solid rgba(45,110,60,.14);
-        box-shadow:0 -7px 22px rgba(40,90,50,.08);
+        border-top:1px solid rgba(0,0,0,.07);
+        box-shadow:0 -7px 22px rgba(0,0,0,.06);
       }
       .menu-account-dock .list-item {
         display:flex; align-items:center; gap:12px;
         width:100%; min-height:68px; margin:0; padding:9px 12px;
-        border:1px solid rgba(175,70,70,.12); border-radius:18px;
-        background:#e9a3a3; color:#fff; opacity:1; transform:none;
-        animation:none; box-shadow:0 2px 9px rgba(120,55,55,.10);
+        border:1px solid rgba(0,0,0,.07); border-radius:18px;
+        background:#fff; color:#111; opacity:1; transform:none;
+        animation:none; box-shadow:0 2px 9px rgba(0,0,0,.05);
         text-decoration:none; -webkit-tap-highlight-color:transparent;
       }
       .menu-account-dock .feed-icon {
         display:flex; align-items:center; justify-content:center;
         flex:0 0 48px; width:48px; height:48px; overflow:hidden;
-        border-radius:14px; background:rgba(255,255,255,.34);
-        border:1px solid rgba(255,255,255,.42);
+        border-radius:14px; background:#f4f4f4;
+        border:1px solid rgba(0,0,0,.06);
       }
       .menu-account-dock .feed-icon img {
         display:block; width:100%; height:100%; object-fit:cover;
@@ -43,7 +43,7 @@
       .menu-account-dock .account-avatar-fallback {
         display:flex; align-items:center; justify-content:center;
         width:100%; height:100%; font-size:19px; font-weight:800;
-        color:#fff; letter-spacing:-.5px;
+        color:#111; letter-spacing:-.5px;
       }
       .menu-account-dock .account-copy {
         display:flex; flex:1 1 auto; flex-direction:column;
@@ -51,22 +51,22 @@
       }
       .menu-account-dock .account-primary {
         display:block; overflow:hidden; text-overflow:ellipsis;
-        white-space:nowrap; color:#fff; font-size:13px;
+        white-space:nowrap; color:#111; font-size:13px;
         line-height:1.2; font-weight:800; letter-spacing:-.2px;
       }
       .menu-account-dock .account-secondary {
         display:block; overflow:hidden; text-overflow:ellipsis;
-        white-space:nowrap; color:rgba(255,255,255,.86); font-size:10.5px;
+        white-space:nowrap; color:#777; font-size:10.5px;
         line-height:1.25; font-weight:600;
       }
       .menu-account-dock .account-chevron {
         flex:0 0 18px; width:18px; height:18px; color:#fff;
       }
       .menu-account-dock .list-item:active {
-        background:#dc9090; transform:scale(.99);
+        background:#f5f5f5; transform:scale(.99);
       }
       .menu-account-dock .list-item:focus-visible {
-        outline:2px solid #fff; outline-offset:3px;
+        outline:2px solid #aaa; outline-offset:3px;
       }
       @media(prefers-reduced-motion:reduce) {
         .menu-account-dock .list-item { transition:none!important; }
