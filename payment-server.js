@@ -378,6 +378,7 @@ const server = http.createServer(async (req, res) => {
       const body = await readBody(req);
       let identity = null;
       if (body.credential) identity = await verifyGoogleCredential(body.credential);
+      else identity = await verifyGarageIdentity(body);
       const email = String(identity?.email || body.email || "").trim().toLowerCase();
       const logger = String(identity?.sub || body.logger || "");
       if (!email || !logger || logger.length > 200) {
