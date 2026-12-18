@@ -139,6 +139,7 @@
     window.dispatchEvent(new CustomEvent("sho1re1:credential", { detail: { email: data.email || "" } }));
     const previous = readUser();
     if (previous && previous.sub !== data.sub) {
+      persistentSessionPromise = null;
       try {
         localStorage.removeItem(APP_SESSION_KEY);
       } catch (_) {}
@@ -188,13 +189,12 @@
     ready = true;
     pendingCredentialRequest = false;
     document.querySelectorAll("[data-sho-google-button]").forEach(renderButton);
-    if (user && !readAppSession()) {
+    if (shouldPromptForCredential && user) {
+      // Complete any credential refresh that was requested before Google finished loading.
+      startCredentialPrompt();
+    } else if (user && !readAppSession()) {
       // Repair older saved profiles that do not yet have the persistent 30-day session.
       ensureSessionToken().catch(error => console.warn("Could not restore the persistent Sho1re1 session yet.", error));
-    } else if (shouldPromptForCredential && user) {
-      // A saved profile can outlive Google's short-lived ID token. Refresh it
-      // through GIS so paid features recover without clearing the local profile.
-      startCredentialPrompt();
     }
 
   }
@@ -348,6 +348,7 @@
     // Disable automatic Google account selection before clearing the local profile.
     if (ready && google.accounts.id.disableAutoSelect) google.accounts.id.disableAutoSelect();
     credential = "";
+    persistentSessionPromise = null;
     try {
       sessionStorage.removeItem(CREDENTIAL_STORAGE_KEY);
       localStorage.removeItem(APP_SESSION_KEY);
