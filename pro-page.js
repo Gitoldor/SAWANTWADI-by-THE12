@@ -15,16 +15,11 @@
       accountExit.addEventListener("click",()=>{
         if(accountExit.disabled)return;
         accountExit.disabled=true;
-        try{
-          if(window.Sho1re1Auth&&typeof window.Sho1re1Auth.signOut==="function"){
-            window.Sho1re1Auth.signOut();
-            const strip=document.getElementById("pro-account-strip");
-            if(strip)strip.hidden=true;
-            window.location.reload();
-          }else{
-            accountExit.disabled=false;
-          }
-        }catch(_){accountExit.disabled=false;}
+        if(window.history.length>1){
+          window.history.back();
+        }else{
+          accountExit.disabled=false;
+        }
       });
     }
     const membershipRetry = document.getElementById("membership-retry");
