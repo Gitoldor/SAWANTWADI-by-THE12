@@ -20,6 +20,11 @@
     .account strong{color:#171717;font-weight:700}
     .account-strip{display:flex;align-items:center;gap:13px;margin:0 0 17px;min-width:0}
     .account-avatar{width:46px;height:46px;flex:none;border-radius:15px;object-fit:cover;background:#eee;border:1px solid #e8e8eb}
+    .account-photo-stack{display:flex;flex:none;flex-direction:column;align-items:center;gap:7px}
+    .account-exit{width:46px;height:46px;display:grid;place-items:center;padding:0;border:1px solid #e8e8eb;border-radius:15px;background:#f5f5f5;color:#555;box-shadow:0 3px 10px #0000000a;cursor:pointer}
+    .account-exit:active{background:#eaeaec;transform:scale(.96)}
+    .account-exit svg{width:19px;height:19px;display:block}
+    .account-exit:focus-visible{outline:2px solid #888;outline-offset:3px}
     .account-identity{min-width:0;display:flex;flex-direction:column;gap:4px}
     .account-kicker{font-size:9px;font-weight:800;letter-spacing:1.3px;color:#a0a0a5}
     .account-email{font-size:13px;line-height:1.4;font-weight:700;color:#28282d;overflow-wrap:anywhere}
@@ -74,7 +79,12 @@
 <body>
   <main class="page" id="pro-page">
     <div class="account-strip" id="pro-account-strip" hidden>
-      <img class="account-avatar" id="pro-account-avatar" alt="" referrerpolicy="no-referrer">
+      <div class="account-photo-stack">
+        <button class="account-exit" id="pro-account-exit" type="button" aria-label="Sign out" title="Sign out">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M10 4H5.8A1.8 1.8 0 0 0 4 5.8v12.4A1.8 1.8 0 0 0 5.8 20H10M15 16l4-4-4-4M19 12H9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <img class="account-avatar" id="pro-account-avatar" alt="" referrerpolicy="no-referrer">
+      </div>
       <div class="account-identity">
         <span class="account-kicker">SIGNED IN AS</span>
         <span class="account-email" id="pro-account-email"></span>
@@ -104,7 +114,7 @@
   </main>
 
   <script src="./google-login.js" defer></script>
-  <script src="./pro-page.js?v=20261218account-identity1" defer></script>
+  <script src="./pro-page.js?v=20261218account-exit1" defer></script>
 
 <script src="./interaction-feedback.js?v=1" defer></script>
 </body>
