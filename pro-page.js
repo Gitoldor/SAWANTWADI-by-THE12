@@ -63,7 +63,7 @@
     async function loadSubscription(){
       const version=++authVersion;
       if(expiryTimer){clearInterval(expiryTimer);expiryTimer=null;}
-      const u=readUser(),credential=token();
+      const u=readUser();
       membershipView("Checking your membership…","Looking up your saved Google account in the subscription database.",false,false);
       googleRecovery.hidden=true;
       if(!u||!u.email||!u.sub){
@@ -76,7 +76,18 @@
         return;
       }
       try{
-        const r=await fetch(API+"/api/subscription",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({email:u.email,logger:u.sub,credential:credential||undefined}),cache:"no-store"});
+        let sessionToken="";
+        try{
+          sessionToken=window.Sho1re1Auth&&window.Sho1re1Auth.getSessionToken?window.Sho1re1Auth.getSessionToken():"";
+          if(!sessionToken&&window.Sho1re1Auth&&typeof window.Sho1re1Auth.ensureSessionToken==="function"){
+            sessionToken=await window.Sho1re1Auth.ensureSessionToken();
+          }
+        }catch(sessionError){
+          const fallbackCredential=token();
+          if(!fallbackCredential)throw sessionError;
+        }
+        const credential=token();
+        const r=await fetch(API+"/api/subscription",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({email:u.email,logger:u.sub,sub:u.sub,sessionToken:sessionToken||undefined,credential:credential||undefined}),cache:"no-store"});
         const d=await r.json();
         if(version!==authVersion)return;
         if(!r.ok&&(r.status===401||r.status===403)){
