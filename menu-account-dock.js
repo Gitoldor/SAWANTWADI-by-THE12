@@ -16,18 +16,18 @@
       .menu-account-dock {
         position:fixed; left:0; right:0; bottom:0; z-index:2147483000;
         padding:10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
-        background:#fff;
+        background:transparent;
         -webkit-backdrop-filter:none;
         backdrop-filter:none;
-        border-top:1px solid rgba(255,255,255,.98);
-        box-shadow:0 -5px 18px rgba(255,255,255,.98), 0 -2px 14px rgba(0,0,0,.07);
+        border-top:0;
+        box-shadow:none;
       }
       .menu-account-dock .list-item {
         display:flex; align-items:center; gap:12px;
         width:100%; min-height:68px; margin:0; padding:9px 12px;
         border:1px solid rgba(0,0,0,.07); border-radius:18px;
         background:#fff !important; background-color:#fff !important; color:#111; opacity:1; transform:none;
-        animation:none; box-shadow:0 0 0 1px rgba(255,255,255,.95), 0 3px 10px rgba(255,255,255,.9), 0 9px 24px rgba(0,0,0,.12);
+        animation:none; box-shadow:0 0 0 1px rgba(255,255,255,1), 0 3px 12px rgba(255,255,255,.95), 0 8px 22px rgba(0,0,0,.10);
         text-decoration:none; -webkit-tap-highlight-color:transparent;
       }
       .menu-account-dock .feed-icon {
