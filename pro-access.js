@@ -66,28 +66,32 @@
     let sessionToken = "";
     try { sessionToken = ctx.auth && ctx.auth.getSessionToken ? ctx.auth.getSessionToken() : ""; } catch (_) {}
     let credential = "";
-    if (!sessionToken) {
+    let sessionPromise = null;
+    if (sessionToken) {
+      sessionPromise = Promise.resolve(sessionToken);
+    } else if (ctx.auth && typeof ctx.auth.ensureSessionToken === "function") {
+      sessionPromise = ctx.auth.ensureSessionToken();
+    } else {
       try { credential = ctx.auth && ctx.auth.getCredential ? ctx.auth.getCredential() : ""; } catch (_) {}
       if (!credential) return Promise.resolve(publish(false, null, identity));
+      sessionPromise = fetch(API.replace("/pro-status", "/auth-session"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ credential: credential }),
+        cache: "no-store"
+      }).then(function (response) {
+        if (!response.ok) throw new Error("Could not create persistent sign-in");
+        return response.json();
+      }).then(function (result) {
+        if (!result || result.success !== true || !result.sessionToken) throw new Error("Invalid persistent sign-in response");
+        if (ctx.auth && ctx.auth.setSessionToken) ctx.auth.setSessionToken(result.sessionToken, result.expiresAt);
+        return result.sessionToken;
+      });
     }
 
     const requestedEmail = String(user.email || "").trim().toLowerCase();
     const requestedIdentity = String(user.sub || requestedEmail);
     const requestIdentityKey = requestedIdentity.trim().toLowerCase();
-
-    const sessionPromise = sessionToken ? Promise.resolve(sessionToken) : fetch(API.replace("/pro-status", "/auth-session"), {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ credential: credential }),
-      cache: "no-store"
-    }).then(function (response) {
-      if (!response.ok) throw new Error("Could not create persistent sign-in");
-      return response.json();
-    }).then(function (result) {
-      if (!result || result.success !== true || !result.sessionToken) throw new Error("Invalid persistent sign-in response");
-      if (ctx.auth && ctx.auth.setSessionToken) ctx.auth.setSessionToken(result.sessionToken, result.expiresAt);
-      return result.sessionToken;
-    });
 
     pendingIdentity = requestIdentityKey;
     pending = sessionPromise.then(function (token) {
