@@ -23,6 +23,23 @@
     .membership-status h2{font-size:15px;margin:0 0 8px;font-weight:800}
     .membership-status p{font-size:12px;line-height:1.65;color:#777;margin:5px 0}
     .membership-status .status-plan{font-size:23px;font-weight:850;letter-spacing:-.7px;color:#2878ff}
+    .membership-status.has-current-plan{padding:19px}
+    .membership-status.has-current-plan h2{font-size:10px;letter-spacing:1.8px;color:#929299;margin:0 0 13px;font-weight:850}
+    .membership-status.has-current-plan #membership-detail{display:none}
+    .current-plans{display:grid;gap:11px}
+    .current-plans[hidden]{display:none!important}
+    .current-plan-card{--tier:#2878ff;--tier-soft:#edf4ff;border:1px solid #dce8ff;border-radius:17px;padding:16px;background:linear-gradient(145deg,#fff 0%,#f7faff 100%)}
+    .current-plan-card.tier-max{--tier:#ed861d;--tier-soft:#fff3e7;border-color:#f4dfc9;background:linear-gradient(145deg,#fff 0%,#fff9f3 100%)}
+    .current-plan-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .current-plan-name{font-size:25px;line-height:1.12;letter-spacing:-1px;font-weight:900;color:var(--tier);overflow-wrap:anywhere}
+    .current-plan-state{flex:none;padding:6px 9px;border-radius:999px;background:var(--tier-soft);color:var(--tier);font-size:9px;line-height:1;font-weight:850;letter-spacing:1px}
+    .current-plan-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:15px;padding-top:13px;border-top:1px solid #0000000c}
+    .current-plan-info{min-width:0}
+    .current-plan-label{display:block;margin-bottom:6px;color:#999;font-size:9px;font-weight:800;letter-spacing:1.15px}
+    .current-plan-value{display:block;color:#25252a;font-size:12px;line-height:1.5;font-weight:750;overflow-wrap:anywhere}
+    .current-plan-value.emphasis{color:var(--tier)}
+    .current-plan-card.is-expired{--tier:#999;--tier-soft:#f0f0f1;border-color:#e5e5e7;background:#fafafa}
+    .current-plan-card.is-expired .current-plan-name{color:#777}
     .retry-check{margin-top:10px;border:0;border-radius:12px;padding:11px 15px;background:#111;color:white;font:700 12px Inter,sans-serif}
     .google-recovery{margin-top:13px}
     .google-recovery[hidden]{display:none!important}
@@ -58,6 +75,7 @@
     <section class="membership-status show" id="membership-status" aria-live="polite">
       <h2 id="membership-heading">Checking your membership…</h2>
       <p id="membership-detail">Checking the subscription database for your signed-in Google account.</p>
+      <div class="current-plans" id="membership-current-plans" hidden></div>
       <button class="retry-check" id="membership-retry" type="button" hidden>Retry check</button>
       <div class="google-recovery" id="membership-google-recovery" hidden>
         <p>Your saved Google profile is recognised. Securely refresh your sign-in once to view your membership and continue.</p>
