@@ -1517,9 +1517,14 @@
     closeMenu();
     const mapSearch = document.getElementById("searchInput");
     const mapSearchChip = document.getElementById("searchChipWrapper");
+    const mapFilterContainer = document.getElementById("filterContainer");
+
+    // Keep the filter row in its normal starting position until actual text is entered.
+    // Once typing begins, hide the whole filter row without moving the Explore bar.
+    if (mapFilterContainer) mapFilterContainer.style.display = query ? "none" : "";
+    if (mapSearchChip) mapSearchChip.style.display = query ? "none" : "";
 
     if (mapSearch) {
-      if (mapSearchChip) mapSearchChip.style.display = "none";
       mapSearch.value = query;
       mapSearch.dispatchEvent(new Event("input", { bubbles: true }));
     }
