@@ -10,6 +10,23 @@
     const membershipHeading = document.getElementById("membership-heading");
     const membershipDetail = document.getElementById("membership-detail");
     const currentPlans = document.getElementById("membership-current-plans");
+    const accountExit = document.getElementById("pro-account-exit");
+    if(accountExit){
+      accountExit.addEventListener("click",()=>{
+        if(accountExit.disabled)return;
+        accountExit.disabled=true;
+        try{
+          if(window.Sho1re1Auth&&typeof window.Sho1re1Auth.signOut==="function"){
+            window.Sho1re1Auth.signOut();
+            const strip=document.getElementById("pro-account-strip");
+            if(strip)strip.hidden=true;
+            window.location.reload();
+          }else{
+            accountExit.disabled=false;
+          }
+        }catch(_){accountExit.disabled=false;}
+      });
+    }
     const membershipRetry = document.getElementById("membership-retry");
     const googleRecovery = document.getElementById("membership-google-recovery");
     const googleButton = document.getElementById("membership-google-button");
