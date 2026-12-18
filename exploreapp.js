@@ -1526,23 +1526,63 @@
   }
 
 
-  // Keep one consistent vertical gap between cards, filters and the Explore bar.
+  // Keep the same 12px gap between each visible layer in the search stack.
+  const SEARCH_STACK_GAP = 12;
+  let searchStackFrame = 0;
+
   function updateSearchStackSpacing() {
     if (!document.body.classList.contains("explore-search-active")) return;
+
     const cards = document.getElementById("carousel");
     const filters = document.getElementById("filterContainer");
-    const bar = document.getElementById("custom-explore-bar-root");
-    if (!cards || !filters || !bar) return;
-    const gap = 12;
-    const barRect = bar.getBoundingClientRect();
-    const filterHeight = filters.getBoundingClientRect().height;
-    const cardsHeight = cards.getBoundingClientRect().height;
-    const filterBottom = Math.max(0, window.innerHeight - barRect.top + gap);
-    const cardsBottom = filterBottom + filterHeight + gap;
-    document.body.style.setProperty("--explore-search-filter-bottom", filterBottom + "px");
-    document.body.style.setProperty("--explore-search-cards-bottom", cardsBottom + "px");
+    const barInner = root.querySelector(".explore-bar-inner");
+    if (!cards || !filters || !barInner) return;
+
+    // Measure the actual visible bar and filter heights after the browser lays them out.
+    const barRect = barInner.getBoundingClientRect();
+    const filterRect = filters.getBoundingClientRect();
+    const viewportHeight = document.documentElement.clientHeight;
+
+    const filterBottom = Math.max(
+      0,
+      viewportHeight - barRect.top + SEARCH_STACK_GAP
+    );
+    const cardsBottom = filterBottom + filterRect.height + SEARCH_STACK_GAP;
+
+    document.body.style.setProperty(
+      "--explore-search-filter-bottom",
+      filterBottom + "px"
+    );
+    document.body.style.setProperty(
+      "--explore-search-cards-bottom",
+      cardsBottom + "px"
+    );
   }
-  window.addEventListener("resize", updateSearchStackSpacing, { passive: true });
+
+  function scheduleSearchStackSpacing() {
+    if (searchStackFrame) cancelAnimationFrame(searchStackFrame);
+    searchStackFrame = requestAnimationFrame(() => {
+      searchStackFrame = 0;
+      updateSearchStackSpacing();
+    });
+  }
+
+  window.addEventListener("resize", scheduleSearchStackSpacing, { passive: true });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", scheduleSearchStackSpacing, { passive: true });
+  }
+
+  // Recalculate if the cards or filter row changes size (orientation, content, or text scaling).
+  if (typeof ResizeObserver !== "undefined") {
+    const searchStackObserver = new ResizeObserver(scheduleSearchStackSpacing);
+    const observeSearchStack = () => {
+      const cards = document.getElementById("carousel");
+      const filters = document.getElementById("filterContainer");
+      if (cards) searchStackObserver.observe(cards);
+      if (filters) searchStackObserver.observe(filters);
+    };
+    observeSearchStack();
+  }
 
   // FLIP animation keeps the search layout in motion instead of teleporting.
   const searchLayoutMotions = new WeakMap();
@@ -1561,13 +1601,14 @@
     }));
 
     body.classList.toggle("explore-search-active", active);
-    if (active) updateSearchStackSpacing();
+    if (active) scheduleSearchStackSpacing();
     else {
       body.style.removeProperty("--explore-search-filter-bottom");
       body.style.removeProperty("--explore-search-cards-bottom");
     }
 
     requestAnimationFrame(() => {
+      if (active) scheduleSearchStackSpacing();
       before.forEach(item => {
         const element = item.element;
         const after = element.getBoundingClientRect();
