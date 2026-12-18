@@ -7,6 +7,7 @@
   const STORAGE_KEY = "sho1re1_google_profile_v1";
   const CREDENTIAL_STORAGE_KEY = "sho1re1_google_credential_session_v1";
   const APP_SESSION_KEY = "sho1re1_persistent_session_v1";
+  const APP_SESSION_API = "https://sawantwadi-read-api.onrender.com/auth-session";
   const GUEST_CHOICE_KEY = "sho1re1_guest_explore_v1";
   let user = readUser();
   let credential = readSessionCredential();
@@ -52,6 +53,46 @@
       localStorage.setItem(APP_SESSION_KEY, JSON.stringify({ token, exp: Number(exp) }));
     } catch (_) {}
   }
+  // Create one 30-day signed app session and share the request across every feature.
+  let persistentSessionPromise = null;
+  function ensureSessionToken() {
+    const saved = readAppSession();
+    if (saved) return Promise.resolve(saved);
+    if (persistentSessionPromise) return persistentSessionPromise;
+
+    const credentialPromise = credential
+      ? Promise.resolve(credential)
+      : new Promise(resolve => {
+          if (!user) return resolve("");
+          requestCredential(value => resolve(value || ""));
+        });
+
+    persistentSessionPromise = credentialPromise.then(token => {
+      if (!token) throw new Error("Google sign-in is required to restore this session.");
+      const claims = decodeCredential(token);
+      const current = readUser();
+      if (!claims || !claims.sub || !claims.email || !current || current.sub !== claims.sub) {
+        throw new Error("The saved Google account could not be verified.");
+      }
+      return fetch(APP_SESSION_API, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify({ credential: token }),
+        cache: "no-store"
+      }).then(async response => {
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || result.success !== true || !result.sessionToken || !Number(result.expiresAt)) {
+          throw new Error(result.error || "Could not create a persistent app session.");
+        }
+        const latest = readUser();
+        if (!latest || latest.sub !== claims.sub) throw new Error("The signed-in account changed.");
+        saveAppSession(result.sessionToken, result.expiresAt);
+        return readAppSession() || result.sessionToken;
+      });
+    }).finally(() => { persistentSessionPromise = null; });
+    return persistentSessionPromise;
+  }
+
   // Sho1re1 uses a signed, expiring app session after the first Google verification.
   function saveSessionCredential(token, data) {
     try {
@@ -111,6 +152,7 @@
       displayName: returningProfile ? previous.displayName : "",
       signedInAt: Date.now()
     });
+    ensureSessionToken().catch(error => console.warn("Could not restore the persistent Sho1re1 session yet.", error));
     closeCredentialRefresh();
     if (!returningProfile) promptName();
     else closeWelcome();
@@ -146,7 +188,10 @@
     ready = true;
     pendingCredentialRequest = false;
     document.querySelectorAll("[data-sho-google-button]").forEach(renderButton);
-    if (shouldPromptForCredential && user) {
+    if (user && !readAppSession()) {
+      // Repair older saved profiles that do not yet have the persistent 30-day session.
+      ensureSessionToken().catch(error => console.warn("Could not restore the persistent Sho1re1 session yet.", error));
+    } else if (shouldPromptForCredential && user) {
       // A saved profile can outlive Google's short-lived ID token. Refresh it
       // through GIS so paid features recover without clearing the local profile.
       startCredentialPrompt();
@@ -334,6 +379,7 @@
     },
     getSessionToken: () => readAppSession(),
     setSessionToken: (token, exp) => saveAppSession(token, exp),
+    ensureSessionToken,
     requestCredential(callback) {
       if (credential) {
         const data = decodeCredential(credential);
