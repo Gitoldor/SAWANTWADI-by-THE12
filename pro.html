@@ -23,13 +23,13 @@
     .membership-status h2{font-size:15px;margin:0 0 8px;font-weight:800}
     .membership-status p{font-size:12px;line-height:1.65;color:#777;margin:5px 0}
     .membership-status .status-plan{font-size:23px;font-weight:850;letter-spacing:-.7px;color:#2878ff}
-    .membership-status.has-current-plan{padding:19px}
-    .membership-status.has-current-plan h2{font-size:10px;letter-spacing:1.8px;color:#929299;margin:0 0 13px;font-weight:850}
+    .membership-status.has-current-plan{padding:0;margin:0 0 20px;border:0;border-radius:0;background:transparent;box-shadow:none}
+    .membership-status.has-current-plan h2{display:none}
     .membership-status.has-current-plan #membership-detail{display:none}
     .has-current-plan~.note{display:none}
     .current-plans{display:grid;gap:11px}
     .current-plans[hidden]{display:none!important}
-    .current-plan-card{--tier:#2878ff;--tier-soft:#edf4ff;border:1px solid #dce8ff;border-radius:17px;padding:16px;background:linear-gradient(145deg,#fff 0%,#f7faff 100%)}
+    .current-plan-card{--tier:#2878ff;--tier-soft:#edf4ff;width:100%;min-height:344px;border:1px solid #dce8ff;border-radius:22px;padding:28px;background:linear-gradient(145deg,#fff 0%,#f7faff 100%);display:flex;flex-direction:column;justify-content:center}
     .current-plan-card.tier-max{--tier:#ed861d;--tier-soft:#fff3e7;border-color:#f4dfc9;background:linear-gradient(145deg,#fff 0%,#fff9f3 100%)}
     .current-plan-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
     .current-plan-name{font-size:25px;line-height:1.12;letter-spacing:-1px;font-weight:900;color:var(--tier);overflow-wrap:anywhere}
@@ -91,7 +91,7 @@
   </main>
 
   <script src="./google-login.js" defer></script>
-  <script src="./pro-page.js?v=20261218current-plan-card1" defer></script>
+  <script src="./pro-page.js?v=20261218current-plan-card2" defer></script>
 
 <script src="./interaction-feedback.js?v=1" defer></script>
 </body>
