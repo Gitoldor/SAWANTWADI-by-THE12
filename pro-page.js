@@ -154,12 +154,6 @@
                 grid.append(makeInfo("PLAN STATUS",s.expiresAt?"Expiry date unavailable":"Active · no expiry recorded",false));
                 card.append(grid);
               }
-              const cancelButton=document.createElement("button");
-              cancelButton.type="button";
-              cancelButton.className="current-plan-cancel";
-              cancelButton.textContent="Cancel plan";
-              cancelButton.addEventListener("click",()=>cancelCurrentPlan(cancelButton));
-              card.append(cancelButton);
               currentPlans.append(card);
             });
             if(hasExpired){
@@ -173,34 +167,6 @@
           renderActivePlans();
           if(!live.some(s=>s.expiresAt&&new Date(s.expiresAt).getTime()<=Date.now()))expiryTimer=setInterval(renderActivePlans,30000);
           document.getElementById("pro-page").classList.add("pro-active");
-        }else if(d.cancelledSubscription){
-          document.getElementById("pro-page").classList.remove("pro-active");
-          const s=d.cancelledSubscription;
-          const labels={PRO_7D:"PRO",MAX_30D:"MAX",BUSINESS_PRO:"BUSINESS PRO",BUSINESS_MAX:"BUSINESS MAX"};
-          const planId=String(s.planId||"").toUpperCase();
-          const name=labels[planId]||String(s.planId||"MEMBERSHIP");
-          const card=document.createElement("article");
-          card.className="current-plan-card is-cancelled "+(planId.includes("MAX")?"tier-max":"tier-pro");
-          const top=document.createElement("div");
-          top.className="current-plan-top";
-          const title=document.createElement("div");
-          title.className="current-plan-name";
-          title.textContent=name;
-          const state=document.createElement("span");
-          state.className="current-plan-state";
-          state.textContent="CANCELLED";
-          top.append(title,state);
-          card.append(top);
-          const grid=document.createElement("div");
-          grid.className="current-plan-grid";
-          const expiry=s.expiresAt?new Date(s.expiresAt):null;
-          grid.append(makeInfo("PLAN STATUS","Access ended when cancelled",false));
-          if(expiry&&!Number.isNaN(expiry.getTime()))grid.append(makeInfo("ORIGINAL EXPIRY",expiry.toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"}),false));
-          card.append(grid);
-          membershipView("PLAN CANCELLED","",true,false);
-          membershipStatus.classList.add("has-current-plan");
-          currentPlans.hidden=false;
-          currentPlans.append(card);
         }else{
           document.getElementById("pro-page").classList.remove("pro-active");
           membershipView("No active membership","No active plan is currently recorded for "+d.email+". Choose a plan below if you'd like to subscribe.",true,false);
@@ -213,38 +179,6 @@
     membershipRetry.addEventListener("click",loadSubscription);
     window.addEventListener("sho1re1:credential",()=>{googleRecovery.hidden=true;renderingGoogle=false;});
     window.addEventListener("sho1re1:authchange",()=>{googleRecovery.hidden=true;renderingGoogle=false;});
-    async function cancelCurrentPlan(button){
-      if(busy||button.disabled)return;
-      const credential=token();
-      if(!credential){
-        show("Refreshing your secure Google sign-in…");
-        if(window.Sho1re1Auth&&typeof window.Sho1re1Auth.requestCredential==="function"){
-          window.Sho1re1Auth.requestCredential(()=>cancelCurrentPlan(button));
-        }else show("Google sign-in needs refreshing. Please try again.");
-        return;
-      }
-      const confirmed=window.confirm("Cancel this plan now? Your paid access will end immediately. Any unused time will be lost, and no refund is issued.");
-      if(!confirmed)return;
-      button.disabled=true;
-      button.textContent="Cancelling…";
-      try{
-        const r=await fetch(API+"/api/subscription/cancel",{
-          method:"POST",
-          headers:{"Content-Type":"application/json","Accept":"application/json"},
-          body:JSON.stringify({credential}),
-          cache:"no-store"
-        });
-        const d=await r.json();
-        if(!r.ok||!d.success)throw new Error(d.error||"Could not cancel this plan.");
-        show("Your plan has been cancelled. You can choose a new plan below.");
-        await loadSubscription();
-      }catch(e){
-        show(e.message||"Could not cancel this plan. Please try again.");
-        button.disabled=false;
-        button.textContent="Cancel plan";
-      }
-    }
-
     async function startCheckout(planId){
       if(busy)return;
       const existing=readPending();
