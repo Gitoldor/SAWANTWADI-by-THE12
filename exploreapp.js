@@ -435,11 +435,14 @@
 
       /* While searching, send only the two Explore side buttons outward.
          The fixed map/bottom controls are deliberately not included. */
-      #sho1re1-explore-side-buttons.explore-search-active .explore-side-left {
-        left: calc(env(safe-area-inset-left, 0px) + 41px);
+      /* Override saved drag positions from map-ui-arrange while searching.
+         Keep each button's own vertical position and move only its horizontal
+         center toward the screen edge. */
+      body.explore-search-active #sho1re1-explore-left-button {
+        left: calc(env(safe-area-inset-left, 0px) + 28px) !important;
       }
-      #sho1re1-explore-side-buttons.explore-search-active .explore-side-right {
-        left: calc(100% - env(safe-area-inset-right, 0px) - 41px);
+      body.explore-search-active #sho1re1-explore-right-button {
+        left: calc(100% - env(safe-area-inset-right, 0px) - 28px) !important;
       }
 
       #sho1re1-explore-side-buttons .explore-side-button:active {
