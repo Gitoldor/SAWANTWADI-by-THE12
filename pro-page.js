@@ -9,6 +9,7 @@
     const membershipStatus = document.getElementById("membership-status");
     const membershipHeading = document.getElementById("membership-heading");
     const membershipDetail = document.getElementById("membership-detail");
+    const currentPlans = document.getElementById("membership-current-plans");
     const membershipRetry = document.getElementById("membership-retry");
     const googleRecovery = document.getElementById("membership-google-recovery");
     const googleButton = document.getElementById("membership-google-button");
@@ -23,6 +24,10 @@
     function membershipView(title,detail,showPlans,retry){
       membershipHeading.textContent=title;
       membershipDetail.textContent=detail;
+      membershipDetail.hidden=false;
+      membershipStatus.classList.remove("has-current-plan");
+      currentPlans.hidden=true;
+      currentPlans.replaceChildren();
       membershipStatus.classList.add("show");
       membershipRetry.hidden=!retry;
       planSection.hidden=!showPlans;
@@ -32,6 +37,7 @@
     function beginPolling(){if(!verifyTimer)verifyTimer=setInterval(()=>{if(!document.hidden)verifyPendingOnce();},5000);verifyPendingOnce();}
     async function loadSubscription(){
       const version=++authVersion;
+      if(expiryTimer){clearInterval(expiryTimer);expiryTimer=null;}
       const u=readUser(),credential=token();
       membershipView("Checking your membership…","Looking up your saved Google account in the subscription database.",false,false);
       googleRecovery.hidden=true;
@@ -61,31 +67,75 @@
         const live=d.subscriptions;
         if(live.length){
           const labels={PRO_7D:"PRO",MAX_30D:"MAX",BUSINESS_PRO:"BUSINESS PRO",BUSINESS_MAX:"BUSINESS MAX"};
-          if(expiryTimer){clearInterval(expiryTimer);expiryTimer=null;}
+          const makeInfo=(label,value,emphasis)=>{
+            const wrap=document.createElement("div");
+            wrap.className="current-plan-info";
+            const heading=document.createElement("span");
+            heading.className="current-plan-label";
+            heading.textContent=label;
+            const detail=document.createElement("span");
+            detail.className="current-plan-value"+(emphasis?" emphasis":"");
+            detail.textContent=value;
+            wrap.append(heading,detail);
+            return wrap;
+          };
           const renderActivePlans=()=>{
             const now=Date.now();
-            const parts=live.map(s=>{
-              const name=labels[s.planId]||String(s.planId||"ACTIVE MEMBERSHIP");
+            let hasExpired=false;
+            currentPlans.replaceChildren();
+            live.forEach(s=>{
+              const planId=String(s.planId||"").trim().toUpperCase();
+              const name=labels[planId]||String(s.planId||"ACTIVE MEMBERSHIP");
+              const isMax=planId.includes("MAX")||name.includes("MAX");
+              const card=document.createElement("article");
+              card.className="current-plan-card "+(isMax?"tier-max":"tier-pro");
+              const top=document.createElement("div");
+              top.className="current-plan-top";
+              const title=document.createElement("div");
+              title.className="current-plan-name";
+              title.textContent=name;
+              const state=document.createElement("span");
+              state.className="current-plan-state";
+              state.textContent="ACTIVE";
+              top.append(title,state);
+              card.append(top);
+
               const expiry=s.expiresAt?new Date(s.expiresAt):null;
-              if(!expiry||Number.isNaN(expiry.getTime()))return name+" — Active · no expiry recorded";
-              const remaining=expiry.getTime()-now;
-              const expiryText="Expires "+expiry.toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"});
-              if(remaining<=0)return name+" — "+expiryText+" · Expired";
-              const totalMinutes=Math.floor(remaining/60000);
-              const days=Math.floor(totalMinutes/1440);
-              const hours=Math.floor((totalMinutes%1440)/60);
-              const minutes=totalMinutes%60;
-              const countdown=days>0?days+"d "+hours+"h remaining":hours>0?hours+"h "+minutes+"m remaining":minutes+"m remaining";
-              return name+" — "+expiryText+" · "+countdown;
+              if(expiry&&!Number.isNaN(expiry.getTime())){
+                const remaining=expiry.getTime()-now;
+                const expiryText=expiry.toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"});
+                const totalMinutes=Math.max(0,Math.floor(remaining/60000));
+                const days=Math.floor(totalMinutes/1440);
+                const hours=Math.floor((totalMinutes%1440)/60);
+                const minutes=totalMinutes%60;
+                const countdown=remaining<=0?"Expired":days>0?days+"d "+hours+"h left":hours>0?hours+"h "+minutes+"m left":minutes>0?minutes+"m left":"Less than 1m left";
+                const grid=document.createElement("div");
+                grid.className="current-plan-grid";
+                grid.append(makeInfo("EXPIRES ON",expiryText,false),makeInfo("TIME LEFT",countdown,true));
+                card.append(grid);
+                if(remaining<=0){
+                  hasExpired=true;
+                  card.classList.add("is-expired");
+                  state.textContent="EXPIRED";
+                }
+              }else{
+                const grid=document.createElement("div");
+                grid.className="current-plan-grid";
+                grid.append(makeInfo("PLAN STATUS",s.expiresAt?"Expiry date unavailable":"Active · no expiry recorded",false));
+                card.append(grid);
+              }
+              currentPlans.append(card);
             });
-            membershipDetail.textContent=parts.join("  •  ");
-            if(live.some(s=>s.expiresAt&&new Date(s.expiresAt).getTime()<=now)){
-              clearInterval(expiryTimer);expiryTimer=null;loadSubscription();
+            if(hasExpired){
+              if(expiryTimer){clearInterval(expiryTimer);expiryTimer=null;}
+              loadSubscription();
             }
           };
-          membershipView("Your membership is active","",true,false);
+          membershipView("CURRENT PLAN","",true,false);
+          membershipStatus.classList.add("has-current-plan");
+          currentPlans.hidden=false;
           renderActivePlans();
-          expiryTimer=setInterval(renderActivePlans,30000);
+          if(!live.some(s=>s.expiresAt&&new Date(s.expiresAt).getTime()<=now))expiryTimer=setInterval(renderActivePlans,30000);
           document.getElementById("pro-page").classList.add("pro-active");
         }else{
           document.getElementById("pro-page").classList.remove("pro-active");
