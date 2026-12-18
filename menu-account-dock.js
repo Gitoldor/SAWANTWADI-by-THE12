@@ -16,11 +16,11 @@
       .menu-account-dock {
         position:fixed; left:0; right:0; bottom:0; z-index:2147483000;
         padding:10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
-        background:rgba(255,255,255,.96);
-        -webkit-backdrop-filter:blur(20px) saturate(1.4);
-        backdrop-filter:blur(20px) saturate(1.4);
-        border-top:1px solid rgba(0,0,0,.07);
-        box-shadow:0 -7px 22px rgba(0,0,0,.06);
+        background:transparent;
+        -webkit-backdrop-filter:none;
+        backdrop-filter:none;
+        border-top:0;
+        box-shadow:none;
       }
       .menu-account-dock .list-item {
         display:flex; align-items:center; gap:12px;
@@ -60,7 +60,7 @@
         line-height:1.25; font-weight:600;
       }
       .menu-account-dock .account-chevron {
-        flex:0 0 18px; width:18px; height:18px; color:#fff;
+        flex:0 0 18px; width:18px; height:18px; color:#333;
       }
       .menu-account-dock .list-item:active {
         background:#f5f5f5; transform:scale(.99);
