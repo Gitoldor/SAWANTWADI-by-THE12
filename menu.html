@@ -727,7 +727,15 @@ html, body { background: #fff !important; }
   "use strict";
   const item = document.getElementById("pro-menu-link");
   if (!item) return;
-  function paint(active) { item.classList.toggle("pro-active", active === true); }
+  function paint(active) {
+    const pro = (window.parent && window.parent.Sho1re1Pro) || window.Sho1re1Pro;
+    const plan = String(pro && pro.getPlanId ? pro.getPlanId() || "" : "").trim().toUpperCase();
+    const isMax = active === true && plan.includes("MAX");
+    item.classList.toggle("pro-active", active === true && !isMax);
+    item.classList.toggle("max-active", isMax);
+    const label = item.querySelector(".item-title");
+    if (label) label.textContent = isMax ? "MAX" : "PRO";
+  }
   function refresh() {
     const pro = (window.parent && window.parent.Sho1re1Pro) || window.Sho1re1Pro;
     if (!pro) { paint(false); return; }
@@ -788,19 +796,17 @@ body{background:linear-gradient(180deg,#fff 0%,#fff 100%)!important}
 .feed-icon{background:#f5f5f5!important}
 .feed-icon svg,.feed-icon svg path,.feed-icon svg circle{stroke:#111!important;fill:none!important}
 .icon-wrapper{background:#f5f5f5!important}
-/* The shared email-based membership check adds .pro-active only for enabled paid accounts. */
-.pro-menu-link.pro-active .item-title{
-  color:#2878ff!important;
-}
-.pro-menu-link.pro-active .feed-icon{
-  background:rgba(40,120,255,.09)!important;
-}
+/* Active PRO is blue; active MAX is orange. */
+.pro-menu-link.pro-active .item-title{color:#2878ff!important}
+.pro-menu-link.pro-active .feed-icon{background:rgba(40,120,255,.09)!important}
 .pro-menu-link.pro-active .feed-icon svg,
 .pro-menu-link.pro-active .feed-icon svg path,
-.pro-menu-link.pro-active .feed-icon svg circle{
-  color:#2878ff!important;
-  stroke:#2878ff!important;
-}
+.pro-menu-link.pro-active .feed-icon svg circle{color:#2878ff!important;stroke:#2878ff!important}
+.pro-menu-link.max-active .item-title{color:#f28a24!important}
+.pro-menu-link.max-active .feed-icon{background:rgba(242,138,36,.12)!important}
+.pro-menu-link.max-active .feed-icon svg,
+.pro-menu-link.max-active .feed-icon svg path,
+.pro-menu-link.max-active .feed-icon svg circle{color:#f28a24!important;stroke:#f28a24!important}
 #otherFeedsToggle{background:transparent!important}
 </style>
 
