@@ -1325,10 +1325,10 @@
         will-change: transform;
       }
       body.explore-search-active .filter-container {
-        bottom: 82px !important;
+        bottom: var(--explore-search-filter-bottom, 82px) !important;
       }
       body.explore-search-active .carousel {
-        bottom: 126px !important;
+        bottom: var(--explore-search-cards-bottom, 126px) !important;
       }
       @media (prefers-reduced-motion: reduce) {
         .filter-container, .carousel { will-change: auto; }
@@ -1526,6 +1526,24 @@
   }
 
 
+  // Keep one consistent vertical gap between cards, filters and the Explore bar.
+  function updateSearchStackSpacing() {
+    if (!document.body.classList.contains("explore-search-active")) return;
+    const cards = document.getElementById("carousel");
+    const filters = document.getElementById("filterContainer");
+    const bar = document.getElementById("custom-explore-bar-root");
+    if (!cards || !filters || !bar) return;
+    const gap = 12;
+    const barRect = bar.getBoundingClientRect();
+    const filterHeight = filters.getBoundingClientRect().height;
+    const cardsHeight = cards.getBoundingClientRect().height;
+    const filterBottom = Math.max(0, window.innerHeight - barRect.top + gap);
+    const cardsBottom = filterBottom + filterHeight + gap;
+    document.body.style.setProperty("--explore-search-filter-bottom", filterBottom + "px");
+    document.body.style.setProperty("--explore-search-cards-bottom", cardsBottom + "px");
+  }
+  window.addEventListener("resize", updateSearchStackSpacing, { passive: true });
+
   // FLIP animation keeps the search layout in motion instead of teleporting.
   const searchLayoutMotions = new WeakMap();
   function setSearchLayout(active) {
@@ -1543,6 +1561,11 @@
     }));
 
     body.classList.toggle("explore-search-active", active);
+    if (active) updateSearchStackSpacing();
+    else {
+      body.style.removeProperty("--explore-search-filter-bottom");
+      body.style.removeProperty("--explore-search-cards-bottom");
+    }
 
     requestAnimationFrame(() => {
       before.forEach(item => {
