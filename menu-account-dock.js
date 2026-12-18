@@ -26,8 +26,8 @@
         display:flex; align-items:center; gap:12px;
         width:100%; min-height:68px; margin:0; padding:9px 12px;
         border:1px solid rgba(0,0,0,.07); border-radius:18px;
-        background:#fff; color:#111; opacity:1; transform:none;
-        animation:none; box-shadow:0 2px 9px rgba(0,0,0,.05);
+        background:#fff !important; color:#111; opacity:1; transform:none;
+        animation:none; box-shadow:0 0 0 1px rgba(255,255,255,.95), 0 3px 10px rgba(255,255,255,.9), 0 9px 24px rgba(0,0,0,.12);
         text-decoration:none; -webkit-tap-highlight-color:transparent;
       }
       .menu-account-dock .feed-icon {
