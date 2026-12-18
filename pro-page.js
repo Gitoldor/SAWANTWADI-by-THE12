@@ -135,7 +135,7 @@
           membershipStatus.classList.add("has-current-plan");
           currentPlans.hidden=false;
           renderActivePlans();
-          if(!live.some(s=>s.expiresAt&&new Date(s.expiresAt).getTime()<=now))expiryTimer=setInterval(renderActivePlans,30000);
+          if(!live.some(s=>s.expiresAt&&new Date(s.expiresAt).getTime()<=Date.now()))expiryTimer=setInterval(renderActivePlans,30000);
           document.getElementById("pro-page").classList.add("pro-active");
         }else{
           document.getElementById("pro-page").classList.remove("pro-active");
