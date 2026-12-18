@@ -432,6 +432,16 @@
       #sho1re1-explore-side-buttons .explore-side-right { left: calc(50% + 146px); }
       #sho1re1-explore-side-buttons.explore-is-minimized .explore-side-left { left: calc(50% - 43px); }
       #sho1re1-explore-side-buttons.explore-is-minimized .explore-side-right { left: calc(50% + 43px); }
+
+      /* While searching, send only the two Explore side buttons outward.
+         The fixed map/bottom controls are deliberately not included. */
+      #sho1re1-explore-side-buttons.explore-search-active .explore-side-left {
+        left: calc(env(safe-area-inset-left, 0px) + 41px);
+      }
+      #sho1re1-explore-side-buttons.explore-search-active .explore-side-right {
+        left: calc(100% - env(safe-area-inset-right, 0px) - 41px);
+      }
+
       #sho1re1-explore-side-buttons .explore-side-button:active {
         transform: translateX(-50%) scale(.88);
       }
@@ -1601,6 +1611,7 @@
     }));
 
     body.classList.toggle("explore-search-active", active);
+    sideButtonsRoot.classList.toggle("explore-search-active", active);
     if (active) scheduleSearchStackSpacing();
     else {
       body.style.removeProperty("--explore-search-filter-bottom");
