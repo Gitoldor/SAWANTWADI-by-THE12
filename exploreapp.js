@@ -1318,16 +1318,20 @@
       #custom-explore-bar-root.edit-mode .nav-tile:hover { transform: none; }
       @keyframes editWiggle { from { rotate: -.35deg; } to { rotate: .35deg; } }
 
-      /* Search layout: cards sit above filters, and filters sit above the Explore bar. */
+      /* Search layout: FLIP animates the real elements between their resting positions. */
       .filter-container,
       .carousel {
-        transition: bottom .42s cubic-bezier(.2,.75,.25,1);
+        transition: none !important;
+        will-change: transform;
       }
       body.explore-search-active .filter-container {
         bottom: 82px !important;
       }
       body.explore-search-active .carousel {
         bottom: 126px !important;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .filter-container, .carousel { will-change: auto; }
       }
 
     </style>
@@ -1522,12 +1526,61 @@
   }
 
 
+  // FLIP animation keeps the search layout in motion instead of teleporting.
+  const searchLayoutMotions = new WeakMap();
+  function setSearchLayout(active) {
+    const body = document.body;
+    const wasActive = body.classList.contains("explore-search-active");
+    if (wasActive === active) return;
+
+    const targets = [
+      { element: document.getElementById("carousel"), delay: 0 },
+      { element: document.getElementById("filterContainer"), delay: 55 }
+    ].filter(item => item.element);
+    const before = targets.map(item => ({
+      ...item,
+      rect: item.element.getBoundingClientRect()
+    }));
+
+    body.classList.toggle("explore-search-active", active);
+
+    requestAnimationFrame(() => {
+      before.forEach(item => {
+        const element = item.element;
+        const after = element.getBoundingClientRect();
+        const deltaY = item.rect.top - after.top;
+        const previous = searchLayoutMotions.get(element);
+        if (previous) previous.cancel();
+
+        if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          searchLayoutMotions.delete(element);
+          return;
+        }
+        if (Math.abs(deltaY) < 1) return;
+
+        const animation = element.animate([
+          { transform: "translate3d(0," + deltaY + "px,0)", opacity: .96 },
+          { transform: "translate3d(0,0,0)", opacity: 1 }
+        ], {
+          duration: 620,
+          delay: item.delay,
+          easing: "cubic-bezier(.22,.78,.24,1)",
+          fill: "none"
+        });
+        searchLayoutMotions.set(element, animation);
+        animation.onfinish = () => {
+          if (searchLayoutMotions.get(element) === animation) searchLayoutMotions.delete(element);
+        };
+      });
+    });
+  }
+
   input.addEventListener("input", function () {
     const query = input.value.trim();
 
     // Only rearrange the lower map controls after actual text entry.
     // The Explore bar itself stays fixed in its normal position.
-    document.body.classList.toggle("explore-search-active", query.length > 0);
+    setSearchLayout(query.length > 0);
 
     // Filter the posts already loaded on the map; do not make another request.
     closeMenu();
