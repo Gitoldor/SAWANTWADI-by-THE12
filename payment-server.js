@@ -374,34 +374,6 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { success: true, status: "paid", activation });
     }
 
-    if (req.method === "POST" && url.pathname === "/api/subscription/cancel") {
-      const body = await readBody(req);
-      const identity = await verifyGoogleCredential(body.credential);
-      const rows = await queryD1(
-        "SELECT plan,enabled,expires_at,logger FROM pro WHERE email=? COLLATE NOCASE LIMIT 1",
-        [identity.email]
-      );
-      const row = rows[0] || null;
-      const now = Math.floor(Date.now() / 1000);
-      if (!row || Number(row.enabled) !== 1 || (Number(row.expires_at) > 0 && Number(row.expires_at) <= now)) {
-        return send(res, 409, { success: false, error: "There is no active plan to cancel." });
-      }
-      if (row.logger && row.logger !== identity.sub) {
-        throw Object.assign(new Error("This membership belongs to a different Google account"), { status: 403 });
-      }
-      if (!row.logger) {
-        await queryD1("UPDATE pro SET logger=? WHERE email=? COLLATE NOCASE", [identity.sub, identity.email]);
-      }
-      await queryD1("UPDATE pro SET enabled=0 WHERE email=? COLLATE NOCASE AND enabled=1", [identity.email]);
-      return send(res, 200, {
-        success: true,
-        cancelledSubscription: {
-          planId: row.plan || "PRO_7D",
-          expiresAt: Number(row.expires_at) > 0 ? new Date(Number(row.expires_at) * 1000).toISOString() : null
-        }
-      });
-    }
-
     if (req.method === "POST" && url.pathname === "/api/subscription") {
       const body = await readBody(req);
       let identity = null;
@@ -431,10 +403,7 @@ const server = http.createServer(async (req, res) => {
       }
       const expiry = row.expires_at == null ? 0 : Number(row.expires_at);
       if (Number(row.enabled) !== 1) {
-        const cancelledSubscription = expiry > now && row.plan
-          ? { planId: row.plan, expiresAt: new Date(expiry * 1000).toISOString() }
-          : null;
-        return send(res, 200, { success: true, email, subscriptions: [], cancelledSubscription });
+        return send(res, 200, { success: true, email, subscriptions: [] });
       }
       if (expiry && expiry <= now) {
         await queryD1("UPDATE pro SET enabled=0 WHERE email=? COLLATE NOCASE", [email]);
