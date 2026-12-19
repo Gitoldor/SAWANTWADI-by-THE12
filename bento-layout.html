@@ -9,7 +9,7 @@
   :root {
     color-scheme: light;
     --gap: clamp(8px, 2.4vw, 12px);
-    --radius: clamp(22px, 6.2vw, 34px);
+    --radius: 54px;
     --tile: #f1f1ef;
   }
   * { box-sizing: border-box; }
@@ -155,7 +155,7 @@
     .tile:hover .tile-open::after { transform: translate(2px, -2px); }
   }
   @media (max-width: 360px) {
-    :root { --gap: 8px; --radius: 22px; }
+    :root { --gap: 8px; --radius: 54px; }
     .bento-grid { row-gap: 12px; }
     .tile-copy { left: 10px; bottom: 11px; }
     .tile-open { display: none; }
@@ -240,7 +240,7 @@
     break-inside: avoid;
     -webkit-column-break-inside: avoid;
     border: 0;
-    border-radius: clamp(22px, 6vw, 30px);
+    border-radius: 54px;
     background: #ededeb;
     color: #fff;
     text-decoration: none;
@@ -253,11 +253,11 @@
   .sho-bento-post--post { aspect-ratio: 1 / 1; }
   .sho-bento-post--reel {
     aspect-ratio: 112.5 / 200;
-    border-radius: 24px;
+    border-radius: 30px;
   }
   .sho-bento-post--long {
     aspect-ratio: 200 / 112.5;
-    border-radius: 24px;
+    border-radius: 30px;
   }
   .sho-bento-post img {
     position: absolute;
