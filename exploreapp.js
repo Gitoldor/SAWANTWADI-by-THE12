@@ -1610,11 +1610,12 @@
     document.querySelectorAll(SEARCH_EXIT_CONTROLS).forEach(el => {
       if (!(el instanceof HTMLElement) || !el.isConnected) return;
       const previous = searchControlAnimations.get(el);
-      if (previous) previous.cancel();
-
+      // Read the in-flight visual position before cancelling so a quick
+      // clear/retype reverses smoothly from wherever the button currently is.
       const currentTranslate = getComputedStyle(el).translate;
       const currentOpacity = getComputedStyle(el).opacity;
       const fromTranslate = currentTranslate === "none" ? "0px 0px" : currentTranslate;
+      if (previous) previous.cancel();
       const rect = el.getBoundingClientRect();
       const centerX = rect.left + rect.width / 2;
       const centerY = rect.top + rect.height / 2;
