@@ -271,9 +271,8 @@ const server = http.createServer(async (req, res) => {
       if (Number(item.expires_at) <= now) return send(res, 410, { success: false, error: "This redeem link has expired." });
       if (item.status !== "pending") return send(res, 409, { success: false, error: "This redeem link has already been used." });
       const claimId = crypto.randomUUID();
-      await queryD1("UPDATE coin_withdrawals SET status='claimed',claimed_at=? WHERE withdrawal_id=? AND email=? COLLATE NOCASE AND status='pending' AND expires_at>?", [now,item.withdrawal_id,identity.email,now]);
-      const confirmed = await queryD1("SELECT status,coins FROM coin_withdrawals WHERE withdrawal_id=? LIMIT 1", [item.withdrawal_id]);
-      if (!confirmed.length || confirmed[0].status !== "claimed") return send(res, 409, { success: false, error: "This redeem link has already been used or expired." });
+      const confirmed = await queryD1("UPDATE coin_withdrawals SET status='claimed',claimed_at=? WHERE withdrawal_id=? AND email=? COLLATE NOCASE AND status='pending' AND expires_at>? RETURNING coins", [now,item.withdrawal_id,identity.email,now]);
+      if (!confirmed.length) return send(res, 409, { success: false, error: "This redeem link has already been used or expired." });
       return send(res, 200, { success: true, claim: { claimId, email: identity.email, coins: Number(confirmed[0].coins), status: "claimed", claimedAt: now } });
     }
     if (req.method === "POST" && url.pathname === "/api/coins/orders") {
