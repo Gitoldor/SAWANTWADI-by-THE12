@@ -176,20 +176,28 @@
     root.style.translate = "0 " + (-9*p).toFixed(2) + "px";
 
     const contentOpacity = Math.max(0, 1 - p * 1.35);
-    if (searchIcon) {
-      searchIcon.style.opacity = String(contentOpacity);
-      searchIcon.style.transform = "scale(" + (1 - .12*p) + ")";
-      searchIcon.style.pointerEvents = p > .75 ? "none" : "";
-    }
-    if (input) {
-      input.style.opacity = String(contentOpacity);
-      input.style.pointerEvents = p > .75 ? "none" : "";
-      input.style.transform = "translateX(" + (-5*p).toFixed(1) + "px)";
-    }
-    if (toggle) {
-      toggle.style.opacity = String(contentOpacity);
-      toggle.style.pointerEvents = p > .75 ? "none" : "";
-      toggle.style.transform = "translateX(" + (-12*p).toFixed(1) + "px) scale(" + (1 - .15*p) + ")";
+    if (p <= 0.001) {
+      [searchIcon, input, toggle].filter(Boolean).forEach(el => {
+        el.style.removeProperty("opacity");
+        el.style.removeProperty("pointer-events");
+        el.style.removeProperty("transform");
+      });
+    } else {
+      if (searchIcon) {
+        searchIcon.style.opacity = String(contentOpacity);
+        searchIcon.style.transform = "scale(" + (1 - .12*p) + ")";
+        searchIcon.style.pointerEvents = p > .75 ? "none" : "";
+      }
+      if (input) {
+        input.style.opacity = String(contentOpacity);
+        input.style.pointerEvents = p > .75 ? "none" : "";
+        input.style.transform = "translateX(" + (-5*p).toFixed(1) + "px)";
+      }
+      if (toggle) {
+        toggle.style.opacity = String(contentOpacity);
+        toggle.style.pointerEvents = p > .75 ? "none" : "";
+        toggle.style.transform = "translateX(" + (-12*p).toFixed(1) + "px) scale(" + (1 - .15*p) + ")";
+      }
     }
     dock.style.opacity = String(p);
     dock.style.transform = "translate3d(0," + (7*(1-p)).toFixed(2) + "px,0) scale(" + (.97 + .03*p).toFixed(3) + ")";
