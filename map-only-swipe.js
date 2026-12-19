@@ -201,16 +201,19 @@
       overflow: hidden;
       transition: opacity .52s cubic-bezier(.22,1,.36,1);
     }
-    #sho-explore-focus-label {
+    /* EXPLORE is part of the moving card rail, not a separate overlay.
+       Its hit area is transparent so swipes reach the carousel itself. */
+    #carousel::before {
+      content: "EXPLORE";
       position: absolute;
-      z-index: 2;
+      z-index: 9006;
       top: 0;
       left: 0;
+      width: 100%;
+      height: 72px;
       display: flex;
       align-items: center;
       justify-content: center;
-      width: 100vw;
-      height: 72px;
       color: #111;
       font-family: 'Anton', Impact, 'Arial Narrow', sans-serif;
       font-size: clamp(30px, 9vw, 48px);
@@ -218,9 +221,11 @@
       letter-spacing: .055em;
       line-height: 1;
       white-space: nowrap;
-      opacity: 0;
-      transform: translate3d(0,-72px,0);
-      pointer-events: none;
+      opacity: var(--sho-explore-label-opacity, 0);
+      transform: translate3d(0,var(--sho-explore-label-offset,-72px),0);
+      pointer-events: none !important;
+      user-select: none;
+      -webkit-user-select: none;
       will-change: transform, opacity;
     }
     #sho-explore-bento-embed {
@@ -405,11 +410,14 @@
   bentoEmbed.setAttribute('scrolling', 'auto');
   exploreWhiteout.appendChild(bentoEmbed);
 
-  // EXPLORE wordmark follows the selected card's exact shrink-and-dock progress.
-  const exploreFocusLabel = document.createElement('div');
-  exploreFocusLabel.id = 'sho-explore-focus-label';
-  exploreFocusLabel.textContent = 'EXPLORE';
-  exploreWhiteout.appendChild(exploreFocusLabel);
+  // The wordmark is drawn by #carousel::before, so it travels with the
+  // cards and remains transparent to touch.
+  function resetExploreWordmark() {
+    const rail = document.getElementById('carousel');
+    if (!rail) return;
+    rail.style.removeProperty('--sho-explore-label-offset');
+    rail.style.removeProperty('--sho-explore-label-opacity');
+  }
 
   let exploreFocusProgress = 0;
   let exploreFocusStartProgress = 0;
@@ -524,8 +532,7 @@
 
   function clearExploreFocusStyles() {
     document.querySelectorAll('#carousel .card').forEach(restoreExploreCardStyles);
-    exploreFocusLabel.style.transform = 'translate3d(0,-72px,0)';
-    exploreFocusLabel.style.opacity = '0';
+    resetExploreWordmark();
     exploreFocusCard = null;
     exploreFocusBaseRect = null;
     exploreFocusRailTop = null;
@@ -593,8 +600,8 @@
     document.body.classList.toggle('sho-explore-focus', p > 0.001);
     // Keep the wordmark on the same progress curve as the card; this is
     // presentation-only and does not alter card selection or its geometry.
-    exploreFocusLabel.style.transform = 'translate3d(0,' + (-72 * (1 - p)) + 'px,0)';
-    exploreFocusLabel.style.opacity = String(p);
+    carousel.style.setProperty('--sho-explore-label-offset', (-72 * (1 - p)) + 'px');
+    carousel.style.setProperty('--sho-explore-label-opacity', String(p));
     const cards = Array.from(carousel.querySelectorAll('.card'));
     const baseRects = cards.map(card => {
       const saved = card.__shoExploreFocusRect;
@@ -883,8 +890,7 @@
     // active if Drive was launched while that transition was interrupted.
     exploreWhiteout.style.removeProperty('opacity');
     exploreWhiteout.style.removeProperty('pointer-events');
-    exploreFocusLabel.style.removeProperty('transform');
-    exploreFocusLabel.style.removeProperty('opacity');
+    resetExploreWordmark();
     clearExploreFocusStyles();
     resetExploreExitMetrics();
     document.body.classList.toggle('sho-map-only', !!enterMapOnly);
@@ -1301,8 +1307,7 @@
 
     exploreWhiteout.style.removeProperty('opacity');
     exploreWhiteout.style.removeProperty('pointer-events');
-    exploreFocusLabel.style.removeProperty('transform');
-    exploreFocusLabel.style.removeProperty('opacity');
+    resetExploreWordmark();
 
     restore.style.removeProperty('display');
     restore.style.removeProperty('transform');
