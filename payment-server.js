@@ -53,8 +53,14 @@ function readBody(req, limit = 20000) {
     req.on("error", reject);
   });
 }
+function databaseConfigured() {
+  return Boolean(CF_ACCOUNT_ID && CF_DATABASE_ID && CF_API_TOKEN);
+}
+function gatewayConfigured() {
+  return Boolean(FAMGATEWAY_API_KEY);
+}
 function configured() {
-  return Boolean(CF_ACCOUNT_ID && CF_DATABASE_ID && CF_API_TOKEN && FAMGATEWAY_API_KEY);
+  return databaseConfigured() && gatewayConfigured();
 }
 async function queryD1(sql, params = []) {
   const endpoint = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(CF_ACCOUNT_ID)}/d1/database/${encodeURIComponent(CF_DATABASE_ID)}/query`;
@@ -69,6 +75,20 @@ async function queryD1(sql, params = []) {
     throw new Error("Membership database request failed");
   }
   return payload.result?.[0]?.results || [];
+}
+async function queryD1Batch(statements) {
+  const endpoint = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(CF_ACCOUNT_ID)}/d1/database/${encodeURIComponent(CF_DATABASE_ID)}/query`;
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${CF_API_TOKEN}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ batch: statements })
+  });
+  const payload = await response.json();
+  if (!response.ok || payload.success !== true) {
+    console.error("D1 batch failed", response.status, payload.errors || []);
+    throw new Error("Wallet update failed");
+  }
+  return payload.result || [];
 }
 
 let schemaReady;
@@ -93,9 +113,17 @@ async function ensureSchema() {
     await queryD1("DROP TABLE IF EXISTS sho1re1_auth_sessions");
     await queryD1("CREATE TABLE IF NOT EXISTS sho1re1_garage_vehicles (email TEXT NOT NULL COLLATE NOCASE, vehicle_id TEXT NOT NULL, unlocked_at INTEGER NOT NULL, maintenance_until INTEGER NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY(email,vehicle_id))");
     await queryD1("CREATE TABLE IF NOT EXISTS sho1re1_garage_orders (order_id TEXT PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE, vehicle_id TEXT NOT NULL, action TEXT NOT NULL, amount INTEGER NOT NULL, issued_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending')");
+    // Keep one current balance per Google email. Import legacy totals once,
+    // then remove the old append-only ledger and old coin-specific order table.
     await queryD1("CREATE TABLE IF NOT EXISTS sho1re1_coin_ledger (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL COLLATE NOCASE, delta INTEGER NOT NULL, kind TEXT NOT NULL, reference TEXT NOT NULL UNIQUE, note TEXT NOT NULL, created_at INTEGER NOT NULL)");
-    await queryD1("CREATE INDEX IF NOT EXISTS sho1re1_coin_ledger_email_created ON sho1re1_coin_ledger(email,created_at DESC)");
     await queryD1("CREATE TABLE IF NOT EXISTS sho1re1_coin_orders (order_id TEXT PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE, pack_id TEXT NOT NULL, coins INTEGER NOT NULL, amount INTEGER NOT NULL, issued_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending')");
+    await queryD1("CREATE TABLE IF NOT EXISTS balance (email TEXT PRIMARY KEY COLLATE NOCASE, amount INTEGER NOT NULL DEFAULT 0 CHECK(amount >= 0))");
+    await queryD1("INSERT OR IGNORE INTO balance (email,amount) SELECT email,COALESCE(SUM(delta),0) FROM sho1re1_coin_ledger GROUP BY email");
+    await queryD1("CREATE TABLE IF NOT EXISTS orders (order_id TEXT PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE, pack_id TEXT NOT NULL, coins INTEGER NOT NULL, amount INTEGER NOT NULL, issued_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending', credited INTEGER NOT NULL DEFAULT 0)");
+    await queryD1("INSERT OR IGNORE INTO orders (order_id,email,pack_id,coins,amount,issued_at,status,credited) SELECT order_id,email,pack_id,coins,amount,issued_at,status,CASE WHEN status='paid' THEN 1 ELSE 0 END FROM sho1re1_coin_orders");
+    await queryD1("CREATE INDEX IF NOT EXISTS orders_email_issued ON orders(email,issued_at DESC)");
+    await queryD1("DROP TABLE IF EXISTS sho1re1_coin_ledger");
+    await queryD1("DROP TABLE IF EXISTS sho1re1_coin_orders");
   })().catch(error => { schemaReady = null; throw error; });
   return schemaReady;
 }
@@ -172,20 +200,21 @@ const server = http.createServer(async (req, res) => {
   if (req.method === "OPTIONS") { res.writeHead(204, cors); return res.end(); }
   const url = new URL(req.url || "/", "http://localhost");
   if (req.method === "GET" && url.pathname === "/health") return send(res, 200, { success: true, service: "sho1re1-payments", configured: configured() });
-  if (!configured()) return send(res, 503, { success: false, error: "Payment service is not configured" });
+  if (!databaseConfigured()) return send(res, 503, { success: false, error: "Wallet database is not configured" });
   try {
     await ensureSchema();
     if (req.method === "POST" && url.pathname === "/api/coins") {
       const body = await readBody(req), identity = await verifyGarageIdentity(body);
       // Give each Google account its welcome grant exactly once. The unique
       // ledger reference makes retries and simultaneous requests safe.
-      await queryD1("INSERT OR IGNORE INTO sho1re1_coin_ledger (email,delta,kind,reference,note,created_at) VALUES (?,100,'welcome',?,?,?)", [identity.email, "welcome:100:" + identity.email, "Welcome gift - 100 S-Coins", Math.floor(Date.now() / 1000)]);
-      const rows = await queryD1("SELECT COALESCE(SUM(delta),0) AS balance FROM sho1re1_coin_ledger WHERE email=? COLLATE NOCASE", [identity.email]);
-      const transactions = await queryD1("SELECT delta,kind,note,created_at FROM sho1re1_coin_ledger WHERE email=? COLLATE NOCASE ORDER BY created_at DESC,id DESC LIMIT 30", [identity.email]);
-      return send(res, 200, { success: true, email: identity.email, balance: Number(rows[0]?.balance) || 0, transactions: transactions.map(row => ({ delta: Number(row.delta), kind: row.kind, note: row.note, createdAt: Number(row.created_at) })), topupsEnabled: process.env.COIN_TOPUPS_ENABLED === "true" });
+      await queryD1("INSERT OR IGNORE INTO balance (email,amount) VALUES (?,100)", [identity.email]);
+      const rows = await queryD1("SELECT amount AS balance FROM balance WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
+      const transactions = await queryD1("SELECT coins AS delta,'topup' AS kind,('S-Coins top-up · ' || pack_id) AS note,CAST(issued_at / 1000 AS INTEGER) AS created_at FROM orders WHERE email=? COLLATE NOCASE AND status='paid' ORDER BY issued_at DESC LIMIT 30", [identity.email]);
+      return send(res, 200, { success: true, email: identity.email, balance: Number(rows[0]?.balance) || 0, transactions: transactions.map(row => ({ delta: Number(row.delta), kind: row.kind, note: row.note, createdAt: Number(row.created_at) })), topupsEnabled: process.env.COIN_TOPUPS_ENABLED === "true" && gatewayConfigured() });
     }
     if (req.method === "POST" && url.pathname === "/api/coins/orders") {
-      if (process.env.COIN_TOPUPS_ENABLED !== "true") return send(res, 403, { success: false, error: "S-Coin top-ups are not enabled yet." });
+      if (process.env.COIN_TOPUPS_ENABLED !== "true") return send(res, 403, { success: false, error: "S-Coin top-ups are paused." });
+      if (!gatewayConfigured()) return send(res, 503, { success: false, error: "Payment gateway is not configured." });
       const body = await readBody(req), identity = await verifyGarageIdentity(body);
       const packs = { starter: { coins: 100, amount: 10 }, plus: { coins: 550, amount: 50 }, value: { coins: 1200, amount: 100 } }, pack = packs[String(body.packId || "")];
       if (!pack) return send(res, 400, { success: false, error: "Choose a valid coin pack." });
@@ -194,21 +223,25 @@ const server = http.createServer(async (req, res) => {
       const d = gatewayData(gateway), orderId = String(d.order_id || ""), payableAmount = Number(d.payable_amount || d.amount || 0);
       if (!orderId || !Number.isFinite(payableAmount) || payableAmount < pack.amount) return send(res, 502, { success: false, error: "FamGateway returned an invalid order." });
       const issuedAt = Date.now();
-      await queryD1("INSERT INTO sho1re1_coin_orders (order_id,email,pack_id,coins,amount,issued_at,status) VALUES (?,?,?,?,?,?,'pending')", [orderId, identity.email, String(body.packId), pack.coins, payableAmount, issuedAt]);
+      await queryD1("INSERT INTO orders (order_id,email,pack_id,coins,amount,issued_at,status,credited) VALUES (?,?,?,?,?,?,'pending',0)", [orderId, identity.email, String(body.packId), pack.coins, payableAmount, issuedAt]);
       return send(res, 200, { success: true, order: { orderId, checkoutUrl: String(d.checkout_url || ""), upiIntent: String(d.upi_intent || ""), coins: pack.coins, amount: payableAmount } });
     }
     if (req.method === "POST" && url.pathname === "/api/coins/verify") {
       const body = await readBody(req), identity = await verifyGarageIdentity(body), orderId = String(body.orderId || "");
       if (!orderId || orderId.length > 100) return send(res, 400, { success: false, error: "Order ID required." });
-      const rows = await queryD1("SELECT email,coins,amount,status FROM sho1re1_coin_orders WHERE order_id=? LIMIT 1", [orderId]), order = rows[0];
+      const rows = await queryD1("SELECT email,coins,amount,status,credited FROM orders WHERE order_id=? LIMIT 1", [orderId]), order = rows[0];
       if (!order || String(order.email).toLowerCase() !== identity.email) return send(res, 404, { success: false, error: "This coin order does not belong to this Google account." });
       if (order.status === "paid") return send(res, 200, { success: true, status: "paid" });
       const verified = await authoritativeVerify(orderId);
       if (!paidStatus(verified)) return send(res, 200, { success: true, status: "pending" });
       const d = gatewayData(verified), utr = String(d.utr || d.bank_utr || d.transaction_id || "").trim(), paidAmount = Number(d.payable_amount || d.amount || 0);
       if (!utr || paidAmount !== Number(order.amount)) throw Object.assign(new Error("Payment is not confirmed for the expected amount."), { status: 409 });
-      await queryD1("INSERT OR IGNORE INTO sho1re1_coin_ledger (email,delta,kind,reference,note,created_at) VALUES (?,?, 'topup', ?, ?, ?)", [identity.email, Number(order.coins), "topup:" + orderId, "S-Coins top-up", Math.floor(Date.now() / 1000)]);
-      await queryD1("UPDATE sho1re1_coin_orders SET status='paid' WHERE order_id=?", [orderId]);
+      // D1 batch is transactional: concurrent verify requests can credit an
+      // order only once, and the paid flag rolls back if the balance write fails.
+      await queryD1Batch([
+        { sql: "INSERT INTO balance (email,amount) SELECT email,coins FROM orders WHERE order_id=? AND status='pending' AND credited=0 ON CONFLICT(email) DO UPDATE SET amount=amount+excluded.amount", params: [orderId] },
+        { sql: "UPDATE orders SET status='paid',credited=1 WHERE order_id=? AND status='pending' AND credited=0", params: [orderId] }
+      ]);
       return send(res, 200, { success: true, status: "paid", coinsAdded: Number(order.coins) });
     }
 
