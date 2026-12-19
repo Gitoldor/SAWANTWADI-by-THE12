@@ -90,13 +90,35 @@
     count.textContent = randomized.length + (randomized.length === 1 ? " post" : " posts");
   }
 
-  Promise.resolve(window.Sho1re1DataReady)
-    .then(function () {
-      const places = Array.isArray(window.Sho1re1Places) ? window.Sho1re1Places.slice() : [];
-      const media = typeof window.Sho1re1GetMediaItems === "function"
-        ? window.Sho1re1GetMediaItems()
-        : (Array.isArray(window.Sho1re1MediaItems) ? window.Sho1re1MediaItems : []);
-      finish(places.concat(media));
+  function loadLocalDataScript() {
+    return new Promise(function (resolve, reject) {
+      const script = document.createElement("script");
+      script.src = "./app.js?v=20261220bentodata2";
+      script.onload = resolve;
+      script.onerror = function () { reject(new Error("Database loader could not be loaded")); };
+      document.head.appendChild(script);
+    }).then(function () { return window; });
+  }
+
+  function findDataOwner() {
+    try {
+      if (window.parent && window.parent !== window && window.parent.Sho1re1DataReady) {
+        return Promise.resolve(window.parent);
+      }
+    } catch (_) {}
+    if (window.Sho1re1DataReady) return Promise.resolve(window);
+    return loadLocalDataScript();
+  }
+
+  findDataOwner()
+    .then(function (source) {
+      return Promise.resolve(source.Sho1re1DataReady).then(function () {
+        const places = Array.isArray(source.Sho1re1Places) ? source.Sho1re1Places.slice() : [];
+        const media = typeof source.Sho1re1GetMediaItems === "function"
+          ? source.Sho1re1GetMediaItems()
+          : (Array.isArray(source.Sho1re1MediaItems) ? source.Sho1re1MediaItems : []);
+        finish(places.concat(media));
+      });
     })
     .catch(function (error) {
       console.warn("Sawantwadi Bento posts could not be loaded:", error);
