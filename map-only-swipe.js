@@ -968,6 +968,9 @@
 
   function paintExploreProgress(progress) {
     exploreProgress = Math.max(0, Math.min(1, progress));
+    if (typeof window.Sho1re1SetExploreDockProgress === 'function') {
+      window.Sho1re1SetExploreDockProgress(exploreProgress);
+    }
     const carousel = document.getElementById('carousel');
     const travel = Math.max(1, window.innerHeight - 245);
     if (carousel) {
@@ -1008,6 +1011,9 @@
       clearExploreFocusStyles();
     }
     document.body.classList.toggle('sho-explore-expanded', !!expanded);
+    if (typeof window.Sho1re1SetExploreDockProgress === 'function') {
+      window.Sho1re1SetExploreDockProgress(expanded ? 1 : 0);
+    }
     // Do not clear the measured iframe position here: that was resetting it
     // to the static 240px CSS offset at the end of every gesture.
     syncExploreBentoPosition(exploreFocusProgress > 0.001);
@@ -1166,9 +1172,14 @@
     const isExpandedNow = document.body.classList.contains('sho-explore-expanded');
     if (isExpandedNow) {
       paintExploreFocus(exploreFocusStartProgress - dy / exploreFocusTravel);
+      // The dock reverses from its current size as the expanded surface is
+      // pulled down, staying anchored to the bar's original screen position.
+      const revealTravel = Math.max(1, window.innerHeight - 245);
+      if (typeof window.Sho1re1SetExploreDockProgress === 'function') {
+        window.Sho1re1SetExploreDockProgress(1 - Math.max(0, Math.min(1, Math.max(0, dy) / revealTravel)));
+      }
       // Pulling the expanded rail down brings every control back from the
       // same side it exited, using its saved pre-animation screen position.
-      const revealTravel = Math.max(1, window.innerHeight - 245);
       paintExitingControls(Math.max(0, Math.min(1, 1 - Math.max(0, dy) / revealTravel)));
     } else if (!document.body.classList.contains('sho-map-only') && dy > 0) {
       if (!mapOnlyDragActive) {
@@ -1370,6 +1381,9 @@
         // If the pull did not close Explore, return controls to their fully
         // hidden state rather than leaving them part-way through the fade.
         paintExitingControls(1);
+        if (typeof window.Sho1re1SetExploreDockProgress === 'function') {
+          window.Sho1re1SetExploreDockProgress(1);
+        }
       }
       active = false;
       pointerId = null;
@@ -1419,7 +1433,13 @@
       return;
     }
 
-    if (Math.abs(dy) < 75 || Math.abs(dy) < Math.abs(dx) * 1.35) return;
+    if (Math.abs(dy) < 75 || Math.abs(dy) < Math.abs(dx) * 1.35) {
+      document.body.classList.remove('sho-explore-dragging');
+      if (typeof window.Sho1re1SetExploreDockProgress === 'function') {
+        window.Sho1re1SetExploreDockProgress(0);
+      }
+      return;
+    }
 
     if (expanded) {
       if (dy > 0) setExploreExpanded(false);
