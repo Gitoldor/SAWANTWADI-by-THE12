@@ -1,0 +1,183 @@
+/* Sho1re1 Explore dock
+   The live Explore bar morphs into a floating icon dock as the cards rise.
+   Progress is supplied by map-only-swipe.js so the motion follows the finger. */
+(() => {
+  "use strict";
+  if (window.__shoExploreDockLoaded) return;
+  window.__shoExploreDockLoaded = true;
+
+  const root = document.getElementById("custom-explore-bar-root");
+  if (!root) return;
+  const wrapper = root.querySelector(".explore-wrapper");
+  const bar = root.querySelector(".explore-bar-container");
+  const inner = root.querySelector(".explore-bar-inner");
+  const input = inner && inner.querySelector("input");
+  const searchIcon = inner && inner.querySelector(".search-icon");
+  const toggle = wrapper && wrapper.querySelector(".toggle-arrow-btn");
+  if (!wrapper || !bar || !inner) return;
+
+  const style = document.createElement("style");
+  style.id = "sho-explore-dock-style";
+  style.textContent = `
+    #custom-explore-bar-root {
+      transition: translate .46s cubic-bezier(.22,.78,.24,1) !important;
+      transform-origin: 50% 100%;
+    }
+    #custom-explore-bar-root .explore-wrapper,
+    #custom-explore-bar-root .explore-bar-container {
+      box-sizing: border-box;
+      min-width: 0;
+    }
+    #custom-explore-bar-root .explore-bar-inner {
+      position: relative;
+      box-sizing: border-box;
+      transition:
+        width .48s cubic-bezier(.22,.78,.24,1),
+        border-radius .42s cubic-bezier(.22,.78,.24,1),
+        background-color .38s ease,
+        box-shadow .42s cubic-bezier(.22,.78,.24,1),
+        backdrop-filter .38s ease,
+        -webkit-backdrop-filter .38s ease !important;
+    }
+    #custom-explore-bar-root .search-icon,
+    #custom-explore-bar-root .explore-bar-inner input,
+    #custom-explore-bar-root .toggle-arrow-btn {
+      transition: opacity .2s ease, transform .28s cubic-bezier(.22,.78,.24,1) !important;
+    }
+    #custom-explore-bar-root .sho-explore-dock-nav {
+      position: absolute;
+      inset: 4px 8px;
+      z-index: 5;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      align-items: center;
+      gap: 2px;
+      opacity: 0;
+      transform: translate3d(0,7px,0) scale(.97);
+      pointer-events: none;
+      transition:
+        opacity .24s ease,
+        transform .38s cubic-bezier(.22,.78,.24,1);
+    }
+    #custom-explore-bar-root .sho-explore-dock-link {
+      min-width: 0;
+      height: 43px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 15px;
+      color: #171717;
+      text-decoration: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color .18s ease, transform .2s ease;
+    }
+    #custom-explore-bar-root .sho-explore-dock-link:active {
+      background: rgba(0,0,0,.055);
+      transform: scale(.88);
+    }
+    #custom-explore-bar-root .sho-explore-dock-link svg {
+      display: block;
+      width: 22px;
+      height: 22px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    #custom-explore-bar-root.sho-explore-dock-active .explore-dropdown {
+      opacity: 0 !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+    body.sho-explore-dragging #custom-explore-bar-root,
+    body.sho-explore-dragging #custom-explore-bar-root .explore-bar-inner,
+    body.sho-explore-dragging #custom-explore-bar-root .sho-explore-dock-nav,
+    body.sho-explore-dragging #custom-explore-bar-root .search-icon,
+    body.sho-explore-dragging #custom-explore-bar-root input,
+    body.sho-explore-dragging #custom-explore-bar-root .toggle-arrow-btn {
+      transition: none !important;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #custom-explore-bar-root,
+      #custom-explore-bar-root *,
+      #custom-explore-bar-root .explore-bar-inner {
+        transition-duration: .01ms !important;
+      }
+    }
+  `;
+  document.head.appendChild(style);
+
+  const dock = document.createElement("nav");
+  dock.className = "sho-explore-dock-nav";
+  dock.setAttribute("aria-label", "Main navigation dock");
+  const sourceSelectors = [".tile-map", ".tile-explore", ".tile-studio", ".tile-media", ".tile-inbox"];
+  const sourceTiles = sourceSelectors.map(selector => root.querySelector(selector)).filter(Boolean);
+  sourceTiles.forEach(source => {
+    const link = document.createElement("a");
+    link.className = "sho-explore-dock-link";
+    link.href = source.getAttribute("href") || "#";
+    link.setAttribute("aria-label",
+      (source.querySelector(".tile-title")?.textContent || source.textContent || "Open").trim().replace(/\\s+/g, " "));
+    link.title = link.getAttribute("aria-label");
+    if (source.target) link.target = source.target;
+    const svg = source.querySelector(".tile-icon svg");
+    if (svg) link.appendChild(svg.cloneNode(true));
+    const syncVisibility = () => {
+      link.hidden = source.style.display === "none" || source.getAttribute("aria-hidden") === "true";
+    };
+    syncVisibility();
+    const observer = new MutationObserver(syncVisibility);
+    observer.observe(source, {attributes:true,attributeFilter:["style","aria-hidden"]});
+    dock.appendChild(link);
+  });
+  inner.appendChild(dock);
+
+  let current = 0;
+  function apply(progress) {
+    const p = Math.max(0, Math.min(1, Number(progress) || 0));
+    current = p;
+    const width = Math.max(186, Math.min(window.innerWidth - 24, 210 + (window.innerWidth - 234) * p));
+    const widthValue = width.toFixed(2) + "px";
+    root.style.width = widthValue;
+    wrapper.style.width = widthValue;
+    bar.style.width = widthValue;
+    inner.style.width = widthValue;
+    inner.style.maxWidth = "calc(100vw - 24px)";
+    inner.style.borderRadius = Math.round(999 + (27 - 999) * p) + "px";
+
+    const glassReady = root.classList.contains("bar-glass-ready");
+    const alpha = glassReady ? .58 + .42 * p : 1;
+    const blur = glassReady ? 24 * (1 - p) : 0;
+    inner.style.backgroundColor = "rgba(255,255,255," + alpha.toFixed(3) + ")";
+    inner.style.backdropFilter = blur > .1 ? "blur(" + blur.toFixed(1) + "px) saturate(165%)" : "none";
+    inner.style.webkitBackdropFilter = inner.style.backdropFilter;
+    inner.style.boxShadow = "0 " + (6 + 8*p).toFixed(1) + "px " + (20 + 18*p).toFixed(1) + "px rgba(0,0,0," + (.10 + .075*p).toFixed(3) + "), 0 2px 7px rgba(0,0,0," + (.035 + .025*p).toFixed(3) + ")";
+    root.style.translate = "0 " + (-9*p).toFixed(2) + "px";
+
+    const contentOpacity = Math.max(0, 1 - p * 1.35);
+    if (searchIcon) {
+      searchIcon.style.opacity = String(contentOpacity);
+      searchIcon.style.transform = "scale(" + (1 - .12*p) + ")";
+      searchIcon.style.pointerEvents = p > .75 ? "none" : "";
+    }
+    if (input) {
+      input.style.opacity = String(contentOpacity);
+      input.style.pointerEvents = p > .75 ? "none" : "";
+      input.style.transform = "translateX(" + (-5*p).toFixed(1) + "px)";
+    }
+    if (toggle) {
+      toggle.style.opacity = String(contentOpacity);
+      toggle.style.pointerEvents = p > .75 ? "none" : "";
+      toggle.style.transform = "translateX(" + (-12*p).toFixed(1) + "px) scale(" + (1 - .15*p) + ")";
+    }
+    dock.style.opacity = String(p);
+    dock.style.transform = "translate3d(0," + (7*(1-p)).toFixed(2) + "px,0) scale(" + (.97 + .03*p).toFixed(3) + ")";
+    dock.style.pointerEvents = p > .94 && !document.body.classList.contains("sho-explore-dragging") ? "auto" : "none";
+    root.classList.toggle("sho-explore-dock-active", p > .015);
+  }
+
+  window.Sho1re1SetExploreDockProgress = apply;
+  window.addEventListener("resize", () => apply(current), {passive:true});
+  apply(0);
+})();
