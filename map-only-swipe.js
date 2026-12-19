@@ -321,6 +321,20 @@
       pointer-events: none !important;
     }
 
+    /* Search focus: move the carousel rail away and give the From Sawantwadi
+       feed the full page, directly below the floating search field. */
+    body.sho-dock-search-focus #carousel {
+      transform: translate3d(0,calc(-100vh - 260px),0) !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+      transition:
+        transform .58s cubic-bezier(.22,.78,.24,1),
+        opacity .42s ease !important;
+    }
+    body.sho-dock-search-focus #sho-explore-bento-embed {
+      pointer-events: auto !important;
+    }
+
     body.sho-explore-dragging #carousel,
     body.sho-explore-dragging #sho-explore-whiteout,
     body.sho-explore-dragging #photoSwipePlugin,
@@ -540,8 +554,11 @@
     if (!bento || !carousel) return;
     // Follow the actual card while it docks toward the upper-left. When
     // focus is not active, follow the full carousel rail as usual.
-    let edge = carousel.getBoundingClientRect().bottom;
-    if (useFocusedCard && exploreFocusCard && carousel.contains(exploreFocusCard)) {
+    let edge = document.body.classList.contains('sho-dock-search-focus')
+      ? 72
+      : carousel.getBoundingClientRect().bottom;
+    if (!document.body.classList.contains('sho-dock-search-focus') &&
+        useFocusedCard && exploreFocusCard && carousel.contains(exploreFocusCard)) {
       edge = exploreFocusCard.getBoundingClientRect().bottom;
     }
     const top = Math.max(0, Math.min(window.innerHeight, edge + 8));
@@ -1003,10 +1020,21 @@
     document.body.classList.remove('sho-explore-dragging', 'sho-explore-map-locked');
     if (!expanded) {
       stopExploreFocusSettle();
-      document.body.classList.remove('sho-explore-focus');
+      document.body.classList.remove('sho-explore-focus', 'sho-dock-search-focus');
       exploreFocusProgress = 0;
       exploreFocusHapticSent = false;
       clearExploreFocusStyles();
+      // Restore the category tiles and clear the Bento-only search when the
+      // focused search view is dismissed.
+      const bentoFrame = document.getElementById('sho-explore-bento-embed');
+      if (bentoFrame && bentoFrame.contentWindow) {
+        const resetMessage = { type: 'sho-bento-search-state', active: false, query: '' };
+        try { bentoFrame.contentWindow.postMessage(resetMessage, location.origin); } catch (_) {}
+        bentoFrame.addEventListener('load', function () {
+          try { bentoFrame.contentWindow.postMessage(resetMessage, location.origin); } catch (_) {}
+        }, { once: true });
+      }
+      window.dispatchEvent(new CustomEvent('sho1re1-search-focus-change', { detail: { active: false } }));
     }
     document.body.classList.toggle('sho-explore-expanded', !!expanded);
     if (typeof window.Sho1re1SetExploreDockProgress === 'function') {
@@ -1055,6 +1083,32 @@
       window.Sho1re1Map.dragging.enable();
     }
   }
+
+  // Open the Bento feed as a dedicated search surface from the dock search bar.
+  // The category grid is tucked away and the From Sawantwadi feed rises below
+  // the search field. The feed itself receives search queries from the parent.
+  window.Sho1re1EnterDockSearchFocus = function () {
+    if (document.body.classList.contains('sho-map-only')) return false;
+    setExploreExpanded(true);
+    document.body.classList.add('sho-dock-search-focus');
+    window.dispatchEvent(new CustomEvent('sho1re1-search-focus-change', { detail: { active: true } }));
+    const bentoFrame = document.getElementById('sho-explore-bento-embed');
+    const focusMessage = { type: 'sho-bento-search-state', active: true };
+    if (bentoFrame && bentoFrame.contentWindow) {
+      try { bentoFrame.contentWindow.postMessage(focusMessage, location.origin); } catch (_) {}
+      bentoFrame.addEventListener('load', function () {
+        try { bentoFrame.contentWindow.postMessage(focusMessage, location.origin); } catch (_) {}
+      }, { once: true });
+    }
+    syncExploreBentoPosition(false);
+    return true;
+  };
+
+  window.Sho1re1ExitDockSearchFocus = function () {
+    if (!document.body.classList.contains('sho-dock-search-focus')) return false;
+    setExploreExpanded(false);
+    return true;
+  };
 
   // my-location.js creates Recenter inside #map. Tag only that exact control;
   // no map panes, markers, or Leaflet gesture handlers are modified.
