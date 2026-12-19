@@ -113,14 +113,21 @@ async function ensureSchema() {
     await queryD1("DROP TABLE IF EXISTS sho1re1_auth_sessions");
     await queryD1("CREATE TABLE IF NOT EXISTS sho1re1_garage_vehicles (email TEXT NOT NULL COLLATE NOCASE, vehicle_id TEXT NOT NULL, unlocked_at INTEGER NOT NULL, maintenance_until INTEGER NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY(email,vehicle_id))");
     await queryD1("CREATE TABLE IF NOT EXISTS sho1re1_garage_orders (order_id TEXT PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE, vehicle_id TEXT NOT NULL, action TEXT NOT NULL, amount INTEGER NOT NULL, issued_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending')");
-    // Keep one current balance per Google email. Import legacy totals once,
-    // then remove the old append-only ledger and old coin-specific order table.
-    await queryD1("CREATE TABLE IF NOT EXISTS sho1re1_coin_ledger (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL COLLATE NOCASE, delta INTEGER NOT NULL, kind TEXT NOT NULL, reference TEXT NOT NULL UNIQUE, note TEXT NOT NULL, created_at INTEGER NOT NULL)");
-    await queryD1("CREATE TABLE IF NOT EXISTS sho1re1_coin_orders (order_id TEXT PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE, pack_id TEXT NOT NULL, coins INTEGER NOT NULL, amount INTEGER NOT NULL, issued_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending')");
-    await queryD1("CREATE TABLE IF NOT EXISTS balance (email TEXT PRIMARY KEY COLLATE NOCASE, amount INTEGER NOT NULL DEFAULT 0 CHECK(amount >= 0))");
-    await queryD1("INSERT OR IGNORE INTO balance (email,amount) SELECT email,COALESCE(SUM(delta),0) FROM sho1re1_coin_ledger GROUP BY email");
+    // One case-insensitive, non-null row per Google email stores the live total.
+    await queryD1("CREATE TABLE IF NOT EXISTS balance (email TEXT NOT NULL PRIMARY KEY COLLATE NOCASE, amount INTEGER NOT NULL DEFAULT 0 CHECK(amount >= 0))");
+    let balanceColumns = await queryD1("PRAGMA table_info(balance)");
+    const emailColumn = balanceColumns.find(column => column.name === "email");
+    if (emailColumn && Number(emailColumn.notnull) !== 1) {
+      await queryD1("CREATE TABLE IF NOT EXISTS balance_next (email TEXT NOT NULL PRIMARY KEY COLLATE NOCASE, amount INTEGER NOT NULL DEFAULT 0 CHECK(amount >= 0))");
+      await queryD1("INSERT OR REPLACE INTO balance_next (email,amount) SELECT email,amount FROM balance WHERE email IS NOT NULL AND trim(email)<>''");
+      await queryD1("DROP TABLE balance");
+      await queryD1("ALTER TABLE balance_next RENAME TO balance");
+    }
+    const legacyLedger = await queryD1("SELECT name FROM sqlite_master WHERE type='table' AND name='sho1re1_coin_ledger' LIMIT 1");
+    if (legacyLedger.length) await queryD1("INSERT OR IGNORE INTO balance (email,amount) SELECT email,COALESCE(SUM(delta),0) FROM sho1re1_coin_ledger GROUP BY email");
     await queryD1("CREATE TABLE IF NOT EXISTS orders (order_id TEXT PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE, pack_id TEXT NOT NULL, coins INTEGER NOT NULL, amount INTEGER NOT NULL, issued_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending', credited INTEGER NOT NULL DEFAULT 0)");
-    await queryD1("INSERT OR IGNORE INTO orders (order_id,email,pack_id,coins,amount,issued_at,status,credited) SELECT order_id,email,pack_id,coins,amount,issued_at,status,CASE WHEN status='paid' THEN 1 ELSE 0 END FROM sho1re1_coin_orders");
+    const legacyOrders = await queryD1("SELECT name FROM sqlite_master WHERE type='table' AND name='sho1re1_coin_orders' LIMIT 1");
+    if (legacyOrders.length) await queryD1("INSERT OR IGNORE INTO orders (order_id,email,pack_id,coins,amount,issued_at,status,credited) SELECT order_id,email,pack_id,coins,amount,issued_at,status,CASE WHEN status='paid' THEN 1 ELSE 0 END FROM sho1re1_coin_orders");
     await queryD1("CREATE INDEX IF NOT EXISTS orders_email_issued ON orders(email,issued_at DESC)");
     await queryD1("DROP TABLE IF EXISTS sho1re1_coin_ledger");
     await queryD1("DROP TABLE IF EXISTS sho1re1_coin_orders");
