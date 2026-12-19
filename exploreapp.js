@@ -433,10 +433,28 @@
       #sho1re1-explore-side-buttons.explore-is-minimized .explore-side-left { left: calc(50% - 43px); }
       #sho1re1-explore-side-buttons.explore-is-minimized .explore-side-right { left: calc(50% + 43px); }
 
-      /* Search hides the map controls, except the two buttons flanking
-         the Explore bar. Individual translate preserves saved edit positions. */
-      /* Search button movement is driven by Web Animations below so each
-         control travels and fades together instead of being hidden instantly. */
+      /* While searching, the two flanking buttons travel out through
+         their own edges as the text field expands across the screen. */
+      #sho1re1-explore-side-buttons .explore-side-button {
+        transition:
+          left .68s cubic-bezier(.22,.78,.24,1),
+          opacity .42s ease,
+          transform .18s ease,
+          box-shadow .18s ease;
+      }
+      body.explore-search-active #sho1re1-explore-side-buttons .explore-side-left {
+        left: -50px;
+        opacity: 0;
+        pointer-events: none;
+      }
+      body.explore-search-active #sho1re1-explore-side-buttons .explore-side-right {
+        left: calc(100% + 50px);
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      /* Search hides the map controls, while the two flanking buttons
+         now slide outward as the search field grows to near full width. */
 
       #sho1re1-explore-side-buttons .explore-side-button:active {
         transform: translateX(-50%) scale(.88);
@@ -572,6 +590,19 @@
       }
 
 
+
+      /* Search transforms the compact pill into a nearly edge-to-edge field. */
+      body.explore-search-active #custom-explore-bar-root .explore-bar-inner {
+        width: calc(100vw - 24px);
+        max-width: calc(100vw - 24px);
+        padding-left: 20px;
+        padding-right: 20px;
+      }
+      body.explore-search-active #custom-explore-bar-root .toggle-arrow-btn {
+        opacity: 0;
+        pointer-events: none;
+        transform: translateX(-12px) scale(.8);
+      }
 
       #custom-explore-bar-root.bar-glass-ready .explore-bar-inner {
         background: rgba(255,255,255,.58);
