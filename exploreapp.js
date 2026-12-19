@@ -435,30 +435,8 @@
 
       /* Search hides the map controls, except the two buttons flanking
          the Explore bar. Individual translate preserves saved edit positions. */
-      .sho1re1-ai-button, .saved-posts-btn, .map-style-btn, .s1trigger,
-      #savedFilterBtn, #toggleBtn, #sho-mp-launch, #sho1re1-map-skin-button,
-      #sho1re1-garage-button, #sho1re1-exit-vehicle, #sho1re1-uturn,
-      #sho1re1-speed-gears, #sho1re1-joy-base {
-        transition: translate .46s cubic-bezier(.22,.78,.24,1),
-                    opacity .32s ease !important;
-      }
-      body.explore-search-active .sho1re1-ai-button,
-      body.explore-search-active .saved-posts-btn,
-      body.explore-search-active .map-style-btn,
-      body.explore-search-active .s1trigger,
-      body.explore-search-active #savedFilterBtn,
-      body.explore-search-active #toggleBtn,
-      body.explore-search-active #sho-mp-launch,
-      body.explore-search-active #sho1re1-map-skin-button,
-      body.explore-search-active #sho1re1-garage-button,
-      body.explore-search-active #sho1re1-exit-vehicle,
-      body.explore-search-active #sho1re1-uturn,
-      body.explore-search-active #sho1re1-speed-gears,
-      body.explore-search-active #sho1re1-joy-base {
-        translate: var(--explore-search-shift-x, 0px) var(--explore-search-shift-y, 0px) !important;
-        opacity: 0 !important;
-        pointer-events: none !important;
-      }
+      /* Search button movement is driven by Web Animations below so each
+         control travels and fades together instead of being hidden instantly. */
 
       #sho1re1-explore-side-buttons .explore-side-button:active {
         transform: translateX(-50%) scale(.88);
@@ -1622,21 +1600,60 @@
     '#sho1re1-speed-gears', '#sho1re1-joy-base'
   ].join(',');
 
-  function setSearchControlOffsets() {
+  const searchControlAnimations = new Map();
+  function animateSearchControls(hide) {
     const bar = root.querySelector('.explore-wrapper');
     const barRect = bar ? bar.getBoundingClientRect() : null;
+    const reducedMotion = window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
     document.querySelectorAll(SEARCH_EXIT_CONTROLS).forEach(el => {
-      if (!(el instanceof HTMLElement) || !el.isConnected || !el.getClientRects().length) return;
+      if (!(el instanceof HTMLElement) || !el.isConnected) return;
+      const previous = searchControlAnimations.get(el);
+      if (previous) previous.cancel();
+
+      const currentTranslate = getComputedStyle(el).translate;
+      const currentOpacity = getComputedStyle(el).opacity;
+      const fromTranslate = currentTranslate === "none" ? "0px 0px" : currentTranslate;
       const rect = el.getBoundingClientRect();
       const centerX = rect.left + rect.width / 2;
       const centerY = rect.top + rect.height / 2;
       const belowBar = !!barRect && centerY > (barRect.top + barRect.height / 2);
-      const distanceX = window.innerWidth + rect.width + 28;
-      const distanceY = window.innerHeight + rect.height + 28;
-      const shiftX = belowBar ? 0 : (centerX < window.innerWidth / 2 ? -distanceX : distanceX);
-      const shiftY = belowBar ? distanceY : 0;
-      el.style.setProperty('--explore-search-shift-x', shiftX + 'px');
-      el.style.setProperty('--explore-search-shift-y', shiftY + 'px');
+      const shiftX = belowBar ? 0 : (centerX < window.innerWidth / 2
+        ? -(window.innerWidth + rect.width + 36)
+        : (window.innerWidth + rect.width + 36));
+      const shiftY = belowBar ? (window.innerHeight + rect.height + 36) : 0;
+
+      if (reducedMotion) {
+        el.style.translate = hide ? shiftX + "px " + shiftY + "px" : "0px 0px";
+        el.style.opacity = hide ? "0" : "";
+        el.style.pointerEvents = hide ? "none" : "";
+        return;
+      }
+
+      if (hide) el.style.pointerEvents = "none";
+      else el.style.pointerEvents = "";
+
+      const animation = el.animate([
+        { translate: fromTranslate, opacity: Number(currentOpacity) },
+        { translate: hide ? shiftX + "px " + shiftY + "px" : "0px 0px",
+          opacity: hide ? 0 : 1 }
+      ], {
+        duration: 680,
+        easing: "cubic-bezier(.22,.78,.24,1)",
+        fill: "forwards"
+      });
+      searchControlAnimations.set(el, animation);
+      animation.onfinish = () => {
+        if (searchControlAnimations.get(el) !== animation) return;
+        if (!hide) {
+          animation.cancel();
+          el.style.removeProperty("translate");
+          el.style.removeProperty("opacity");
+          el.style.removeProperty("pointer-events");
+        }
+        searchControlAnimations.delete(el);
+      };
     });
   }
 
@@ -1656,7 +1673,7 @@
       rect: item.element.getBoundingClientRect()
     }));
 
-    if (active) setSearchControlOffsets();
+    animateSearchControls(active);
     body.classList.toggle("explore-search-active", active);
     if (active) scheduleSearchStackSpacing();
     else {
