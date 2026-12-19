@@ -129,6 +129,8 @@ async function ensureSchema() {
     const legacyOrders = await queryD1("SELECT name FROM sqlite_master WHERE type='table' AND name='sho1re1_coin_orders' LIMIT 1");
     if (legacyOrders.length) await queryD1("INSERT OR IGNORE INTO orders (order_id,email,pack_id,coins,amount,issued_at,status,credited) SELECT order_id,email,pack_id,coins,amount,issued_at,status,CASE WHEN status='paid' THEN 1 ELSE 0 END FROM sho1re1_coin_orders");
     await queryD1("CREATE INDEX IF NOT EXISTS orders_email_issued ON orders(email,issued_at DESC)");
+    await queryD1("CREATE TABLE IF NOT EXISTS daily_open_claims (claim_id TEXT PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE, local_date TEXT NOT NULL, coins INTEGER NOT NULL DEFAULT 10 CHECK(coins=10), created_at INTEGER NOT NULL)");
+    await queryD1("CREATE INDEX IF NOT EXISTS daily_open_claims_email_date ON daily_open_claims(email,local_date,created_at DESC)");
     await queryD1("DROP TABLE IF EXISTS sho1re1_coin_ledger");
     await queryD1("DROP TABLE IF EXISTS sho1re1_coin_orders");
   })().catch(error => { schemaReady = null; throw error; });
@@ -155,6 +157,11 @@ async function verifyGarageIdentity(body) {
   const result = await response.json().catch(() => ({}));
   if (!response.ok || result.success !== true || (result.email && String(result.email).trim().toLowerCase() !== email)) throw Object.assign(new Error("Your saved Sho1re1 session expired. Please sign in again."), { status: 401 });
   return { sub: String(body.sub || email), email, name: String(body.name || email.split("@")[0]).slice(0, 80) };
+}
+function indiaDateKey() {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.filter(part => part.type !== "literal").map(part => [part.type, part.value]));
+  return values.year + "-" + values.month + "-" + values.day;
 }
 function signContinuation(data) {
   const payload = Buffer.from(JSON.stringify(data)).toString("base64url");
@@ -210,13 +217,29 @@ const server = http.createServer(async (req, res) => {
   if (!databaseConfigured()) return send(res, 503, { success: false, error: "Wallet database is not configured" });
   try {
     await ensureSchema();
+    if (req.method === "POST" && url.pathname === "/api/coins/app-open") {
+      const body = await readBody(req), identity = await verifyGarageIdentity(body);
+      const localDate = indiaDateKey(), claimId = crypto.randomUUID(), now = Math.floor(Date.now() / 1000);
+      // Each verified app launch gets at most one 10-coin claim. The D1 batch
+      // is transactional, so simultaneous requests cannot pass the daily cap.
+      await queryD1Batch([
+        { sql: "INSERT OR IGNORE INTO balance (email,amount) VALUES (?,100)", params: [identity.email] },
+        { sql: "INSERT OR IGNORE INTO daily_open_claims (claim_id,email,local_date,coins,created_at) SELECT ?,?,?,10,? WHERE (SELECT COUNT(*) FROM daily_open_claims WHERE email=? COLLATE NOCASE AND local_date=?) < 10", params: [claimId, identity.email, localDate, now, identity.email, localDate] },
+        { sql: "UPDATE balance SET amount=amount+10 WHERE email=? COLLATE NOCASE AND EXISTS (SELECT 1 FROM daily_open_claims WHERE claim_id=? AND email=? COLLATE NOCASE)", params: [identity.email, claimId, identity.email] }
+      ]);
+      const rows = await queryD1("SELECT b.amount AS balance,(SELECT COUNT(*) FROM daily_open_claims WHERE email=? COLLATE NOCASE AND local_date=?) AS opens_today,EXISTS(SELECT 1 FROM daily_open_claims WHERE claim_id=? AND email=? COLLATE NOCASE) AS awarded FROM balance b WHERE b.email=? COLLATE NOCASE LIMIT 1", [identity.email, localDate, claimId, identity.email, identity.email]);
+      const result = rows[0] || {};
+      const awarded = Number(result.awarded) === 1;
+      const opensToday = Math.min(10, Number(result.opens_today) || 0);
+      return send(res, 200, { success: true, awarded, coinsAwarded: awarded ? 10 : 0, balance: Number(result.balance) || 0, opensToday, remainingToday: Math.max(0, 10 - opensToday), dailyLimit: 10, rewardCoins: 10, resetTimezone: "Asia/Kolkata" });
+    }
     if (req.method === "POST" && url.pathname === "/api/coins") {
       const body = await readBody(req), identity = await verifyGarageIdentity(body);
       // Give each Google account its welcome grant exactly once. The unique
       // ledger reference makes retries and simultaneous requests safe.
       await queryD1("INSERT OR IGNORE INTO balance (email,amount) VALUES (?,100)", [identity.email]);
       const rows = await queryD1("SELECT amount AS balance FROM balance WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
-      const transactions = await queryD1("SELECT coins AS delta,'topup' AS kind,('S-Coins top-up · ' || pack_id) AS note,CAST(issued_at / 1000 AS INTEGER) AS created_at FROM orders WHERE email=? COLLATE NOCASE AND status='paid' ORDER BY issued_at DESC LIMIT 30", [identity.email]);
+      const transactions = await queryD1("SELECT delta,kind,note,created_at FROM (SELECT coins AS delta,'topup' AS kind,('S-Coins top-up · ' || pack_id) AS note,CAST(issued_at / 1000 AS INTEGER) AS created_at FROM orders WHERE email=? COLLATE NOCASE AND status='paid' UNION ALL SELECT coins AS delta,'app_open' AS kind,'App opening bonus' AS note,created_at FROM daily_open_claims WHERE email=? COLLATE NOCASE) ORDER BY created_at DESC LIMIT 30", [identity.email, identity.email]);
       return send(res, 200, { success: true, email: identity.email, balance: Number(rows[0]?.balance) || 0, transactions: transactions.map(row => ({ delta: Number(row.delta), kind: row.kind, note: row.note, createdAt: Number(row.created_at) })), topupsEnabled: process.env.COIN_TOPUPS_ENABLED === "true" && gatewayConfigured() });
     }
     if (req.method === "POST" && url.pathname === "/api/coins/orders") {
