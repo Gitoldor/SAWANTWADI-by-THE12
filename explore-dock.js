@@ -89,6 +89,45 @@
     body.sho-explore-dragging #custom-explore-bar-root .sho-explore-dock-search {
       transition: none !important;
     }
+    #custom-explore-bar-root.sho-dock-search-focus .sho-explore-dock-search {
+      z-index: 1000002;
+      opacity: 1 !important;
+      pointer-events: auto !important;
+      box-shadow: 0 8px 28px rgba(0,0,0,.12), 0 2px 8px rgba(0,0,0,.045);
+    }
+    #custom-explore-bar-root .sho-explore-search-close {
+      display: none;
+      flex: 0 0 28px;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      margin-left: 2px;
+      align-items: center;
+      justify-content: center;
+      border: 0;
+      border-radius: 50%;
+      background: #f1f1f1;
+      color: #555;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #custom-explore-bar-root .sho-explore-search-close svg {
+      width: 15px;
+      height: 15px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+    }
+    #custom-explore-bar-root.sho-dock-search-focus .sho-explore-search-close {
+      display: flex;
+    }
+    #custom-explore-bar-root.sho-dock-search-focus .sho-explore-dock-search input {
+      flex: 1 1 auto;
+      width: 0;
+      min-width: 0;
+      padding-right: 0;
+    }
 
     #custom-explore-bar-root .sho-explore-dock-nav {
       position: absolute;
@@ -220,35 +259,27 @@
   });
   inner.appendChild(dock);
 
-  // The search pill that rises above the dock is a visual twin of the
-  // original, but its typing is forwarded to the original input so the
-  // existing local-post search logic remains the single source of truth.
+  // A twin of the original Explore bar rises out of the dock. In focus mode
+  // it controls the From Sawantwadi Bento feed, not the map's card carousel.
   const floatingSearch = inner.cloneNode(true);
   floatingSearch.classList.add("sho-explore-dock-search");
   floatingSearch.setAttribute("role", "search");
-  floatingSearch.setAttribute("aria-label", "Explore search");
+  floatingSearch.setAttribute("aria-label", "Search From Sawantwadi");
   const floatingDock = floatingSearch.querySelector(".sho-explore-dock-nav");
   if (floatingDock) floatingDock.remove();
   const floatingInput = floatingSearch.querySelector("input");
-  if (floatingInput && input) {
-    floatingInput.value = input.value;
-    floatingInput.setAttribute("aria-label", "Search posts");
+  if (floatingInput) {
+    floatingInput.value = "";
+    floatingInput.setAttribute("aria-label", "Search From Sawantwadi posts");
     floatingInput.removeAttribute("id");
-    floatingInput.addEventListener("input", () => {
-      if (input.value === floatingInput.value) return;
-      input.value = floatingInput.value;
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    input.addEventListener("input", () => {
-      if (floatingInput.value !== input.value) floatingInput.value = input.value;
-    });
-    floatingInput.addEventListener("keydown", event => {
-      if (event.key === "Enter" || event.key === "Escape") {
-        event.preventDefault();
-        floatingInput.blur();
-      }
-    });
   }
+  const closeSearch = document.createElement("button");
+  closeSearch.type = "button";
+  closeSearch.className = "sho-explore-search-close";
+  closeSearch.setAttribute("aria-label", "Close search");
+  closeSearch.title = "Close search";
+  closeSearch.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  floatingSearch.appendChild(closeSearch);
   floatingSearch.setAttribute("aria-hidden", "true");
   root.appendChild(floatingSearch);
 
@@ -303,25 +334,39 @@
     }
     root.style.translate = "0 " + (-5*p).toFixed(2) + "px";
 
-    // Reveal the new pill from the measured centre of the old one. Its
-    // final resting place is just above the dock, with the same compact
-    // width and styling as the original Explore bar.
-    const reveal = Math.max(0, Math.min(1, (p - .24) / .76));
-    const baseSearchWidth = document.body.classList.contains("explore-search-active")
-      ? maxWidth : 210;
-    floatingSearch.style.width = baseSearchWidth.toFixed(2) + "px";
-    floatingSearch.style.maxWidth = "calc(100vw - 24px)";
-    const searchOriginY = originCenterOffset + 10 + 27.5;
-    const searchY = searchOriginY * (1 - reveal);
-    floatingSearch.style.opacity = String(reveal);
-    floatingSearch.style.transform =
-      "translate3d(-50%," + searchY.toFixed(2) + "px,0) scale(" +
-      (.88 + .12 * reveal).toFixed(3) + ")";
-    const searchReady = p > .94;
-    floatingSearch.style.pointerEvents =
-      searchReady && !document.body.classList.contains("sho-explore-dragging") ? "auto" : "none";
-    floatingSearch.setAttribute("aria-hidden", searchReady ? "false" : "true");
-    if (floatingInput) floatingInput.tabIndex = searchReady ? 0 : -1;
+    // Reveal the new pill from inside the original bar. Once search focus
+    // is active, keep it pinned at the top instead of pulling it back to dock.
+    const searchFocus = root.classList.contains("sho-dock-search-focus");
+    if (searchFocus) {
+      floatingSearch.style.width = maxWidth.toFixed(2) + "px";
+      floatingSearch.style.maxWidth = "calc(100vw - 24px)";
+      floatingSearch.style.opacity = "1";
+      floatingSearch.style.transform = "translate3d(-50%,0,0) scale(1)";
+      floatingSearch.style.pointerEvents = "auto";
+      const focusedRootRect = root.getBoundingClientRect();
+      floatingSearch.style.top = (16 - focusedRootRect.top).toFixed(2) + "px";
+      floatingSearch.style.bottom = "auto";
+      floatingSearch.style.position = "absolute";
+      floatingSearch.setAttribute("aria-hidden", "false");
+      if (floatingInput) floatingInput.tabIndex = 0;
+    } else {
+      const reveal = Math.max(0, Math.min(1, (p - .24) / .76));
+      const baseSearchWidth = document.body.classList.contains("explore-search-active")
+        ? maxWidth : 210;
+      floatingSearch.style.width = baseSearchWidth.toFixed(2) + "px";
+      floatingSearch.style.maxWidth = "calc(100vw - 24px)";
+      const searchOriginY = originCenterOffset + 10 + 27.5;
+      const searchY = searchOriginY * (1 - reveal);
+      floatingSearch.style.opacity = String(reveal);
+      floatingSearch.style.transform =
+        "translate3d(-50%," + searchY.toFixed(2) + "px,0) scale(" +
+        (.88 + .12 * reveal).toFixed(3) + ")";
+      const searchReady = p > .94;
+      floatingSearch.style.pointerEvents =
+        searchReady && !document.body.classList.contains("sho-explore-dragging") ? "auto" : "none";
+      floatingSearch.setAttribute("aria-hidden", searchReady ? "false" : "true");
+      if (floatingInput) floatingInput.tabIndex = searchReady ? 0 : -1;
+    }
 
     const contentOpacity = Math.max(0, 1 - p * 1.35);
     if (p <= 0.001) {
@@ -358,6 +403,117 @@
       if (wasOpen) root.classList.add("sho-explore-dock-exit");
     }
   }
+
+  function sendBentoSearch(query) {
+    const frame = document.getElementById("sho-explore-bento-embed");
+    if (!frame || !frame.contentWindow) return;
+    try {
+      frame.contentWindow.postMessage({
+        type: "sho-bento-search-query",
+        query: String(query || "")
+      }, location.origin);
+    } catch (_) {}
+  }
+
+  function openDockSearchFocus() {
+    if (root.classList.contains("sho-dock-search-focus")) {
+      if (floatingInput) floatingInput.focus({ preventScroll: true });
+      return;
+    }
+    if (current < .94 || !floatingInput) return;
+
+    const startRect = floatingSearch.getBoundingClientRect();
+    const rootRect = root.getBoundingClientRect();
+    floatingSearch.style.position = "absolute";
+    floatingSearch.style.bottom = "auto";
+    floatingSearch.style.top = (startRect.top - rootRect.top).toFixed(2) + "px";
+    floatingSearch.style.width = startRect.width.toFixed(2) + "px";
+    floatingSearch.style.maxWidth = "calc(100vw - 24px)";
+    floatingSearch.style.transition = "none";
+    floatingSearch.style.transform = "translate3d(-50%,0,0) scale(1)";
+    floatingSearch.style.opacity = "1";
+    floatingSearch.style.pointerEvents = "auto";
+    floatingSearch.style.zIndex = "1000002";
+    void floatingSearch.offsetHeight;
+
+    const opened = typeof window.Sho1re1EnterDockSearchFocus === "function"
+      ? window.Sho1re1EnterDockSearchFocus()
+      : false;
+    if (!opened) {
+      floatingSearch.style.removeProperty("position");
+      floatingSearch.style.removeProperty("bottom");
+      floatingSearch.style.removeProperty("top");
+      floatingSearch.style.removeProperty("transition");
+      apply(current);
+      return;
+    }
+
+    root.classList.add("sho-dock-search-focus");
+    requestAnimationFrame(() => {
+      const focusedRootRect = root.getBoundingClientRect();
+      floatingSearch.style.transition =
+        "top .62s cubic-bezier(.22,.78,.24,1), width .48s cubic-bezier(.22,.78,.24,1), box-shadow .35s ease";
+      floatingSearch.style.top = (16 - focusedRootRect.top).toFixed(2) + "px";
+      floatingSearch.style.width = Math.max(186, window.innerWidth - 24).toFixed(2) + "px";
+      sendBentoSearch(floatingInput.value);
+    });
+    window.setTimeout(() => {
+      if (root.classList.contains("sho-dock-search-focus")) {
+        floatingInput.focus({ preventScroll: true });
+      }
+    }, 650);
+  }
+
+  function syncSearchFocusState(active) {
+    root.classList.toggle("sho-dock-search-focus", !!active);
+    if (active) {
+      floatingSearch.style.zIndex = "1000002";
+      floatingSearch.style.opacity = "1";
+      floatingSearch.style.pointerEvents = "auto";
+      floatingSearch.setAttribute("aria-hidden", "false");
+      if (floatingInput) floatingInput.tabIndex = 0;
+      return;
+    }
+    if (floatingInput) floatingInput.blur();
+    ["position","top","bottom","transition","z-index"].forEach(name => {
+      floatingSearch.style.removeProperty(name);
+    });
+    if (current > .001) apply(current);
+  }
+
+  if (floatingInput) {
+    floatingInput.addEventListener("input", () => sendBentoSearch(floatingInput.value));
+    floatingInput.addEventListener("keydown", event => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        if (typeof window.Sho1re1ExitDockSearchFocus === "function") {
+          window.Sho1re1ExitDockSearchFocus();
+        }
+      } else if (event.key === "Enter") {
+        event.preventDefault();
+        floatingInput.blur();
+      }
+    });
+  }
+  floatingSearch.addEventListener("click", () => {
+    if (!root.classList.contains("sho-dock-search-focus")) openDockSearchFocus();
+  });
+  closeSearch.addEventListener("click", event => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (typeof window.Sho1re1ExitDockSearchFocus === "function") {
+      window.Sho1re1ExitDockSearchFocus();
+    }
+  });
+  window.addEventListener("sho1re1-search-focus-change", event => {
+    syncSearchFocusState(!!(event.detail && event.detail.active));
+  });
+  window.addEventListener("resize", () => {
+    if (!root.classList.contains("sho-dock-search-focus")) return;
+    const focusedRootRect = root.getBoundingClientRect();
+    floatingSearch.style.top = (16 - focusedRootRect.top).toFixed(2) + "px";
+    floatingSearch.style.width = Math.max(186, window.innerWidth - 24).toFixed(2) + "px";
+  }, { passive: true });
 
   window.Sho1re1SetExploreDockProgress = apply;
   window.addEventListener("resize", () => apply(current), {passive:true});
