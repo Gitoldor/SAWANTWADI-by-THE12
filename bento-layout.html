@@ -9,7 +9,7 @@
   :root {
     color-scheme: light;
     --gap: clamp(8px, 2.4vw, 12px);
-    --radius: 54px;
+    --radius: 26px;
     --tile: #f1f1ef;
   }
   * { box-sizing: border-box; }
@@ -79,6 +79,7 @@
     grid-column: 1;
     grid-row: 1;
     aspect-ratio: 9 / 16;
+    border-radius: 28px;
   }
   .tile--places {
     grid-column: 2;
@@ -94,6 +95,7 @@
     grid-column: 1 / span 2;
     grid-row: 2;
     aspect-ratio: 16 / 9;
+    border-radius: 30px;
   }
   .tile--square-bottom {
     grid-column: 3;
@@ -155,7 +157,7 @@
     .tile:hover .tile-open::after { transform: translate(2px, -2px); }
   }
   @media (max-width: 360px) {
-    :root { --gap: 8px; --radius: 54px; }
+    :root { --gap: 8px; --radius: 24px; }
     .bento-grid { row-gap: 12px; }
     .tile-copy { left: 10px; bottom: 11px; }
     .tile-open { display: none; }
