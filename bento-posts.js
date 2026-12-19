@@ -8,7 +8,25 @@
   const loading = document.getElementById("bentoPostsLoading");
   const empty = document.getElementById("bentoPostsEmpty");
   const count = document.getElementById("bentoPostsCount");
-  if (!list || !loading || !empty || !count) return;
+  const gridToggle = document.getElementById("bentoGridToggle");
+  if (!list || !loading || !empty || !count || !gridToggle) return;
+
+  let twoColumnMode = false;
+  function applyGridMode() {
+    list.classList.toggle("is-two-column", twoColumnMode);
+    loading.classList.toggle("is-two-column", twoColumnMode);
+    gridToggle.textContent = twoColumnMode ? "Show 1×" : "Show 2×";
+    gridToggle.setAttribute("aria-pressed", String(twoColumnMode));
+    gridToggle.setAttribute(
+      "aria-label",
+      twoColumnMode ? "Switch to one-column grid" : "Switch to two-column grid"
+    );
+  }
+  gridToggle.addEventListener("click", function () {
+    twoColumnMode = !twoColumnMode;
+    applyGridMode();
+  });
+  applyGridMode();
 
   function safeUrl(value) {
     try {
@@ -77,16 +95,22 @@
   }
 
   function finish(items) {
+    // The skeleton has a CSS grid display rule, so explicitly hiding it with
+    // the hidden attribute must also be backed by the matching CSS rule.
     loading.hidden = true;
+    loading.style.display = "none";
     const randomized = shuffle(items.slice());
     if (!randomized.length) {
       empty.hidden = false;
+      empty.style.display = "block";
       count.textContent = "0 posts";
       return;
     }
     const fragment = document.createDocumentFragment();
     randomized.forEach((item, index) => fragment.appendChild(makeCard(item, index)));
     list.replaceChildren(fragment);
+    empty.hidden = true;
+    empty.style.display = "none";
     count.textContent = randomized.length + (randomized.length === 1 ? " post" : " posts");
   }
 
