@@ -125,7 +125,7 @@
     link.className = "sho-explore-dock-link";
     link.href = source.getAttribute("href") || "#";
     link.setAttribute("aria-label",
-      (source.querySelector(".tile-title")?.textContent || source.textContent || "Open").trim().replace(/\\s+/g, " "));
+      (source.querySelector(".tile-title")?.textContent || source.textContent || "Open").trim());
     link.title = link.getAttribute("aria-label");
     if (source.target) link.target = source.target;
     const svg = source.querySelector(".tile-icon svg");
@@ -144,22 +144,35 @@
   function apply(progress) {
     const p = Math.max(0, Math.min(1, Number(progress) || 0));
     current = p;
-    const width = Math.max(186, Math.min(window.innerWidth - 24, 210 + (window.innerWidth - 234) * p));
-    const widthValue = width.toFixed(2) + "px";
-    root.style.width = widthValue;
-    wrapper.style.width = widthValue;
-    bar.style.width = widthValue;
-    inner.style.width = widthValue;
-    inner.style.maxWidth = "calc(100vw - 24px)";
-    inner.style.borderRadius = Math.round(999 + (27 - 999) * p) + "px";
+    const maxWidth = Math.max(186, window.innerWidth - 24);
+    const baseWidth = document.body.classList.contains("explore-search-active") ? maxWidth : 210;
+    const width = baseWidth + (maxWidth - baseWidth) * p;
+    if (p <= 0.001) {
+      // Return full ownership to the original Explore/search CSS at rest.
+      [root, wrapper, bar, inner].forEach(el => el.style.removeProperty("width"));
+      inner.style.removeProperty("max-width");
+      inner.style.removeProperty("border-radius");
+      inner.style.removeProperty("background-color");
+      inner.style.removeProperty("backdrop-filter");
+      inner.style.removeProperty("-webkit-backdrop-filter");
+      inner.style.removeProperty("box-shadow");
+    } else {
+      const widthValue = width.toFixed(2) + "px";
+      root.style.width = widthValue;
+      wrapper.style.width = widthValue;
+      bar.style.width = widthValue;
+      inner.style.width = widthValue;
+      inner.style.maxWidth = "calc(100vw - 24px)";
+      inner.style.borderRadius = Math.round(999 + (27 - 999) * p) + "px";
 
-    const glassReady = root.classList.contains("bar-glass-ready");
-    const alpha = glassReady ? .58 + .42 * p : 1;
-    const blur = glassReady ? 24 * (1 - p) : 0;
-    inner.style.backgroundColor = "rgba(255,255,255," + alpha.toFixed(3) + ")";
-    inner.style.backdropFilter = blur > .1 ? "blur(" + blur.toFixed(1) + "px) saturate(165%)" : "none";
-    inner.style.webkitBackdropFilter = inner.style.backdropFilter;
-    inner.style.boxShadow = "0 " + (6 + 8*p).toFixed(1) + "px " + (20 + 18*p).toFixed(1) + "px rgba(0,0,0," + (.10 + .075*p).toFixed(3) + "), 0 2px 7px rgba(0,0,0," + (.035 + .025*p).toFixed(3) + ")";
+      const glassReady = root.classList.contains("bar-glass-ready");
+      const alpha = glassReady ? .58 + .42 * p : 1;
+      const blur = glassReady ? 24 * (1 - p) : 0;
+      inner.style.backgroundColor = "rgba(255,255,255," + alpha.toFixed(3) + ")";
+      inner.style.backdropFilter = blur > .1 ? "blur(" + blur.toFixed(1) + "px) saturate(165%)" : "none";
+      inner.style.webkitBackdropFilter = inner.style.backdropFilter;
+      inner.style.boxShadow = "0 " + (6 + 8*p).toFixed(1) + "px " + (20 + 18*p).toFixed(1) + "px rgba(0,0,0," + (.10 + .075*p).toFixed(3) + "), 0 2px 7px rgba(0,0,0," + (.035 + .025*p).toFixed(3) + ")";
+    }
     root.style.translate = "0 " + (-9*p).toFixed(2) + "px";
 
     const contentOpacity = Math.max(0, 1 - p * 1.35);
