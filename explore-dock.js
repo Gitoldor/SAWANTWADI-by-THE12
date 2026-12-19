@@ -178,7 +178,7 @@
       inner.style.webkitBackdropFilter = inner.style.backdropFilter;
       inner.style.boxShadow = "0 " + (6 + 8*p).toFixed(1) + "px " + (20 + 18*p).toFixed(1) + "px rgba(0,0,0," + (.10 + .075*p).toFixed(3) + "), 0 2px 7px rgba(0,0,0," + (.035 + .025*p).toFixed(3) + ")";
     }
-    root.style.translate = "0 " + (-12*p).toFixed(2) + "px";
+    root.style.translate = "0 " + (-9*p).toFixed(2) + "px";
 
     const contentOpacity = Math.max(0, 1 - p * 1.35);
     if (p <= 0.001) {
@@ -205,7 +205,7 @@
       }
     }
     dock.style.opacity = String(p);
-    dock.style.transform = "translate3d(0," + (7*(1-p)-3*p).toFixed(2) + "px,0) scale(" + (.97 + .03*p).toFixed(3) + ")";
+    dock.style.transform = "translate3d(0," + (7*(1-p)).toFixed(2) + "px,0) scale(" + (.97 + .03*p).toFixed(3) + ")";
     dock.style.pointerEvents = p > .94 && !document.body.classList.contains("sho-explore-dragging") ? "auto" : "none";
     root.classList.toggle("sho-explore-dock-active", p > .015);
   }
