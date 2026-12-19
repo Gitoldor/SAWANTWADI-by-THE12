@@ -240,6 +240,11 @@ const server = http.createServer(async (req, res) => {
       // Give each Google account its welcome grant exactly once. The unique
       // ledger reference makes retries and simultaneous requests safe.
       await queryD1("INSERT OR IGNORE INTO balance (email,amount) VALUES (?,100)", [identity.email]);
+      const now = Math.floor(Date.now() / 1000);
+      await queryD1Batch([
+        { sql: "UPDATE balance SET amount=amount+(SELECT COALESCE(SUM(coins),0) FROM coin_withdrawals WHERE email=? COLLATE NOCASE AND status='pending' AND expires_at<=?) WHERE email=? COLLATE NOCASE", params: [identity.email,now,identity.email] },
+        { sql: "UPDATE coin_withdrawals SET status='expired' WHERE email=? COLLATE NOCASE AND status='pending' AND expires_at<=?", params: [identity.email,now] }
+      ]);
       const rows = await queryD1("SELECT amount AS balance FROM balance WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
       const transactions = await queryD1("SELECT delta,kind,note,created_at FROM (SELECT coins AS delta,'topup' AS kind,('S-Coins top-up · ' || pack_id) AS note,CAST(issued_at / 1000 AS INTEGER) AS created_at FROM orders WHERE email=? COLLATE NOCASE AND status='paid' UNION ALL SELECT coins AS delta,'app_open' AS kind,'App opening bonus' AS note,created_at FROM daily_open_claims WHERE email=? COLLATE NOCASE UNION ALL SELECT -coins AS delta,'withdrawal' AS kind,'External redeem link created' AS note,created_at FROM coin_withdrawals WHERE email=? COLLATE NOCASE) ORDER BY created_at DESC LIMIT 30", [identity.email, identity.email, identity.email]);
       return send(res, 200, { success: true, email: identity.email, balance: Number(rows[0]?.balance) || 0, transactions: transactions.map(row => ({ delta: Number(row.delta), kind: row.kind, note: row.note, createdAt: Number(row.created_at) })), topupsEnabled: process.env.COIN_TOPUPS_ENABLED === "true" && gatewayConfigured() });
