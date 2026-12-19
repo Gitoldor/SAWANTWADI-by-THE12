@@ -166,7 +166,9 @@
       #custom-explore-bar-root .explore-bar-inner {
         transition-duration: .01ms !important;
       }
-      #custom-explore-bar-root .sho-explore-dock-link {
+      #custom-explore-bar-root .sho-explore-dock-link,
+      #custom-explore-bar-root.sho-explore-dock-active,
+      #custom-explore-bar-root.sho-explore-dock-exit {
         animation: none !important;
       }
     }
