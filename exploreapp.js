@@ -405,7 +405,7 @@
         justify-content: center;
         cursor: pointer;
         transform: translateX(-50%);
-        transition: left .32s cubic-bezier(.2,.7,.25,1), transform .18s ease, box-shadow .18s ease;
+        transition: left .42s cubic-bezier(.22,.78,.24,1), opacity .30s ease, transform .18s ease, box-shadow .18s ease;
         -webkit-tap-highlight-color: transparent;
       }
       #sho1re1-explore-side-buttons .explore-side-button svg {
@@ -440,9 +440,13 @@
          center toward the screen edge. */
       body.explore-search-active #sho1re1-explore-left-button {
         left: calc(env(safe-area-inset-left, 0px) + 28px) !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
       }
       body.explore-search-active #sho1re1-explore-right-button {
         left: calc(100% - env(safe-area-inset-right, 0px) - 28px) !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
       }
 
       #sho1re1-explore-side-buttons .explore-side-button:active {
