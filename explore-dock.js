@@ -79,6 +79,8 @@
         border-radius .28s ease,
         transform .48s cubic-bezier(.22,1.45,.36,1);
       transform-origin: center;
+    }
+    #custom-explore-bar-root.sho-explore-dock-active .sho-explore-dock-link {
       animation: shoDockBubbleIn .62s cubic-bezier(.22,1.35,.36,1) both;
     }
     #custom-explore-bar-root .sho-explore-dock-link:nth-child(2) { animation-delay: .035s; }
