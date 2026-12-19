@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Explore</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: #fff; color: #111; }
+  body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  .page { width: 100%; min-height: 100dvh; display: flex; flex-direction: column; padding: max(18px, env(safe-area-inset-top)) 18px max(24px, env(safe-area-inset-bottom)); }
+  .top { display: flex; align-items: center; justify-content: space-between; }
+  .back { display: inline-flex; align-items: center; gap: 8px; border: 0; background: #f2f2f2; border-radius: 999px; padding: 11px 15px; color: #111; font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; }
+  .back:active { transform: scale(.96); }
+  .eyebrow { margin: auto 0 8px; color: #858585; font-size: 11px; font-weight: 750; letter-spacing: .14em; text-transform: uppercase; }
+  h1 { margin: 0; font-size: clamp(34px, 9vw, 56px); line-height: .98; letter-spacing: -.06em; }
+  .desc { margin: 12px 0 28px; color: #777; font-size: 14px; line-height: 1.5; }
+  .preview-wrap { width: 100%; display: flex; justify-content: center; margin: 0 auto auto; }
+  .preview { width: min(100%, 520px); aspect-ratio: 16 / 9; border-radius: 28px; background: linear-gradient(145deg,#f2f2f2,#e6e6e6); display: grid; place-items: center; overflow: hidden; position: relative; }
+  .preview::after { content: ""; position: absolute; inset: 0; border: 1px solid rgba(0,0,0,.04); border-radius: inherit; }
+  .preview-mark { width: 44px; height: 44px; border: 1.5px solid rgba(0,0,0,.2); border-radius: 50%; display: grid; place-items: center; color: #333; font-size: 18px; }
+  .ratio { margin-top: 15px; color: #888; text-align: center; font-size: 12px; font-weight: 650; letter-spacing: .08em; }
+  @media (prefers-reduced-motion: reduce) { .back { transition: none; } }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+  <main class="page">
+    <header class="top">
+      <button class="back" id="backButton" type="button"><span aria-hidden="true">←</span> Back</button>
+      <span style="font-size:11px;font-weight:750;letter-spacing:.12em;color:#999;">SAWANTWADI</span>
+    </header>
+    <p class="eyebrow" id="eyebrow">Explore</p>
+    <h1 id="heading">Explore</h1>
+    <p class="desc" id="description">This is a mock preview for this section.</p>
+    <section class="preview-wrap">
+      <div>
+        <div class="preview" id="preview"><span class="preview-mark" aria-hidden="true">↗</span></div>
+        <p class="ratio" id="ratio">16:9</p>
+      </div>
+    </section>
+  </main>
+<script>
+(function () {
+  const views = {
+    shorts: { title: "Shorts", eyebrow: "Vertical video", description: "A full-height feed for quick vertical videos.", ratio: "9:16", aspect: "9 / 16", width: "min(100%, 280px)" },
+    "long-form": { title: "Long form", eyebrow: "Widescreen video", description: "A wide player layout for longer videos and stories.", ratio: "16:9", aspect: "16 / 9", width: "min(100%, 620px)" },
+    places: { title: "Places", eyebrow: "Local discovery", description: "A square-card layout for discovering places around you.", ratio: "1:1", aspect: "1 / 1", width: "min(100%, 420px)" }
+  };
+  const key = new URLSearchParams(location.search).get("type") || "shorts";
+  const view = views[key] || views.shorts;
+  document.title = view.title + " · Sawantwadi";
+  document.getElementById("eyebrow").textContent = view.eyebrow;
+  document.getElementById("heading").textContent = view.title;
+  document.getElementById("description").textContent = view.description;
+  document.getElementById("ratio").textContent = view.ratio;
+  const preview = document.getElementById("preview");
+  preview.style.aspectRatio = view.aspect;
+  preview.style.width = view.width;
+  document.getElementById("backButton").addEventListener("click", function () {
+    if (history.length > 1) history.back();
+    else location.href = "./explore.html";
+  });
+})();
+</script>
+</body>
+</html>
