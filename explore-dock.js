@@ -50,7 +50,7 @@
     }
     #custom-explore-bar-root .sho-explore-dock-nav {
       position: absolute;
-      inset: 4px 8px;
+      inset: 3px 8px 5px;
       z-index: 5;
       display: flex;
       align-items: center;
@@ -66,7 +66,7 @@
     #custom-explore-bar-root .sho-explore-dock-link {
       flex: 1 1 0;
       min-width: 0;
-      height: 43px;
+      height: 48px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -149,7 +149,10 @@
     const width = baseWidth + (maxWidth - baseWidth) * p;
     if (p <= 0.001) {
       // Return full ownership to the original Explore/search CSS at rest.
-      [root, wrapper, bar, inner].forEach(el => el.style.removeProperty("width"));
+      [root, wrapper, bar, inner].forEach(el => {
+        el.style.removeProperty("width");
+        el.style.removeProperty("height");
+      });
       inner.style.removeProperty("max-width");
       inner.style.removeProperty("border-radius");
       inner.style.removeProperty("background-color");
@@ -158,6 +161,8 @@
       inner.style.removeProperty("box-shadow");
     } else {
       const widthValue = width.toFixed(2) + "px";
+      const dockHeight = (55 + 7*p).toFixed(2) + "px";
+      [root, wrapper, bar, inner].forEach(el => el.style.height = dockHeight);
       root.style.width = widthValue;
       wrapper.style.width = widthValue;
       bar.style.width = widthValue;
@@ -173,7 +178,7 @@
       inner.style.webkitBackdropFilter = inner.style.backdropFilter;
       inner.style.boxShadow = "0 " + (6 + 8*p).toFixed(1) + "px " + (20 + 18*p).toFixed(1) + "px rgba(0,0,0," + (.10 + .075*p).toFixed(3) + "), 0 2px 7px rgba(0,0,0," + (.035 + .025*p).toFixed(3) + ")";
     }
-    root.style.translate = "0 " + (-9*p).toFixed(2) + "px";
+    root.style.translate = "0 " + (-12*p).toFixed(2) + "px";
 
     const contentOpacity = Math.max(0, 1 - p * 1.35);
     if (p <= 0.001) {
@@ -200,7 +205,7 @@
       }
     }
     dock.style.opacity = String(p);
-    dock.style.transform = "translate3d(0," + (7*(1-p)).toFixed(2) + "px,0) scale(" + (.97 + .03*p).toFixed(3) + ")";
+    dock.style.transform = "translate3d(0," + (7*(1-p)-3*p).toFixed(2) + "px,0) scale(" + (.97 + .03*p).toFixed(3) + ")";
     dock.style.pointerEvents = p > .94 && !document.body.classList.contains("sho-explore-dragging") ? "auto" : "none";
     root.classList.toggle("sho-explore-dock-active", p > .015);
   }
