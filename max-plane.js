@@ -17,6 +17,7 @@
   let airportLayer = null, routeLine = null, controls = null, speedInput = null, landButton = null;
   let runways = [], currentRunway = null, route = [], routeIndex = 0;
   let stage = 'idle', point = null, heading = 0, speedKmh = 360, altitude = 0, takeoffElapsed = 0, landingDeadline = 0;
+  let backgroundStartedAt = 0;
   let joystick = {x:0,y:0,active:false}, lastAirportFetch = 0, runwayFetchPromise = null;
 
   const css = document.createElement('style');
@@ -315,6 +316,7 @@
   }
   function frame(now){
     if(!active)return;
+    if(document.hidden){raf=0;lastFrame=0;return;}
     if(lastFrame&&now-lastFrame<1000/30){raf=requestAnimationFrame(frame);return}
     const dt=lastFrame?Math.min(.05,(now-lastFrame)/1000):0;lastFrame=now;
     if(stage==='grounded'){
@@ -392,5 +394,24 @@
     if(window.Sho1re1Drive&&window.Sho1re1Drive.setVehicleMode)window.Sho1re1Drive.setVehicleMode('car');
     return true;
   }
+  function handleBackgroundVisibility(){
+    if(document.hidden){
+      if(!backgroundStartedAt)backgroundStartedAt=performance.now();
+      if(raf)cancelAnimationFrame(raf);
+      raf=0;
+      lastFrame=0;
+      return;
+    }
+    if(backgroundStartedAt){
+      const pausedFor=Math.max(0,performance.now()-backgroundStartedAt);
+      if(landingDeadline>0)landingDeadline+=pausedFor;
+      backgroundStartedAt=0;
+    }
+    lastFrame=0;
+    if(active&&!raf)raf=requestAnimationFrame(frame);
+  }
+  document.addEventListener('visibilitychange',handleBackgroundVisibility,{passive:true});
+  window.addEventListener('pageshow',handleBackgroundVisibility,{passive:true});
+
   window.Sho1re1Plane={start,stop,takeDown,isActive:()=>active,canExit:()=>!active||!hasTakenOff||hasLanded,getMarker:()=>planeMarker,getMultiplayerState:()=>{const p=point&&window.Sho1re1World?window.Sho1re1World.canonical(point):point;return {lat:p&&p.lat,lng:p&&p.lng,heading,speed:speedKmh,vehicle:"plane",mode:stage||"flight"}}};
 })();
