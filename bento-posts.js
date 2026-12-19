@@ -66,6 +66,16 @@
       card.rel = "noopener";
     }
     card.setAttribute("aria-label", title);
+    card.dataset.searchText = [
+      title,
+      item && item.name,
+      item && item.topic,
+      item && item.type,
+      item && item.subtype,
+      item && item.description,
+      item && item.caption,
+      item && item.contentKind
+    ].filter(Boolean).join(" ").toLocaleLowerCase();
 
     if (imageUrl) {
       const image = document.createElement("img");
@@ -94,6 +104,42 @@
     return card;
   }
 
+  let activeQuery = "";
+
+  function applySearch(query) {
+    activeQuery = String(query || "").trim().toLocaleLowerCase();
+    const cards = Array.from(list.querySelectorAll(".sho-bento-post"));
+    let visible = 0;
+    cards.forEach(function (card) {
+      const searchable = String(card.dataset.searchText || card.getAttribute("aria-label") || "")
+        .toLocaleLowerCase();
+      const matches = !activeQuery || searchable.includes(activeQuery);
+      card.hidden = !matches;
+      card.style.display = matches ? "" : "none";
+      if (matches) visible++;
+    });
+    const hasQuery = activeQuery.length > 0;
+    count.textContent = hasQuery
+      ? visible + " of " + cards.length + " posts"
+      : cards.length + (cards.length === 1 ? " post" : " posts");
+    empty.textContent = hasQuery ? "No matching posts found." : "No posts are available right now.";
+    empty.hidden = visible > 0;
+    empty.style.display = visible > 0 ? "none" : "block";
+  }
+
+  // The parent Explore dock sends focus and search updates. Search stays
+  // local to the already-loaded From Sawantwadi posts; no extra DB request.
+  window.addEventListener("message", function (event) {
+    if (event.source !== window.parent || event.origin !== window.location.origin) return;
+    const message = event.data || {};
+    if (message.type === "sho-bento-search-state") {
+      document.body.classList.toggle("sho-bento-search-focus", !!message.active);
+      if (!message.active) applySearch("");
+    } else if (message.type === "sho-bento-search-query") {
+      applySearch(message.query);
+    }
+  });
+
   function finish(items) {
     // The skeleton has a CSS grid display rule, so explicitly hiding it with
     // the hidden attribute must also be backed by the matching CSS rule.
@@ -104,14 +150,13 @@
       empty.hidden = false;
       empty.style.display = "block";
       count.textContent = "0 posts";
+      applySearch(activeQuery);
       return;
     }
     const fragment = document.createDocumentFragment();
     randomized.forEach((item, index) => fragment.appendChild(makeCard(item, index)));
     list.replaceChildren(fragment);
-    empty.hidden = true;
-    empty.style.display = "none";
-    count.textContent = randomized.length + (randomized.length === 1 ? " post" : " posts");
+    applySearch(activeQuery);
   }
 
   function loadLocalDataScript() {
