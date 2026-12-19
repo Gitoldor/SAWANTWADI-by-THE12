@@ -412,9 +412,17 @@
   // Full-bleed transparent bento content sits directly below the fixed card rail.
   const bentoEmbed = document.createElement('iframe');
   bentoEmbed.id = 'sho-explore-bento-embed';
-  bentoEmbed.src = './bento-layout.html?v=20261220searchfocus1';
+  // Do not download the Bento feed, category art or its data script while
+  // Explore is completely off-screen. The first real Explore expansion loads it.
+  bentoEmbed.dataset.src = './bento-layout.html?v=20261220offscreen1';
   bentoEmbed.title = 'Explore bento cards';
   bentoEmbed.loading = 'lazy';
+  bentoEmbed.setAttribute('aria-hidden', 'true');
+  function ensureExploreBentoLoaded() {
+    if (bentoEmbed.dataset.loaded === '1') return;
+    bentoEmbed.dataset.loaded = '1';
+    bentoEmbed.src = bentoEmbed.dataset.src;
+  }
   bentoEmbed.setAttribute('allowtransparency', 'true');
   bentoEmbed.setAttribute('scrolling', 'auto');
   exploreWhiteout.appendChild(bentoEmbed);
@@ -1037,6 +1045,12 @@
       window.dispatchEvent(new CustomEvent('sho1re1-search-focus-change', { detail: { active: false } }));
     }
     document.body.classList.toggle('sho-explore-expanded', !!expanded);
+    if (expanded) {
+      ensureExploreBentoLoaded();
+      bentoEmbed.setAttribute('aria-hidden', 'false');
+    } else {
+      bentoEmbed.setAttribute('aria-hidden', 'true');
+    }
     if (typeof window.Sho1re1SetExploreDockProgress === 'function') {
       window.Sho1re1SetExploreDockProgress(expanded ? 1 : 0);
     }
