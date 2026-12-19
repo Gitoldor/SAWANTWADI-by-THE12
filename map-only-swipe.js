@@ -272,15 +272,19 @@
         opacity .46s cubic-bezier(.22,1,.36,1),
         height .64s cubic-bezier(.22,1,.36,1) !important;
     }
-    /* Expanded Explore is a direct content view: remove the docked card and
-       its wordmark so the first Bento content reaches the top edge. */
-    body.sho-explore-expanded #carousel,
-    body.sho-explore-expanded #sho-explore-focus-label {
-      display: none !important;
-    }
-    body.sho-explore-expanded #sho-explore-bento-embed {
-      top: 0 !important;
-      height: 100% !important;
+    body.sho-explore-expanded #carousel {
+      /* Keep the carousel's original 240px viewport so the full card row
+         remains visible above the bento content. */
+      position: fixed !important;
+      top: auto !important;
+      bottom: -5px !important;
+      left: 0 !important;
+      right: 0 !important;
+      transform: translate3d(0, calc(-100vh + 245px), 0) !important;
+      z-index: 9005 !important;
+      isolation: isolate;
+      touch-action: pan-x;
+      overscroll-behavior: contain;
     }
     body.sho-explore-expanded #filterContainer,
     body.sho-explore-expanded .saved-posts-btn,
@@ -533,13 +537,7 @@
   function syncExploreBentoPosition(useFocusedCard) {
     const bento = document.getElementById('sho-explore-bento-embed');
     const carousel = document.getElementById('carousel');
-    if (!bento) return;
-    if (document.body.classList.contains('sho-explore-expanded')) {
-      bento.style.setProperty('top', '0px', 'important');
-      bento.style.setProperty('height', window.innerHeight + 'px', 'important');
-      return;
-    }
-    if (!carousel) return;
+    if (!bento || !carousel) return;
     // Follow the actual card while it docks toward the upper-left. When
     // focus is not active, follow the full carousel rail as usual.
     let edge = carousel.getBoundingClientRect().bottom;
