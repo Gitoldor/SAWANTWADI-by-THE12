@@ -5,7 +5,7 @@ const PORT = Number(process.env.PORT || 10000);
 const CF_ACCOUNT_ID = process.env.CF_ACCOUNT_ID;
 const CF_DATABASE_ID = process.env.CF_DATABASE_ID;
 const CF_API_TOKEN = process.env.CF_API_TOKEN;
-const FAMGATEWAY_API_KEY = process.env.FAMGATEWAY_API_KEY;
+const FAMGATEWAY_API_KEY = process.env.FAMGATEWAY_API_KEY2 || process.env.FAMGATEWAY_API_KEY3 || process.env.FAMGATEWAY_API_KEY;
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || "89011073863-98b4vrionc2nvimj6ffec9b99qi6qjdt.apps.googleusercontent.com";
 const APP_ORIGIN = process.env.APP_ORIGIN || "https://sawantwadi-by-the12.pages.dev";
 
