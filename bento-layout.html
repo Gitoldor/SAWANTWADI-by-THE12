@@ -199,9 +199,36 @@
     white-space: nowrap;
   }
   .bento-posts-list {
-    columns: 2;
+    columns: 1;
     column-gap: var(--gap);
     width: 100%;
+  }
+  .bento-posts-list.is-two-column { columns: 2; }
+  #bentoPostsLoading[hidden],
+  #bentoPostsEmpty[hidden] { display: none !important; }
+  .bento-posts-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .bento-grid-toggle {
+    appearance: none;
+    border: 0;
+    border-radius: 999px;
+    padding: 8px 11px;
+    background: #f1f1ef;
+    color: #222;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: transform .2s ease, background .2s ease;
+  }
+  .bento-grid-toggle:active { transform: scale(.94); }
+  .bento-grid-toggle:focus-visible {
+    outline: 2px solid #111;
+    outline-offset: 2px;
   }
   .sho-bento-post {
     position: relative;
@@ -292,8 +319,11 @@
   }
   .bento-posts-skeleton {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0,1fr));
+    grid-template-columns: minmax(0,1fr);
     gap: var(--gap);
+  }
+  .bento-posts-skeleton.is-two-column {
+    grid-template-columns: repeat(2, minmax(0,1fr));
   }
   .bento-posts-skeleton-card {
     position: relative;
@@ -323,8 +353,7 @@
     font-size: 13px;
   }
   @media (min-width: 620px) {
-    .bento-posts-list { columns: 3; }
-    .bento-posts-skeleton { grid-template-columns: repeat(3, minmax(0,1fr)); }
+    .bento-posts-section { margin-top: 34px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .sho-bento-post img,
@@ -373,7 +402,10 @@
     <section class="bento-posts-section" aria-label="Sawantwadi posts">
       <div class="bento-posts-heading">
         <h2 class="bento-posts-title">From Sawantwadi</h2>
-        <span class="bento-posts-count" id="bentoPostsCount">Loading</span>
+        <div class="bento-posts-actions">
+          <button class="bento-grid-toggle" id="bentoGridToggle" type="button" aria-pressed="false" aria-label="Switch to two-column grid">Show 2×</button>
+          <span class="bento-posts-count" id="bentoPostsCount">Loading</span>
+        </div>
       </div>
       <div id="bentoPostsLoading" class="bento-posts-skeleton" aria-hidden="true">
         <span class="bento-posts-skeleton-card"></span>
