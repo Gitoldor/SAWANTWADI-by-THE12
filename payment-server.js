@@ -113,6 +113,9 @@ async function ensureSchema() {
     await queryD1("CREATE TABLE IF NOT EXISTS sho1re1_garage_vehicles (email TEXT NOT NULL COLLATE NOCASE, vehicle_id TEXT NOT NULL, unlocked_at INTEGER NOT NULL, maintenance_until INTEGER NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY(email,vehicle_id))");
     await queryD1("CREATE TABLE IF NOT EXISTS sho1re1_garage_orders (order_id TEXT PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE, vehicle_id TEXT NOT NULL, action TEXT NOT NULL, amount INTEGER NOT NULL, issued_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending')");
 
+    await queryD1("CREATE TABLE IF NOT EXISTS sho1re1_coin_ledger (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL COLLATE NOCASE, delta INTEGER NOT NULL, kind TEXT NOT NULL, reference TEXT NOT NULL UNIQUE, note TEXT NOT NULL, created_at INTEGER NOT NULL)");
+    await queryD1("CREATE INDEX IF NOT EXISTS sho1re1_coin_ledger_email_created ON sho1re1_coin_ledger(email,created_at DESC)");
+    await queryD1("CREATE TABLE IF NOT EXISTS sho1re1_coin_orders (order_id TEXT PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE, pack_id TEXT NOT NULL, coins INTEGER NOT NULL, amount INTEGER NOT NULL, issued_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending')");
   })().catch(error => { schemaReady = null; throw error; });
   return schemaReady;
 }
@@ -268,6 +271,42 @@ const server = http.createServer(async (req, res) => {
 
   try {
     await ensureSchema();
+    if (req.method === "POST" && url.pathname === "/api/coins") {
+      const body = await readBody(req);
+      const identity = await verifyGarageIdentity(body);
+      const rows = await queryD1("SELECT COALESCE(SUM(delta),0) AS balance FROM sho1re1_coin_ledger WHERE email=? COLLATE NOCASE", [identity.email]);
+      const transactions = await queryD1("SELECT delta,kind,note,created_at FROM sho1re1_coin_ledger WHERE email=? COLLATE NOCASE ORDER BY created_at DESC,id DESC LIMIT 30", [identity.email]);
+      return send(res, 200, { success:true, email:identity.email, balance:Number(rows[0]?.balance)||0, transactions:transactions.map(row=>({delta:Number(row.delta),kind:row.kind,note:row.note,createdAt:Number(row.created_at)})), topupsEnabled:process.env.COIN_TOPUPS_ENABLED==="true" });
+    }
+    if (req.method === "POST" && url.pathname === "/api/coins/orders") {
+      if (process.env.COIN_TOPUPS_ENABLED !== "true") return send(res, 403, {success:false,error:"S-Coin top-ups are not enabled yet."});
+      const body=await readBody(req),identity=await verifyGarageIdentity(body);
+      const packs={starter:{coins:100,amount:10},plus:{coins:550,amount:50},value:{coins:1200,amount:100}};
+      const pack=packs[String(body.packId||"")];
+      if(!pack)return send(res,400,{success:false,error:"Choose a valid coin pack."});
+      const gateway=await gatewayRequest("/api/create-order",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({amount:pack.amount,customer_name:identity.name,redirect_url:APP_ORIGIN+"/wallet.html?topup=return"})});
+      if(String(gateway.status||"").toLowerCase()!=="success")return send(res,502,{success:false,error:"FamGateway could not create the payment order."});
+      const d=gatewayData(gateway),orderId=String(d.order_id||""),payableAmount=Number(d.payable_amount||d.amount||0);
+      if(!orderId||!Number.isFinite(payableAmount)||payableAmount<pack.amount)return send(res,502,{success:false,error:"FamGateway returned an invalid order."});
+      const issuedAt=Date.now();
+      await queryD1("INSERT INTO sho1re1_coin_orders (order_id,email,pack_id,coins,amount,issued_at,status) VALUES (?,?,?,?,?,?,'pending')",[orderId,identity.email,String(body.packId),pack.coins,payableAmount,issuedAt]);
+      return send(res,200,{success:true,order:{orderId,checkoutUrl:String(d.checkout_url||""),upiIntent:String(d.upi_intent||""),coins:pack.coins,amount:payableAmount}});
+    }
+    if (req.method === "POST" && url.pathname === "/api/coins/verify") {
+      const body=await readBody(req),identity=await verifyGarageIdentity(body),orderId=String(body.orderId||"");
+      if(!orderId||orderId.length>100)return send(res,400,{success:false,error:"Order ID required."});
+      const rows=await queryD1("SELECT email,coins,amount,status FROM sho1re1_coin_orders WHERE order_id=? LIMIT 1",[orderId]),order=rows[0];
+      if(!order||String(order.email).toLowerCase()!==identity.email)return send(res,404,{success:false,error:"This coin order does not belong to this Google account."});
+      if(order.status==="paid")return send(res,200,{success:true,status:"paid"});
+      const verified=await authoritativeVerify(orderId);
+      if(!paidStatus(verified))return send(res,200,{success:true,status:"pending"});
+      const d=gatewayData(verified),utr=String(d.utr||d.bank_utr||d.transaction_id||"").trim(),paidAmount=Number(d.payable_amount||d.amount||0);
+      if(!utr||paidAmount!==Number(order.amount))throw Object.assign(new Error("Payment is not confirmed for the expected amount."),{status:409});
+      await queryD1("INSERT OR IGNORE INTO sho1re1_coin_ledger (email,delta,kind,reference,note,created_at) VALUES (?,?, 'topup', ?, ?, ?)",[identity.email,Number(order.coins),"topup:"+orderId,"S-Coins top-up",Math.floor(Date.now()/1000)]);
+      await queryD1("UPDATE sho1re1_coin_orders SET status='paid' WHERE order_id=?",[orderId]);
+      return send(res,200,{success:true,status:"paid",coinsAdded:Number(order.coins)});
+    }
+
     if (req.method === "POST" && url.pathname === "/api/garage") {
       const body = await readBody(req);
       const identity = await verifyGarageIdentity(body);
