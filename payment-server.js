@@ -79,40 +79,20 @@ async function ensureSchema() {
     if (!present.has("plan")) await queryD1("ALTER TABLE pro ADD COLUMN plan TEXT");
     if (!present.has("expires_at")) await queryD1("ALTER TABLE pro ADD COLUMN expires_at INTEGER");
     if (!present.has("logger")) await queryD1("ALTER TABLE pro ADD COLUMN logger TEXT");
-
-    // One-time migration: preserve existing memberships, then keep only the
-    // five fields used by the simple membership model.
     const planSources = ["business_plan_id", "personal_plan_id"].filter(name => present.has(name));
     const expirySources = ["business_expires_at", "personal_expires_at"].filter(name => present.has(name));
-    const planFallback = planSources.length
-      ? planSources.join(", ") + ", CASE WHEN enabled=1 THEN 'PRO_7D' END"
-      : "CASE WHEN enabled=1 THEN 'PRO_7D' END";
+    const planFallback = planSources.length ? planSources.join(", ") + ", CASE WHEN enabled=1 THEN 'PRO_7D' END" : "CASE WHEN enabled=1 THEN 'PRO_7D' END";
     const expiryFallback = expirySources.length ? expirySources.join(", ") : "NULL";
-    await queryD1(`UPDATE pro SET
-      plan=COALESCE(plan, ${planFallback}),
-      expires_at=COALESCE(expires_at, ${expiryFallback})
-    WHERE plan IS NULL OR expires_at IS NULL`);
-
-    // Ensure active standard PRO rows always have a seven-day expiry.
-    await queryD1(
-      "UPDATE pro SET plan=COALESCE(plan,'PRO_7D'), expires_at=COALESCE(expires_at, ?) WHERE enabled=1 AND (plan IS NULL OR (plan='PRO_7D' AND expires_at IS NULL))",
-      [Math.floor(Date.now() / 1000) + 7 * 86400]
-    );
-
-    const removable = [
-      "google_sub", "personal_plan_id", "personal_expires_at", "personal_last_order_id",
-      "business_plan_id", "business_expires_at", "business_last_order_id"
-    ];
+    await queryD1(`UPDATE pro SET plan=COALESCE(plan, ${planFallback}), expires_at=COALESCE(expires_at, ${expiryFallback}) WHERE plan IS NULL OR expires_at IS NULL`);
+    await queryD1("UPDATE pro SET plan=COALESCE(plan,'PRO_7D'), expires_at=COALESCE(expires_at, ?) WHERE enabled=1 AND (plan IS NULL OR (plan='PRO_7D' AND expires_at IS NULL))", [Math.floor(Date.now() / 1000) + 7 * 86400]);
+    const removable = ["google_sub", "personal_plan_id", "personal_expires_at", "personal_last_order_id", "business_plan_id", "business_expires_at", "business_last_order_id"];
     columns = await queryD1("PRAGMA table_info(pro)");
     const existing = new Set(columns.map(column => column.name));
-    for (const name of removable) {
-      if (existing.has(name)) await queryD1("ALTER TABLE pro DROP COLUMN " + name);
-    }
+    for (const name of removable) if (existing.has(name)) await queryD1("ALTER TABLE pro DROP COLUMN " + name);
     await queryD1("DROP TABLE IF EXISTS sho1re1_payment_orders");
     await queryD1("DROP TABLE IF EXISTS sho1re1_auth_sessions");
     await queryD1("CREATE TABLE IF NOT EXISTS sho1re1_garage_vehicles (email TEXT NOT NULL COLLATE NOCASE, vehicle_id TEXT NOT NULL, unlocked_at INTEGER NOT NULL, maintenance_until INTEGER NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY(email,vehicle_id))");
     await queryD1("CREATE TABLE IF NOT EXISTS sho1re1_garage_orders (order_id TEXT PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE, vehicle_id TEXT NOT NULL, action TEXT NOT NULL, amount INTEGER NOT NULL, issued_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending')");
-
     await queryD1("CREATE TABLE IF NOT EXISTS sho1re1_coin_ledger (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL COLLATE NOCASE, delta INTEGER NOT NULL, kind TEXT NOT NULL, reference TEXT NOT NULL UNIQUE, note TEXT NOT NULL, created_at INTEGER NOT NULL)");
     await queryD1("CREATE INDEX IF NOT EXISTS sho1re1_coin_ledger_email_created ON sho1re1_coin_ledger(email,created_at DESC)");
     await queryD1("CREATE TABLE IF NOT EXISTS sho1re1_coin_orders (order_id TEXT PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE, pack_id TEXT NOT NULL, coins INTEGER NOT NULL, amount INTEGER NOT NULL, issued_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending')");
@@ -121,347 +101,205 @@ async function ensureSchema() {
 }
 
 async function verifyGoogleCredential(token) {
-  if (typeof token !== "string" || token.length < 100 || token.length > 12000) {
-    throw Object.assign(new Error("Google sign-in required"), { status: 401 });
-  }
+  if (typeof token !== "string" || token.length < 100 || token.length > 12000) throw Object.assign(new Error("Google sign-in required"), { status: 401 });
   const response = await fetch("https://oauth2.googleapis.com/tokeninfo?id_token=" + encodeURIComponent(token));
   if (!response.ok) throw Object.assign(new Error("Google sign-in expired. Sign in again."), { status: 401 });
   const identity = await response.json();
-  if (identity.aud !== GOOGLE_CLIENT_ID || identity.email_verified !== "true" ||
-      !identity.email || !identity.sub || Number(identity.exp) * 1000 <= Date.now()) {
-    throw Object.assign(new Error("Google account could not be verified"), { status: 401 });
-  }
-  return {
-    sub: String(identity.sub),
-    email: String(identity.email).trim().toLowerCase(),
-    name: String(identity.name || "Sho1re1 user").slice(0, 80)
-  };
+  if (identity.aud !== GOOGLE_CLIENT_ID || identity.email_verified !== "true" || !identity.email || !identity.sub || Number(identity.exp) * 1000 <= Date.now()) throw Object.assign(new Error("Google account could not be verified"), { status: 401 });
+  return { sub: String(identity.sub), email: String(identity.email).trim().toLowerCase(), name: String(identity.name || "Sho1re1 user").slice(0, 80) };
 }
-
-// Garage accepts the same long-lived Sho1re1 app session used by PRO and Cloud Saves.
-// The read API validates the signed session against the supplied account email.
 async function verifyGarageIdentity(body) {
   if (body && body.credential) return verifyGoogleCredential(body.credential);
   const email = String(body && body.email || "").trim().toLowerCase();
   const sessionToken = String(body && body.sessionToken || "");
-  if (!email || !sessionToken || sessionToken.length > 12000) {
-    throw Object.assign(new Error("Saved Sho1re1 sign-in required"), { status: 401 });
-  }
+  if (!email || !sessionToken || sessionToken.length > 12000) throw Object.assign(new Error("Saved Sho1re1 sign-in required"), { status: 401 });
   let response;
   try {
-    response = await fetch("https://sawantwadi-read-api.onrender.com/pro-status", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ email, sessionToken }),
-      cache: "no-store"
-    });
-  } catch (_) {
-    throw Object.assign(new Error("Could not validate your saved Sho1re1 session. Check your connection."), { status: 503 });
-  }
+    response = await fetch("https://sawantwadi-read-api.onrender.com/pro-status", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ email, sessionToken }), cache: "no-store" });
+  } catch (_) { throw Object.assign(new Error("Could not validate your saved Sho1re1 session. Check your connection."), { status: 503 }); }
   const result = await response.json().catch(() => ({}));
-  if (!response.ok || result.success !== true ||
-      (result.email && String(result.email).trim().toLowerCase() !== email)) {
-    throw Object.assign(new Error("Your saved Sho1re1 session expired. Please sign in again."), { status: 401 });
-  }
-  return {
-    sub: String(body.sub || email),
-    email,
-    name: String(body.name || email.split("@")[0]).slice(0, 80)
-  };
+  if (!response.ok || result.success !== true || (result.email && String(result.email).trim().toLowerCase() !== email)) throw Object.assign(new Error("Your saved Sho1re1 session expired. Please sign in again."), { status: 401 });
+  return { sub: String(body.sub || email), email, name: String(body.name || email.split("@")[0]).slice(0, 80) };
 }
-
 function signContinuation(data) {
   const payload = Buffer.from(JSON.stringify(data)).toString("base64url");
   const signature = crypto.createHmac("sha256", FAMGATEWAY_API_KEY).update(payload).digest("base64url");
   return payload + "." + signature;
 }
 function verifyContinuation(token, orderId) {
-  if (typeof token !== "string" || token.length > 3000) {
-    throw Object.assign(new Error("Payment details are missing. Return to the plan page and retry."), { status: 401 });
-  }
+  if (typeof token !== "string" || token.length > 3000) throw Object.assign(new Error("Payment details are missing. Return to the plan page and retry."), { status: 401 });
   const parts = token.split(".");
   if (parts.length !== 2) throw Object.assign(new Error("Invalid payment details"), { status: 401 });
   const expected = crypto.createHmac("sha256", FAMGATEWAY_API_KEY).update(parts[0]).digest();
   let supplied;
   try { supplied = Buffer.from(parts[1], "base64url"); } catch { supplied = Buffer.alloc(0); }
-  if (supplied.length !== expected.length || !crypto.timingSafeEqual(supplied, expected)) {
-    throw Object.assign(new Error("Invalid payment details"), { status: 401 });
-  }
+  if (supplied.length !== expected.length || !crypto.timingSafeEqual(supplied, expected)) throw Object.assign(new Error("Invalid payment details"), { status: 401 });
   let data;
-  try { data = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8")); }
-  catch { throw Object.assign(new Error("Invalid payment details"), { status: 401 }); }
-  if (data.orderId !== orderId || !data.sub || !data.email || !PLANS[data.planId] ||
-      !Number.isFinite(Number(data.payableAmount)) || !Number.isFinite(Number(data.issuedAt)) ||
-      Number(data.tokenExpiresAt) * 1000 <= Date.now()) {
-    throw Object.assign(new Error("Payment session expired. Choose your plan again."), { status: 401 });
-  }
+  try { data = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8")); } catch { throw Object.assign(new Error("Invalid payment details"), { status: 401 }); }
+  if (data.orderId !== orderId || !data.sub || !data.email || !PLANS[data.planId] || !Number.isFinite(Number(data.payableAmount)) || !Number.isFinite(Number(data.issuedAt)) || Number(data.tokenExpiresAt) * 1000 <= Date.now()) throw Object.assign(new Error("Payment session expired. Choose your plan again."), { status: 401 });
   return data;
 }
-
 async function gatewayRequest(path, options = {}) {
-  const response = await fetch("https://famgateway.in" + path, {
-    ...options,
-    headers: { "X-Api-Key": FAMGATEWAY_API_KEY, Accept: "application/json", ...(options.headers || {}) }
-  });
+  const response = await fetch("https://famgateway.in" + path, { ...options, headers: { "X-Api-Key": FAMGATEWAY_API_KEY, Accept: "application/json", ...(options.headers || {}) } });
   const payload = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    console.error("FamGateway returned HTTP", response.status);
-    throw new Error("Payment gateway request failed");
-  }
+  if (!response.ok) { console.error("FamGateway returned HTTP", response.status); throw new Error("Payment gateway request failed"); }
   return payload;
 }
 function gatewayData(payload) { return payload?.data || payload || {}; }
 function paidStatus(payload) {
   const d = gatewayData(payload);
-  return String(payload?.status || d?.status || "").toLowerCase() === "success" ||
-    String(d?.payment_status || "").toLowerCase() === "success";
+  return String(payload?.status || d?.status || "").toLowerCase() === "success" || String(d?.payment_status || "").toLowerCase() === "success";
 }
-async function authoritativeVerify(orderId) {
-  return gatewayRequest("/api/verify-order.php?order_id=" + encodeURIComponent(orderId));
-}
+async function authoritativeVerify(orderId) { return gatewayRequest("/api/verify-order.php?order_id=" + encodeURIComponent(orderId)); }
 
 async function activatePaidOrder(data, verified) {
-  const d = gatewayData(verified);
-  const utr = String(d.utr || d.bank_utr || d.transaction_id || "").trim();
-  const amount = Number(d.payable_amount || d.amount || 0);
-  if (!paidStatus(verified) || !utr || amount !== Number(data.payableAmount)) {
-    throw Object.assign(new Error("Payment is not confirmed for the expected amount"), { status: 409 });
-  }
-
-  const now = Math.floor(Date.now() / 1000);
-  const plan = PLANS[data.planId];
-  const rows = await queryD1(
-    "SELECT plan,enabled,created_at,expires_at,logger FROM pro WHERE email=? COLLATE NOCASE LIMIT 1",
-    [data.email]
-  );
-  const current = rows[0] || null;
-  const orderStamp = String(data.issuedAt);
-
-  // created_at records the most recently activated checkout. This makes repeat
-  // return/poll requests idempotent without storing a separate order table.
+  const d = gatewayData(verified), utr = String(d.utr || d.bank_utr || d.transaction_id || "").trim(), amount = Number(d.payable_amount || d.amount || 0);
+  if (!paidStatus(verified) || !utr || amount !== Number(data.payableAmount)) throw Object.assign(new Error("Payment is not confirmed for the expected amount"), { status: 409 });
+  const now = Math.floor(Date.now() / 1000), plan = PLANS[data.planId];
+  const rows = await queryD1("SELECT plan,enabled,created_at,expires_at,logger FROM pro WHERE email=? COLLATE NOCASE LIMIT 1", [data.email]);
+  const current = rows[0] || null, orderStamp = String(data.issuedAt);
   if (current && String(current.created_at) === orderStamp) {
     const expiry = Number(current.expires_at) || 0;
     return { active: Number(current.enabled) === 1 && expiry > now, planId: current.plan, expiresAt: expiry ? new Date(expiry * 1000).toISOString() : null };
   }
-
-  const oldExpiry = current && Number(current.enabled) === 1 ? Number(current.expires_at) || 0 : 0;
-  const expiry = Math.max(now, oldExpiry) + plan.days * 86400;
-
-  if (current) {
-    await queryD1(
-      "UPDATE pro SET plan=?,enabled=1,created_at=?,expires_at=?,logger=? WHERE email=? COLLATE NOCASE",
-      [data.planId, orderStamp, expiry, data.sub, data.email]
-    );
-  } else {
-    await queryD1(
-      "INSERT INTO pro (email,plan,enabled,created_at,expires_at,logger) VALUES (?,?,1,?,?,?) ON CONFLICT(email) DO UPDATE SET plan=excluded.plan,enabled=1,created_at=excluded.created_at,expires_at=excluded.expires_at,logger=excluded.logger",
-      [data.email, data.planId, orderStamp, expiry, data.sub]
-    );
-  }
+  const oldExpiry = current && Number(current.enabled) === 1 ? Number(current.expires_at) || 0 : 0, expiry = Math.max(now, oldExpiry) + plan.days * 86400;
+  if (current) await queryD1("UPDATE pro SET plan=?,enabled=1,created_at=?,expires_at=?,logger=? WHERE email=? COLLATE NOCASE", [data.planId, orderStamp, expiry, data.sub, data.email]);
+  else await queryD1("INSERT INTO pro (email,plan,enabled,created_at,expires_at,logger) VALUES (?,?,1,?,?,?) ON CONFLICT(email) DO UPDATE SET plan=excluded.plan,enabled=1,created_at=excluded.created_at,expires_at=excluded.expires_at,logger=excluded.logger", [data.email, data.planId, orderStamp, expiry, data.sub]);
   return { active: true, planId: data.planId, expiresAt: new Date(expiry * 1000).toISOString() };
 }
 
 const server = http.createServer(async (req, res) => {
   if (req.method === "OPTIONS") { res.writeHead(204, cors); return res.end(); }
   const url = new URL(req.url || "/", "http://localhost");
-  if (req.method === "GET" && url.pathname === "/health") {
-    return send(res, 200, { success: true, service: "sho1re1-payments", configured: configured() });
-  }
+  if (req.method === "GET" && url.pathname === "/health") return send(res, 200, { success: true, service: "sho1re1-payments", configured: configured() });
   if (!configured()) return send(res, 503, { success: false, error: "Payment service is not configured" });
-
   try {
     await ensureSchema();
     if (req.method === "POST" && url.pathname === "/api/coins") {
-      const body = await readBody(req);
-      const identity = await verifyGarageIdentity(body);
+      const body = await readBody(req), identity = await verifyGarageIdentity(body);
+      // Give each Google account its welcome grant exactly once. The unique
+      // ledger reference makes retries and simultaneous requests safe.
+      await queryD1("INSERT OR IGNORE INTO sho1re1_coin_ledger (email,delta,kind,reference,note,created_at) VALUES (?,100,'welcome',?,?,?)", [identity.email, "welcome:100:" + identity.email, "Welcome gift - 100 S-Coins", Math.floor(Date.now() / 1000)]);
       const rows = await queryD1("SELECT COALESCE(SUM(delta),0) AS balance FROM sho1re1_coin_ledger WHERE email=? COLLATE NOCASE", [identity.email]);
       const transactions = await queryD1("SELECT delta,kind,note,created_at FROM sho1re1_coin_ledger WHERE email=? COLLATE NOCASE ORDER BY created_at DESC,id DESC LIMIT 30", [identity.email]);
-      return send(res, 200, { success:true, email:identity.email, balance:Number(rows[0]?.balance)||0, transactions:transactions.map(row=>({delta:Number(row.delta),kind:row.kind,note:row.note,createdAt:Number(row.created_at)})), topupsEnabled:process.env.COIN_TOPUPS_ENABLED==="true" });
+      return send(res, 200, { success: true, email: identity.email, balance: Number(rows[0]?.balance) || 0, transactions: transactions.map(row => ({ delta: Number(row.delta), kind: row.kind, note: row.note, createdAt: Number(row.created_at) })), topupsEnabled: process.env.COIN_TOPUPS_ENABLED === "true" });
     }
     if (req.method === "POST" && url.pathname === "/api/coins/orders") {
-      if (process.env.COIN_TOPUPS_ENABLED !== "true") return send(res, 403, {success:false,error:"S-Coin top-ups are not enabled yet."});
-      const body=await readBody(req),identity=await verifyGarageIdentity(body);
-      const packs={starter:{coins:100,amount:10},plus:{coins:550,amount:50},value:{coins:1200,amount:100}};
-      const pack=packs[String(body.packId||"")];
-      if(!pack)return send(res,400,{success:false,error:"Choose a valid coin pack."});
-      const gateway=await gatewayRequest("/api/create-order",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({amount:pack.amount,customer_name:identity.name,redirect_url:APP_ORIGIN+"/wallet.html?topup=return"})});
-      if(String(gateway.status||"").toLowerCase()!=="success")return send(res,502,{success:false,error:"FamGateway could not create the payment order."});
-      const d=gatewayData(gateway),orderId=String(d.order_id||""),payableAmount=Number(d.payable_amount||d.amount||0);
-      if(!orderId||!Number.isFinite(payableAmount)||payableAmount<pack.amount)return send(res,502,{success:false,error:"FamGateway returned an invalid order."});
-      const issuedAt=Date.now();
-      await queryD1("INSERT INTO sho1re1_coin_orders (order_id,email,pack_id,coins,amount,issued_at,status) VALUES (?,?,?,?,?,?,'pending')",[orderId,identity.email,String(body.packId),pack.coins,payableAmount,issuedAt]);
-      return send(res,200,{success:true,order:{orderId,checkoutUrl:String(d.checkout_url||""),upiIntent:String(d.upi_intent||""),coins:pack.coins,amount:payableAmount}});
+      if (process.env.COIN_TOPUPS_ENABLED !== "true") return send(res, 403, { success: false, error: "S-Coin top-ups are not enabled yet." });
+      const body = await readBody(req), identity = await verifyGarageIdentity(body);
+      const packs = { starter: { coins: 100, amount: 10 }, plus: { coins: 550, amount: 50 }, value: { coins: 1200, amount: 100 } }, pack = packs[String(body.packId || "")];
+      if (!pack) return send(res, 400, { success: false, error: "Choose a valid coin pack." });
+      const gateway = await gatewayRequest("/api/create-order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ amount: pack.amount, customer_name: identity.name, redirect_url: APP_ORIGIN + "/wallet.html?topup=return" }) });
+      if (String(gateway.status || "").toLowerCase() !== "success") return send(res, 502, { success: false, error: "FamGateway could not create the payment order." });
+      const d = gatewayData(gateway), orderId = String(d.order_id || ""), payableAmount = Number(d.payable_amount || d.amount || 0);
+      if (!orderId || !Number.isFinite(payableAmount) || payableAmount < pack.amount) return send(res, 502, { success: false, error: "FamGateway returned an invalid order." });
+      const issuedAt = Date.now();
+      await queryD1("INSERT INTO sho1re1_coin_orders (order_id,email,pack_id,coins,amount,issued_at,status) VALUES (?,?,?,?,?,?,'pending')", [orderId, identity.email, String(body.packId), pack.coins, payableAmount, issuedAt]);
+      return send(res, 200, { success: true, order: { orderId, checkoutUrl: String(d.checkout_url || ""), upiIntent: String(d.upi_intent || ""), coins: pack.coins, amount: payableAmount } });
     }
     if (req.method === "POST" && url.pathname === "/api/coins/verify") {
-      const body=await readBody(req),identity=await verifyGarageIdentity(body),orderId=String(body.orderId||"");
-      if(!orderId||orderId.length>100)return send(res,400,{success:false,error:"Order ID required."});
-      const rows=await queryD1("SELECT email,coins,amount,status FROM sho1re1_coin_orders WHERE order_id=? LIMIT 1",[orderId]),order=rows[0];
-      if(!order||String(order.email).toLowerCase()!==identity.email)return send(res,404,{success:false,error:"This coin order does not belong to this Google account."});
-      if(order.status==="paid")return send(res,200,{success:true,status:"paid"});
-      const verified=await authoritativeVerify(orderId);
-      if(!paidStatus(verified))return send(res,200,{success:true,status:"pending"});
-      const d=gatewayData(verified),utr=String(d.utr||d.bank_utr||d.transaction_id||"").trim(),paidAmount=Number(d.payable_amount||d.amount||0);
-      if(!utr||paidAmount!==Number(order.amount))throw Object.assign(new Error("Payment is not confirmed for the expected amount."),{status:409});
-      await queryD1("INSERT OR IGNORE INTO sho1re1_coin_ledger (email,delta,kind,reference,note,created_at) VALUES (?,?, 'topup', ?, ?, ?)",[identity.email,Number(order.coins),"topup:"+orderId,"S-Coins top-up",Math.floor(Date.now()/1000)]);
-      await queryD1("UPDATE sho1re1_coin_orders SET status='paid' WHERE order_id=?",[orderId]);
-      return send(res,200,{success:true,status:"paid",coinsAdded:Number(order.coins)});
+      const body = await readBody(req), identity = await verifyGarageIdentity(body), orderId = String(body.orderId || "");
+      if (!orderId || orderId.length > 100) return send(res, 400, { success: false, error: "Order ID required." });
+      const rows = await queryD1("SELECT email,coins,amount,status FROM sho1re1_coin_orders WHERE order_id=? LIMIT 1", [orderId]), order = rows[0];
+      if (!order || String(order.email).toLowerCase() !== identity.email) return send(res, 404, { success: false, error: "This coin order does not belong to this Google account." });
+      if (order.status === "paid") return send(res, 200, { success: true, status: "paid" });
+      const verified = await authoritativeVerify(orderId);
+      if (!paidStatus(verified)) return send(res, 200, { success: true, status: "pending" });
+      const d = gatewayData(verified), utr = String(d.utr || d.bank_utr || d.transaction_id || "").trim(), paidAmount = Number(d.payable_amount || d.amount || 0);
+      if (!utr || paidAmount !== Number(order.amount)) throw Object.assign(new Error("Payment is not confirmed for the expected amount."), { status: 409 });
+      await queryD1("INSERT OR IGNORE INTO sho1re1_coin_ledger (email,delta,kind,reference,note,created_at) VALUES (?,?, 'topup', ?, ?, ?)", [identity.email, Number(order.coins), "topup:" + orderId, "S-Coins top-up", Math.floor(Date.now() / 1000)]);
+      await queryD1("UPDATE sho1re1_coin_orders SET status='paid' WHERE order_id=?", [orderId]);
+      return send(res, 200, { success: true, status: "paid", coinsAdded: Number(order.coins) });
     }
 
     if (req.method === "POST" && url.pathname === "/api/garage") {
-      const body = await readBody(req);
-      const identity = await verifyGarageIdentity(body);
-      const rows = await queryD1("SELECT vehicle_id,unlocked_at,maintenance_until,updated_at FROM sho1re1_garage_vehicles WHERE email=? COLLATE NOCASE ORDER BY unlocked_at ASC",[identity.email]);
-      const now=Math.floor(Date.now()/1000);
-      return send(res,200,{success:true,email:identity.email,cars:GARAGE_CARS,owned:rows.map(row=>({vehicleId:row.vehicle_id,unlockedAt:Number(row.unlocked_at),maintenanceUntil:Number(row.maintenance_until),active:Number(row.maintenance_until)>now}))});
+      const body = await readBody(req), identity = await verifyGarageIdentity(body);
+      const rows = await queryD1("SELECT vehicle_id,unlocked_at,maintenance_until,updated_at FROM sho1re1_garage_vehicles WHERE email=? COLLATE NOCASE ORDER BY unlocked_at ASC", [identity.email]), now = Math.floor(Date.now() / 1000);
+      return send(res, 200, { success: true, email: identity.email, cars: GARAGE_CARS, owned: rows.map(row => ({ vehicleId: row.vehicle_id, unlockedAt: Number(row.unlocked_at), maintenanceUntil: Number(row.maintenance_until), active: Number(row.maintenance_until) > now })) });
     }
     if (req.method === "POST" && url.pathname === "/api/garage/orders") {
-      const body=await readBody(req),identity=await verifyGarageIdentity(body);
-      const vehicleId=String(body.vehicleId||""),action=String(body.action||""),vehicle=GARAGE_CARS[vehicleId];
-      if(!vehicle||!["unlock","maintenance"].includes(action))return send(res,400,{success:false,error:"Invalid garage purchase"});
-      const owned=await queryD1("SELECT vehicle_id FROM sho1re1_garage_vehicles WHERE email=? COLLATE NOCASE AND vehicle_id=? LIMIT 1",[identity.email,vehicleId]);
-      if(action==="maintenance"&&!owned.length)return send(res,404,{success:false,error:"Unlock this car first"});
-      if(action==="unlock"&&owned.length)return send(res,409,{success:false,error:"This car is already unlocked. Pay its maintenance instead."});
-      const gateway=await gatewayRequest("/api/create-order",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({amount:vehicle.amount,customer_name:identity.name,redirect_url:APP_ORIGIN+"/?garage=return"})});
-      if(String(gateway.status||"").toLowerCase()!=="success")return send(res,502,{success:false,error:"Gateway could not create the payment order"});
-      const d=gatewayData(gateway),orderId=String(d.order_id||""),payableAmount=Number(d.payable_amount||d.amount||0);
-      if(!orderId||!Number.isFinite(payableAmount)||payableAmount<vehicle.amount)return send(res,502,{success:false,error:"Gateway returned an unexpected amount"});
-      const issuedAt=Date.now(),token=signContinuation({orderId,sub:identity.sub,email:identity.email,vehicleId,action,payableAmount,issuedAt,tokenExpiresAt:Math.floor(Date.now()/1000)+86400});
-      await queryD1("INSERT INTO sho1re1_garage_orders (order_id,email,vehicle_id,action,amount,issued_at,status) VALUES (?,?,?,?,?,?,'pending')",[orderId,identity.email,vehicleId,action,payableAmount,issuedAt]);
-      return send(res,200,{success:true,order:{orderId,vehicleId,action,amount:payableAmount,checkoutUrl:String(d.checkout_url||""),qrUrl:String(d.qr_url||""),upiIntent:String(d.upi_intent||""),continuationToken:token,expiresAt:d.expires_at_ist||null}});
+      const body = await readBody(req), identity = await verifyGarageIdentity(body), vehicleId = String(body.vehicleId || ""), action = String(body.action || ""), vehicle = GARAGE_CARS[vehicleId];
+      if (!vehicle || !["unlock", "maintenance"].includes(action)) return send(res, 400, { success: false, error: "Invalid garage purchase" });
+      const owned = await queryD1("SELECT vehicle_id FROM sho1re1_garage_vehicles WHERE email=? COLLATE NOCASE AND vehicle_id=? LIMIT 1", [identity.email, vehicleId]);
+      if (action === "maintenance" && !owned.length) return send(res, 404, { success: false, error: "Unlock this car first" });
+      if (action === "unlock" && owned.length) return send(res, 409, { success: false, error: "This car is already unlocked. Pay its maintenance instead." });
+      const gateway = await gatewayRequest("/api/create-order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ amount: vehicle.amount, customer_name: identity.name, redirect_url: APP_ORIGIN + "/?garage=return" }) });
+      if (String(gateway.status || "").toLowerCase() !== "success") return send(res, 502, { success: false, error: "Gateway could not create the payment order" });
+      const d = gatewayData(gateway), orderId = String(d.order_id || ""), payableAmount = Number(d.payable_amount || d.amount || 0);
+      if (!orderId || !Number.isFinite(payableAmount) || payableAmount < vehicle.amount) return send(res, 502, { success: false, error: "Gateway returned an unexpected amount" });
+      const issuedAt = Date.now(), token = signContinuation({ orderId, sub: identity.sub, email: identity.email, vehicleId, action, payableAmount, issuedAt, tokenExpiresAt: Math.floor(Date.now() / 1000) + 86400 });
+      await queryD1("INSERT INTO sho1re1_garage_orders (order_id,email,vehicle_id,action,amount,issued_at,status) VALUES (?,?,?,?,?,?,'pending')", [orderId, identity.email, vehicleId, action, payableAmount, issuedAt]);
+      return send(res, 200, { success: true, order: { orderId, vehicleId, action, amount: payableAmount, checkoutUrl: String(d.checkout_url || ""), qrUrl: String(d.qr_url || ""), upiIntent: String(d.upi_intent || ""), continuationToken: token, expiresAt: d.expires_at_ist || null } });
     }
     if (req.method === "POST" && url.pathname === "/api/garage/verify") {
-      const body=await readBody(req),orderId=String(body.orderId||"");
-      if(!orderId||orderId.length>100)return send(res,400,{success:false,error:"Order ID required"});
-      const parts=String(body.continuationToken||"").split(".");
-      if(parts.length!==2)throw Object.assign(new Error("Invalid garage payment details"),{status:401});
-      const expected=crypto.createHmac("sha256",FAMGATEWAY_API_KEY).update(parts[0]).digest(),supplied=Buffer.from(parts[1],"base64url");
-      if(supplied.length!==expected.length||!crypto.timingSafeEqual(supplied,expected))throw Object.assign(new Error("Invalid garage payment details"),{status:401});
-      let data;try{data=JSON.parse(Buffer.from(parts[0],"base64url").toString("utf8"))}catch{throw Object.assign(new Error("Invalid garage payment details"),{status:401})}
-      const vehicle=GARAGE_CARS[data.vehicleId];
-      if(data.orderId!==orderId||!vehicle||!["unlock","maintenance"].includes(data.action)||!data.email||!data.sub||Number(data.payableAmount)<vehicle.amount||Number(data.tokenExpiresAt)*1000<=Date.now())throw Object.assign(new Error("Garage payment session expired"),{status:401});
-      const orders=await queryD1("SELECT email,vehicle_id,action,amount,issued_at,status FROM sho1re1_garage_orders WHERE order_id=? LIMIT 1",[orderId]),order=orders[0];
-      if(!order||String(order.email).toLowerCase()!==String(data.email).toLowerCase()||order.vehicle_id!==data.vehicleId||order.action!==data.action||Number(order.amount)!==Number(data.payableAmount)||Number(order.issued_at)!==Number(data.issuedAt))throw Object.assign(new Error("Garage order does not match this account"),{status:403});
-      if(order.status==="paid"){
-        const rows=await queryD1("SELECT maintenance_until FROM sho1re1_garage_vehicles WHERE email=? COLLATE NOCASE AND vehicle_id=? LIMIT 1",[data.email,data.vehicleId]);
-        return send(res,200,{success:true,status:"paid",vehicleId:data.vehicleId,maintenanceUntil:Number(rows[0]?.maintenance_until)||0});
+      const body = await readBody(req), orderId = String(body.orderId || "");
+      if (!orderId || orderId.length > 100) return send(res, 400, { success: false, error: "Order ID required" });
+      const parts = String(body.continuationToken || "").split(".");
+      if (parts.length !== 2) throw Object.assign(new Error("Invalid garage payment details"), { status: 401 });
+      const expected = crypto.createHmac("sha256", FAMGATEWAY_API_KEY).update(parts[0]).digest(), supplied = Buffer.from(parts[1], "base64url");
+      if (supplied.length !== expected.length || !crypto.timingSafeEqual(supplied, expected)) throw Object.assign(new Error("Invalid garage payment details"), { status: 401 });
+      let data; try { data = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8")); } catch { throw Object.assign(new Error("Invalid garage payment details"), { status: 401 }); }
+      const vehicle = GARAGE_CARS[data.vehicleId];
+      if (data.orderId !== orderId || !vehicle || !["unlock", "maintenance"].includes(data.action) || !data.email || !data.sub || Number(data.payableAmount) < vehicle.amount || Number(data.tokenExpiresAt) * 1000 <= Date.now()) throw Object.assign(new Error("Garage payment session expired"), { status: 401 });
+      const orders = await queryD1("SELECT email,vehicle_id,action,amount,issued_at,status FROM sho1re1_garage_orders WHERE order_id=? LIMIT 1", [orderId]), order = orders[0];
+      if (!order || String(order.email).toLowerCase() !== String(data.email).toLowerCase() || order.vehicle_id !== data.vehicleId || order.action !== data.action || Number(order.amount) !== Number(data.payableAmount) || Number(order.issued_at) !== Number(data.issuedAt)) throw Object.assign(new Error("Garage order does not match this account"), { status: 403 });
+      if (order.status === "paid") {
+        const rows = await queryD1("SELECT maintenance_until FROM sho1re1_garage_vehicles WHERE email=? COLLATE NOCASE AND vehicle_id=? LIMIT 1", [data.email, data.vehicleId]);
+        return send(res, 200, { success: true, status: "paid", vehicleId: data.vehicleId, maintenanceUntil: Number(rows[0]?.maintenance_until) || 0 });
       }
-      const verified=await authoritativeVerify(orderId);
-      if(!paidStatus(verified))return send(res,200,{success:true,status:"pending"});
-      const d=gatewayData(verified),utr=String(d.utr||d.bank_utr||d.transaction_id||"").trim(),paidAmount=Number(d.payable_amount||d.amount||0);
-      if(!utr||paidAmount!==Number(data.payableAmount))throw Object.assign(new Error("Payment is not confirmed for the expected amount"),{status:409});
-      const now=Math.floor(Date.now()/1000),rows=await queryD1("SELECT maintenance_until FROM sho1re1_garage_vehicles WHERE email=? COLLATE NOCASE AND vehicle_id=? LIMIT 1",[data.email,data.vehicleId]),current=rows[0];
-      if(data.action==="unlock"&&current)throw Object.assign(new Error("This car is already unlocked"),{status:409});
-      if(data.action==="maintenance"&&!current)throw Object.assign(new Error("This car is not unlocked"),{status:404});
-      const until=data.action==="unlock"?now+30*86400:Math.max(now,Number(current.maintenance_until)||0)+30*86400;
-      if(data.action==="unlock")await queryD1("INSERT INTO sho1re1_garage_vehicles (email,vehicle_id,unlocked_at,maintenance_until,updated_at) VALUES (?,?,?,?,?)",[data.email,data.vehicleId,now,until,now]);
-      else await queryD1("UPDATE sho1re1_garage_vehicles SET maintenance_until=?,updated_at=? WHERE email=? COLLATE NOCASE AND vehicle_id=?",[until,now,data.email,data.vehicleId]);
-      await queryD1("UPDATE sho1re1_garage_orders SET status='paid' WHERE order_id=?",[orderId]);
-      return send(res,200,{success:true,status:"paid",vehicleId:data.vehicleId,maintenanceUntil:until});
+      const verified = await authoritativeVerify(orderId);
+      if (!paidStatus(verified)) return send(res, 200, { success: true, status: "pending" });
+      const d = gatewayData(verified), utr = String(d.utr || d.bank_utr || d.transaction_id || "").trim(), paidAmount = Number(d.payable_amount || d.amount || 0);
+      if (!utr || paidAmount !== Number(data.payableAmount)) throw Object.assign(new Error("Payment is not confirmed for the expected amount"), { status: 409 });
+      const now = Math.floor(Date.now() / 1000), rows = await queryD1("SELECT maintenance_until FROM sho1re1_garage_vehicles WHERE email=? COLLATE NOCASE AND vehicle_id=? LIMIT 1", [data.email, data.vehicleId]), current = rows[0];
+      if (data.action === "unlock" && current) throw Object.assign(new Error("This car is already unlocked"), { status: 409 });
+      if (data.action === "maintenance" && !current) throw Object.assign(new Error("This car is not unlocked"), { status: 404 });
+      const until = data.action === "unlock" ? now + 30 * 86400 : Math.max(now, Number(current.maintenance_until) || 0) + 30 * 86400;
+      if (data.action === "unlock") await queryD1("INSERT INTO sho1re1_garage_vehicles (email,vehicle_id,unlocked_at,maintenance_until,updated_at) VALUES (?,?,?,?,?)", [data.email, data.vehicleId, now, until, now]);
+      else await queryD1("UPDATE sho1re1_garage_vehicles SET maintenance_until=?,updated_at=? WHERE email=? COLLATE NOCASE AND vehicle_id=?", [until, now, data.email, data.vehicleId]);
+      await queryD1("UPDATE sho1re1_garage_orders SET status='paid' WHERE order_id=?", [orderId]);
+      return send(res, 200, { success: true, status: "paid", vehicleId: data.vehicleId, maintenanceUntil: until });
     }
 
     if (req.method === "POST" && url.pathname === "/api/orders") {
-      const body = await readBody(req);
-      const identity = await verifyGoogleCredential(body.credential);
-      const planId = String(body.planId || "");
-      const plan = PLANS[planId];
+      const body = await readBody(req), identity = await verifyGoogleCredential(body.credential), planId = String(body.planId || ""), plan = PLANS[planId];
       if (!plan) return send(res, 400, { success: false, error: "Unknown plan" });
-
-      const gateway = await gatewayRequest("/api/create-order", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          amount: plan.amount,
-          customer_name: identity.name,
-          redirect_url: APP_ORIGIN + "/pro.html?payment=return"
-        })
-      });
-      if (String(gateway.status || "").toLowerCase() !== "success") {
-        return send(res, 502, { success: false, error: "Gateway could not create the payment order" });
-      }
-      const d = gatewayData(gateway);
-      const orderId = String(d.order_id || "");
-      const payableAmount = Number(d.payable_amount || d.amount || 0);
-      if (!orderId || !Number.isFinite(payableAmount) || payableAmount < plan.amount) {
-        return send(res, 502, { success: false, error: "Gateway returned an invalid order" });
-      }
-      const issuedAt = Date.now();
-      const continuationToken = signContinuation({
-        orderId, sub: identity.sub, email: identity.email, planId,
-        payableAmount, issuedAt, tokenExpiresAt: Math.floor(Date.now() / 1000) + 7 * 86400
-      });
-      return send(res, 200, {
-        success: true,
-        order: {
-          orderId, planId, baseAmount: plan.amount, payableAmount,
-          checkoutUrl: String(d.checkout_url || ""),
-          qrUrl: String(d.qr_url || ""),
-          upiIntent: String(d.upi_intent || ""),
-          continuationToken,
-          expiresAt: d.expires_at_ist || null
-        }
-      });
+      const gateway = await gatewayRequest("/api/create-order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ amount: plan.amount, customer_name: identity.name, redirect_url: APP_ORIGIN + "/pro.html?payment=return" }) });
+      if (String(gateway.status || "").toLowerCase() !== "success") return send(res, 502, { success: false, error: "Gateway could not create the payment order" });
+      const d = gatewayData(gateway), orderId = String(d.order_id || ""), payableAmount = Number(d.payable_amount || d.amount || 0);
+      if (!orderId || !Number.isFinite(payableAmount) || payableAmount < plan.amount) return send(res, 502, { success: false, error: "Gateway returned an invalid order" });
+      const issuedAt = Date.now(), continuationToken = signContinuation({ orderId, sub: identity.sub, email: identity.email, planId, payableAmount, issuedAt, tokenExpiresAt: Math.floor(Date.now() / 1000) + 7 * 86400 });
+      return send(res, 200, { success: true, order: { orderId, planId, baseAmount: plan.amount, payableAmount, checkoutUrl: String(d.checkout_url || ""), qrUrl: String(d.qr_url || ""), upiIntent: String(d.upi_intent || ""), continuationToken, expiresAt: d.expires_at_ist || null } });
     }
-
     if (req.method === "POST" && url.pathname === "/api/verify") {
-      const body = await readBody(req);
-      const orderId = String(body.orderId || "");
+      const body = await readBody(req), orderId = String(body.orderId || "");
       if (!orderId || orderId.length > 100) return send(res, 400, { success: false, error: "Order ID required" });
-      const data = verifyContinuation(body.continuationToken, orderId);
-      const verified = await authoritativeVerify(orderId);
+      const data = verifyContinuation(body.continuationToken, orderId), verified = await authoritativeVerify(orderId);
       if (!paidStatus(verified)) return send(res, 200, { success: true, status: "pending" });
       const activation = await activatePaidOrder(data, verified);
       return send(res, 200, { success: true, status: "paid", activation });
     }
-
     if (req.method === "POST" && url.pathname === "/api/subscription") {
       const body = await readBody(req);
-      let identity = null;
-      if (body.credential) identity = await verifyGoogleCredential(body.credential);
-      else identity = await verifyGarageIdentity(body);
-      const email = String(identity?.email || body.email || "").trim().toLowerCase();
-      const logger = String(identity?.sub || body.logger || "");
-      if (!email || !logger || logger.length > 200) {
-        throw Object.assign(new Error("Saved Google account details are missing"), { status: 401 });
-      }
-      const rows = await queryD1(
-        "SELECT plan,enabled,created_at,expires_at,logger FROM pro WHERE email=? COLLATE NOCASE LIMIT 1",
-        [email]
-      );
-      const row = rows[0] || null;
-      const now = Math.floor(Date.now() / 1000);
-      if (!row) {
-        return send(res, 200, { success: true, email, subscriptions: [] });
-      }
-      if (row.logger && row.logger !== logger) {
-        throw Object.assign(new Error("This membership belongs to a different Google account"), { status: 403 });
-      }
+      let identity = body.credential ? await verifyGoogleCredential(body.credential) : await verifyGarageIdentity(body);
+      const email = String(identity?.email || body.email || "").trim().toLowerCase(), logger = String(identity?.sub || body.logger || "");
+      if (!email || !logger || logger.length > 200) throw Object.assign(new Error("Saved Google account details are missing"), { status: 401 });
+      const rows = await queryD1("SELECT plan,enabled,created_at,expires_at,logger FROM pro WHERE email=? COLLATE NOCASE LIMIT 1", [email]), row = rows[0] || null, now = Math.floor(Date.now() / 1000);
+      if (!row) return send(res, 200, { success: true, email, subscriptions: [] });
+      if (row.logger && row.logger !== logger) throw Object.assign(new Error("This membership belongs to a different Google account"), { status: 403 });
       if (!row.logger) {
-        if (!identity || identity.email !== email) {
-          throw Object.assign(new Error("Sign in once to link this existing membership to your Google account"), { status: 401 });
-        }
+        if (!identity || identity.email !== email) throw Object.assign(new Error("Sign in once to link this existing membership to your Google account"), { status: 401 });
         await queryD1("UPDATE pro SET logger=? WHERE email=? COLLATE NOCASE", [logger, email]);
       }
       const expiry = row.expires_at == null ? 0 : Number(row.expires_at);
-      if (Number(row.enabled) !== 1) {
-        return send(res, 200, { success: true, email, subscriptions: [] });
-      }
-      if (expiry && expiry <= now) {
-        await queryD1("UPDATE pro SET enabled=0 WHERE email=? COLLATE NOCASE", [email]);
-        return send(res, 200, { success: true, email, subscriptions: [] });
-      }
-      const subscriptions = [{
-        family: row.plan && row.plan.startsWith("BUSINESS_") ? "BUSINESS" : "PERSONAL",
-        planId: row.plan || "PRO_7D",
-        expiresAt: expiry ? new Date(expiry * 1000).toISOString() : null
-      }];
-      return send(res, 200, { success: true, email, subscriptions });
+      if (Number(row.enabled) !== 1) return send(res, 200, { success: true, email, subscriptions: [] });
+      if (expiry && expiry <= now) { await queryD1("UPDATE pro SET enabled=0 WHERE email=? COLLATE NOCASE", [email]); return send(res, 200, { success: true, email, subscriptions: [] }); }
+      return send(res, 200, { success: true, email, subscriptions: [{ family: row.plan && row.plan.startsWith("BUSINESS_") ? "BUSINESS" : "PERSONAL", planId: row.plan || "PRO_7D", expiresAt: expiry ? new Date(expiry * 1000).toISOString() : null }] });
     }
-
     return send(res, 404, { success: false, error: "Not found" });
   } catch (error) {
     console.error("Payment API error:", error.message);
     return send(res, error.status || 500, { success: false, error: error.message || "Payment service error" });
   }
 });
-
 server.listen(PORT, () => console.log("Sho1re1 simple payment service listening on", PORT));
