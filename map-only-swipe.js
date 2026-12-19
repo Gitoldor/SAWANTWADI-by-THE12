@@ -1088,10 +1088,15 @@
   // The category grid is tucked away and the From Sawantwadi feed rises below
   // the search field. The feed itself receives search queries from the parent.
   window.Sho1re1EnterDockSearchFocus = function () {
-    if (document.body.classList.contains('sho-map-only')) return false;
-    setExploreExpanded(true);
-    document.body.classList.add('sho-dock-search-focus');
+    const body = document.body;
+    // Search focus is a layer above the already-expanded dock. Do not call
+    // setExploreExpanded(true) here: that would reset the underlying carousel
+    // state and make clearing the search close the entire Explore surface.
+    if (body.classList.contains('sho-map-only') ||
+        !body.classList.contains('sho-explore-expanded')) return false;
+    body.classList.add('sho-dock-search-focus');
     window.dispatchEvent(new CustomEvent('sho1re1-search-focus-change', { detail: { active: true } }));
+
     const bentoFrame = document.getElementById('sho-explore-bento-embed');
     const sendBentoFocusState = function () {
       if (!bentoFrame || !bentoFrame.contentWindow) return;
@@ -1116,8 +1121,23 @@
   };
 
   window.Sho1re1ExitDockSearchFocus = function () {
-    if (!document.body.classList.contains('sho-dock-search-focus')) return false;
-    setExploreExpanded(false);
+    const body = document.body;
+    if (!body.classList.contains('sho-dock-search-focus')) return false;
+
+    // Leave the main Explore dock open. Only reverse the search-focus layer,
+    // restore Bento categories, and bring the carousel back to its docked rail.
+    body.classList.remove('sho-dock-search-focus');
+    const bentoFrame = document.getElementById('sho-explore-bento-embed');
+    if (bentoFrame && bentoFrame.contentWindow) {
+      try {
+        bentoFrame.contentWindow.postMessage(
+          { type: 'sho-bento-search-state', active: false, query: '' },
+          location.origin
+        );
+      } catch (_) {}
+    }
+    window.dispatchEvent(new CustomEvent('sho1re1-search-focus-change', { detail: { active: false } }));
+    syncExploreBentoPosition(false);
     return true;
   };
 
