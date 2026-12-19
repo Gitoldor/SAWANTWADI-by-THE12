@@ -273,8 +273,8 @@ const server = http.createServer(async (req, res) => {
       const rows = await queryD1("SELECT withdrawal_id,email,coins,expires_at,status FROM coin_withdrawals WHERE code_hash=? LIMIT 1", [codeHash]), item = rows[0];
       if (!item) return send(res, 404, { success: false, error: "This redeem link is invalid." });
       if (String(item.email).toLowerCase() !== identity.email) return send(res, 403, { success: false, error: "This link belongs to a different Google account." });
-      if (Number(item.expires_at) <= now) return send(res, 410, { success: false, error: "This redeem link has expired." });
       if (item.status === "claimed" && item.claim_id) return send(res, 200, { success: true, claim: { claimId: item.claim_id, email: identity.email, coins: Number(item.coins), status: "claimed", claimedAt: Number(item.claimed_at) || now, repeated: true } });
+      if (Number(item.expires_at) <= now) return send(res, 410, { success: false, error: "This redeem link has expired." });
       if (item.status !== "pending") return send(res, 409, { success: false, error: "This redeem link has already been used." });
       const claimId = crypto.randomUUID();
       const confirmed = await queryD1("UPDATE coin_withdrawals SET status='claimed',claimed_at=?,claim_id=? WHERE withdrawal_id=? AND email=? COLLATE NOCASE AND status='pending' AND expires_at>? RETURNING coins,claim_id", [now,claimId,item.withdrawal_id,identity.email,now]);
