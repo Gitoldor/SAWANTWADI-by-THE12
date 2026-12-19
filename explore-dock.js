@@ -70,6 +70,26 @@
       66%  { scale: 1.026 .955; }
       100% { scale: 1 1; }
     }
+    /* A second, working search pill emerges from the dock as it forms. */
+    #custom-explore-bar-root .sho-explore-dock-search {
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 10px);
+      z-index: 8;
+      height: 55px;
+      box-sizing: border-box;
+      transform: translate3d(-50%, 65px, 0) scale(.88);
+      transform-origin: 50% 100%;
+      opacity: 0;
+      pointer-events: none;
+      transition:
+        opacity .24s ease,
+        transform .44s cubic-bezier(.22,.78,.24,1) !important;
+    }
+    body.sho-explore-dragging #custom-explore-bar-root .sho-explore-dock-search {
+      transition: none !important;
+    }
+
     #custom-explore-bar-root .sho-explore-dock-nav {
       position: absolute;
       inset: 3px 8px 5px;
@@ -200,6 +220,38 @@
   });
   inner.appendChild(dock);
 
+  // The search pill that rises above the dock is a visual twin of the
+  // original, but its typing is forwarded to the original input so the
+  // existing local-post search logic remains the single source of truth.
+  const floatingSearch = inner.cloneNode(true);
+  floatingSearch.classList.add("sho-explore-dock-search");
+  floatingSearch.setAttribute("role", "search");
+  floatingSearch.setAttribute("aria-label", "Explore search");
+  const floatingDock = floatingSearch.querySelector(".sho-explore-dock-nav");
+  if (floatingDock) floatingDock.remove();
+  const floatingInput = floatingSearch.querySelector("input");
+  if (floatingInput && input) {
+    floatingInput.value = input.value;
+    floatingInput.setAttribute("aria-label", "Search posts");
+    floatingInput.removeAttribute("id");
+    floatingInput.addEventListener("input", () => {
+      if (input.value === floatingInput.value) return;
+      input.value = floatingInput.value;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    input.addEventListener("input", () => {
+      if (floatingInput.value !== input.value) floatingInput.value = input.value;
+    });
+    floatingInput.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === "Escape") {
+        event.preventDefault();
+        floatingInput.blur();
+      }
+    });
+  }
+  floatingSearch.setAttribute("aria-hidden", "true");
+  root.appendChild(floatingSearch);
+
   let current = 0;
   root.addEventListener("animationend", event => {
     if (event.target === root && event.animationName === "shoDockShellBubbleOut") {
@@ -209,6 +261,11 @@
   function apply(progress) {
     const p = Math.max(0, Math.min(1, Number(progress) || 0));
     const wasOpen = current > 0.015;
+    // Measure the original pill relative to the root before changing its
+    // size. The duplicate can then begin exactly where the old pill sat.
+    const sourceRect = inner.getBoundingClientRect();
+    const rootRect = root.getBoundingClientRect();
+    const originCenterOffset = sourceRect.top + sourceRect.height / 2 - rootRect.top;
     current = p;
     const maxWidth = Math.max(186, window.innerWidth - 24);
     const baseWidth = document.body.classList.contains("explore-search-active") ? maxWidth : 210;
@@ -245,6 +302,26 @@
       inner.style.boxShadow = "0 " + (6 + 8*p).toFixed(1) + "px " + (20 + 18*p).toFixed(1) + "px rgba(0,0,0," + (.10 + .075*p).toFixed(3) + "), 0 2px 7px rgba(0,0,0," + (.035 + .025*p).toFixed(3) + ")";
     }
     root.style.translate = "0 " + (-5*p).toFixed(2) + "px";
+
+    // Reveal the new pill from the measured centre of the old one. Its
+    // final resting place is just above the dock, with the same compact
+    // width and styling as the original Explore bar.
+    const reveal = Math.max(0, Math.min(1, (p - .24) / .76));
+    const baseSearchWidth = document.body.classList.contains("explore-search-active")
+      ? maxWidth : 210;
+    floatingSearch.style.width = baseSearchWidth.toFixed(2) + "px";
+    floatingSearch.style.maxWidth = "calc(100vw - 24px)";
+    const searchOriginY = originCenterOffset + 10 + 27.5;
+    const searchY = searchOriginY * (1 - reveal);
+    floatingSearch.style.opacity = String(reveal);
+    floatingSearch.style.transform =
+      "translate3d(-50%," + searchY.toFixed(2) + "px,0) scale(" +
+      (.88 + .12 * reveal).toFixed(3) + ")";
+    const searchReady = p > .94;
+    floatingSearch.style.pointerEvents =
+      searchReady && !document.body.classList.contains("sho-explore-dragging") ? "auto" : "none";
+    floatingSearch.setAttribute("aria-hidden", searchReady ? "false" : "true");
+    if (floatingInput) floatingInput.tabIndex = searchReady ? 0 : -1;
 
     const contentOpacity = Math.max(0, 1 - p * 1.35);
     if (p <= 0.001) {
