@@ -482,26 +482,41 @@
   }
 
   if (floatingInput) {
-    floatingInput.addEventListener("input", () => sendBentoSearch(floatingInput.value));
-    floatingInput.addEventListener("keydown", event => {
-      if (event.key === "Escape") {
-        event.preventDefault();
+    floatingInput.addEventListener("input", () => {
+      const query = floatingInput.value;
+      sendBentoSearch(query);
+
+      // Enter focus mode only after the user actually types something.
+      // Removing the last character reverses the feed and returns the bar
+      // to its dock position automatically.
+      if (query.trim().length > 0) {
+        if (!root.classList.contains("sho-dock-search-focus")) {
+          openDockSearchFocus();
+        }
+      } else if (root.classList.contains("sho-dock-search-focus")) {
         if (typeof window.Sho1re1ExitDockSearchFocus === "function") {
           window.Sho1re1ExitDockSearchFocus();
         }
+      }
+    });
+    floatingInput.addEventListener("keydown", event => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        floatingInput.value = "";
+        floatingInput.dispatchEvent(new Event("input", { bubbles: true }));
       } else if (event.key === "Enter") {
         event.preventDefault();
         floatingInput.blur();
       }
     });
   }
-  floatingSearch.addEventListener("click", () => {
-    if (!root.classList.contains("sho-dock-search-focus")) openDockSearchFocus();
-  });
   closeSearch.addEventListener("click", event => {
     event.preventDefault();
     event.stopPropagation();
-    if (typeof window.Sho1re1ExitDockSearchFocus === "function") {
+    if (floatingInput) {
+      floatingInput.value = "";
+      floatingInput.dispatchEvent(new Event("input", { bubbles: true }));
+    } else if (typeof window.Sho1re1ExitDockSearchFocus === "function") {
       window.Sho1re1ExitDockSearchFocus();
     }
   });
