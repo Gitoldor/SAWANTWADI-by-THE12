@@ -195,7 +195,7 @@
       position: fixed;
       inset: 0;
       z-index: 9001;
-      background: linear-gradient(to bottom, transparent 0, transparent 72px, #fff 72px, #fff 100%);
+      background: #fff;
       opacity: 0;
       pointer-events: none;
       overflow: hidden;
