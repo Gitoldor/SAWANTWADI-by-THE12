@@ -405,7 +405,7 @@
         justify-content: center;
         cursor: pointer;
         transform: translateX(-50%);
-        transition: left .42s cubic-bezier(.22,.78,.24,1), opacity .30s ease, transform .18s ease, box-shadow .18s ease;
+        transition: left .32s cubic-bezier(.2,.7,.25,1), transform .18s ease, box-shadow .18s ease;
         -webkit-tap-highlight-color: transparent;
       }
       #sho1re1-explore-side-buttons .explore-side-button svg {
@@ -433,18 +433,29 @@
       #sho1re1-explore-side-buttons.explore-is-minimized .explore-side-left { left: calc(50% - 43px); }
       #sho1re1-explore-side-buttons.explore-is-minimized .explore-side-right { left: calc(50% + 43px); }
 
-      /* While searching, send only the two Explore side buttons outward.
-         The fixed map/bottom controls are deliberately not included. */
-      /* Override saved drag positions from map-ui-arrange while searching.
-         Keep each button's own vertical position and move only its horizontal
-         center toward the screen edge. */
-      body.explore-search-active #sho1re1-explore-left-button {
-        left: calc(env(safe-area-inset-left, 0px) + 28px) !important;
-        opacity: 0 !important;
-        pointer-events: none !important;
+      /* Search hides the map controls, except the two buttons flanking
+         the Explore bar. Individual translate preserves saved edit positions. */
+      .sho1re1-ai-button, .saved-posts-btn, .map-style-btn, .s1trigger,
+      #savedFilterBtn, #toggleBtn, #sho-mp-launch, #sho1re1-map-skin-button,
+      #sho1re1-garage-button, #sho1re1-exit-vehicle, #sho1re1-uturn,
+      #sho1re1-speed-gears, #sho1re1-joy-base {
+        transition: translate .46s cubic-bezier(.22,.78,.24,1),
+                    opacity .32s ease !important;
       }
-      body.explore-search-active #sho1re1-explore-right-button {
-        left: calc(100% - env(safe-area-inset-right, 0px) - 28px) !important;
+      body.explore-search-active .sho1re1-ai-button,
+      body.explore-search-active .saved-posts-btn,
+      body.explore-search-active .map-style-btn,
+      body.explore-search-active .s1trigger,
+      body.explore-search-active #savedFilterBtn,
+      body.explore-search-active #toggleBtn,
+      body.explore-search-active #sho-mp-launch,
+      body.explore-search-active #sho1re1-map-skin-button,
+      body.explore-search-active #sho1re1-garage-button,
+      body.explore-search-active #sho1re1-exit-vehicle,
+      body.explore-search-active #sho1re1-uturn,
+      body.explore-search-active #sho1re1-speed-gears,
+      body.explore-search-active #sho1re1-joy-base {
+        translate: var(--explore-search-shift-x, 0px) var(--explore-search-shift-y, 0px) !important;
         opacity: 0 !important;
         pointer-events: none !important;
       }
@@ -1601,6 +1612,34 @@
     observeSearchStack();
   }
 
+  // When typing starts, slide the map controls away from the Explore bar.
+  // Controls below the bar move down; controls on either side move outward.
+  // The two dedicated buttons beside the bar are intentionally excluded.
+  const SEARCH_EXIT_CONTROLS = [
+    '.sho1re1-ai-button', '.saved-posts-btn', '.map-style-btn', '.s1trigger',
+    '#savedFilterBtn', '#toggleBtn', '#sho-mp-launch', '#sho1re1-map-skin-button',
+    '#sho1re1-garage-button', '#sho1re1-exit-vehicle', '#sho1re1-uturn',
+    '#sho1re1-speed-gears', '#sho1re1-joy-base'
+  ].join(',');
+
+  function setSearchControlOffsets() {
+    const bar = root.querySelector('.explore-wrapper');
+    const barRect = bar ? bar.getBoundingClientRect() : null;
+    document.querySelectorAll(SEARCH_EXIT_CONTROLS).forEach(el => {
+      if (!(el instanceof HTMLElement) || !el.isConnected || !el.getClientRects().length) return;
+      const rect = el.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+      const belowBar = !!barRect && centerY > (barRect.top + barRect.height / 2);
+      const distanceX = window.innerWidth + rect.width + 28;
+      const distanceY = window.innerHeight + rect.height + 28;
+      const shiftX = belowBar ? 0 : (centerX < window.innerWidth / 2 ? -distanceX : distanceX);
+      const shiftY = belowBar ? distanceY : 0;
+      el.style.setProperty('--explore-search-shift-x', shiftX + 'px');
+      el.style.setProperty('--explore-search-shift-y', shiftY + 'px');
+    });
+  }
+
   // FLIP animation keeps the search layout in motion instead of teleporting.
   const searchLayoutMotions = new WeakMap();
   function setSearchLayout(active) {
@@ -1617,8 +1656,8 @@
       rect: item.element.getBoundingClientRect()
     }));
 
+    if (active) setSearchControlOffsets();
     body.classList.toggle("explore-search-active", active);
-    sideButtonsRoot.classList.toggle("explore-search-active", active);
     if (active) scheduleSearchStackSpacing();
     else {
       body.style.removeProperty("--explore-search-filter-bottom");
