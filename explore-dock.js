@@ -61,7 +61,7 @@
       pointer-events: none;
       transition:
         opacity .24s ease,
-        transform .38s cubic-bezier(.22,.78,.24,1);
+        transform .52s cubic-bezier(.22,1.35,.36,1);
     }
     #custom-explore-bar-root .sho-explore-dock-link {
       flex: 1 1 0;
@@ -74,11 +74,32 @@
       color: #171717;
       text-decoration: none;
       -webkit-tap-highlight-color: transparent;
-      transition: background-color .18s ease, transform .2s ease;
+      transition:
+        background-color .2s ease,
+        border-radius .28s ease,
+        transform .48s cubic-bezier(.22,1.45,.36,1);
+      transform-origin: center;
+      animation: shoDockBubbleIn .62s cubic-bezier(.22,1.35,.36,1) both;
     }
+    #custom-explore-bar-root .sho-explore-dock-link:nth-child(2) { animation-delay: .035s; }
+    #custom-explore-bar-root .sho-explore-dock-link:nth-child(3) { animation-delay: .07s; }
+    #custom-explore-bar-root .sho-explore-dock-link:nth-child(4) { animation-delay: .105s; }
+    #custom-explore-bar-root .sho-explore-dock-link:nth-child(5) { animation-delay: .14s; }
     #custom-explore-bar-root .sho-explore-dock-link:active {
-      background: rgba(0,0,0,.055);
-      transform: scale(.88);
+      background: rgba(0,0,0,.065);
+      border-radius: 19px;
+      transform: scale(.84);
+    }
+    #custom-explore-bar-root .sho-explore-dock-link svg {
+      transition: transform .4s cubic-bezier(.22,1.5,.36,1);
+    }
+    #custom-explore-bar-root .sho-explore-dock-link:active svg {
+      transform: scale(.82) rotate(-7deg);
+    }
+    @keyframes shoDockBubbleIn {
+      0% { opacity: 0; transform: translateY(10px) scale(.68); }
+      68% { opacity: 1; transform: translateY(-2px) scale(1.12); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
     }
     #custom-explore-bar-root .sho-explore-dock-link svg {
       display: block;
@@ -100,6 +121,10 @@
     body.sho-explore-dragging #custom-explore-bar-root .explore-bar-container,
     body.sho-explore-dragging #custom-explore-bar-root .explore-bar-inner,
     body.sho-explore-dragging #custom-explore-bar-root .sho-explore-dock-nav,
+    body.sho-explore-dragging #custom-explore-bar-root .sho-explore-dock-link {
+      transition: none !important;
+      animation-play-state: paused !important;
+    }
     body.sho-explore-dragging #custom-explore-bar-root .search-icon,
     body.sho-explore-dragging #custom-explore-bar-root input,
     body.sho-explore-dragging #custom-explore-bar-root .toggle-arrow-btn {
@@ -110,6 +135,9 @@
       #custom-explore-bar-root *,
       #custom-explore-bar-root .explore-bar-inner {
         transition-duration: .01ms !important;
+      }
+      #custom-explore-bar-root .sho-explore-dock-link {
+        animation: none !important;
       }
     }
   `;
@@ -178,7 +206,7 @@
       inner.style.webkitBackdropFilter = inner.style.backdropFilter;
       inner.style.boxShadow = "0 " + (6 + 8*p).toFixed(1) + "px " + (20 + 18*p).toFixed(1) + "px rgba(0,0,0," + (.10 + .075*p).toFixed(3) + "), 0 2px 7px rgba(0,0,0," + (.035 + .025*p).toFixed(3) + ")";
     }
-    root.style.translate = "0 " + (-9*p).toFixed(2) + "px";
+    root.style.translate = "0 " + (-5*p).toFixed(2) + "px";
 
     const contentOpacity = Math.max(0, 1 - p * 1.35);
     if (p <= 0.001) {
