@@ -1093,12 +1093,23 @@
     document.body.classList.add('sho-dock-search-focus');
     window.dispatchEvent(new CustomEvent('sho1re1-search-focus-change', { detail: { active: true } }));
     const bentoFrame = document.getElementById('sho-explore-bento-embed');
-    const focusMessage = { type: 'sho-bento-search-state', active: true };
+    const sendBentoFocusState = function () {
+      if (!bentoFrame || !bentoFrame.contentWindow) return;
+      try {
+        bentoFrame.contentWindow.postMessage(
+          { type: 'sho-bento-search-state', active: true },
+          location.origin
+        );
+        const searchInput = document.querySelector('#custom-explore-bar-root .sho-explore-dock-search input');
+        bentoFrame.contentWindow.postMessage(
+          { type: 'sho-bento-search-query', query: searchInput ? searchInput.value : '' },
+          location.origin
+        );
+      } catch (_) {}
+    };
     if (bentoFrame && bentoFrame.contentWindow) {
-      try { bentoFrame.contentWindow.postMessage(focusMessage, location.origin); } catch (_) {}
-      bentoFrame.addEventListener('load', function () {
-        try { bentoFrame.contentWindow.postMessage(focusMessage, location.origin); } catch (_) {}
-      }, { once: true });
+      sendBentoFocusState();
+      bentoFrame.addEventListener('load', sendBentoFocusState, { once: true });
     }
     syncExploreBentoPosition(false);
     return true;
