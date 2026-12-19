@@ -271,7 +271,13 @@
     dock.style.opacity = String(p);
     dock.style.transform = "translate3d(0," + (7*(1-p)).toFixed(2) + "px,0) scale(" + (.97 + .03*p).toFixed(3) + ")";
     dock.style.pointerEvents = p > .94 && !document.body.classList.contains("sho-explore-dragging") ? "auto" : "none";
-    root.classList.toggle("sho-explore-dock-active", p > .015);
+    if (p > .015) {
+      root.classList.remove("sho-explore-dock-exit");
+      root.classList.add("sho-explore-dock-active");
+    } else {
+      root.classList.remove("sho-explore-dock-active");
+      if (wasOpen) root.classList.add("sho-explore-dock-exit");
+    }
   }
 
   window.Sho1re1SetExploreDockProgress = apply;
