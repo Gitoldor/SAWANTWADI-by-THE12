@@ -48,6 +48,28 @@
     #custom-explore-bar-root .toggle-arrow-btn {
       transition: opacity .2s ease, transform .28s cubic-bezier(.22,.78,.24,1) !important;
     }
+    /* The whole bar gets a soft jelly-like settle when it becomes or leaves
+       the dock. The animation pauses during the finger-following part. */
+    #custom-explore-bar-root.sho-explore-dock-active {
+      animation: shoDockShellBubbleIn .72s cubic-bezier(.22,.78,.24,1) both;
+    }
+    #custom-explore-bar-root.sho-explore-dock-exit {
+      animation: shoDockShellBubbleOut .66s cubic-bezier(.22,.78,.24,1) both;
+    }
+    @keyframes shoDockShellBubbleIn {
+      0%   { scale: 1 1; }
+      34%  { scale: 1.026 .955; }
+      58%  { scale: .989 1.032; }
+      78%  { scale: 1.009 .991; }
+      100% { scale: 1 1; }
+    }
+    @keyframes shoDockShellBubbleOut {
+      0%   { scale: 1 1; }
+      22%  { scale: 1.009 .991; }
+      42%  { scale: .989 1.032; }
+      66%  { scale: 1.026 .955; }
+      100% { scale: 1 1; }
+    }
     #custom-explore-bar-root .sho-explore-dock-nav {
       position: absolute;
       inset: 3px 8px 5px;
@@ -118,6 +140,9 @@
       visibility: hidden !important;
       pointer-events: none !important;
     }
+    body.sho-explore-dragging #custom-explore-bar-root {
+      animation-play-state: paused !important;
+    }
     body.sho-explore-dragging #custom-explore-bar-root,
     body.sho-explore-dragging #custom-explore-bar-root .explore-wrapper,
     body.sho-explore-dragging #custom-explore-bar-root .explore-bar-container,
@@ -125,6 +150,9 @@
     body.sho-explore-dragging #custom-explore-bar-root .sho-explore-dock-nav,
     body.sho-explore-dragging #custom-explore-bar-root .sho-explore-dock-link {
       transition: none !important;
+      animation-play-state: paused !important;
+    }
+    body.sho-explore-dragging #custom-explore-bar-root.sho-explore-dock-exit {
       animation-play-state: paused !important;
     }
     body.sho-explore-dragging #custom-explore-bar-root .search-icon,
@@ -171,8 +199,14 @@
   inner.appendChild(dock);
 
   let current = 0;
+  root.addEventListener("animationend", event => {
+    if (event.target === root && event.animationName === "shoDockShellBubbleOut") {
+      root.classList.remove("sho-explore-dock-exit");
+    }
+  });
   function apply(progress) {
     const p = Math.max(0, Math.min(1, Number(progress) || 0));
+    const wasOpen = current > 0.015;
     current = p;
     const maxWidth = Math.max(186, window.innerWidth - 24);
     const baseWidth = document.body.classList.contains("explore-search-active") ? maxWidth : 210;
