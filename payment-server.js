@@ -131,7 +131,7 @@ async function ensureSchema() {
     await queryD1("CREATE INDEX IF NOT EXISTS orders_email_issued ON orders(email,issued_at DESC)");
     await queryD1("CREATE TABLE IF NOT EXISTS daily_open_claims (claim_id TEXT PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE, local_date TEXT NOT NULL, coins INTEGER NOT NULL DEFAULT 10 CHECK(coins=10), created_at INTEGER NOT NULL)");
     await queryD1("CREATE INDEX IF NOT EXISTS daily_open_claims_email_date ON daily_open_claims(email,local_date,created_at DESC)");
-    await queryD1("CREATE TABLE IF NOT EXISTS coin_withdrawals (withdrawal_id TEXT PRIMARY KEY, code_hash TEXT NOT NULL UNIQUE, email TEXT NOT NULL COLLATE NOCASE, coins INTEGER NOT NULL CHECK(coins>0), created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending', claimed_at INTEGER)");
+    await queryD1("CREATE TABLE IF NOT EXISTS coin_withdrawals (withdrawal_id TEXT PRIMARY KEY, code_hash TEXT NOT NULL UNIQUE, email TEXT NOT NULL COLLATE NOCASE, coins INTEGER NOT NULL CHECK(coins>0), created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending', claimed_at INTEGER, claim_id TEXT)");
     await queryD1("CREATE INDEX IF NOT EXISTS coin_withdrawals_email_created ON coin_withdrawals(email,created_at DESC)");
     await queryD1("DROP TABLE IF EXISTS sho1re1_coin_ledger");
     await queryD1("DROP TABLE IF EXISTS sho1re1_coin_orders");
@@ -269,11 +269,16 @@ const server = http.createServer(async (req, res) => {
       if (!item) return send(res, 404, { success: false, error: "This redeem link is invalid." });
       if (String(item.email).toLowerCase() !== identity.email) return send(res, 403, { success: false, error: "This link belongs to a different Google account." });
       if (Number(item.expires_at) <= now) return send(res, 410, { success: false, error: "This redeem link has expired." });
+      if (item.status === "claimed" && item.claim_id) return send(res, 200, { success: true, claim: { claimId: item.claim_id, email: identity.email, coins: Number(item.coins), status: "claimed", claimedAt: Number(item.claimed_at) || now, repeated: true } });
       if (item.status !== "pending") return send(res, 409, { success: false, error: "This redeem link has already been used." });
       const claimId = crypto.randomUUID();
-      const confirmed = await queryD1("UPDATE coin_withdrawals SET status='claimed',claimed_at=? WHERE withdrawal_id=? AND email=? COLLATE NOCASE AND status='pending' AND expires_at>? RETURNING coins", [now,item.withdrawal_id,identity.email,now]);
-      if (!confirmed.length) return send(res, 409, { success: false, error: "This redeem link has already been used or expired." });
-      return send(res, 200, { success: true, claim: { claimId, email: identity.email, coins: Number(confirmed[0].coins), status: "claimed", claimedAt: now } });
+      const confirmed = await queryD1("UPDATE coin_withdrawals SET status='claimed',claimed_at=?,claim_id=? WHERE withdrawal_id=? AND email=? COLLATE NOCASE AND status='pending' AND expires_at>? RETURNING coins,claim_id", [now,claimId,item.withdrawal_id,identity.email,now]);
+      if (!confirmed.length) {
+        const latest = await queryD1("SELECT status,coins,claim_id,claimed_at FROM coin_withdrawals WHERE withdrawal_id=? LIMIT 1", [item.withdrawal_id]);
+        if (latest[0]?.status === "claimed" && latest[0]?.claim_id) return send(res, 200, { success: true, claim: { claimId: latest[0].claim_id, email: identity.email, coins: Number(latest[0].coins), status: "claimed", claimedAt: Number(latest[0].claimed_at) || now, repeated: true } });
+        return send(res, 409, { success: false, error: "This redeem link has already been used or expired." });
+      }
+      return send(res, 200, { success: true, claim: { claimId: confirmed[0].claim_id, email: identity.email, coins: Number(confirmed[0].coins), status: "claimed", claimedAt: now } });
     }
     if (req.method === "POST" && url.pathname === "/api/coins/orders") {
       if (process.env.COIN_TOPUPS_ENABLED !== "true") return send(res, 403, { success: false, error: "S-Coin top-ups are paused." });
