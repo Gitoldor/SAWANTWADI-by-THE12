@@ -412,7 +412,7 @@
   // Full-bleed transparent bento content sits directly below the fixed card rail.
   const bentoEmbed = document.createElement('iframe');
   bentoEmbed.id = 'sho-explore-bento-embed';
-  bentoEmbed.src = './bento-layout.html?v=20261220bento1';
+  bentoEmbed.src = './bento-layout.html?v=20261220searchfocus1';
   bentoEmbed.title = 'Explore bento cards';
   bentoEmbed.loading = 'lazy';
   bentoEmbed.setAttribute('allowtransparency', 'true');
