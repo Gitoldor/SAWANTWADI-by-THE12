@@ -1134,7 +1134,7 @@
           position: "absolute",
           top: "0",
           bottom: "0",
-          width: "30px",
+          width: side === "left" ? "46%" : "24%",
           zIndex: "18",
           background: "transparent",
           touchAction: "none",
@@ -1755,6 +1755,16 @@
       activeIframe =
         created.iframe;
 
+      const enteringSlide = activeSlide;
+      if (options.swipeDirection) {
+        enteringSlide.style.transition = "none";
+        enteringSlide.style.transform =
+          "translate3d(0," +
+          (options.swipeDirection * getViewportHeight()) +
+          "px,0)";
+        enteringSlide.style.opacity = "0.9";
+      }
+
 
       /*
         Insert active Short
@@ -1768,6 +1778,23 @@
         bottomSpacer
 
       );
+
+      if (options.swipeDirection) {
+        requestAnimationFrame(() => {
+          if (!enteringSlide.isConnected) return;
+          enteringSlide.style.transition =
+            "transform 270ms cubic-bezier(.22,.8,.24,1), opacity 240ms ease";
+          enteringSlide.style.transform = "translate3d(0,0,0)";
+          enteringSlide.style.opacity = "1";
+          window.setTimeout(() => {
+            if (enteringSlide.isConnected) {
+              enteringSlide.style.transition = "";
+              enteringSlide.style.transform = "";
+              enteringSlide.style.opacity = "";
+            }
+          }, 290);
+        });
+      }
 
 
       saveCurrentState();
@@ -2042,30 +2069,31 @@
       const deltaX = touchStartX - touch.clientX;
       if (Math.abs(deltaX) > Math.abs(deltaY) * 1.15) return;
 
-      // A little resistance makes the page feel attached to the finger.
-      const resisted = Math.max(-110, Math.min(110, deltaY * 0.32));
+      // Follow the finger more directly, with a soft limit at the ends.
+      const resisted = Math.max(-180, Math.min(180, deltaY * 0.72));
       if (activeSlide) {
         activeSlide.style.transform = "translate3d(0," + (-resisted) + "px,0)";
       }
-      swipeLastY = touch.clientY;
       if (event.cancelable) event.preventDefault();
     }
 
 
     function settleSwipePreview(commit, direction) {
       if (!activeSlide) return;
-      activeSlide.style.transition = "transform 230ms cubic-bezier(.2,.8,.2,1), opacity 180ms ease";
+      activeSlide.style.transition =
+        "transform 190ms cubic-bezier(.22,.8,.24,1), opacity 190ms ease";
       activeSlide.style.transform = commit
-        ? "translate3d(0," + (direction * -Math.min(90, getViewportHeight() * 0.12)) + "px,0)"
+        ? "translate3d(0," + (direction * -Math.max(260, getViewportHeight() * 0.48)) + "px,0)"
         : "translate3d(0,0,0)";
+      activeSlide.style.opacity = commit ? "0.72" : "1";
       if (!commit) {
-        activeSlide.style.opacity = "1";
         window.setTimeout(() => {
           if (activeSlide) {
             activeSlide.style.transition = "";
             activeSlide.style.transform = "";
+            activeSlide.style.opacity = "";
           }
-        }, 240);
+        }, 250);
       }
     }
 
@@ -2093,9 +2121,9 @@
       const distance = Math.abs(deltaY);
       const velocity = distance / elapsed;
       const height = getViewportHeight();
-      const threshold = Math.max(34, Math.min(66, height * 0.065));
-      const verticalIntent = Math.abs(deltaY) > Math.abs(deltaX) * 1.12;
-      const flick = velocity >= 0.16 && distance >= 22;
+      const threshold = Math.max(24, Math.min(44, height * 0.045));
+      const verticalIntent = Math.abs(deltaY) > Math.abs(deltaX) * 1.08;
+      const flick = velocity >= 0.11 && distance >= 16;
       const commit = verticalIntent && (distance >= threshold || flick);
 
       if (!commit) {
@@ -2113,12 +2141,12 @@
         return;
       }
 
-      swipeLockedUntil = Date.now() + 260;
+      swipeLockedUntil = Date.now() + 220;
       settleSwipePreview(true, direction);
+      const nextIndex = currentIndex + direction;
       window.setTimeout(() => {
-        if (direction > 0) goNext();
-        else goPrevious();
-      }, 95);
+        activateShort(nextIndex, { swipeDirection: direction });
+      }, 185);
     }
 
     function onTouchCancel() {
