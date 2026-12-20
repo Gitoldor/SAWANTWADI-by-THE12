@@ -2306,6 +2306,8 @@
       touchStartTime = performance.now();
       activeTouchId = touch.identifier;
       swipeGestureActive = true;
+      gesturePreviewDirection = 0;
+      hideGesturePreview(false);
 
       if (activeSlide) {
         activeSlide.style.transition = "none";
