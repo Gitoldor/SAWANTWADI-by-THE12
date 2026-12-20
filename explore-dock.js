@@ -269,7 +269,7 @@
         box-shadow .35s ease !important;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
-    .sho-explore-dock-search .search-icon {
+    .sho-explore-dock-search .sho-dock-search-icon {
       display: block;
       width: 20px;
       height: 20px;
@@ -372,16 +372,29 @@
   // A twin of the original Explore bar rises out of the dock. In focus mode
   // it controls the From Sawantwadi Bento feed, not the map's card carousel.
   const floatingSearch = inner.cloneNode(true);
+  // Keep the floating search out of the original Explore bar's selector and
+  // event namespace. It is a Bento-feed search, not a card-rail search.
+  floatingSearch.classList.remove("explore-bar-inner");
   floatingSearch.classList.add("sho-explore-dock-search");
+  floatingSearch.dataset.searchScope = "bento-posts";
   floatingSearch.setAttribute("role", "search");
   floatingSearch.setAttribute("aria-label", "Search From Sawantwadi");
   const floatingDock = floatingSearch.querySelector(".sho-explore-dock-nav");
   if (floatingDock) floatingDock.remove();
+  const floatingIcon = floatingSearch.querySelector(".search-icon");
+  if (floatingIcon) {
+    floatingIcon.classList.remove("search-icon");
+    floatingIcon.classList.add("sho-dock-search-icon");
+  }
   const floatingInput = floatingSearch.querySelector("input");
   if (floatingInput) {
     floatingInput.value = "";
     floatingInput.setAttribute("aria-label", "Search From Sawantwadi posts");
+    floatingInput.dataset.searchScope = "bento-posts";
     floatingInput.removeAttribute("id");
+    floatingInput.removeAttribute("name");
+    floatingInput.removeAttribute("form");
+    floatingInput.autocomplete = "off";
   }
   const closeSearch = document.createElement("button");
   closeSearch.type = "button";
@@ -619,6 +632,11 @@
     else apply(0);
   }
   if (floatingInput) {
+    // Stop bubbling/delegated listeners from treating this as the original
+    // Explore input. The only search destination below is the Bento iframe.
+    ["input", "beforeinput", "change", "keydown", "keyup", "keypress", "click", "focus"].forEach(type => {
+      floatingInput.addEventListener(type, event => event.stopPropagation());
+    });
     floatingInput.addEventListener("input", () => {
       const query = floatingInput.value;
       sendBentoSearch(query);
@@ -637,10 +655,11 @@
       }
     });
     floatingInput.addEventListener("keydown", event => {
+      event.stopPropagation();
       if (event.key === "Escape") {
         event.preventDefault();
         floatingInput.value = "";
-        floatingInput.dispatchEvent(new Event("input", { bubbles: true }));
+        floatingInput.dispatchEvent(new Event("input"));
       } else if (event.key === "Enter") {
         event.preventDefault();
         floatingInput.blur();
