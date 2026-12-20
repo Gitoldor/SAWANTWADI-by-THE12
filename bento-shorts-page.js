@@ -375,6 +375,9 @@
     let activeTouchId =
       null;
 
+    let swipeGestureActive = false;
+    let swipeLastY = 0;
+
 
     let isProgrammaticScroll =
       false;
@@ -1120,6 +1123,16 @@
       slide.appendChild(
         iframe
       );
+
+      // The YouTube iframe owns its own touch events. These slim,
+      // invisible edge rails give the parent page a reliable swipe
+      // surface without covering YouTube's playback controls.
+      for (const side of ["left", "right"]) {
+        const zone = document.createElement("div");
+        zone.className = "short-swipe-zone short-swipe-zone-" + side;
+        zone.setAttribute("aria-hidden", "true");
+        slide.appendChild(zone);
+      }
 
 
       /* =======================================================
@@ -1983,23 +1996,15 @@
     ========================================================= */
 
     function onTouchStart(event) {
-
-      if (
-        !event.touches.length ||
-        Date.now() < swipeLockedUntil
-      ) {
-        return;
-      }
+      if (!event.touches.length || Date.now() < swipeLockedUntil) return;
 
       const touch = event.touches[0];
       const target = event.target;
+      const edgeZone = target?.closest?.(".short-swipe-zone");
 
-      // Never hijack taps on the player actions.
-      if (
-        target?.closest?.(
-          ".actions-bar, .bottom-info button, .bottom-info a"
-        )
-      ) {
+      // Only claim gestures from our edge rails. The embedded YouTube
+      // player keeps full control of taps, seeking, captions and controls.
+      if (!edgeZone) {
         activeTouchId = null;
         return;
       }
@@ -2008,27 +2013,71 @@
       touchStartX = touch.clientX;
       touchStartTime = performance.now();
       activeTouchId = touch.identifier;
+      swipeGestureActive = true;
+      swipeLastY = touch.clientY;
+      if (activeSlide) {
+        activeSlide.style.transition = "none";
+        activeSlide.style.setProperty("--swipe-offset", "0px");
+      }
+    }
 
+
+    function onTouchMove(event) {
+      if (!swipeGestureActive || activeTouchId === null) return;
+      const touch = Array.from(event.touches).find(
+        item => item.identifier === activeTouchId
+      );
+      if (!touch) return;
+
+      const deltaY = touchStartY - touch.clientY;
+      const deltaX = touchStartX - touch.clientX;
+      if (Math.abs(deltaX) > Math.abs(deltaY) * 1.15) return;
+
+      // A little resistance makes the page feel attached to the finger.
+      const resisted = Math.max(-110, Math.min(110, deltaY * 0.32));
+      if (activeSlide) {
+        activeSlide.style.setProperty("--swipe-offset", (-resisted) + "px");
+      }
+      swipeLastY = touch.clientY;
+      if (event.cancelable) event.preventDefault();
+    }
+
+
+    function settleSwipePreview(commit, direction) {
+      if (!activeSlide) return;
+      activeSlide.style.transition = "transform 230ms cubic-bezier(.2,.8,.2,1), opacity 180ms ease";
+      activeSlide.style.setProperty(
+        "--swipe-offset",
+        commit ? (direction * -Math.min(90, getViewportHeight() * 0.12)) + "px" : "0px"
+      );
+      if (!commit) {
+        activeSlide.style.opacity = "1";
+        window.setTimeout(() => {
+          if (activeSlide) {
+            activeSlide.style.transition = "";
+            activeSlide.style.removeProperty("--swipe-offset");
+          }
+        }, 240);
+      }
     }
 
 
     function onTouchEnd(event) {
-
-      if (
-        activeTouchId === null ||
-        !event.changedTouches.length ||
-        Date.now() < swipeLockedUntil
-      ) {
+      if (activeTouchId === null || !event.changedTouches.length) {
         activeTouchId = null;
+        swipeGestureActive = false;
         return;
       }
 
       const touch = Array.from(event.changedTouches).find(
         item => item.identifier === activeTouchId
       );
-
       activeTouchId = null;
-      if (!touch) return;
+      swipeGestureActive = false;
+      if (!touch) {
+        settleSwipePreview(false, 0);
+        return;
+      }
 
       const deltaY = touchStartY - touch.clientY;
       const deltaX = touchStartX - touch.clientX;
@@ -2036,32 +2085,38 @@
       const distance = Math.abs(deltaY);
       const velocity = distance / elapsed;
       const height = getViewportHeight();
-      const threshold = Math.max(
-        CONFIG.minimumSwipeDistance,
-        Math.min(88, height * 0.085)
-      );
+      const threshold = Math.max(34, Math.min(66, height * 0.065));
+      const verticalIntent = Math.abs(deltaY) > Math.abs(deltaX) * 1.12;
+      const flick = velocity >= 0.16 && distance >= 22;
+      const commit = verticalIntent && (distance >= threshold || flick);
 
-      // Ignore horizontal gestures and tiny movements.
-      if (
-        distance < threshold ||
-        Math.abs(deltaY) < Math.abs(deltaX) * 1.18 ||
-        (velocity < CONFIG.swipeVelocity && distance < height * 0.24)
-      ) {
+      if (!commit) {
+        settleSwipePreview(false, 0);
         return;
       }
 
-      swipeLockedUntil = Date.now() + CONFIG.swipeLockDuration;
+      const direction = deltaY > 0 ? 1 : -1;
+      const canMove = direction > 0
+        ? currentIndex < feed.length - 1
+        : currentIndex > 0;
 
-      if (deltaY > 0) {
-        goNext();
-      } else {
-        goPrevious();
+      if (!canMove) {
+        settleSwipePreview(false, 0);
+        return;
       }
 
+      swipeLockedUntil = Date.now() + 260;
+      settleSwipePreview(true, direction);
+      window.setTimeout(() => {
+        if (direction > 0) goNext();
+        else goPrevious();
+      }, 95);
     }
 
     function onTouchCancel() {
       activeTouchId = null;
+      swipeGestureActive = false;
+      settleSwipePreview(false, 0);
     }
 
 
@@ -2607,6 +2662,12 @@
 
       );
 
+
+      viewport.addEventListener(
+        "touchmove",
+        onTouchMove,
+        { passive: false }
+      );
 
       viewport.addEventListener(
         "touchend",
