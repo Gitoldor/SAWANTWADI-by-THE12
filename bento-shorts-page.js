@@ -343,6 +343,13 @@
     let activeIframe =
       null;
 
+    let activePlayer = null;
+    let activePlayerReady = false;
+    let pendingPlaybackDesired = null;
+    let youtubeApiPromise = null;
+    let activePlaybackIsPlaying = false;
+    let lastTouchEndAt = 0;
+
 
     let topSpacer =
       null;
@@ -802,13 +809,17 @@
 
           playlist: videoId,
 
-          controls: "1",
+          controls: "0",
 
           modestbranding: "1",
 
           rel: "0",
 
-          playsinline: "1"
+          playsinline: "1",
+
+          enablejsapi: "1",
+
+          origin: window.location.origin
 
         });
 
@@ -831,6 +842,124 @@
 
       );
 
+    }
+
+
+    /* =========================================================
+       YOUTUBE IFRAME API
+    ========================================================= */
+
+    function loadYouTubePlayerAPI() {
+      if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
+      if (youtubeApiPromise) return youtubeApiPromise;
+
+      youtubeApiPromise = new Promise((resolve, reject) => {
+        let settled = false;
+        let timeoutId = null;
+        const finish = error => {
+          if (settled) return;
+          settled = true;
+          if (timeoutId) clearTimeout(timeoutId);
+          if (error) reject(error);
+          else resolve(window.YT);
+        };
+
+        const previousReady = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = function () {
+          if (typeof previousReady === "function") {
+            try { previousReady(); } catch (error) {}
+          }
+          finish(window.YT && window.YT.Player
+            ? null
+            : new Error("YouTube Player API did not initialize."));
+        };
+
+        timeoutId = window.setTimeout(
+          () => finish(new Error("YouTube Player API timed out.")),
+          15000
+        );
+
+        let script = document.querySelector(
+          'script[src="https://www.youtube.com/iframe_api"]'
+        );
+        if (!script) {
+          script = document.createElement("script");
+          script.src = "https://www.youtube.com/iframe_api";
+          script.async = true;
+          script.onerror = () => finish(
+            new Error("Could not load YouTube Player API.")
+          );
+          document.head.appendChild(script);
+        } else {
+          script.addEventListener("error", () => finish(
+            new Error("Could not load YouTube Player API.")
+          ), { once: true });
+        }
+      });
+
+      return youtubeApiPromise;
+    }
+
+
+    function updatePlaybackHint() {
+      const hint = activeSlide?.querySelector(".short-playback-hint");
+      if (hint) hint.style.opacity = activePlaybackIsPlaying ? "0" : "1";
+    }
+
+
+    function toggleActivePlayback() {
+      if (!activePlayer || !activePlayerReady) {
+        pendingPlaybackDesired =
+          pendingPlaybackDesired === null ? true : !pendingPlaybackDesired;
+        return;
+      }
+
+      try {
+        const state = activePlayer.getPlayerState();
+        if (
+          state === window.YT.PlayerState.PLAYING ||
+          state === window.YT.PlayerState.BUFFERING
+        ) activePlayer.pauseVideo();
+        else activePlayer.playVideo();
+      } catch (error) {
+        console.warn("[Bento Shorts] Playback control unavailable:", error);
+      }
+    }
+
+
+    function connectYouTubePlayer(iframe) {
+      loadYouTubePlayerAPI().then(YT => {
+        if (!iframe || iframe !== activeIframe || !iframe.isConnected) return;
+
+        activePlayer = new YT.Player(iframe, {
+          events: {
+            onReady(event) {
+              if (iframe !== activeIframe || !iframe.isConnected) {
+                try { event.target.destroy(); } catch (error) {}
+                return;
+              }
+              activePlayer = event.target;
+              activePlayerReady = true;
+              if (pendingPlaybackDesired !== null) {
+                const shouldPlay = pendingPlaybackDesired;
+                pendingPlaybackDesired = null;
+                if (shouldPlay) activePlayer.playVideo();
+                else activePlayer.pauseVideo();
+              }
+            },
+            onStateChange(event) {
+              if (iframe !== activeIframe) return;
+              activePlaybackIsPlaying =
+                event.data === YT.PlayerState.PLAYING ||
+                event.data === YT.PlayerState.BUFFERING;
+              updatePlaybackHint();
+            }
+          }
+        });
+      }).catch(error => {
+        youtubeApiPromise = null;
+        console.warn("[Bento Shorts] YouTube player controls unavailable:", error);
+      });
     }
 
 
@@ -859,6 +988,13 @@
       activeSlide =
         null;
 
+      if (activePlayer) {
+        try { activePlayer.destroy(); } catch (error) {}
+      }
+      activePlayer = null;
+      activePlayerReady = false;
+      pendingPlaybackDesired = null;
+      activePlaybackIsPlaying = false;
 
       activeIframe =
         null;
@@ -1123,26 +1259,50 @@
         iframe
       );
 
-      // The YouTube iframe owns its own touch events. These slim,
-      // invisible edge rails give the parent page a reliable swipe
-      // surface without covering YouTube's playback controls.
-      for (const side of ["left", "right"]) {
-        const zone = document.createElement("div");
-        zone.className = "short-swipe-zone short-swipe-zone-" + side;
-        zone.setAttribute("aria-hidden", "true");
-        Object.assign(zone.style, {
-          position: "absolute",
-          top: "0",
-          bottom: "0",
-          width: side === "left" ? "46%" : "24%",
-          zIndex: "18",
-          background: "transparent",
-          touchAction: "none",
-          pointerEvents: "auto",
-          [side]: "0"
-        });
-        slide.appendChild(zone);
-      }
+      // Full-screen gesture surface, like a normal vertical Reel feed.
+      // Existing actions and caption sit above this layer.
+      const gestureLayer = document.createElement("div");
+      gestureLayer.className = "short-gesture-layer";
+      gestureLayer.setAttribute("aria-label", "Swipe up or down to change video");
+      Object.assign(gestureLayer.style, {
+        position: "absolute",
+        inset: "0",
+        zIndex: "18",
+        background: "transparent",
+        touchAction: "none",
+        pointerEvents: "auto"
+      });
+
+      const playbackHint = document.createElement("div");
+      playbackHint.className = "short-playback-hint";
+      playbackHint.setAttribute("aria-hidden", "true");
+      playbackHint.innerHTML = `
+        <svg viewBox="0 0 24 24" width="30" height="30" fill="white" aria-hidden="true">
+          <path d="M8 5.8c0-.8.9-1.3 1.6-.9l9.2 6.1c.6.4.6 1.3 0 1.7l-9.2 6.1c-.7.4-1.6-.1-1.6-.9V5.8z"/>
+        </svg>
+      `;
+      Object.assign(playbackHint.style, {
+        position: "absolute",
+        left: "50%",
+        top: "50%",
+        width: "68px",
+        height: "68px",
+        marginLeft: "-34px",
+        marginTop: "-34px",
+        borderRadius: "50%",
+        background: "rgba(0,0,0,.48)",
+        display: "grid",
+        placeItems: "center",
+        pointerEvents: "none",
+        opacity: "1",
+        transition: "opacity 160ms ease",
+        zIndex: "1"
+      });
+      gestureLayer.appendChild(playbackHint);
+      gestureLayer.addEventListener("click", () => {
+        if (Date.now() - lastTouchEndAt > 500) toggleActivePlayback();
+      });
+      slide.appendChild(gestureLayer);
 
 
       /* =======================================================
@@ -1755,6 +1915,11 @@
       activeIframe =
         created.iframe;
 
+      activePlayer = null;
+      activePlayerReady = false;
+      pendingPlaybackDesired = null;
+      activePlaybackIsPlaying = false;
+
       const enteringSlide = activeSlide;
       if (options.swipeDirection) {
         enteringSlide.style.transition = "none";
@@ -1778,6 +1943,9 @@
         bottomSpacer
 
       );
+
+      connectYouTubePlayer(activeIframe);
+      updatePlaybackHint();
 
       if (options.swipeDirection) {
         requestAnimationFrame(() => {
@@ -2035,22 +2203,28 @@
     function onTouchStart(event) {
       if (!event.touches.length || Date.now() < swipeLockedUntil) return;
 
-      const touch = event.touches[0];
       const target = event.target;
-      const edgeZone = target?.closest?.(".short-swipe-zone");
-
-      // Only claim gestures from our edge rails. The embedded YouTube
-      // player keeps full control of taps, seeking, captions and controls.
-      if (!edgeZone) {
+      if (
+        target?.closest?.(
+          ".actions-bar, .bottom-info, button, a"
+        )
+      ) {
         activeTouchId = null;
         return;
       }
 
+      if (!target?.closest?.(".short-gesture-layer")) {
+        activeTouchId = null;
+        return;
+      }
+
+      const touch = event.touches[0];
       touchStartY = touch.clientY;
       touchStartX = touch.clientX;
       touchStartTime = performance.now();
       activeTouchId = touch.identifier;
       swipeGestureActive = true;
+
       if (activeSlide) {
         activeSlide.style.transition = "none";
         activeSlide.style.transform = "translate3d(0,0,0)";
@@ -2067,12 +2241,21 @@
 
       const deltaY = touchStartY - touch.clientY;
       const deltaX = touchStartX - touch.clientX;
-      if (Math.abs(deltaX) > Math.abs(deltaY) * 1.15) return;
 
-      // Follow the finger more directly, with a soft limit at the ends.
-      const resisted = Math.max(-180, Math.min(180, deltaY * 0.72));
+      if (Math.abs(deltaY) < 6 || Math.abs(deltaX) > Math.abs(deltaY) * 1.05) return;
+
+      const direction = deltaY > 0 ? 1 : -1;
+      const canMove = direction > 0
+        ? currentIndex < feed.length - 1
+        : currentIndex > 0;
+      const resistance = canMove ? 1 : 0.28;
+      const offset = Math.max(
+        -getViewportHeight(),
+        Math.min(getViewportHeight(), deltaY * resistance)
+      );
+
       if (activeSlide) {
-        activeSlide.style.transform = "translate3d(0," + (-resisted) + "px,0)";
+        activeSlide.style.transform = "translate3d(0," + (-offset) + "px,0)";
       }
       if (event.cancelable) event.preventDefault();
     }
@@ -2081,11 +2264,12 @@
     function settleSwipePreview(commit, direction) {
       if (!activeSlide) return;
       activeSlide.style.transition =
-        "transform 190ms cubic-bezier(.22,.8,.24,1), opacity 190ms ease";
+        "transform 210ms cubic-bezier(.22,.8,.24,1), opacity 180ms ease";
       activeSlide.style.transform = commit
-        ? "translate3d(0," + (direction * -Math.max(260, getViewportHeight() * 0.48)) + "px,0)"
+        ? "translate3d(0," + (direction * -getViewportHeight()) + "px,0)"
         : "translate3d(0,0,0)";
-      activeSlide.style.opacity = commit ? "0.72" : "1";
+      activeSlide.style.opacity = commit ? "0.94" : "1";
+
       if (!commit) {
         window.setTimeout(() => {
           if (activeSlide) {
@@ -2093,7 +2277,7 @@
             activeSlide.style.transform = "";
             activeSlide.style.opacity = "";
           }
-        }, 250);
+        }, 230);
       }
     }
 
@@ -2115,15 +2299,23 @@
         return;
       }
 
+      lastTouchEndAt = Date.now();
+
       const deltaY = touchStartY - touch.clientY;
       const deltaX = touchStartX - touch.clientX;
       const elapsed = Math.max(1, performance.now() - touchStartTime);
       const distance = Math.abs(deltaY);
       const velocity = distance / elapsed;
       const height = getViewportHeight();
-      const threshold = Math.max(24, Math.min(44, height * 0.045));
+
+      if (distance < 12 && Math.abs(deltaX) < 14) {
+        toggleActivePlayback();
+        return;
+      }
+
+      const threshold = Math.max(64, height * 0.11);
       const verticalIntent = Math.abs(deltaY) > Math.abs(deltaX) * 1.08;
-      const flick = velocity >= 0.11 && distance >= 16;
+      const flick = velocity >= 0.45 && distance >= 34;
       const commit = verticalIntent && (distance >= threshold || flick);
 
       if (!commit) {
@@ -2141,7 +2333,7 @@
         return;
       }
 
-      swipeLockedUntil = Date.now() + 220;
+      swipeLockedUntil = Date.now() + 240;
       settleSwipePreview(true, direction);
       const nextIndex = currentIndex + direction;
       window.setTimeout(() => {
