@@ -94,9 +94,13 @@
     }
     var fallback = document.createElement("span");
     fallback.className = "creator-fallback";
-    var initials = String(creator || "Creator").trim().split(/\s+/)
-      .slice(0, 2).map(function (part) { return part.charAt(0); }).join("").toUpperCase();
-    fallback.textContent = initials || "C";
+    if (creator) {
+      var initials = String(creator).trim().split(/\s+/)
+        .slice(0, 2).map(function (part) { return part.charAt(0); }).join("").toUpperCase();
+      fallback.textContent = initials || "C";
+    } else {
+      fallback.innerHTML = '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 20a6.5 6.5 0 0 1 13 0"/></svg>';
+    }
     return fallback;
   }
 
@@ -195,10 +199,12 @@
       document.baseURI
     );
     var title = String(item.title || item.caption || "Untitled video");
-    var creator = String(item.creator || "Creator");
+    var sourceCreator = String(item.creator || "").trim();
+    var creator = sourceCreator && sourceCreator.toLowerCase() !== "creator" ? sourceCreator : "";
+    var topic = String(item.topic || item.category || "").trim();
     var creatorAvatar = item.creatorAvatar || item.creator_avatar || item.avatar || item.avatar_url || "";
     var searchable = [
-      title, creator, item.description, item.caption, item.tags
+      title, creator, topic, item.description, item.caption, item.tags
     ].filter(Boolean).join(" ").toLocaleLowerCase();
     card.dataset.searchText = searchable;
 
@@ -225,10 +231,13 @@
       copy.appendChild(titleText);
     }
 
-    var creatorName = document.createElement("span");
-    creatorName.className = "video-creator";
-    creatorName.textContent = creator;
-    copy.appendChild(creatorName);
+    var secondaryLabel = creator || topic;
+    if (secondaryLabel) {
+      var creatorName = document.createElement("span");
+      creatorName.className = creator ? "video-creator" : "video-topic";
+      creatorName.textContent = secondaryLabel;
+      copy.appendChild(creatorName);
+    }
 
     var meta = core.getVideoMeta(item);
     if (meta.length) {
