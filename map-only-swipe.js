@@ -334,6 +334,13 @@
     body.sho-dock-search-focus #sho-explore-bento-embed {
       pointer-events: auto !important;
     }
+    /* The whiteout is only a full-screen interaction layer. In search focus,
+       its opaque white fill creates the unwanted wide slab behind the
+       floating search pill. Keep the layer and its hit-testing, but let the
+       page beneath show through around the pill. */
+    body.sho-dock-search-focus #sho-explore-whiteout {
+      background: transparent !important;
+    }
 
     body.sho-explore-dragging #carousel,
     body.sho-explore-dragging #sho-explore-whiteout,
