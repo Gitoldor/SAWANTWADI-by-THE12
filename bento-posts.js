@@ -290,28 +290,23 @@
       item && item.contentKind
     ].filter(Boolean).join(" ").toLocaleLowerCase();
 
+    const media = document.createElement("span");
+    media.className = "sho-bento-post-media";
     if (imageUrl) {
       const image = document.createElement("img");
       image.src = imageUrl;
-      image.alt = title;
+      image.alt = "";
       image.loading = "lazy";
       image.decoding = "async";
       image.fetchPriority = "low";
-      card.appendChild(image);
+      media.appendChild(image);
     }
+    card.appendChild(media);
 
-    if (kind === "place" || kind === "post") {
-      const copy = document.createElement("span");
-      copy.className = "sho-bento-post-copy";
-      const titleNode = document.createElement("span");
-      titleNode.className = "sho-bento-post-title";
-      titleNode.textContent = title;
-      const typeNode = document.createElement("span");
-      typeNode.className = "sho-bento-post-type";
-      typeNode.textContent = String(item && item.subtype || item && item.type || (kind === "post" ? "Post" : "Place"));
-      copy.append(titleNode, typeNode);
-      card.appendChild(copy);
-    }
+    const caption = document.createElement("span");
+    caption.className = "sho-bento-post-caption";
+    caption.textContent = title;
+    card.appendChild(caption);
 
     card.dataset.bentoIndex = String(index);
     return card;
