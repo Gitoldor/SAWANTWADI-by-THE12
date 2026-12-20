@@ -321,17 +321,20 @@
     background: linear-gradient(to top, rgba(0,0,0,.24), rgba(0,0,0,.02) 58%, transparent);
   }
   .sho-bento-post-caption {
-    display: block;
+    display: -webkit-box;
     max-width: 100%;
-    margin: 10px 3px 5px;
+    margin: 8px 3px 5px;
     overflow: hidden;
-    color: #333;
-    font-size: 20px;
-    line-height: 1.2;
-    font-weight: 600;
-    letter-spacing: -.01em;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    color: #242424;
+    font-size: 16px;
+    line-height: 1.25;
+    font-weight: 750;
+    letter-spacing: -.02em;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
   }
   .sho-bento-post:active { transform: scale(.985); }
   @media (hover:hover) and (pointer:fine) {
@@ -438,6 +441,6 @@
     </section>
   </main>
 
-<script src="./bento-posts.js?v=20261221compacttitles6" defer></script>
+<script src="./bento-posts.js?v=20261221fromtitles2line1" defer></script>
 </body>
 </html>
