@@ -994,11 +994,22 @@
 
       try {
         const state = activePlayer.getPlayerState();
-        if (
+        const isPlaying =
           state === window.YT.PlayerState.PLAYING ||
-          state === window.YT.PlayerState.BUFFERING
-        ) activePlayer.pauseVideo();
-        else activePlayer.playVideo();
+          state === window.YT.PlayerState.BUFFERING;
+
+        // The first tap turns sound on for muted autoplay. Later taps
+        // keep the familiar play/pause behavior.
+        if (isPlaying && activePlayer.isMuted()) {
+          activePlayer.unMute();
+          return;
+        }
+
+        if (isPlaying) activePlayer.pauseVideo();
+        else {
+          if (activePlayer.isMuted()) activePlayer.unMute();
+          activePlayer.playVideo();
+        }
       } catch (error) {
         console.warn("[Bento Shorts] Playback control unavailable:", error);
       }
