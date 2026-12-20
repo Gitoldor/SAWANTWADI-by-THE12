@@ -2286,11 +2286,7 @@
       if (!event.touches.length || Date.now() < swipeLockedUntil) return;
 
       const target = event.target;
-      if (
-        target?.closest?.(
-          ".actions-bar, .bottom-info, button, a"
-        )
-      ) {
+      if (target?.closest?.("button, a")) {
         activeTouchId = null;
         return;
       }
