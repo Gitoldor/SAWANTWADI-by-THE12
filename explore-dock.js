@@ -239,9 +239,8 @@
   const floatingSearchStyle = document.createElement("style");
   floatingSearchStyle.id = "sho-explore-floating-search-style";
   floatingSearchStyle.textContent = `
-    /* The Bento search is a body-level floating control, not a pill or panel.
-       Keep the text and icon above the feed while leaving every pixel behind
-       them transparent. */
+    /* Keep the search as a visible floating pill above the Bento feed.
+       The page backdrop stays absent; only this search control has a shell. */
     .sho-explore-dock-search {
       position: fixed !important;
       left: 50%;
@@ -252,16 +251,16 @@
       gap: 12px;
       height: 55px;
       box-sizing: border-box;
-      padding: 0 2px;
-      overflow: visible;
+      padding: 0 12px 0 20px;
+      overflow: hidden;
       border: 0 !important;
-      border-radius: 0 !important;
-      background: transparent !important;
-      background-color: transparent !important;
+      border-radius: 999px !important;
+      background: #fff !important;
+      background-color: #fff !important;
       -webkit-backdrop-filter: none !important;
       backdrop-filter: none !important;
       color: #171717;
-      box-shadow: none !important;
+      box-shadow: 0 7px 24px rgba(0,0,0,.13), 0 2px 7px rgba(0,0,0,.055) !important;
       transform: translate3d(-50%,65px,0) scale(.88);
       transform-origin: 50% 50%;
       opacity: 0;
@@ -285,7 +284,6 @@
       stroke: currentColor;
       stroke-width: 2;
       pointer-events: none;
-      filter: drop-shadow(0 1px 4px rgba(255,255,255,.85));
     }
     .sho-explore-dock-search input,
     .sho-explore-dock-search input:focus,
@@ -301,7 +299,7 @@
       box-shadow: none !important;
       background: transparent !important;
       color: #171717;
-      text-shadow: 0 1px 5px rgba(255,255,255,.88);
+      text-shadow: none;
       font: 500 15px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       appearance: none;
       -webkit-appearance: none;
@@ -321,11 +319,10 @@
       justify-content: center;
       border: 0 !important;
       border-radius: 50%;
-      background: transparent !important;
+      background: #f1f1f1 !important;
       box-shadow: none !important;
-      color: #333;
+      color: #555;
       cursor: pointer;
-      filter: drop-shadow(0 1px 4px rgba(255,255,255,.85));
       -webkit-tap-highlight-color: transparent;
     }
     .sho-explore-dock-search .sho-explore-search-close svg {
@@ -340,8 +337,9 @@
       opacity: 1 !important;
       pointer-events: auto !important;
       z-index: 2147483647 !important;
-      background: transparent !important;
-      box-shadow: none !important;
+      background: #fff !important;
+      border-radius: 999px !important;
+      box-shadow: 0 7px 24px rgba(0,0,0,.13), 0 2px 7px rgba(0,0,0,.055) !important;
     }
     body.sho-dock-search-focus .sho-explore-dock-search .sho-explore-search-close {
       display: flex;
