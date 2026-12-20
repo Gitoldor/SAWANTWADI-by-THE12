@@ -404,7 +404,7 @@
     }else refreshJunctionChoices();
     return true;
   }
-  let garageCars={},ownedCars=[];
+  let garageCars={},ownedCars=[],garageBalance=0;
   const GARAGE_API='https://sho1re1-payments.onrender.com/api/garage';
   const GARAGE_CACHE_KEY='sho1re1_garage_cloud_cache_v2';
   let garageRefreshPromise=null,garageLastSync=0;
@@ -421,7 +421,7 @@
       startFromDriveButton().catch(error=>console.warn('MAX Drive launch failed:',error));
     },true);
     ui=document.createElement('div');ui.id='sho1re1-drive-ui';ui.hidden=true;
-    ui.innerHTML='<div id="sho1re1-drive-status">READY</div><button id="sho1re1-map-skin-button" class="map-style-btn" type="button" title="Toggle Map Style" aria-label="Toggle map style" aria-pressed="false"><div class="map-icon"></div></button><button id="sho1re1-garage-button" type="button" aria-label="Open garage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M8 21v-7h8v7M8 10h8"/></svg></button><button id="sho1re1-exit-vehicle" type="button">EXIT VEHICLE</button><section id="sho1re1-garage-panel" hidden><div class="sho1re1-garage-handle"></div><header class="sho1re1-garage-header"><div><small>MAX DRIVE · COLLECTION</small><h3>Your Garage</h3><p>Pick a ride and get moving.</p></div><button id="sho1re1-garage-close" type="button" aria-label="Close garage">×</button></header><div class="sho1re1-garage-note">Free rides are always available <span>·</span> Paid vehicles include 30-day maintenance</div><div id="sho1re1-garage-list">Loading garage…</div></section><button id="sho1re1-uturn" type="button" data-reversed="false" aria-label="Turn the car around" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg></button><div id="sho1re1-speed-gears"><button class="sho1re1-gear" type="button" data-gear="up" aria-label="Increase speed">＋</button><button class="sho1re1-gear" type="button" data-gear="down" aria-label="Decrease speed">−</button></div><section id="sho1re1-speed-popup" hidden role="dialog" aria-modal="true" aria-labelledby="sho1re1-speed-title"><h3 id="sho1re1-speed-title">Set custom speed</h3><p>Enter a speed in km/h.</p><input id="sho1re1-speed-value" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 25"><div id="sho1re1-speed-actions"><button type="button" data-speed-cancel>Cancel</button><button type="button" data-speed-apply>Apply</button></div></section><div id="sho1re1-joy-base" aria-label="Driving joystick"><div id="sho1re1-joy-knob"></div></div>';
+    ui.innerHTML='<div id="sho1re1-drive-status">READY</div><button id="sho1re1-map-skin-button" class="map-style-btn" type="button" title="Toggle Map Style" aria-label="Toggle map style" aria-pressed="false"><div class="map-icon"></div></button><button id="sho1re1-garage-button" type="button" aria-label="Open garage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M8 21v-7h8v7M8 10h8"/></svg></button><button id="sho1re1-exit-vehicle" type="button">EXIT VEHICLE</button><section id="sho1re1-garage-panel" hidden><div class="sho1re1-garage-handle"></div><header class="sho1re1-garage-header"><div><small>MAX DRIVE · COLLECTION</small><h3>Your Garage</h3><p>Pick a ride and get moving.</p></div><button id="sho1re1-garage-close" type="button" aria-label="Close garage">×</button></header><div class="sho1re1-garage-note">Free rides are always available <span>·</span> Paid vehicles include 30-day maintenance</div><div id="sho1re1-garage-balance" style="padding:0 2px 10px;color:#555;font:700 11px Inter,system-ui,sans-serif">S-Coin balance: —</div><div id="sho1re1-garage-list">Loading garage…</div></section><button id="sho1re1-uturn" type="button" data-reversed="false" aria-label="Turn the car around" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg></button><div id="sho1re1-speed-gears"><button class="sho1re1-gear" type="button" data-gear="up" aria-label="Increase speed">＋</button><button class="sho1re1-gear" type="button" data-gear="down" aria-label="Decrease speed">−</button></div><section id="sho1re1-speed-popup" hidden role="dialog" aria-modal="true" aria-labelledby="sho1re1-speed-title"><h3 id="sho1re1-speed-title">Set custom speed</h3><p>Enter a speed in km/h.</p><input id="sho1re1-speed-value" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 25"><div id="sho1re1-speed-actions"><button type="button" data-speed-cancel>Cancel</button><button type="button" data-speed-apply>Apply</button></div></section><div id="sho1re1-joy-base" aria-label="Driving joystick"><div id="sho1re1-joy-knob"></div></div>';
     document.body.appendChild(ui);
     const mapSkinButton=ui.querySelector('#sho1re1-map-skin-button');
     let mapSkinHoldTimer=0,mapSkinHoldTriggered=false,mapSkinPointerDown=false;
@@ -504,7 +504,7 @@
         const info=document.createElement('div');info.className='sho1re1-garage-car-info';
         const title=document.createElement('strong');title.textContent=v.name;
         const meta=document.createElement('small');
-        meta.textContent=plane?'Airport takeoff & landing only':(v.price===0?'Free · up to '+v.speed+' km/h':(owned?'Unlocked · ₹'+v.price+' / 30 days':'₹'+v.price+' unlock · ₹'+v.price+' / 30 days · '+v.speed+' km/h'));
+        meta.textContent=plane?'Airport takeoff & landing only':(v.price===0?'Free · up to '+v.speed+' km/h':(owned?'Unlocked · '+v.price+' S-Coins / 30 days':v.price+' S-Coins unlock · '+v.price+' S-Coins / 30 days · '+v.speed+' km/h'));
         const state=document.createElement('span');state.className='sho1re1-garage-state';
         if(plane){state.textContent=window.Sho1re1Plane&&window.Sho1re1Plane.isActive()?'IN FLIGHT':'AIRCRAFT';}
         else if(v.price===0){state.textContent=selected?'CURRENT RIDE':'READY';if(!selected)state.classList.add('is-ready');}
@@ -515,8 +515,8 @@
         const action=document.createElement('button');action.type='button';
         if(plane){action.textContent=window.Sho1re1Plane&&window.Sho1re1Plane.isActive()?'FLYING':'FLY';action.addEventListener('click',()=>{garagePanel.hidden=true;if(window.Sho1re1Plane)window.Sho1re1Plane.start();else setStatus('PLANE MODULE NOT READY · REOPEN MAX DRIVE')});}
         else if(v.price===0){action.textContent=selected?'SELECTED':'USE';action.addEventListener('click',()=>selectVehicle(v,Infinity));}
-        else if(!owned){action.textContent='UNLOCK ₹'+v.price;action.addEventListener('click',()=>buyGarageVehicle(v,'unlock'));}
-        else if(!maintained){action.textContent='MAINTAIN ₹'+v.price;action.addEventListener('click',()=>buyGarageVehicle(v,'maintenance'));}
+        else if(!owned){action.textContent='UNLOCK · '+v.price+' SC';action.addEventListener('click',()=>buyGarageVehicle(v,'unlock'));}
+        else if(!maintained){action.textContent='RENEW · '+v.price+' SC';action.addEventListener('click',()=>buyGarageVehicle(v,'maintenance'));}
         else{action.textContent=selected?'SELECTED':'SPAWN';action.addEventListener('click',()=>selectVehicle(v,owned.maintenanceUntil));}
         row.append(art,info,action);garageList.appendChild(row);
       });
@@ -526,10 +526,10 @@
         const raw=localStorage.getItem(GARAGE_CACHE_KEY);if(!raw)return false;
         const saved=JSON.parse(raw);const email=String(window.Sho1re1Auth?.getUser?.()?.email||'').trim().toLowerCase();
         if(!saved||saved.email!==email||!saved.data)return false;
-        garageCars=saved.data.cars||{};ownedCars=Array.isArray(saved.data.owned)?saved.data.owned:[];
+        garageCars=saved.data.cars||{};ownedCars=Array.isArray(saved.data.owned)?saved.data.owned:[];garageBalance=Number(saved.data.balance)||garageBalance;
         const selected=ownedCars.find(x=>x.vehicleId===localStorage.getItem('sho1re1_garage_selected_v1')&&x.active);
         if(selected&&garageCars[selected.vehicleId]&&(!active||!isWalkingMode())){const v=garageCars[selected.vehicleId];activeVehicle={id:selected.vehicleId,name:v.name,speedKmh:v.speedKmh,price:v.amount}}
-        renderGarage();return true;
+        renderGarage();const balanceLabel=ui&&ui.querySelector('#sho1re1-garage-balance');if(balanceLabel)balanceLabel.textContent='S-Coin balance: '+garageBalance.toLocaleString('en-IN');return true;
       }catch(_){return false}
     }
     async function refreshGarage(force=false){
@@ -540,11 +540,11 @@
       else{const hint=document.createElement('small');hint.textContent='Refreshing cloud garage…';hint.style.cssText='display:block;padding:6px 0;color:#888;font:600 10px Inter,system-ui,sans-serif';garageList.appendChild(hint)}
       garageRefreshPromise=(async()=>{
         try{
-          const data=await garageRequest('');garageCars=data.cars||{};ownedCars=data.owned||[];garageLastSync=Date.now();
-          try{const email=String(window.Sho1re1Auth?.getUser?.()?.email||'').trim().toLowerCase();localStorage.setItem(GARAGE_CACHE_KEY,JSON.stringify({email,savedAt:garageLastSync,data:{cars:garageCars,owned:ownedCars}}))}catch(_){}
+          const data=await garageRequest('');garageCars=data.cars||{};ownedCars=data.owned||[];garageBalance=Number(data.balance)||0;garageLastSync=Date.now();
+          try{const email=String(window.Sho1re1Auth?.getUser?.()?.email||'').trim().toLowerCase();localStorage.setItem(GARAGE_CACHE_KEY,JSON.stringify({email,savedAt:garageLastSync,data:{cars:garageCars,owned:ownedCars,balance:garageBalance}}))}catch(_){}
           const saved=localStorage.getItem('sho1re1_garage_selected_v1'),selected=ownedCars.find(x=>x.vehicleId===saved&&x.active);
           if(selected&&garageCars[saved]){const v=garageCars[saved];activeVehicle={id:saved,name:v.name,speedKmh:v.speedKmh,price:v.amount}}
-          renderGarage();
+          renderGarage();const balanceLabel=ui&&ui.querySelector('#sho1re1-garage-balance');if(balanceLabel)balanceLabel.textContent='S-Coin balance: '+garageBalance.toLocaleString('en-IN');
         }catch(err){
           if(!hasCache){garageCars={};ownedCars=[];renderGarage()}
           const note=document.createElement('small');note.textContent=(hasCache?'Cloud sync delayed · showing saved garage. ':'Cloud garage unavailable. ')+(err.message||'Please retry.');note.style.cssText='display:block;padding:8px 0;color:#777;font:600 10px Inter,system-ui,sans-serif';
@@ -555,15 +555,16 @@
       return garageRefreshPromise;
     }
     async function buyGarageVehicle(vehicle,action){
-      const paymentTab=window.open('about:blank','_blank');
+      const buttons=garageList.querySelectorAll('button');buttons.forEach(button=>button.disabled=true);
       try{
-        const data=await garageRequest('/orders',{vehicleId:vehicle.id,action}),order=data.order,pending={orderId:order.orderId,continuationToken:order.continuationToken,vehicleId:vehicle.id,action,createdAt:Date.now()};
-        localStorage.setItem('sho1re1_garage_pending_v1',JSON.stringify(pending));
-        const target=order.checkoutUrl||order.upiIntent;if(!target)throw new Error('Payment link was not returned by the gateway.');
-        if(paymentTab)paymentTab.location.href=target;else window.location.href=target;
-        setStatus('PAYMENT OPENED · RETURN HERE AFTER PAYING');
-        let attempts=0;const poll=async()=>{if(!active||attempts++>=120)return;try{const result=await garageRequest('/verify',{orderId:order.orderId,continuationToken:order.continuationToken});if(result.status==='paid'){localStorage.removeItem('sho1re1_garage_pending_v1');await refreshGarage();setStatus(action==='unlock'?'CAR UNLOCKED · READY TO SPAWN':'MAINTENANCE PAID · CAR READY');return}}catch(err){console.warn('Garage payment verify:',err)}setTimeout(poll,5000)};setTimeout(poll,2500);
-      }catch(err){if(paymentTab)paymentTab.close();setStatus(err.message||'GARAGE PAYMENT FAILED')}
+        const result=await garageRequest('/coin-purchase',{vehicleId:vehicle.id,action});
+        garageBalance=Number(result.balance)||0;
+        await refreshGarage(true);
+        const balanceLabel=ui&&ui.querySelector('#sho1re1-garage-balance');
+        if(balanceLabel)balanceLabel.textContent='S-Coin balance: '+garageBalance.toLocaleString('en-IN');
+        setStatus(action==='unlock'?'CAR UNLOCKED · '+result.coinsSpent+' S-COINS SPENT':'MAINTENANCE RENEWED · '+result.coinsSpent+' S-COINS SPENT');
+      }catch(err){setStatus(err.message||'S-COIN PURCHASE FAILED')}
+      finally{buttons.forEach(button=>button.disabled=false)}
     }
     async function selectVehicle(v,until){
       if(v.price>0&&Number(until)<=Math.floor(Date.now()/1000)){setStatus('MAINTENANCE REQUIRED · PAY TO DRIVE THIS CAR');return}
