@@ -320,6 +320,7 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "POST" && url.pathname === "/api/garage") {
       const body = await readBody(req), identity = await verifyGarageIdentity(body);
+      await queryD1("INSERT OR IGNORE INTO balance (email,amount) VALUES (?,100)", [identity.email]);
       const rows = await queryD1("SELECT vehicle_id,unlocked_at,maintenance_until,updated_at FROM sho1re1_garage_vehicles WHERE email=? COLLATE NOCASE ORDER BY unlocked_at ASC", [identity.email]), now = Math.floor(Date.now() / 1000);
       const wallet = await queryD1("SELECT amount AS balance FROM balance WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
       return send(res, 200, { success: true, email: identity.email, balance: Number(wallet[0]?.balance) || 0, cars: GARAGE_CARS, owned: rows.map(row => ({ vehicleId: row.vehicle_id, unlockedAt: Number(row.unlocked_at), maintenanceUntil: Number(row.maintenance_until), active: Number(row.maintenance_until) > now })) });
