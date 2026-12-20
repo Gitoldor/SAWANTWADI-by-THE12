@@ -12,6 +12,9 @@
   if (!list || !loading || !empty || !count || !gridToggle) return;
 
   let twoColumnMode = false;
+  let gridFlipFrame = 0;
+  const gridFlipAnimations = new Set();
+
   function applyGridMode() {
     list.classList.toggle("is-two-column", twoColumnMode);
     loading.classList.toggle("is-two-column", twoColumnMode);
@@ -22,10 +25,102 @@
       twoColumnMode ? "Switch to one-column grid" : "Switch to two-column grid"
     );
   }
-  gridToggle.addEventListener("click", function () {
+
+  function captureVisibleCardOrigins() {
+    const origins = new Map();
+    const screenBottom = window.innerHeight || document.documentElement.clientHeight;
+    list.querySelectorAll(".sho-bento-post:not([hidden])").forEach(function (card) {
+      if (card.style.display === "none") return;
+      const rect = card.getBoundingClientRect();
+      // Only animate cards close to the viewport. Far-off cards simply take
+      // their new layout, so a long feed never runs a stack of hidden effects.
+      if (!rect.width || !rect.height ||
+          rect.bottom < -220 || rect.top > screenBottom + 220) return;
+      origins.set(card, {
+        left: rect.left,
+        top: rect.top,
+        width: rect.width,
+        height: rect.height
+      });
+    });
+    return origins;
+  }
+
+  function cancelGridFlipAnimations() {
+    if (gridFlipFrame) {
+      cancelAnimationFrame(gridFlipFrame);
+      gridFlipFrame = 0;
+    }
+    gridFlipAnimations.forEach(function (animation) {
+      try { animation.cancel(); } catch (_) {}
+    });
+    gridFlipAnimations.clear();
+  }
+
+  function animateGridModeChange() {
+    // Read first, while an earlier FLIP may still be in motion. That makes a
+    // quick second tap start from the card's actual on-screen position.
+    const origins = captureVisibleCardOrigins();
+    cancelGridFlipAnimations();
+
     twoColumnMode = !twoColumnMode;
     applyGridMode();
-  });
+
+    const reduceMotion = window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduceMotion || document.hidden || !origins.size) return;
+
+    gridFlipFrame = requestAnimationFrame(function () {
+      gridFlipFrame = 0;
+      if (document.hidden || !list.isConnected) return;
+
+      origins.forEach(function (origin, card) {
+        if (!card.isConnected || card.hidden || card.style.display === "none") return;
+        const target = card.getBoundingClientRect();
+        if (!target.width || !target.height ||
+            target.bottom < -220 || target.top > (window.innerHeight || 0) + 220) return;
+
+        const dx = origin.left - target.left;
+        const dy = origin.top - target.top;
+        const scaleX = origin.width / target.width;
+        const scaleY = origin.height / target.height;
+        if (!Number.isFinite(scaleX) || !Number.isFinite(scaleY)) return;
+        if (Math.abs(dx) < 1 && Math.abs(dy) < 1 &&
+            Math.abs(scaleX - 1) < .01 && Math.abs(scaleY - 1) < .01) return;
+
+        const animation = card.animate([
+          {
+            transformOrigin: "top left",
+            transform: "translate3d(" + dx.toFixed(2) + "px," +
+              dy.toFixed(2) + "px,0) scale(" +
+              scaleX.toFixed(4) + "," + scaleY.toFixed(4) + ")"
+          },
+          {
+            transformOrigin: "top left",
+            transform: "translate3d(0,0,0) scale(1,1)"
+          }
+        ], {
+          duration: 460,
+          easing: "cubic-bezier(.22,.78,.24,1)",
+          fill: "both"
+        });
+
+        gridFlipAnimations.add(animation);
+        animation.addEventListener("finish", function () {
+          gridFlipAnimations.delete(animation);
+          try { animation.cancel(); } catch (_) {}
+        }, { once: true });
+        animation.addEventListener("cancel", function () {
+          gridFlipAnimations.delete(animation);
+        }, { once: true });
+      });
+    });
+  }
+
+  gridToggle.addEventListener("click", animateGridModeChange);
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) cancelGridFlipAnimations();
+  }, { passive: true });
   applyGridMode();
 
   function safeUrl(value) {
