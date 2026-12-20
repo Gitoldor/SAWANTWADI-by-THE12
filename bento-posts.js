@@ -103,14 +103,31 @@
 
         enteringCards.forEach(function (card, index) {
           let fade;
+          const cardRect = card.getBoundingClientRect();
+          const listRight = list.getBoundingClientRect().right;
+          // Travel starts at the card's own right-side origin and eases
+          // inward. The distance is based on its position in the feed,
+          // keeping the entrance proportional on narrow and wide screens.
+          const fromRight = Math.max(
+            16,
+            Math.min(46, (listRight - cardRect.left) * 0.16)
+          );
           try {
             fade = card.animate([
-              { opacity: 0 },
-              { opacity: 1 }
+              {
+                opacity: 0,
+                transform: "translate3d(" + fromRight.toFixed(1) + "px,0,0) scale(.975)",
+                transformOrigin: "right center"
+              },
+              {
+                opacity: 1,
+                transform: "translate3d(0,0,0) scale(1)",
+                transformOrigin: "right center"
+              }
             ], {
-              duration: 340,
-              delay: Math.min(index * 36, 180),
-              easing: "ease-out",
+              duration: 430,
+              delay: Math.min(index * 42, 210),
+              easing: "cubic-bezier(.16,1,.3,1)",
               fill: "both"
             });
           } catch (_) {
