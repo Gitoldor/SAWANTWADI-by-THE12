@@ -26,10 +26,16 @@
         "bento-shorts-feed-order",
 
       scrollSettleDelay:
-        100,
+        90,
 
       minimumSwipeDistance:
-        50
+        42,
+
+      swipeVelocity:
+        0.22,
+
+      swipeLockDuration:
+        420
 
     };
 
@@ -356,6 +362,18 @@
 
     let touchStartY =
       0;
+
+    let touchStartX =
+      0;
+
+    let touchStartTime =
+      0;
+
+    let swipeLockedUntil =
+      0;
+
+    let activeTouchId =
+      null;
 
 
     let isProgrammaticScroll =
@@ -1966,59 +1984,84 @@
 
     function onTouchStart(event) {
 
-      if (!event.touches.length) {
+      if (
+        !event.touches.length ||
+        Date.now() < swipeLockedUntil
+      ) {
         return;
       }
 
+      const touch = event.touches[0];
+      const target = event.target;
 
-      touchStartY =
-        event.touches[0].clientY;
+      // Never hijack taps on the player actions.
+      if (
+        target?.closest?.(
+          ".actions-bar, .bottom-info button, .bottom-info a"
+        )
+      ) {
+        activeTouchId = null;
+        return;
+      }
+
+      touchStartY = touch.clientY;
+      touchStartX = touch.clientX;
+      touchStartTime = performance.now();
+      activeTouchId = touch.identifier;
 
     }
 
 
     function onTouchEnd(event) {
 
-      if (!event.changedTouches.length) {
-        return;
-      }
-
-
-      const endY =
-        event.changedTouches[0].clientY;
-
-
-      const difference =
-        touchStartY - endY;
-
-
       if (
-
-        Math.abs(difference)
-
-        <
-
-        CONFIG.minimumSwipeDistance
-
+        activeTouchId === null ||
+        !event.changedTouches.length ||
+        Date.now() < swipeLockedUntil
       ) {
-
+        activeTouchId = null;
         return;
-
       }
 
+      const touch = Array.from(event.changedTouches).find(
+        item => item.identifier === activeTouchId
+      );
 
-      if (difference > 0) {
+      activeTouchId = null;
+      if (!touch) return;
 
+      const deltaY = touchStartY - touch.clientY;
+      const deltaX = touchStartX - touch.clientX;
+      const elapsed = Math.max(1, performance.now() - touchStartTime);
+      const distance = Math.abs(deltaY);
+      const velocity = distance / elapsed;
+      const height = getViewportHeight();
+      const threshold = Math.max(
+        CONFIG.minimumSwipeDistance,
+        Math.min(88, height * 0.085)
+      );
+
+      // Ignore horizontal gestures and tiny movements.
+      if (
+        distance < threshold ||
+        Math.abs(deltaY) < Math.abs(deltaX) * 1.18 ||
+        (velocity < CONFIG.swipeVelocity && distance < height * 0.24)
+      ) {
+        return;
+      }
+
+      swipeLockedUntil = Date.now() + CONFIG.swipeLockDuration;
+
+      if (deltaY > 0) {
         goNext();
-
-      }
-
-      else {
-
+      } else {
         goPrevious();
-
       }
 
+    }
+
+    function onTouchCancel() {
+      activeTouchId = null;
     }
 
 
@@ -2566,15 +2609,15 @@
 
 
       viewport.addEventListener(
-
         "touchend",
-
         onTouchEnd,
+        { passive: true }
+      );
 
-        {
-          passive: true
-        }
-
+      viewport.addEventListener(
+        "touchcancel",
+        onTouchCancel,
+        { passive: true }
       );
 
 
