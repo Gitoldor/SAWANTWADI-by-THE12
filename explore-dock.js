@@ -234,6 +234,116 @@
   `;
   document.head.appendChild(style);
 
+  // The search twin lives directly under body so the dock's transformed
+  // root cannot trap it or draw a panel behind it while it floats upward.
+  const floatingSearchStyle = document.createElement("style");
+  floatingSearchStyle.id = "sho-explore-floating-search-style";
+  floatingSearchStyle.textContent = `
+    .sho-explore-dock-search {
+      position: fixed;
+      left: 50%;
+      top: 0;
+      z-index: 1000002;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      height: 55px;
+      box-sizing: border-box;
+      padding: 0 12px 0 20px;
+      overflow: hidden;
+      border: 0 !important;
+      border-radius: 999px;
+      background: #fff;
+      color: #111;
+      box-shadow: 0 7px 22px rgba(0,0,0,.105), 0 2px 6px rgba(0,0,0,.035);
+      transform: translate3d(-50%,65px,0) scale(.88);
+      transform-origin: 50% 50%;
+      opacity: 0;
+      pointer-events: none;
+      transition:
+        left .44s cubic-bezier(.22,.78,.24,1),
+        top .44s cubic-bezier(.22,.78,.24,1),
+        width .44s cubic-bezier(.22,.78,.24,1),
+        opacity .24s ease,
+        transform .44s cubic-bezier(.22,.78,.24,1),
+        box-shadow .35s ease !important;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .sho-explore-dock-search .search-icon {
+      display: block;
+      width: 20px;
+      height: 20px;
+      flex: 0 0 20px;
+      color: #555;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      pointer-events: none;
+    }
+    .sho-explore-dock-search input,
+    .sho-explore-dock-search input:focus,
+    .sho-explore-dock-search input:active {
+      flex: 1 1 auto;
+      width: 0;
+      min-width: 0;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      border: 0 !important;
+      outline: 0 !important;
+      box-shadow: none !important;
+      background: transparent !important;
+      color: #171717;
+      font: 500 15px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+    .sho-explore-dock-search .sho-explore-search-close {
+      display: none;
+      flex: 0 0 28px;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      margin-left: 2px;
+      align-items: center;
+      justify-content: center;
+      border: 0;
+      border-radius: 50%;
+      background: #f1f1f1;
+      color: #555;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .sho-explore-dock-search .sho-explore-search-close svg {
+      width: 15px;
+      height: 15px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+    }
+    body.sho-dock-search-focus .sho-explore-dock-search {
+      opacity: 1 !important;
+      pointer-events: auto !important;
+      box-shadow: 0 8px 26px rgba(0,0,0,.12), 0 2px 7px rgba(0,0,0,.04);
+    }
+    body.sho-dock-search-focus .sho-explore-dock-search .sho-explore-search-close {
+      display: flex;
+    }
+    body.sho-dock-search-focus .sho-explore-dock-search input {
+      padding-right: 0;
+    }
+    body.sho-explore-dragging .sho-explore-dock-search {
+      transition: none !important;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .sho-explore-dock-search {
+        transition-duration: .01ms !important;
+      }
+    }
+  `;
+  document.head.appendChild(floatingSearchStyle);
+
   const dock = document.createElement("nav");
   dock.className = "sho-explore-dock-nav";
   dock.setAttribute("aria-label", "Main navigation dock");
@@ -281,7 +391,7 @@
   closeSearch.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   floatingSearch.appendChild(closeSearch);
   floatingSearch.setAttribute("aria-hidden", "true");
-  root.appendChild(floatingSearch);
+  document.body.appendChild(floatingSearch);
 
   let current = 0;
   root.addEventListener("animationend", event => {
@@ -292,17 +402,18 @@
   function apply(progress) {
     const p = Math.max(0, Math.min(1, Number(progress) || 0));
     const wasOpen = current > 0.015;
-    // Measure the original pill relative to the root before changing its
-    // size. The duplicate can then begin exactly where the old pill sat.
+
+    // Capture the real source pill before resizing the dock. The portal search
+    // uses these screen coordinates, so its movement starts at the exact
+    // visual origin rather than an offset inside a transformed parent.
     const sourceRect = inner.getBoundingClientRect();
-    const rootRect = root.getBoundingClientRect();
-    const originCenterOffset = sourceRect.top + sourceRect.height / 2 - rootRect.top;
     current = p;
     const maxWidth = Math.max(186, window.innerWidth - 24);
-    const baseWidth = document.body.classList.contains("explore-search-active") ? maxWidth : 210;
+    const baseWidth = document.body.classList.contains("explore-search-active")
+      ? maxWidth : 210;
     const width = baseWidth + (maxWidth - baseWidth) * p;
+
     if (p <= 0.001) {
-      // Return full ownership to the original Explore/search CSS at rest.
       [root, wrapper, bar, inner].forEach(el => {
         el.style.removeProperty("width");
         el.style.removeProperty("height");
@@ -328,44 +439,60 @@
       const alpha = glassReady ? .58 + .42 * p : 1;
       const blur = glassReady ? 24 * (1 - p) : 0;
       inner.style.backgroundColor = "rgba(255,255,255," + alpha.toFixed(3) + ")";
-      inner.style.backdropFilter = blur > .1 ? "blur(" + blur.toFixed(1) + "px) saturate(165%)" : "none";
+      inner.style.backdropFilter = blur > .1
+        ? "blur(" + blur.toFixed(1) + "px) saturate(165%)" : "none";
       inner.style.webkitBackdropFilter = inner.style.backdropFilter;
-      inner.style.boxShadow = "0 " + (6 + 8*p).toFixed(1) + "px " + (20 + 18*p).toFixed(1) + "px rgba(0,0,0," + (.10 + .075*p).toFixed(3) + "), 0 2px 7px rgba(0,0,0," + (.035 + .025*p).toFixed(3) + ")";
+      inner.style.boxShadow = "0 " + (6 + 8*p).toFixed(1) + "px " +
+        (20 + 18*p).toFixed(1) + "px rgba(0,0,0," +
+        (.10 + .075*p).toFixed(3) + "), 0 2px 7px rgba(0,0,0," +
+        (.035 + .025*p).toFixed(3) + ")";
     }
     root.style.translate = "0 " + (-5*p).toFixed(2) + "px";
 
-    // Reveal the new pill from inside the original bar. Once search focus
-    // is active, keep it pinned at the top instead of pulling it back to dock.
     const searchFocus = root.classList.contains("sho-dock-search-focus");
+    const viewportTop = window.visualViewport
+      ? window.visualViewport.offsetTop : 0;
+
     if (searchFocus) {
-      floatingSearch.style.width = maxWidth.toFixed(2) + "px";
-      floatingSearch.style.maxWidth = "calc(100vw - 24px)";
-      floatingSearch.style.opacity = "1";
-      floatingSearch.style.transform = "translate3d(-50%,0,0) scale(1)";
-      floatingSearch.style.pointerEvents = "auto";
-      const focusedRootRect = root.getBoundingClientRect();
-      floatingSearch.style.top = (16 - focusedRootRect.top).toFixed(2) + "px";
+      floatingSearch.style.position = "fixed";
+      floatingSearch.style.left = "12px";
+      floatingSearch.style.top = Math.max(12, viewportTop + 12).toFixed(2) + "px";
       floatingSearch.style.bottom = "auto";
-      floatingSearch.style.position = "absolute";
+      floatingSearch.style.width = maxWidth.toFixed(2) + "px";
+      floatingSearch.style.height = "55px";
+      floatingSearch.style.maxWidth = "calc(100vw - 24px)";
+      floatingSearch.style.transform = "translate3d(0,0,0) scale(1)";
+      floatingSearch.style.opacity = "1";
+      floatingSearch.style.pointerEvents = "auto";
+      floatingSearch.style.zIndex = "1000002";
       floatingSearch.setAttribute("aria-hidden", "false");
       if (floatingInput) floatingInput.tabIndex = 0;
     } else {
       const reveal = Math.max(0, Math.min(1, (p - .24) / .76));
-      const baseSearchWidth = document.body.classList.contains("explore-search-active")
-        ? maxWidth : 210;
-      floatingSearch.style.width = baseSearchWidth.toFixed(2) + "px";
+      const dockRect = root.getBoundingClientRect();
+      const targetWidth = baseWidth;
+      const targetLeft = dockRect.left + (dockRect.width - targetWidth) / 2;
+      const targetTop = dockRect.top - 65;
+      const searchWidth = sourceRect.width + (targetWidth - sourceRect.width) * reveal;
+      const searchLeft = sourceRect.left + (targetLeft - sourceRect.left) * reveal;
+      const searchTop = sourceRect.top + (targetTop - sourceRect.top) * reveal;
+
+      floatingSearch.style.position = "fixed";
+      floatingSearch.style.left = searchLeft.toFixed(2) + "px";
+      floatingSearch.style.top = searchTop.toFixed(2) + "px";
+      floatingSearch.style.bottom = "auto";
+      floatingSearch.style.width = Math.max(1, searchWidth).toFixed(2) + "px";
+      floatingSearch.style.height = "55px";
       floatingSearch.style.maxWidth = "calc(100vw - 24px)";
-      const searchOriginY = originCenterOffset + 10 + 27.5;
-      const searchY = searchOriginY * (1 - reveal);
-      floatingSearch.style.opacity = String(reveal);
       floatingSearch.style.transform =
-        "translate3d(-50%," + searchY.toFixed(2) + "px,0) scale(" +
-        (.88 + .12 * reveal).toFixed(3) + ")";
-      const searchReady = p > .94;
+        "translate3d(0,0,0) scale(" + (.88 + .12*reveal).toFixed(3) + ")";
+      floatingSearch.style.opacity = String(reveal);
       floatingSearch.style.pointerEvents =
-        searchReady && !document.body.classList.contains("sho-explore-dragging") ? "auto" : "none";
-      floatingSearch.setAttribute("aria-hidden", searchReady ? "false" : "true");
-      if (floatingInput) floatingInput.tabIndex = searchReady ? 0 : -1;
+        reveal > .98 && !document.body.classList.contains("sho-explore-dragging")
+          ? "auto" : "none";
+      floatingSearch.style.zIndex = "1000002";
+      floatingSearch.setAttribute("aria-hidden", reveal > .98 ? "false" : "true");
+      if (floatingInput) floatingInput.tabIndex = reveal > .98 ? 0 : -1;
     }
 
     const contentOpacity = Math.max(0, 1 - p * 1.35);
@@ -389,12 +516,18 @@
       if (toggle) {
         toggle.style.opacity = String(contentOpacity);
         toggle.style.pointerEvents = p > .75 ? "none" : "";
-        toggle.style.transform = "translateX(" + (-12*p).toFixed(1) + "px) scale(" + (1 - .15*p) + ")";
+        toggle.style.transform =
+          "translateX(" + (-12*p).toFixed(1) + "px) scale(" + (1 - .15*p) + ")";
       }
     }
+
     dock.style.opacity = String(p);
-    dock.style.transform = "translate3d(0," + (7*(1-p)).toFixed(2) + "px,0) scale(" + (.97 + .03*p).toFixed(3) + ")";
-    dock.style.pointerEvents = p > .94 && !document.body.classList.contains("sho-explore-dragging") ? "auto" : "none";
+    dock.style.transform = "translate3d(0," + (7*(1-p)).toFixed(2) +
+      "px,0) scale(" + (.97 + .03*p).toFixed(3) + ")";
+    dock.style.pointerEvents =
+      p > .94 && !document.body.classList.contains("sho-explore-dragging")
+        ? "auto" : "none";
+
     if (p > .015) {
       root.classList.remove("sho-explore-dock-exit");
       root.classList.add("sho-explore-dock-active");
@@ -403,7 +536,6 @@
       if (wasOpen) root.classList.add("sho-explore-dock-exit");
     }
   }
-
   function sendBentoSearch(query) {
     const frame = document.getElementById("sho-explore-bento-embed");
     if (!frame || !frame.contentWindow) return;
@@ -422,15 +554,20 @@
     }
     if (current < .94 || !floatingInput) return;
 
+    // Freeze the pill at its exact viewport rectangle, then animate those
+    // same screen coordinates to the top. This is a real FLIP-style lift:
+    // no parent-relative offsets, no jump when the search focus layer opens.
     const startRect = floatingSearch.getBoundingClientRect();
-    const rootRect = root.getBoundingClientRect();
-    floatingSearch.style.position = "absolute";
+    floatingSearch.style.position = "fixed";
+    floatingSearch.style.left = startRect.left.toFixed(2) + "px";
+    floatingSearch.style.top = startRect.top.toFixed(2) + "px";
     floatingSearch.style.bottom = "auto";
-    floatingSearch.style.top = (startRect.top - rootRect.top).toFixed(2) + "px";
     floatingSearch.style.width = startRect.width.toFixed(2) + "px";
+    floatingSearch.style.height = startRect.height.toFixed(2) + "px";
     floatingSearch.style.maxWidth = "calc(100vw - 24px)";
+    floatingSearch.style.transform = "translate3d(0,0,0) scale(1)";
+    floatingSearch.style.transformOrigin = "50% 50%";
     floatingSearch.style.transition = "none";
-    floatingSearch.style.transform = "translate3d(-50%,0,0) scale(1)";
     floatingSearch.style.opacity = "1";
     floatingSearch.style.pointerEvents = "auto";
     floatingSearch.style.zIndex = "1000002";
@@ -440,9 +577,6 @@
       ? window.Sho1re1EnterDockSearchFocus()
       : false;
     if (!opened) {
-      floatingSearch.style.removeProperty("position");
-      floatingSearch.style.removeProperty("bottom");
-      floatingSearch.style.removeProperty("top");
       floatingSearch.style.removeProperty("transition");
       apply(current);
       return;
@@ -450,23 +584,28 @@
 
     root.classList.add("sho-dock-search-focus");
     requestAnimationFrame(() => {
-      const focusedRootRect = root.getBoundingClientRect();
+      const safeTop = window.visualViewport
+        ? window.visualViewport.offsetTop + 12 : 12;
       floatingSearch.style.transition =
-        "top .62s cubic-bezier(.22,.78,.24,1), width .48s cubic-bezier(.22,.78,.24,1), box-shadow .35s ease";
-      floatingSearch.style.top = (16 - focusedRootRect.top).toFixed(2) + "px";
+        "left .66s cubic-bezier(.16,1,.3,1), top .66s cubic-bezier(.16,1,.3,1), " +
+        "width .52s cubic-bezier(.22,.78,.24,1), transform .66s cubic-bezier(.16,1,.3,1), " +
+        "box-shadow .35s ease";
+      floatingSearch.style.left = "12px";
+      floatingSearch.style.top = Math.max(12, safeTop).toFixed(2) + "px";
       floatingSearch.style.width = Math.max(186, window.innerWidth - 24).toFixed(2) + "px";
+      floatingSearch.style.transform = "translate3d(0,0,0) scale(1)";
       sendBentoSearch(floatingInput.value);
     });
     window.setTimeout(() => {
       if (root.classList.contains("sho-dock-search-focus")) {
         floatingInput.focus({ preventScroll: true });
       }
-    }, 650);
+    }, 660);
   }
-
   function syncSearchFocusState(active) {
     root.classList.toggle("sho-dock-search-focus", !!active);
     if (active) {
+      floatingSearch.style.position = "fixed";
       floatingSearch.style.zIndex = "1000002";
       floatingSearch.style.opacity = "1";
       floatingSearch.style.pointerEvents = "auto";
@@ -475,12 +614,10 @@
       return;
     }
     if (floatingInput) floatingInput.blur();
-    ["position","top","bottom","transition","z-index"].forEach(name => {
-      floatingSearch.style.removeProperty(name);
-    });
+    floatingSearch.style.removeProperty("transition");
     if (current > .001) apply(current);
+    else apply(0);
   }
-
   if (floatingInput) {
     floatingInput.addEventListener("input", () => {
       const query = floatingInput.value;
@@ -524,9 +661,15 @@
     syncSearchFocusState(!!(event.detail && event.detail.active));
   });
   window.addEventListener("resize", () => {
-    if (!root.classList.contains("sho-dock-search-focus")) return;
-    const focusedRootRect = root.getBoundingClientRect();
-    floatingSearch.style.top = (16 - focusedRootRect.top).toFixed(2) + "px";
+    if (!root.classList.contains("sho-dock-search-focus")) {
+      apply(current);
+      return;
+    }
+    floatingSearch.style.position = "fixed";
+    floatingSearch.style.left = "12px";
+    const safeTop = window.visualViewport
+      ? window.visualViewport.offsetTop + 12 : 12;
+    floatingSearch.style.top = Math.max(12, safeTop).toFixed(2) + "px";
     floatingSearch.style.width = Math.max(186, window.innerWidth - 24).toFixed(2) + "px";
   }, { passive: true });
 
