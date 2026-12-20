@@ -269,7 +269,11 @@
   function makeCard(item, index) {
     const kind = cardKind(item);
     const title = String(item && item.title || item && item.name || "Untitled");
-    const imageUrl = safeUrl(item && item.image);
+    const imageUrl = safeUrl(item && (
+      item.thumbnail || item.thumbnail_url || item.thumbnailUrl ||
+      item.image || item.image_url || item.imageUrl ||
+      item.cover || item.cover_url || item.coverUrl || item.poster
+    ));
     const link = safeUrl(item && item.link);
     const card = document.createElement(link ? "a" : "article");
     card.className = "sho-bento-post sho-bento-post--" + kind;
