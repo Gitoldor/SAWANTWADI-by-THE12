@@ -339,7 +339,15 @@
        floating search pill. Keep the layer and its hit-testing, but let the
        page beneath show through around the pill. */
     body.sho-dock-search-focus #sho-explore-whiteout {
-      background: transparent !important;
+      /* Keep one seamless white page surface so the hidden map/PhotoSwipe
+         cannot bleed through as a black rectangle. This is the page canvas,
+         not a separate search-bar panel; the search pill remains its own
+         elevated control. */
+      background: #fff !important;
+    }
+    body.sho-dock-search-focus #photoSwipePlugin,
+    body.sho-dock-search-focus #map {
+      visibility: hidden !important;
     }
 
     body.sho-explore-dragging #carousel,
@@ -572,7 +580,7 @@
     // In Bento search mode, start the feed immediately below the floating
     // search pill. Measure the pill's live visual edge so its origin-aware
     // entrance animation and safe-area positioning stay in sync.
-    const floatingSearch = document.querySelector('#custom-explore-bar-root .sho-explore-dock-search');
+    const floatingSearch = document.querySelector('body > .sho-explore-dock-search');
     let edge = document.body.classList.contains('sho-dock-search-focus')
       ? (floatingSearch ? floatingSearch.getBoundingClientRect().bottom : 190)
       : carousel.getBoundingClientRect().bottom;
