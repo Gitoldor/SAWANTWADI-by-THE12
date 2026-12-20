@@ -84,7 +84,7 @@
       pointer-events: none;
       transition:
         opacity .24s ease,
-        transform .44s cubic-bezier(.22,.78,.24,1) !important;
+        transform .58s cubic-bezier(.34,1.56,.64,1) !important;
     }
     body.sho-explore-dragging #custom-explore-bar-root .sho-explore-dock-search {
       transition: none !important;
@@ -619,13 +619,24 @@
       const safeTop = window.visualViewport
         ? window.visualViewport.offsetTop + 12 : 12;
       floatingSearch.style.transition =
-        "left .66s cubic-bezier(.16,1,.3,1), top .66s cubic-bezier(.16,1,.3,1), " +
-        "width .52s cubic-bezier(.22,.78,.24,1), transform .66s cubic-bezier(.16,1,.3,1), " +
-        "box-shadow .35s ease";
+        "left .72s cubic-bezier(.34,1.56,.64,1), top .72s cubic-bezier(.34,1.56,.64,1), " +
+        "width .58s cubic-bezier(.22,.78,.24,1), box-shadow .35s ease";
       floatingSearch.style.left = "12px";
       floatingSearch.style.top = Math.max(12, safeTop).toFixed(2) + "px";
       floatingSearch.style.width = Math.max(186, window.innerWidth - 24).toFixed(2) + "px";
-      floatingSearch.style.transform = "translate3d(0,0,0) scale(1)";
+      // A quick lift, tiny overshoot, and soft settle make the pill feel
+      // spring-loaded while its position and width move to the top.
+      if (floatingSearch._shoLiftAnimation) floatingSearch._shoLiftAnimation.cancel();
+      floatingSearch._shoLiftAnimation = floatingSearch.animate([
+        { transform: "translate3d(0,0,0) scale(1)", offset: 0 },
+        { transform: "translate3d(0,-11px,0) scale(1.035)", offset: .62 },
+        { transform: "translate3d(0,2px,0) scale(.992)", offset: .84 },
+        { transform: "translate3d(0,0,0) scale(1)", offset: 1 }
+      ], { duration: 760, easing: "cubic-bezier(.22,.78,.24,1)" });
+      floatingSearch._shoLiftAnimation.onfinish = () => {
+        floatingSearch._shoLiftAnimation = null;
+        floatingSearch.style.transform = "translate3d(0,0,0) scale(1)";
+      };
       sendBentoSearch(floatingInput.value);
     });
     window.setTimeout(() => {
@@ -646,6 +657,10 @@
       return;
     }
     if (floatingInput) floatingInput.blur();
+    if (floatingSearch._shoLiftAnimation) {
+      floatingSearch._shoLiftAnimation.cancel();
+      floatingSearch._shoLiftAnimation = null;
+    }
     floatingSearch.style.removeProperty("transition");
     if (current > .001) apply(current);
     else apply(0);
