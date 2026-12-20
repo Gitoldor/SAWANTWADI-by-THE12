@@ -246,7 +246,7 @@ const server = http.createServer(async (req, res) => {
         { sql: "UPDATE coin_withdrawals SET status='expired' WHERE email=? COLLATE NOCASE AND status='pending' AND expires_at<=?", params: [identity.email,now] }
       ]);
       const rows = await queryD1("SELECT amount AS balance FROM balance WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
-      const transactions = await queryD1("SELECT delta,kind,note,created_at FROM (SELECT coins AS delta,'topup' AS kind,('S-Coins top-up · ' || pack_id) AS note,CAST(issued_at / 1000 AS INTEGER) AS created_at FROM orders WHERE email=? COLLATE NOCASE AND status='paid' UNION ALL SELECT coins AS delta,'app_open' AS kind,'App opening bonus' AS note,created_at FROM daily_open_claims WHERE email=? COLLATE NOCASE UNION ALL SELECT -coins AS delta,'withdrawal' AS kind,'External redeem link created' AS note,created_at FROM coin_withdrawals WHERE email=? COLLATE NOCASE AND status IN ('pending','claimed','expired') UNION ALL SELECT coins AS delta,'withdrawal_refund' AS kind,'Expired redeem link refunded' AS note,expires_at AS created_at FROM coin_withdrawals WHERE email=? COLLATE NOCASE AND status='expired') ORDER BY created_at DESC LIMIT 30", [identity.email, identity.email, identity.email, identity.email]);
+      const transactions = await queryD1("SELECT delta,kind,note,created_at FROM (SELECT coins AS delta,'topup' AS kind,('S-Coins top-up · ' || pack_id) AS note,CAST(issued_at / 1000 AS INTEGER) AS created_at FROM orders WHERE email=? COLLATE NOCASE AND status='paid' UNION ALL SELECT coins AS delta,'app_open' AS kind,'App opening bonus' AS note,created_at FROM daily_open_claims WHERE email=? COLLATE NOCASE UNION ALL SELECT -coins AS delta,'withdrawal' AS kind,'External redeem link created' AS note,created_at FROM coin_withdrawals WHERE email=? COLLATE NOCASE AND status IN ('pending','claimed','expired') UNION ALL SELECT coins AS delta,'withdrawal_refund' AS kind,'Expired redeem link refunded' AS note,expires_at AS created_at FROM coin_withdrawals WHERE email=? COLLATE NOCASE AND status='expired' UNION ALL SELECT -amount AS delta,'garage' AS kind,('Drive garage · ' || vehicle_id || ' · ' || action) AS note,CAST(issued_at / 1000 AS INTEGER) AS created_at FROM sho1re1_garage_orders WHERE email=? COLLATE NOCASE AND status='paid') ORDER BY created_at DESC LIMIT 30", [identity.email, identity.email, identity.email, identity.email, identity.email]);
       return send(res, 200, { success: true, email: identity.email, balance: Number(rows[0]?.balance) || 0, transactions: transactions.map(row => ({ delta: Number(row.delta), kind: row.kind, note: row.note, createdAt: Number(row.created_at) })), topupsEnabled: process.env.COIN_TOPUPS_ENABLED === "true" && gatewayConfigured() });
     }
 
@@ -321,8 +321,36 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "POST" && url.pathname === "/api/garage") {
       const body = await readBody(req), identity = await verifyGarageIdentity(body);
       const rows = await queryD1("SELECT vehicle_id,unlocked_at,maintenance_until,updated_at FROM sho1re1_garage_vehicles WHERE email=? COLLATE NOCASE ORDER BY unlocked_at ASC", [identity.email]), now = Math.floor(Date.now() / 1000);
-      return send(res, 200, { success: true, email: identity.email, cars: GARAGE_CARS, owned: rows.map(row => ({ vehicleId: row.vehicle_id, unlockedAt: Number(row.unlocked_at), maintenanceUntil: Number(row.maintenance_until), active: Number(row.maintenance_until) > now })) });
+      const wallet = await queryD1("SELECT amount AS balance FROM balance WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
+      return send(res, 200, { success: true, email: identity.email, balance: Number(wallet[0]?.balance) || 0, cars: GARAGE_CARS, owned: rows.map(row => ({ vehicleId: row.vehicle_id, unlockedAt: Number(row.unlocked_at), maintenanceUntil: Number(row.maintenance_until), active: Number(row.maintenance_until) > now })) });
     }
+    if (req.method === "POST" && url.pathname === "/api/garage/coin-purchase") {
+      const body = await readBody(req), identity = await verifyGarageIdentity(body);
+      const vehicleId = String(body.vehicleId || ""), action = String(body.action || ""), vehicle = GARAGE_CARS[vehicleId];
+      if (!vehicle || !["unlock", "maintenance"].includes(action)) return send(res, 400, { success: false, error: "Invalid garage purchase" });
+      const now = Math.floor(Date.now() / 1000), issuedAt = Date.now(), orderId = crypto.randomUUID();
+      const existing = await queryD1("SELECT maintenance_until FROM sho1re1_garage_vehicles WHERE email=? COLLATE NOCASE AND vehicle_id=? LIMIT 1", [identity.email, vehicleId]);
+      if (action === "unlock" && existing.length) return send(res, 409, { success: false, error: "This car is already unlocked." });
+      if (action === "maintenance" && !existing.length) return send(res, 404, { success: false, error: "Unlock this car first." });
+      const amount = Number(vehicle.amount);
+      if (!Number.isSafeInteger(amount) || amount < 1) return send(res, 400, { success: false, error: "Invalid vehicle price." });
+      await queryD1Batch([
+        { sql: "INSERT INTO sho1re1_garage_orders (order_id,email,vehicle_id,action,amount,issued_at,status) SELECT ?,?,?,?,?,?,'paid' WHERE EXISTS (SELECT 1 FROM balance WHERE email=? COLLATE NOCASE AND amount>=?) AND ((?='unlock' AND NOT EXISTS (SELECT 1 FROM sho1re1_garage_vehicles WHERE email=? COLLATE NOCASE AND vehicle_id=?)) OR (?='maintenance' AND EXISTS (SELECT 1 FROM sho1re1_garage_vehicles WHERE email=? COLLATE NOCASE AND vehicle_id=?)))", params: [orderId,identity.email,vehicleId,action,amount,issuedAt,identity.email,amount,action,identity.email,vehicleId,action,identity.email,vehicleId] },
+        { sql: "UPDATE balance SET amount=amount-? WHERE email=? COLLATE NOCASE AND amount>=? AND EXISTS (SELECT 1 FROM sho1re1_garage_orders WHERE order_id=? AND email=? COLLATE NOCASE AND status='paid')", params: [amount,identity.email,amount,orderId,identity.email] },
+        { sql: "INSERT INTO sho1re1_garage_vehicles (email,vehicle_id,unlocked_at,maintenance_until,updated_at) SELECT ?,?,?,?,? WHERE ?='unlock' AND EXISTS (SELECT 1 FROM sho1re1_garage_orders WHERE order_id=? AND status='paid')", params: [identity.email,vehicleId,now,now+30*86400,now,action,orderId] },
+        { sql: "UPDATE sho1re1_garage_vehicles SET maintenance_until=MAX(?,maintenance_until)+30*86400,updated_at=? WHERE email=? COLLATE NOCASE AND vehicle_id=? AND ?='maintenance' AND EXISTS (SELECT 1 FROM sho1re1_garage_orders WHERE order_id=? AND status='paid')", params: [now,now,identity.email,vehicleId,action,orderId] }
+      ]);
+      const order = await queryD1("SELECT order_id FROM sho1re1_garage_orders WHERE order_id=? AND email=? COLLATE NOCASE AND status='paid' LIMIT 1", [orderId,identity.email]);
+      if (!order.length) {
+        const wallet = await queryD1("SELECT amount AS balance FROM balance WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
+        const balance = Number(wallet[0]?.balance) || 0;
+        return send(res, 409, { success: false, error: balance < amount ? "Not enough S-Coins. You need " + (amount-balance) + " more." : "This vehicle purchase could not be completed. Refresh your garage and try again." });
+      }
+      const wallet = await queryD1("SELECT amount AS balance FROM balance WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
+      const owned = await queryD1("SELECT maintenance_until FROM sho1re1_garage_vehicles WHERE email=? COLLATE NOCASE AND vehicle_id=? LIMIT 1", [identity.email,vehicleId]);
+      return send(res, 200, { success: true, vehicleId, action, coinsSpent: amount, balance: Number(wallet[0]?.balance) || 0, maintenanceUntil: Number(owned[0]?.maintenance_until) || 0 });
+    }
+
     if (req.method === "POST" && url.pathname === "/api/garage/orders") {
       const body = await readBody(req), identity = await verifyGarageIdentity(body), vehicleId = String(body.vehicleId || ""), action = String(body.action || ""), vehicle = GARAGE_CARS[vehicleId];
       if (!vehicle || !["unlock", "maintenance"].includes(action)) return send(res, 400, { success: false, error: "Invalid garage purchase" });
