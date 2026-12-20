@@ -812,7 +812,7 @@
 
           playlist: videoId,
 
-          controls: "0",
+          controls: "1",
 
           modestbranding: "1",
 
@@ -1005,39 +1005,124 @@
     }
 
 
-    function connectYouTubePlayer(iframe) {
-      loadYouTubePlayerAPI().then(YT => {
-        if (!iframe || iframe !== activeIframe || !iframe.isConnected) return;
+    function connectYouTubePlayer(playerHost, item) {
+      const expectedSlide = activeSlide;
+      const videoId = extractYouTubeId(item?.url);
 
-        activePlayer = new YT.Player(iframe, {
+      if (!playerHost || !videoId) {
+        console.warn("[Bento Shorts] Missing player host or YouTube video ID.");
+        return;
+      }
+
+      loadYouTubePlayerAPI().then(YT => {
+        if (
+          !playerHost.isConnected ||
+          activeSlide !== expectedSlide ||
+          !expectedSlide?.isConnected
+        ) return;
+
+        activePlayer = new YT.Player(playerHost, {
+          height: "100%",
+          width: "100%",
+          videoId,
+          playerVars: {
+            autoplay: 0,
+            controls: 0,
+            loop: 1,
+            playlist: videoId,
+            modestbranding: 1,
+            rel: 0,
+            playsinline: 1,
+            enablejsapi: 1,
+            origin: window.location.origin
+          },
           events: {
             onReady(event) {
-              if (iframe !== activeIframe || !iframe.isConnected) {
+              // YT.Player replaces the host DIV with its own iframe.
+              // Check the slide identity, not the now-replaced host node.
+              if (
+                activeSlide !== expectedSlide ||
+                !expectedSlide.isConnected ||
+                feed[currentIndex]?.id !== item.id
+              ) {
                 try { event.target.destroy(); } catch (error) {}
                 return;
               }
+
               activePlayer = event.target;
+              activeIframe = event.target.getIframe();
               activePlayerReady = true;
+
               if (pendingPlaybackDesired !== null) {
                 const shouldPlay = pendingPlaybackDesired;
                 pendingPlaybackDesired = null;
                 if (shouldPlay) activePlayer.playVideo();
                 else activePlayer.pauseVideo();
               }
+              updatePlaybackHint();
             },
+
             onStateChange(event) {
-              if (iframe !== activeIframe) return;
+              if (
+                activeSlide !== expectedSlide ||
+                event.target !== activePlayer
+              ) return;
+
               activePlaybackIsPlaying =
                 event.data === YT.PlayerState.PLAYING ||
                 event.data === YT.PlayerState.BUFFERING;
               updatePlaybackHint();
+            },
+
+            onError(event) {
+              if (activeSlide !== expectedSlide) return;
+              console.warn(
+                "[Bento Shorts] YouTube player error:",
+                event.data
+              );
+              showNativeYouTubeFallback(playerHost, item, expectedSlide);
             }
           }
         });
       }).catch(error => {
         youtubeApiPromise = null;
-        console.warn("[Bento Shorts] YouTube player controls unavailable:", error);
+        console.warn(
+          "[Bento Shorts] YouTube Player API unavailable; using native controls:",
+          error
+        );
+        showNativeYouTubeFallback(playerHost, item, expectedSlide);
       });
+    }
+
+
+    function showNativeYouTubeFallback(playerHost, item, expectedSlide) {
+      if (
+        activeSlide !== expectedSlide ||
+        !expectedSlide?.isConnected ||
+        !playerHost?.isConnected
+      ) return;
+
+      const fallbackFrame = document.createElement("iframe");
+      fallbackFrame.className = "short-embed-frame";
+      fallbackFrame.title = item.title || "Short video";
+      fallbackFrame.allow =
+        "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
+      fallbackFrame.allowFullscreen = true;
+      fallbackFrame.referrerPolicy = "strict-origin-when-cross-origin";
+      fallbackFrame.src = getEmbedURL(item);
+      fallbackFrame.style.width = "100%";
+      fallbackFrame.style.height = "100%";
+
+      playerHost.replaceWith(fallbackFrame);
+      activeIframe = fallbackFrame;
+      activePlayer = null;
+      activePlayerReady = false;
+
+      // In fallback mode preserve YouTube's native controls.
+      const gestureLayer = expectedSlide.querySelector(".short-gesture-layer");
+      if (gestureLayer) gestureLayer.style.pointerEvents = "none";
+      const hint = expectedSlide.querySelector(".short-playback-hint");
+      if (hint) hint.style.display = "none";
     }
 
 
@@ -1276,66 +1361,20 @@
          YOUTUBE IFRAME
       ======================================================= */
 
-      const iframe =
-        document.createElement(
-          "iframe"
-        );
+      const playerHost =
+        document.createElement("div");
 
-
-      iframe.className =
-        "short-embed-frame";
-
-
-      iframe.title =
-        item.title ||
-        "Short video";
-
-
-      iframe.allow =
-
-        "accelerometer; "
-
-        +
-
-        "autoplay; "
-
-        +
-
-        "clipboard-write; "
-
-        +
-
-        "encrypted-media; "
-
-        +
-
-        "gyroscope; "
-
-        +
-
-        "picture-in-picture";
-
-
-      iframe.allowFullscreen =
-        true;
-
-
-      iframe.referrerPolicy =
-        "strict-origin-when-cross-origin";
-
+      playerHost.className = "short-embed-frame";
+      playerHost.setAttribute("aria-label", item.title || "Short video");
+      playerHost.style.width = "100%";
+      playerHost.style.height = "100%";
 
       /*
-        Only the currently active Short
-        receives an iframe and network request.
+        The official YouTube IFrame API replaces this host with its
+        generated iframe. connectYouTubePlayer() stores that real iframe
+        after onReady, so cleanup always targets the live player.
       */
-
-      iframe.src =
-        getEmbedURL(item);
-
-
-      slide.appendChild(
-        iframe
-      );
+      slide.appendChild(playerHost);
 
       // Full-screen gesture surface, like a normal vertical Reel feed.
       // Existing actions and caption sit above this layer.
@@ -1859,7 +1898,7 @@
 
         slide,
 
-        iframe
+        iframe: playerHost
 
       };
 
@@ -2023,7 +2062,7 @@
 
       );
 
-      connectYouTubePlayer(activeIframe);
+      connectYouTubePlayer(activeIframe, item);
       updatePlaybackHint();
 
       if (options.swipeDirection) {
