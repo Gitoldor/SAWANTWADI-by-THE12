@@ -376,7 +376,6 @@
       null;
 
     let swipeGestureActive = false;
-    let swipeLastY = 0;
 
 
     let isProgrammaticScroll =
@@ -1131,6 +1130,17 @@
         const zone = document.createElement("div");
         zone.className = "short-swipe-zone short-swipe-zone-" + side;
         zone.setAttribute("aria-hidden", "true");
+        Object.assign(zone.style, {
+          position: "absolute",
+          top: "0",
+          bottom: "0",
+          width: "30px",
+          zIndex: "18",
+          background: "transparent",
+          touchAction: "none",
+          pointerEvents: "auto",
+          [side]: "0"
+        });
         slide.appendChild(zone);
       }
 
@@ -2014,10 +2024,9 @@
       touchStartTime = performance.now();
       activeTouchId = touch.identifier;
       swipeGestureActive = true;
-      swipeLastY = touch.clientY;
       if (activeSlide) {
         activeSlide.style.transition = "none";
-        activeSlide.style.setProperty("--swipe-offset", "0px");
+        activeSlide.style.transform = "translate3d(0,0,0)";
       }
     }
 
@@ -2036,7 +2045,7 @@
       // A little resistance makes the page feel attached to the finger.
       const resisted = Math.max(-110, Math.min(110, deltaY * 0.32));
       if (activeSlide) {
-        activeSlide.style.setProperty("--swipe-offset", (-resisted) + "px");
+        activeSlide.style.transform = "translate3d(0," + (-resisted) + "px,0)";
       }
       swipeLastY = touch.clientY;
       if (event.cancelable) event.preventDefault();
@@ -2046,16 +2055,15 @@
     function settleSwipePreview(commit, direction) {
       if (!activeSlide) return;
       activeSlide.style.transition = "transform 230ms cubic-bezier(.2,.8,.2,1), opacity 180ms ease";
-      activeSlide.style.setProperty(
-        "--swipe-offset",
-        commit ? (direction * -Math.min(90, getViewportHeight() * 0.12)) + "px" : "0px"
-      );
+      activeSlide.style.transform = commit
+        ? "translate3d(0," + (direction * -Math.min(90, getViewportHeight() * 0.12)) + "px,0)"
+        : "translate3d(0,0,0)";
       if (!commit) {
         activeSlide.style.opacity = "1";
         window.setTimeout(() => {
           if (activeSlide) {
             activeSlide.style.transition = "";
-            activeSlide.style.removeProperty("--swipe-offset");
+            activeSlide.style.transform = "";
           }
         }, 240);
       }
