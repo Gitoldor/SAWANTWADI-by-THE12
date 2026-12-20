@@ -349,6 +349,9 @@
     let youtubeApiPromise = null;
     let activePlaybackIsPlaying = false;
     let lastTouchEndAt = 0;
+    let gesturePreview = null;
+    let gesturePreviewImage = null;
+    let gesturePreviewDirection = 0;
 
 
     let topSpacer =
@@ -842,6 +845,81 @@
 
       );
 
+    }
+
+
+    function ensureGesturePreview() {
+      if (gesturePreview?.isConnected) return;
+
+      const app = viewport?.closest(".app-container") || viewport?.parentElement;
+      if (!app) return;
+
+      gesturePreview = document.createElement("div");
+      gesturePreview.className = "short-gesture-preview";
+      Object.assign(gesturePreview.style, {
+        position: "absolute",
+        inset: "0",
+        zIndex: "1",
+        background: "#000",
+        overflow: "hidden",
+        opacity: "0",
+        pointerEvents: "none",
+        transform: "translate3d(0,100%,0)",
+        willChange: "transform, opacity"
+      });
+
+      gesturePreviewImage = document.createElement("img");
+      gesturePreviewImage.alt = "";
+      Object.assign(gesturePreviewImage.style, {
+        display: "block",
+        width: "100%",
+        height: "100%",
+        objectFit: "cover",
+        objectPosition: "center",
+        pointerEvents: "none"
+      });
+      gesturePreview.appendChild(gesturePreviewImage);
+      app.appendChild(gesturePreview);
+    }
+
+
+    function prepareGesturePreview(item, direction) {
+      ensureGesturePreview();
+      if (!gesturePreview) return;
+
+      gesturePreviewDirection = direction;
+      const height = getViewportHeight();
+      const thumbnail = String(item?.thumbnail || item?.image || "");
+      gesturePreviewImage.src =
+        /^https?:\/\//i.test(thumbnail) ? thumbnail : "";
+
+      gesturePreview.style.transition = "none";
+      gesturePreview.style.opacity = thumbnail ? "1" : "0";
+      gesturePreview.style.transform =
+        "translate3d(0," + (direction * height) + "px,0)";
+    }
+
+
+    function setGesturePreviewPosition(direction, deltaY) {
+      if (!gesturePreview) return;
+      const height = getViewportHeight();
+      // Next Short starts below; previous Short starts above. Both follow
+      // the same finger displacement, exactly like a vertical pager.
+      const offset = direction * height - deltaY;
+      gesturePreview.style.transform =
+        "translate3d(0," + offset + "px,0)";
+    }
+
+
+    function hideGesturePreview(animate) {
+      if (!gesturePreview) return;
+      const direction = gesturePreviewDirection || 1;
+      gesturePreview.style.transition = animate
+        ? "transform 210ms cubic-bezier(.22,.8,.24,1), opacity 180ms ease"
+        : "none";
+      gesturePreview.style.transform =
+        "translate3d(0," + (direction * getViewportHeight()) + "px,0)";
+      gesturePreview.style.opacity = "0";
     }
 
 
@@ -1910,6 +1988,7 @@
 
       activeSlide =
         created.slide;
+      activeSlide.style.zIndex = "2";
 
 
       activeIframe =
@@ -1962,6 +2041,9 @@
             }
           }, 290);
         });
+        window.setTimeout(() => hideGesturePreview(false), 320);
+      } else {
+        hideGesturePreview(false);
       }
 
 
@@ -2248,6 +2330,17 @@
       const canMove = direction > 0
         ? currentIndex < feed.length - 1
         : currentIndex > 0;
+
+      if (canMove) {
+        const nextItem = feed[currentIndex + direction];
+        if (gesturePreviewDirection !== direction || !gesturePreview) {
+          prepareGesturePreview(nextItem, direction);
+        }
+        setGesturePreviewPosition(direction, deltaY);
+      } else {
+        hideGesturePreview(false);
+      }
+
       const resistance = canMove ? 1 : 0.28;
       const offset = Math.max(
         -getViewportHeight(),
@@ -2269,6 +2362,15 @@
         ? "translate3d(0," + (direction * -getViewportHeight()) + "px,0)"
         : "translate3d(0,0,0)";
       activeSlide.style.opacity = commit ? "0.94" : "1";
+
+      if (gesturePreview) {
+        gesturePreview.style.transition =
+          "transform 210ms cubic-bezier(.22,.8,.24,1), opacity 180ms ease";
+        gesturePreview.style.transform = commit
+          ? "translate3d(0,0,0)"
+          : "translate3d(0," + (gesturePreviewDirection * getViewportHeight()) + "px,0)";
+        gesturePreview.style.opacity = commit ? "1" : "0";
+      }
 
       if (!commit) {
         window.setTimeout(() => {
@@ -2310,6 +2412,7 @@
 
       if (distance < 12 && Math.abs(deltaX) < 14) {
         toggleActivePlayback();
+        hideGesturePreview(false);
         return;
       }
 
