@@ -354,22 +354,29 @@
   });
 
   function finish(items) {
-    // The skeleton has a CSS grid display rule, so explicitly hiding it with
-    // the hidden attribute must also be backed by the matching CSS rule.
-    loading.hidden = true;
-    loading.style.display = "none";
     const randomized = shuffle(items.slice());
     if (!randomized.length) {
       empty.hidden = false;
       empty.style.display = "block";
       count.textContent = "0 posts";
       applySearch(activeQuery);
+      // Keep the skeleton up until the empty state is ready to replace it.
+      loading.hidden = true;
+      loading.style.display = "none";
       return;
     }
+
     const fragment = document.createDocumentFragment();
     randomized.forEach((item, index) => fragment.appendChild(makeCard(item, index)));
     list.replaceChildren(fragment);
     applySearch(activeQuery);
+
+    // Let the browser commit the complete post list before removing its
+    // skeleton. The CSS grid rule is also overridden for the hidden state.
+    requestAnimationFrame(function () {
+      loading.hidden = true;
+      loading.style.display = "none";
+    });
   }
 
   function loadLocalDataScript() {
