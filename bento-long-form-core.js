@@ -72,7 +72,7 @@
 
     var published = firstValue(item, [
       "published_at", "publishedAt", "created_at", "createdAt",
-      "uploaded_at", "uploadedAt", "date"
+      "uploaded_at", "uploadedAt", "createdOn", "date"
     ]);
     var ageLabel = published === null ? "" : formatAge(published, now);
     if (ageLabel) result.push(ageLabel);
