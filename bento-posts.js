@@ -82,6 +82,55 @@
       gridFlipFrame = 0;
       if (document.hidden || !list.isConnected) return;
 
+      // When entering 2×, items that now occupy the right column may
+      // have been far below the viewport in 1× mode. Fade that column in
+      // separately so those cards never appear all at once.
+      if (twoColumnMode) {
+        const listRect = list.getBoundingClientRect();
+        const rightColumnEdge = listRect.left + listRect.width * 0.5;
+        const enteringCards = Array.from(
+          list.querySelectorAll(".sho-bento-post:not([hidden])")
+        ).filter(function (card) {
+          if (card.style.display === "none") return false;
+          const rect = card.getBoundingClientRect();
+          return rect.width && rect.height &&
+            rect.right > 0 &&
+            rect.left < (window.innerWidth || document.documentElement.clientWidth) &&
+            rect.bottom > 0 &&
+            rect.top < (window.innerHeight || document.documentElement.clientHeight) &&
+            rect.left >= rightColumnEdge - 3;
+        });
+
+        enteringCards.forEach(function (card, index) {
+          let fade;
+          try {
+            fade = card.animate([
+              { opacity: 0 },
+              { opacity: 1 }
+            ], {
+              duration: 340,
+              delay: Math.min(index * 36, 180),
+              easing: "ease-out",
+              fill: "both"
+            });
+          } catch (_) {
+            return;
+          }
+          gridFlipAnimations.add(fade);
+          let fadeCleaned = false;
+          function cleanFade() {
+            if (fadeCleaned) return;
+            fadeCleaned = true;
+            gridFlipAnimations.delete(fade);
+          }
+          fade.addEventListener("finish", function () {
+            cleanFade();
+            try { fade.cancel(); } catch (_) {}
+          }, { once: true });
+          fade.addEventListener("cancel", cleanFade, { once: true });
+        });
+      }
+
       let order = 0;
       origins.forEach(function (origin, card) {
         if (!card.isConnected || card.hidden || card.style.display === "none") return;
