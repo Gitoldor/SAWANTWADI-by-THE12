@@ -28,14 +28,14 @@
 
   function captureVisibleCardOrigins() {
     const origins = new Map();
-    const screenBottom = window.innerHeight || document.documentElement.clientHeight;
+    const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
     list.querySelectorAll(".sho-bento-post:not([hidden])").forEach(function (card) {
       if (card.style.display === "none") return;
       const rect = card.getBoundingClientRect();
-      // Only animate cards close to the viewport. Far-off cards simply take
-      // their new layout, so a long feed never runs a stack of hidden effects.
+      // Cards well outside the viewport change layout instantly. This keeps
+      // long feeds light and makes the visible movement feel intentional.
       if (!rect.width || !rect.height ||
-          rect.bottom < -220 || rect.top > screenBottom + 220) return;
+          rect.bottom < -220 || rect.top > viewportHeight + 220) return;
       origins.set(card, {
         left: rect.left,
         top: rect.top,
@@ -44,6 +44,12 @@
       });
     });
     return origins;
+  }
+
+  function clearFlipStyling(card, animation) {
+    card.style.willChange = "";
+    card.style.zIndex = "";
+    gridFlipAnimations.delete(animation);
   }
 
   function cancelGridFlipAnimations() {
@@ -58,9 +64,11 @@
   }
 
   function animateGridModeChange() {
-    // Read first, while an earlier FLIP may still be in motion. That makes a
-    // quick second tap start from the card's actual on-screen position.
+    // Keep the live, on-screen position when the user taps again mid-motion.
     const origins = captureVisibleCardOrigins();
+    const triggerRect = gridToggle.getBoundingClientRect();
+    const triggerX = triggerRect.left + triggerRect.width / 2;
+    const triggerY = triggerRect.top + triggerRect.height / 2;
     cancelGridFlipAnimations();
 
     twoColumnMode = !twoColumnMode;
@@ -74,11 +82,13 @@
       gridFlipFrame = 0;
       if (document.hidden || !list.isConnected) return;
 
+      let order = 0;
       origins.forEach(function (origin, card) {
         if (!card.isConnected || card.hidden || card.style.display === "none") return;
         const target = card.getBoundingClientRect();
+        const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
         if (!target.width || !target.height ||
-            target.bottom < -220 || target.top > (window.innerHeight || 0) + 220) return;
+            target.bottom < -220 || target.top > viewportHeight + 220) return;
 
         const dx = origin.left - target.left;
         const dy = origin.top - target.top;
@@ -88,31 +98,69 @@
         if (Math.abs(dx) < 1 && Math.abs(dy) < 1 &&
             Math.abs(scaleX - 1) < .01 && Math.abs(scaleY - 1) < .01) return;
 
-        const animation = card.animate([
-          {
-            transformOrigin: "top left",
-            transform: "translate3d(" + dx.toFixed(2) + "px," +
-              dy.toFixed(2) + "px,0) scale(" +
-              scaleX.toFixed(4) + "," + scaleY.toFixed(4) + ")"
-          },
-          {
-            transformOrigin: "top left",
-            transform: "translate3d(0,0,0) scale(1,1)"
-          }
-        ], {
-          duration: 460,
-          easing: "cubic-bezier(.22,.78,.24,1)",
-          fill: "both"
-        });
+        // Pivot toward the card's previous position, instead of making every
+        // card grow from its top-left corner. Adjust translation so its first
+        // frame still matches the exact old screen rectangle.
+        const oldCenterX = origin.left + origin.width / 2;
+        const oldCenterY = origin.top + origin.height / 2;
+        const newCenterX = target.left + target.width / 2;
+        const newCenterY = target.top + target.height / 2;
+        const pivotX = Math.abs(oldCenterX - newCenterX) < 2
+          ? .5 : (oldCenterX < newCenterX ? 0 : 1);
+        const pivotY = Math.abs(oldCenterY - newCenterY) < 2
+          ? .5 : (oldCenterY < newCenterY ? 0 : 1);
+        const translateX = dx - pivotX * target.width * (1 - scaleX);
+        const translateY = dy - pivotY * target.height * (1 - scaleY);
+        const pivot = (pivotX * 100) + "% " + (pivotY * 100) + "%";
+
+        const travel = Math.hypot(dx, dy);
+        const duration = Math.max(390, Math.min(560, 390 + travel * .16));
+        const distanceFromTrigger = Math.hypot(
+          oldCenterX - triggerX,
+          oldCenterY - triggerY
+        );
+        const delay = Math.min(82, distanceFromTrigger * .075);
+
+        card.style.willChange = "transform";
+        // Earlier cards sit above later ones while their paths cross.
+        card.style.zIndex = String(1000 - order++);
+        let animation;
+        try {
+          animation = card.animate([
+            {
+              transformOrigin: pivot,
+              transform: "translate3d(" + translateX.toFixed(2) + "px," +
+                translateY.toFixed(2) + "px,0) scale(" +
+                scaleX.toFixed(4) + "," + scaleY.toFixed(4) + ")"
+            },
+            {
+              transformOrigin: pivot,
+              transform: "translate3d(0,0,0) scale(1,1)"
+            }
+          ], {
+            duration: duration,
+            delay: delay,
+            easing: "cubic-bezier(.16,1,.3,1)",
+            fill: "both"
+          });
+        } catch (_) {
+          card.style.willChange = "";
+          card.style.zIndex = "";
+          return;
+        }
 
         gridFlipAnimations.add(animation);
+        let cleaned = false;
+        function cleanup() {
+          if (cleaned) return;
+          cleaned = true;
+          clearFlipStyling(card, animation);
+        }
         animation.addEventListener("finish", function () {
-          gridFlipAnimations.delete(animation);
+          cleanup();
           try { animation.cancel(); } catch (_) {}
         }, { once: true });
-        animation.addEventListener("cancel", function () {
-          gridFlipAnimations.delete(animation);
-        }, { once: true });
+        animation.addEventListener("cancel", cleanup, { once: true });
       });
     });
   }
@@ -121,6 +169,10 @@
   document.addEventListener("visibilitychange", function () {
     if (document.hidden) cancelGridFlipAnimations();
   }, { passive: true });
+  window.addEventListener("resize", cancelGridFlipAnimations, { passive: true });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", cancelGridFlipAnimations, { passive: true });
+  }
   applyGridMode();
 
   function safeUrl(value) {
