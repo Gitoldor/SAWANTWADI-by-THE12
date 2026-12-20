@@ -1162,7 +1162,12 @@
       } catch (_) {}
     }
     window.dispatchEvent(new CustomEvent('sho1re1-search-focus-change', { detail: { active: false } }));
+    // The carousel is still returning from its off-screen search-focus
+    // position. Keep measuring the Bento iframe through that 580ms transition
+    // so it settles back below the restored carousel instead of staying
+    // incorrectly stretched across the whole screen.
     syncExploreBentoPosition(false);
+    trackExploreBentoDuringSettle();
     return true;
   };
 
