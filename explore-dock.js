@@ -90,7 +90,7 @@
       transition: none !important;
     }
     #custom-explore-bar-root.sho-dock-search-focus .sho-explore-dock-search {
-      z-index: 1000002;
+      z-index: 2147483647;
       opacity: 1 !important;
       pointer-events: auto !important;
       box-shadow: 0 8px 28px rgba(0,0,0,.12), 0 2px 8px rgba(0,0,0,.045);
@@ -239,23 +239,29 @@
   const floatingSearchStyle = document.createElement("style");
   floatingSearchStyle.id = "sho-explore-floating-search-style";
   floatingSearchStyle.textContent = `
+    /* The Bento search is a body-level floating control, not a pill or panel.
+       Keep the text and icon above the feed while leaving every pixel behind
+       them transparent. */
     .sho-explore-dock-search {
-      position: fixed;
+      position: fixed !important;
       left: 50%;
       top: 0;
-      z-index: 1000002;
+      z-index: 2147483647 !important;
       display: flex;
       align-items: center;
       gap: 12px;
       height: 55px;
       box-sizing: border-box;
-      padding: 0 12px 0 20px;
-      overflow: hidden;
+      padding: 0 2px;
+      overflow: visible;
       border: 0 !important;
-      border-radius: 999px;
-      background: #fff;
-      color: #111;
-      box-shadow: 0 7px 22px rgba(0,0,0,.105), 0 2px 6px rgba(0,0,0,.035);
+      border-radius: 0 !important;
+      background: transparent !important;
+      background-color: transparent !important;
+      -webkit-backdrop-filter: none !important;
+      backdrop-filter: none !important;
+      color: #171717;
+      box-shadow: none !important;
       transform: translate3d(-50%,65px,0) scale(.88);
       transform-origin: 50% 50%;
       opacity: 0;
@@ -265,20 +271,21 @@
         top .44s cubic-bezier(.22,.78,.24,1),
         width .44s cubic-bezier(.22,.78,.24,1),
         opacity .24s ease,
-        transform .44s cubic-bezier(.22,.78,.24,1),
-        box-shadow .35s ease !important;
+        transform .44s cubic-bezier(.22,.78,.24,1) !important;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      isolation: isolate;
     }
     .sho-explore-dock-search .sho-dock-search-icon {
       display: block;
       width: 20px;
       height: 20px;
       flex: 0 0 20px;
-      color: #555;
+      color: #222;
       fill: none;
       stroke: currentColor;
       stroke-width: 2;
       pointer-events: none;
+      filter: drop-shadow(0 1px 4px rgba(255,255,255,.85));
     }
     .sho-explore-dock-search input,
     .sho-explore-dock-search input:focus,
@@ -294,9 +301,14 @@
       box-shadow: none !important;
       background: transparent !important;
       color: #171717;
+      text-shadow: 0 1px 5px rgba(255,255,255,.88);
       font: 500 15px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       appearance: none;
       -webkit-appearance: none;
+    }
+    .sho-explore-dock-search input::placeholder {
+      color: rgba(35,35,35,.68);
+      opacity: 1;
     }
     .sho-explore-dock-search .sho-explore-search-close {
       display: none;
@@ -307,11 +319,13 @@
       margin-left: 2px;
       align-items: center;
       justify-content: center;
-      border: 0;
+      border: 0 !important;
       border-radius: 50%;
-      background: #f1f1f1;
-      color: #555;
+      background: transparent !important;
+      box-shadow: none !important;
+      color: #333;
       cursor: pointer;
+      filter: drop-shadow(0 1px 4px rgba(255,255,255,.85));
       -webkit-tap-highlight-color: transparent;
     }
     .sho-explore-dock-search .sho-explore-search-close svg {
@@ -325,7 +339,9 @@
     body.sho-dock-search-focus .sho-explore-dock-search {
       opacity: 1 !important;
       pointer-events: auto !important;
-      box-shadow: 0 8px 26px rgba(0,0,0,.12), 0 2px 7px rgba(0,0,0,.04);
+      z-index: 2147483647 !important;
+      background: transparent !important;
+      box-shadow: none !important;
     }
     body.sho-dock-search-focus .sho-explore-dock-search .sho-explore-search-close {
       display: flex;
@@ -477,7 +493,7 @@
       floatingSearch.style.transform = "translate3d(0,0,0) scale(1)";
       floatingSearch.style.opacity = "1";
       floatingSearch.style.pointerEvents = "auto";
-      floatingSearch.style.zIndex = "1000002";
+      floatingSearch.style.zIndex = "2147483647";
       floatingSearch.setAttribute("aria-hidden", "false");
       if (floatingInput) floatingInput.tabIndex = 0;
     } else {
@@ -503,7 +519,7 @@
       floatingSearch.style.pointerEvents =
         reveal > .98 && !document.body.classList.contains("sho-explore-dragging")
           ? "auto" : "none";
-      floatingSearch.style.zIndex = "1000002";
+      floatingSearch.style.zIndex = "2147483647";
       floatingSearch.setAttribute("aria-hidden", reveal > .98 ? "false" : "true");
       if (floatingInput) floatingInput.tabIndex = reveal > .98 ? 0 : -1;
     }
@@ -583,7 +599,7 @@
     floatingSearch.style.transition = "none";
     floatingSearch.style.opacity = "1";
     floatingSearch.style.pointerEvents = "auto";
-    floatingSearch.style.zIndex = "1000002";
+    floatingSearch.style.zIndex = "2147483647";
     void floatingSearch.offsetHeight;
 
     const opened = typeof window.Sho1re1EnterDockSearchFocus === "function"
@@ -619,7 +635,7 @@
     root.classList.toggle("sho-dock-search-focus", !!active);
     if (active) {
       floatingSearch.style.position = "fixed";
-      floatingSearch.style.zIndex = "1000002";
+      floatingSearch.style.zIndex = "2147483647";
       floatingSearch.style.opacity = "1";
       floatingSearch.style.pointerEvents = "auto";
       floatingSearch.setAttribute("aria-hidden", "false");
