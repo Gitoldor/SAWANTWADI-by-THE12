@@ -1026,7 +1026,8 @@
           width: "100%",
           videoId,
           playerVars: {
-            autoplay: 0,
+            autoplay: 1,
+            mute: 1,
             controls: 0,
             loop: 1,
             playlist: videoId,
@@ -1051,7 +1052,28 @@
 
               activePlayer = event.target;
               activeIframe = event.target.getIframe();
+
+              // The API creates this iframe itself, so apply the
+              // required referrer policy to the generated element too.
+              if (activeIframe) {
+                activeIframe.referrerPolicy = "strict-origin-when-cross-origin";
+                activeIframe.setAttribute(
+                  "referrerpolicy",
+                  "strict-origin-when-cross-origin"
+                );
+                activeIframe.allow =
+                  "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
+                activeIframe.allowFullscreen = true;
+                activeIframe.title = item.title || "Short video";
+              }
+
               activePlayerReady = true;
+
+              // Start muted so mobile browsers allow Reels-style autoplay.
+              try {
+                activePlayer.mute();
+                activePlayer.playVideo();
+              } catch (error) {}
 
               if (pendingPlaybackDesired !== null) {
                 const shouldPlay = pendingPlaybackDesired;
@@ -1080,7 +1102,14 @@
                 "[Bento Shorts] YouTube player error:",
                 event.data
               );
-              showNativeYouTubeFallback(playerHost, item, expectedSlide);
+
+              const failedFrame = event.target?.getIframe?.();
+              if (failedFrame?.isConnected) activeIframe = failedFrame;
+              showNativeYouTubeFallback(
+                failedFrame?.isConnected ? failedFrame : playerHost,
+                item,
+                expectedSlide
+              );
             }
           }
         });
@@ -1098,9 +1127,17 @@
     function showNativeYouTubeFallback(playerHost, item, expectedSlide) {
       if (
         activeSlide !== expectedSlide ||
-        !expectedSlide?.isConnected ||
-        !playerHost?.isConnected
+        !expectedSlide?.isConnected
       ) return;
+
+      const fallbackTarget =
+        playerHost?.isConnected
+          ? playerHost
+          : activeIframe?.isConnected
+            ? activeIframe
+            : expectedSlide.querySelector(".short-embed-frame");
+
+      if (!fallbackTarget?.isConnected) return;
 
       const fallbackFrame = document.createElement("iframe");
       fallbackFrame.className = "short-embed-frame";
@@ -1109,16 +1146,20 @@
         "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
       fallbackFrame.allowFullscreen = true;
       fallbackFrame.referrerPolicy = "strict-origin-when-cross-origin";
+      fallbackFrame.setAttribute(
+        "referrerpolicy",
+        "strict-origin-when-cross-origin"
+      );
       fallbackFrame.src = getEmbedURL(item);
       fallbackFrame.style.width = "100%";
       fallbackFrame.style.height = "100%";
 
-      playerHost.replaceWith(fallbackFrame);
+      fallbackTarget.replaceWith(fallbackFrame);
       activeIframe = fallbackFrame;
       activePlayer = null;
       activePlayerReady = false;
 
-      // In fallback mode preserve YouTube's native controls.
+      // Native controls are exposed only when the API fallback is active.
       const gestureLayer = expectedSlide.querySelector(".short-gesture-layer");
       if (gestureLayer) gestureLayer.style.pointerEvents = "none";
       const hint = expectedSlide.querySelector(".short-playback-hint");
