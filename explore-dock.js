@@ -241,7 +241,7 @@
   floatingSearchStyle.textContent = `
     /* Keep the search as a visible floating pill above the Bento feed.
        The page backdrop stays absent; only this search control has a shell. */
-    .sho-explore-dock-search {
+    body > .sho-explore-dock-search {
       position: fixed !important;
       left: 50%;
       top: 0;
@@ -274,7 +274,12 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       isolation: isolate;
     }
-    .sho-explore-dock-search .sho-dock-search-icon {
+    body > .sho-explore-dock-search::before,
+    body > .sho-explore-dock-search::after {
+      content: none !important;
+      display: none !important;
+    }
+    body > .sho-explore-dock-search .sho-dock-search-icon {
       display: block;
       width: 20px;
       height: 20px;
@@ -285,9 +290,9 @@
       stroke-width: 2;
       pointer-events: none;
     }
-    .sho-explore-dock-search input,
-    .sho-explore-dock-search input:focus,
-    .sho-explore-dock-search input:active {
+    body > .sho-explore-dock-search input,
+    body > .sho-explore-dock-search input:focus,
+    body > .sho-explore-dock-search input:active {
       flex: 1 1 auto;
       width: 0;
       min-width: 0;
@@ -304,11 +309,11 @@
       appearance: none;
       -webkit-appearance: none;
     }
-    .sho-explore-dock-search input::placeholder {
+    body > .sho-explore-dock-search input::placeholder {
       color: rgba(35,35,35,.68);
       opacity: 1;
     }
-    .sho-explore-dock-search .sho-explore-search-close {
+    body > .sho-explore-dock-search .sho-explore-search-close {
       display: none;
       flex: 0 0 28px;
       width: 28px;
@@ -325,7 +330,7 @@
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
     }
-    .sho-explore-dock-search .sho-explore-search-close svg {
+    body > .sho-explore-dock-search .sho-explore-search-close svg {
       width: 15px;
       height: 15px;
       fill: none;
