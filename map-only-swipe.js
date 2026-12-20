@@ -562,12 +562,12 @@
     if (!bento || !carousel) return;
     // Follow the actual card while it docks toward the upper-left. When
     // focus is not active, follow the full carousel rail as usual.
-    // In Bento search mode, let the feed start at the very top of the
-    // Explore surface. The search pill is a separate body-level layer above
-    // it, so the post images can scroll continuously behind the pill itself
-    // instead of leaving a fixed white strip underneath/around the bar.
+    // In Bento search mode, start the feed immediately below the floating
+    // search pill. Measure the pill's live visual edge so its origin-aware
+    // entrance animation and safe-area positioning stay in sync.
+    const floatingSearch = document.querySelector('#custom-explore-bar-root .sho-explore-dock-search');
     let edge = document.body.classList.contains('sho-dock-search-focus')
-      ? 0
+      ? (floatingSearch ? floatingSearch.getBoundingClientRect().bottom : 190)
       : carousel.getBoundingClientRect().bottom;
     if (!document.body.classList.contains('sho-dock-search-focus') &&
         useFocusedCard && exploreFocusCard && carousel.contains(exploreFocusCard)) {
