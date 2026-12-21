@@ -351,6 +351,206 @@
     return "place";
   }
 
+  function actionOwner() {
+    try {
+      if (window.parent && window.parent !== window && window.parent.document) {
+        return window.parent;
+      }
+    } catch (_) {}
+    return window;
+  }
+
+  let standaloneSavedDbPromise = null;
+
+  function openStandaloneSavedDb() {
+    if (standaloneSavedDbPromise) return standaloneSavedDbPromise;
+    standaloneSavedDbPromise = new Promise(function (resolve, reject) {
+      if (!window.indexedDB) {
+        reject(new Error("Saved posts are unavailable in this browser."));
+        return;
+      }
+      const request = window.indexedDB.open("Sho1re1DB_v4", 1);
+      request.onupgradeneeded = function (event) {
+        const db = event.target.result;
+        if (!db.objectStoreNames.contains("saved_places")) {
+          db.createObjectStore("saved_places", { keyPath: "id" });
+        }
+        if (!db.objectStoreNames.contains("custom_folders")) {
+          db.createObjectStore("custom_folders", { keyPath: "name" });
+        }
+      };
+      request.onsuccess = function () { resolve(request.result); };
+      request.onerror = function () {
+        standaloneSavedDbPromise = null;
+        reject(request.error || new Error("Could not open saved posts."));
+      };
+    });
+    return standaloneSavedDbPromise;
+  }
+
+  async function readStandaloneSaved(item) {
+    const db = await openStandaloneSavedDb();
+    return new Promise(function (resolve, reject) {
+      const tx = db.transaction("saved_places", "readonly");
+      const request = tx.objectStore("saved_places").get(item.id);
+      request.onsuccess = function () { resolve(!!request.result); };
+      request.onerror = function () { reject(request.error); };
+    });
+  }
+
+  async function toggleStandaloneSaved(button, item) {
+    const db = await openStandaloneSavedDb();
+    return new Promise(function (resolve, reject) {
+      const tx = db.transaction("saved_places", "readwrite");
+      const store = tx.objectStore("saved_places");
+      const request = store.get(item.id);
+      let saved = false;
+      request.onsuccess = function () {
+        saved = !request.result;
+        if (saved) {
+          const copy = Object.assign({}, item, {
+            folders: Array.isArray(item.folders) && item.folders.length
+              ? item.folders : ["Default"]
+          });
+          store.put(copy);
+        } else {
+          store.delete(item.id);
+        }
+      };
+      tx.oncomplete = function () {
+        button.classList.toggle("is-saved", saved);
+        button.setAttribute("aria-pressed", String(saved));
+        resolve(saved);
+      };
+      tx.onerror = function () { reject(tx.error || request.error); };
+    });
+  }
+
+  function setupStandaloneSave(button, item) {
+    button.disabled = true;
+    button.addEventListener("click", async function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (button.dataset.busy === "true") return;
+      button.dataset.busy = "true";
+      button.disabled = true;
+      try {
+        await toggleStandaloneSaved(button, item);
+      } catch (error) {
+        console.error("Bento save failed:", error);
+        window.alert((error && error.message) || "Could not update saved posts.");
+      } finally {
+        button.dataset.busy = "false";
+        button.disabled = false;
+      }
+    });
+    readStandaloneSaved(item).then(function (saved) {
+      button.classList.toggle("is-saved", saved);
+      button.setAttribute("aria-pressed", String(saved));
+      button.disabled = false;
+    }).catch(function (error) {
+      console.warn("Bento saved state could not be read:", error);
+      button.disabled = false;
+    });
+  }
+
+  function setupBentoSave(button, item) {
+    const owner = actionOwner();
+    const actions = owner && owner.Sho1re1CardActions;
+    if (!actions || typeof actions.setupSave !== "function") {
+      setupStandaloneSave(button, item);
+      return;
+    }
+
+    button.disabled = true;
+    const ready = owner.Sho1re1CardActionsReady || actions.ready || Promise.resolve();
+    Promise.resolve(ready).then(function () {
+      button.classList.toggle("is-saved", !!actions.isSaved(item));
+      button.setAttribute("aria-pressed", String(!!actions.isSaved(item)));
+      actions.setupSave(button, item);
+      button.disabled = false;
+    }).catch(function (error) {
+      console.warn("Map save controls are unavailable; using local save:", error);
+      setupStandaloneSave(button, item);
+    });
+  }
+
+  function fallbackSharePost(item) {
+    const owner = actionOwner();
+    const rawId = item && (item.id ?? item.post_id ?? item.postId ?? item._id);
+    if (rawId === undefined || rawId === null || String(rawId).trim() === "") {
+      return Promise.reject(new Error("Post ID not found"));
+    }
+
+    const url = new URL("./index.html", window.location.href);
+    url.search = "";
+    url.hash = "";
+    url.searchParams.set("post", String(rawId));
+    const helper = owner && owner.Sho1re1SharedBy;
+    const sharedBy = helper && typeof helper.getName === "function" ? helper.getName() : "";
+    const avatar = helper && typeof helper.getPicture === "function" ? helper.getPicture() : "";
+    if (sharedBy) url.searchParams.set("by", sharedBy);
+    if (sharedBy && avatar) url.searchParams.set("byAvatar", avatar);
+    if (sharedBy && helper && typeof helper.getMessage === "function") {
+      const note = helper.getMessage();
+      if (note === null) return Promise.resolve();
+      if (note) url.searchParams.set("note", note);
+    }
+
+    const title = String(item.title || item.name || "Shared post");
+    if (window.navigator.share) {
+      return window.navigator.share({
+        title: title,
+        text: "Check out this post",
+        url: url.toString()
+      }).catch(function (error) {
+        if (error && error.name === "AbortError") return;
+        return copyShareUrl(url.toString());
+      });
+    }
+    return copyShareUrl(url.toString());
+  }
+
+  function copyShareUrl(url) {
+    if (window.navigator.clipboard && window.navigator.clipboard.writeText) {
+      return window.navigator.clipboard.writeText(url).then(function () {
+        showShareToast("Link copied!");
+      });
+    }
+    window.prompt("Copy this post link:", url);
+    return Promise.resolve();
+  }
+
+  function showShareToast(message) {
+    let toast = document.getElementById("sho-bento-share-toast");
+    if (!toast) {
+      toast = document.createElement("div");
+      toast.id = "sho-bento-share-toast";
+      toast.setAttribute("role", "status");
+      toast.style.cssText = "position:fixed;left:50%;bottom:20px;z-index:1000000;transform:translateX(-50%);padding:10px 15px;border-radius:999px;background:#171717;color:#fff;font:600 12px Inter,system-ui;box-shadow:0 7px 22px rgba(0,0,0,.18);";
+      document.body.appendChild(toast);
+    }
+    toast.textContent = message;
+  }
+
+  function shareBentoPost(item) {
+    const owner = actionOwner();
+    if (owner && typeof owner.Sho1re1SharePost === "function") {
+      return owner.Sho1re1SharePost(item);
+    }
+    return fallbackSharePost(item);
+  }
+
+  function makeActionButton(className, label, iconMarkup) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "sho-bento-post-action " + className;
+    button.setAttribute("aria-label", label);
+    button.title = label;
+    button.innerHTML = iconMarkup;
+    return button;
+  }
+
   function makeCard(item, index) {
     const kind = cardKind(item);
     const title = String(item && item.title || item && item.name || "Untitled");
@@ -360,13 +560,17 @@
       item.cover || item.cover_url || item.coverUrl || item.poster
     ));
     const link = safeUrl(item && item.link);
-    const card = document.createElement(link ? "a" : "article");
-    card.className = "sho-bento-post sho-bento-post--" + kind;
-    if (link) {
-      card.href = link;
-      card.target = "_top";
-      card.rel = "noopener";
+    const rawId = item && (
+      item.id ?? item.post_id ?? item.postId ?? item.sourceId ?? item.link ?? item.title
+    );
+    if (item && (item.id === undefined || item.id === null || String(item.id).trim() === "")) {
+      item.id = rawId == null ? "bento_" + index + "_" + title : String(rawId);
+    } else if (item) {
+      item.id = String(item.id);
     }
+
+    const card = document.createElement("article");
+    card.className = "sho-bento-post sho-bento-post--" + kind;
     card.setAttribute("aria-label", title);
     card.dataset.searchText = [
       title,
@@ -379,6 +583,24 @@
       item && item.contentKind
     ].filter(Boolean).join(" ").toLocaleLowerCase();
 
+    if (link) {
+      card.setAttribute("role", "link");
+      card.tabIndex = 0;
+      const navigate = function () {
+        try { window.top.location.href = link; }
+        catch (_) { window.location.href = link; }
+      };
+      card.addEventListener("click", function (event) {
+        if (event.target.closest && event.target.closest(".sho-bento-post-action")) return;
+        navigate();
+      });
+      card.addEventListener("keydown", function (event) {
+        if (event.target !== card || (event.key !== "Enter" && event.key !== " ")) return;
+        event.preventDefault();
+        navigate();
+      });
+    }
+
     const media = document.createElement("span");
     media.className = "sho-bento-post-media";
     if (imageUrl) {
@@ -390,12 +612,45 @@
       image.fetchPriority = "low";
       media.appendChild(image);
     }
-    card.appendChild(media);
 
+    const captionRow = document.createElement("div");
+    captionRow.className = "sho-bento-post-caption-row";
     const caption = document.createElement("span");
     caption.className = "sho-bento-post-caption";
     caption.textContent = title;
-    card.appendChild(caption);
+
+    const actions = document.createElement("div");
+    actions.className = "sho-bento-post-actions";
+
+    const shareButton = makeActionButton(
+      "sho-bento-share-btn",
+      "Share " + title,
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.6 6.6-4.2M8.7 13.4l6.6 4.2"/></svg>'
+    );
+    shareButton.addEventListener("click", function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      try {
+        const result = shareBentoPost(item);
+        if (result && typeof result.catch === "function") {
+          result.catch(function (error) { console.warn("Bento share failed:", error); });
+        }
+      } catch (error) {
+        console.warn("Bento share failed:", error);
+      }
+    });
+
+    const saveButton = makeActionButton(
+      "sho-bento-save-btn",
+      "Save " + title,
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3H7c-1.1 0-2 .9-2 2v16l5-2.7L12 17l5 2V5c0-1.1-.9-2-2-2z"/></svg>'
+    );
+    saveButton.setAttribute("aria-pressed", "false");
+    setupBentoSave(saveButton, item);
+
+    actions.append(shareButton, saveButton);
+    captionRow.append(caption, actions);
+    card.append(media, captionRow);
 
     card.dataset.bentoIndex = String(index);
     return card;
@@ -453,6 +708,7 @@
     const fragment = document.createDocumentFragment();
     randomized.forEach((item, index) => fragment.appendChild(makeCard(item, index)));
     list.replaceChildren(fragment);
+    moveCardActionsForGridMode();
     applySearch(activeQuery);
 
     // Let the browser commit the complete post list before removing its
