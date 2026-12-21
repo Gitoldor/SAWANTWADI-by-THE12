@@ -74,7 +74,7 @@ test("collection and notification links are stored by sharer locally", () => {
 test("shared post preview is plain and uses media-specific thumbnail proportions", async () => {
   const page = await readFile(new URL("../share-activity-page.js", import.meta.url), "utf8");
   const html = await readFile(new URL("../share-activity.html", import.meta.url), "utf8");
-  assert.match(page, /post-preview-media--" \+ kind/);
+  assert.match(page, /post-preview-media--" \+ mediaKind/);
   assert.doesNotMatch(page, /post-preview-card|message-bubble/);
   assert.match(html, /post-preview-media--short\{[^}]*aspect-ratio:9\/16/);
   assert.match(html, /post-preview-media--long\{[^}]*aspect-ratio:16\/9/);
