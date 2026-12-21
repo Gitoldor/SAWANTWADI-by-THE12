@@ -93,3 +93,37 @@ test("saved preview links remove attribution so the embedded page is not recorde
   assert.equal(previewUrl.searchParams.has("by"), false);
   assert.equal(previewUrl.searchParams.has("byAvatar"), false);
 });
+
+test("text-only share links store the sharer and message without a content preview", () => {
+  const message = "Hey, check this out when you get a chance.";
+  const photo = "https://lh3.googleusercontent.com/profile-photo";
+  const h = harness("?by=Owais&byAvatar=" + encodeURIComponent(photo) + "&message=" + encodeURIComponent(message));
+  const item = h.api.getConversation("Owais")[0];
+  assert.equal(item.type, "message");
+  assert.equal(item.message, message);
+  assert.equal(item.sharerAvatar, photo);
+  const previewUrl = new URL(item.href, "https://sawantwadi-by-the12.pages.dev");
+  assert.equal(previewUrl.searchParams.has("message"), false);
+  assert.equal(previewUrl.searchParams.has("by"), false);
+});
+
+test("text-only shared messages are limited to 180 characters", () => {
+  const h = harness("?by=Owais&message=" + "x".repeat(240));
+  assert.equal(h.api.getConversation("Owais")[0].message.length, 180);
+});
+
+test("text-only messages without a sharer name are ignored", () => {
+  const h = harness("?message=Hello");
+  assert.equal(h.api.list().length, 0);
+});
+
+test("shared activity page renders text messages as text-only content and supports composing", async () => {
+  const page = await readFile(new URL("../share-activity-page.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("../share-activity.html", import.meta.url), "utf8");
+  assert.match(page, /share-message-box/);
+  assert.match(page, /messageBox\.textContent = item\.message/);
+  assert.match(page, /openConversation\(sharedName/);
+  assert.match(html, /id="composeButton"/);
+  assert.match(html, /maxlength="180"/);
+});
+
