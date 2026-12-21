@@ -30,6 +30,27 @@
     }
   }
 
+
+  function cleanLocationCoordinates(value) {
+    const parts = String(value || "").split(",");
+    if (parts.length !== 2) return "";
+    const lat = Number(parts[0]);
+    const lng = Number(parts[1]);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) ||
+        Math.abs(lat) > 90 || Math.abs(lng) > 180) return "";
+    return lat.toFixed(6) + "," + lng.toFixed(6);
+  }
+
+  function cleanMediaUrl(value) {
+    try {
+      const url = new URL(String(value || ""));
+      return (url.protocol === "https:" || url.protocol === "http:") && url.href.length <= 2048
+        ? url.href : "";
+    } catch (_) {
+      return "";
+    }
+  }
+
   function readStore(storage = localStorage) {
     try {
       const parsed = JSON.parse(storage.getItem(STORAGE_KEY) || '{"version":1,"items":[]}');
@@ -60,10 +81,18 @@
     const note = String(url.searchParams.get("note") || "")
       .replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 180);
     const message = cleanMessage(url.searchParams.get("message"));
+    const locationCoordinates = cleanLocationCoordinates(url.searchParams.get("loc"));
+    const locationTitle = String(url.searchParams.get("t") || "")
+      .replace(/[\\u0000-\\u001f\\u007f]/g, "").replace(/\\s+/g, " ").trim().slice(0, 70);
+    const locationImage = cleanMediaUrl(url.searchParams.get("i"));
+    const locationVideo = cleanMediaUrl(url.searchParams.get("v"));
 
     let type = "";
     let contentId = "";
-    if (url.searchParams.has("post")) {
+    if (locationCoordinates) {
+      type = "location";
+      contentId = locationCoordinates;
+    } else if (url.searchParams.has("post")) {
       type = "post";
       contentId = url.searchParams.get("post") || "";
     } else if (url.searchParams.has("collection")) {
@@ -82,10 +111,18 @@
     url.searchParams.delete("byAvatar");
     url.searchParams.delete("note");
     url.searchParams.delete("message");
+    if (type === "location") {
+      url.searchParams.delete("post");
+      url.searchParams.delete("collection");
+      url.searchParams.delete("notification");
+    }
     return {
       sharerName,
       note,
       message,
+      locationTitle,
+      locationImage,
+      locationVideo,
       sharerAvatar,
       sharerKey: sharerName.toLocaleLowerCase(),
       type,
@@ -108,6 +145,9 @@
       if (shared.sharerAvatar) item.sharerAvatar = shared.sharerAvatar;
       item.note = shared.note;
       item.message = shared.message;
+      item.locationTitle = shared.locationTitle;
+      item.locationImage = shared.locationImage;
+      item.locationVideo = shared.locationVideo;
       item.href = shared.href;
     } else {
       item = {
@@ -116,6 +156,9 @@
         sharerAvatar: shared.sharerAvatar,
         note: shared.note,
         message: shared.message,
+        locationTitle: shared.locationTitle,
+        locationImage: shared.locationImage,
+        locationVideo: shared.locationVideo,
         sharerKey: shared.sharerKey,
         type: shared.type,
         contentId: shared.contentId,
