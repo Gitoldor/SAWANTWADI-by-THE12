@@ -42,6 +42,9 @@
   function shareLabel(type) {
     if (type === "post") return "Shared a post";
     if (type === "collection") return "Shared a collection";
+    if (type === "location") return "Shared a location";
+    if (type === "profile") return "Shared a profile";
+    if (type === "invite") return "Shared a multiplayer invite";
     return "Shared a notification";
   }
 
@@ -97,7 +100,7 @@
   }
 
   function readCachedFeed() {
-    const keys = ["sho1re1_d1_places_cache_v1", "sho1re1_d1_media_cache_v1"];
+    const keys = ["sho1re1_d1_places_cache_v1", "sho1re1_d1_media_cache_v1", "sho1re1_media_hub_feed_v2"];
     const cached = [];
     keys.forEach(key => {
       try {
@@ -117,6 +120,41 @@
     }) || null;
   }
 
+  function loadMediaFeed() {
+    if (window.Sho1re1MediaReady && typeof window.Sho1re1MediaReady.then === "function") {
+      return Promise.resolve(window.Sho1re1MediaReady).then(items => normalizeFeed(
+        Array.isArray(items) ? items : (window.Sho1re1MediaItems || [])
+      ));
+    }
+    return new Promise(resolve => {
+      const existing = document.querySelector('script[data-shared-media-data]');
+      const finish = () => Promise.resolve(window.Sho1re1MediaReady || window.Sho1re1MediaItems || [])
+        .then(items => resolve(normalizeFeed(Array.isArray(items) ? items : [])))
+        .catch(() => resolve([]));
+      if (existing) {
+        existing.addEventListener("load", finish, { once: true });
+        existing.addEventListener("error", () => resolve([]), { once: true });
+        return;
+      }
+      const script = document.createElement("script");
+      script.src = "./media-data.js?v=20261202media3";
+      script.dataset.sharedMediaData = "true";
+      script.onload = finish;
+      script.onerror = () => resolve([]);
+      document.head.appendChild(script);
+    });
+  }
+
+  function finishContentFeed(places) {
+    const existingMedia = typeof window.Sho1re1GetMediaItems === "function"
+      ? window.Sho1re1GetMediaItems()
+      : (Array.isArray(window.Sho1re1MediaItems) ? window.Sho1re1MediaItems : []);
+    return loadMediaFeed().then(media => {
+      contentFeed = normalizeFeed((Array.isArray(places) ? places : []).concat(existingMedia, media));
+      return contentFeed;
+    });
+  }
+
   function loadContentFeed() {
     if (contentReadyPromise) return contentReadyPromise;
     contentReadyPromise = Promise.resolve().then(() => {
@@ -130,14 +168,7 @@
       if (allPostsCached) return cached;
 
       if (window.Sho1re1DataReady) {
-        return window.Sho1re1DataReady.then(() => {
-          const places = Array.isArray(window.Sho1re1Places) ? window.Sho1re1Places : [];
-          const media = typeof window.Sho1re1GetMediaItems === "function"
-            ? window.Sho1re1GetMediaItems()
-            : (Array.isArray(window.Sho1re1MediaItems) ? window.Sho1re1MediaItems : []);
-          contentFeed = normalizeFeed(places.concat(media));
-          return contentFeed;
-        });
+        return window.Sho1re1DataReady.then(() => finishContentFeed(window.Sho1re1Places || []));
       }
 
       return new Promise((resolve, reject) => {
@@ -156,14 +187,7 @@
       }).then(() => {
         if (!window.Sho1re1DataReady) throw new Error("Shared post data did not initialize");
         return window.Sho1re1DataReady;
-      }).then(() => {
-        const places = Array.isArray(window.Sho1re1Places) ? window.Sho1re1Places : [];
-        const media = typeof window.Sho1re1GetMediaItems === "function"
-          ? window.Sho1re1GetMediaItems()
-          : (Array.isArray(window.Sho1re1MediaItems) ? window.Sho1re1MediaItems : []);
-        contentFeed = normalizeFeed(places.concat(media));
-        return contentFeed;
-      });
+      }).then(() => finishContentFeed(window.Sho1re1Places || []));
     }).catch(error => {
       console.warn("Shared post previews could not be hydrated:", error);
       return contentFeed;
@@ -261,13 +285,18 @@
     ));
   }
 
-  function getPostKind(post) {
+  function getPostKind(post, item) {
     const raw = String(post && (
       post.contentKind || post.content_kind || post.mediaType ||
       post.media_type || post.type || post.kind || post.subtype
     ) || "").toLowerCase().replace(/[\s-]+/g, "_");
     if (raw.includes("short") || raw.includes("reel")) return "short";
     if (raw.includes("long_form") || raw.includes("video")) return "long";
+    try {
+      const url = new URL(String(item && item.href || ""), document.baseURI);
+      if (url.searchParams.has("short") || (url.pathname.toLowerCase().endsWith("/media-short-player.html") && url.searchParams.has("id"))) return "short";
+      if (url.searchParams.has("video")) return "long";
+    } catch (_) {}
     return "post";
   }
 
@@ -278,7 +307,7 @@
 
   function buildPostPreview(item) {
     const post = findSharedContent(item);
-    const kind = getPostKind(post);
+    const kind = getPostKind(post, item);
     const preview = document.createElement("a");
     preview.className = "post-preview-link post-preview-link--" + kind;
     preview.href = openOriginalPost(item);
@@ -328,10 +357,20 @@
     copy.className = "shared-card-copy";
     const title = document.createElement("div");
     title.className = "shared-card-title";
-    title.textContent = item.type === "collection" ? "Shared collection" : "Shared notification";
+    const labels = {
+      collection: "Shared collection",
+      notification: "Shared notification",
+      location: "Shared location",
+      profile: "Shared profile",
+      invite: "Multiplayer invite"
+    };
+    title.textContent = labels[item.type] || "Shared link";
     const id = document.createElement("div");
     id.className = "shared-card-id";
-    id.textContent = String(item.contentId || "");
+    id.textContent = item.type === "collection" ? "Collection"
+      : item.type === "profile" ? "Profile page"
+      : item.type === "invite" ? "Private server"
+      : String(item.contentId || "");
     copy.append(title, id);
     head.append(icon, copy);
     const footer = document.createElement("div");
@@ -344,10 +383,26 @@
     link.href = openOriginalPost(item);
     link.target = "_blank";
     link.rel = "noopener";
-    link.textContent = item.type === "collection" ? "View collection" : "Open";
+    const actions = {
+      collection: "View collection",
+      notification: "Open notification",
+      location: "View location",
+      profile: "View profile",
+      invite: "Join server"
+    };
+    link.textContent = actions[item.type] || "Open";
     footer.append(note, link);
     card.append(head, footer);
     return card;
+  }
+
+  function buildMessageNote(message) {
+    const value = String(message || "");
+    if (!value) return null;
+    const note = document.createElement("div");
+    note.className = "message-note";
+    note.textContent = value;
+    return note;
   }
 
   function renderMessage(item, index) {
@@ -372,6 +427,9 @@
       meta.append(kind, time);
       content.append(meta, buildGenericPreview(item));
     }
+
+    const messageNote = buildMessageNote(item.message);
+    if (messageNote) content.appendChild(messageNote);
 
     row.append(avatar, content);
     row.dataset.messageIndex = String(index);
