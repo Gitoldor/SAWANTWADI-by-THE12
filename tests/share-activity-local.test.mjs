@@ -194,9 +194,10 @@ test("DM page labels every shared item and restores the saved thread position", 
   const page = await readFile(new URL("../share-activity-page.js", import.meta.url), "utf8");
   const html = await readFile(new URL("../share-activity.html", import.meta.url), "utf8");
   assert.match(page, /function displayKind\(item\)/);
-  assert.match(page, /New " \+ displayKind\(item\)/);
-  assert.match(page, /newItemKeys\.has\(item\.key\)/);
-  assert.match(html, /\.new-items-divider\{[^}]*font-weight:750/);
+  assert.match(page, /newLabel\.textContent = "New " \+ displayKind\(newestUnseen\)/);
+  assert.match(page, /person-new-label/);
+  assert.doesNotMatch(page, /new-items-divider/);
+  assert.match(html, /\.person-new-label\{font-weight:800/);
   assert.match(page, /getConversationState/);
   assert.match(page, /lastViewedItemKey/);
   assert.match(page, /row\.scrollIntoView\(\{ block: "start" \}\)/);
