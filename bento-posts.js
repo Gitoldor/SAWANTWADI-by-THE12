@@ -89,9 +89,7 @@
   }
 
   function requestParentMessage(message, expectedType, timeoutMs) {
-    if (window.parent === window || !window.parent || window.parent.location.origin !== window.location.origin) {
-      return Promise.resolve(null);
-    }
+    if (window.parent === window || !window.parent) return Promise.resolve(null);
     return new Promise(function (resolve) {
       const requestId = "bento-" + (++parentRequestCounter);
       let settled = false;
