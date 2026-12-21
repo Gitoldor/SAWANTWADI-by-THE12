@@ -535,8 +535,10 @@
     }, rows[0]);
     const anchorItem = activity.getConversation(activeName)
       .find(item => item.key === anchor.dataset.itemKey);
+    const previousState = activity.getConversationState(activeName);
     activity.setConversationState(activeName, {
-      lastViewedAt: Number(anchorItem && anchorItem.firstOpened) || Date.now(),
+      lastViewedAt: Math.max(previousState.lastViewedAt,
+        Number(anchorItem && anchorItem.firstOpened) || Date.now()),
       lastViewedItemKey: anchor.dataset.itemKey || ""
     });
   }
@@ -586,7 +588,7 @@
       if (row) row.scrollIntoView({ block: "start" });
       if (activity.setConversationState) {
         activity.setConversationState(name, {
-          lastViewedAt: Number(target.firstOpened) || Date.now(),
+          lastViewedAt: Math.max(saved.lastViewedAt, Number(target.firstOpened) || Date.now()),
           lastViewedItemKey: target.key
         });
       }
