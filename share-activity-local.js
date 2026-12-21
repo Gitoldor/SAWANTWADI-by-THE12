@@ -14,6 +14,10 @@
       .slice(0, 64);
   }
 
+  function cleanMessage(value) {
+    return Array.from(String(value || "").trim()).slice(0, 180).join("");
+  }
+
   function cleanAvatar(value) {
     try {
       const url = new URL(String(value || ""));
@@ -51,6 +55,7 @@
     if (!sharerName) return null;
     const sharerAvatar = cleanAvatar(url.searchParams.get("byAvatar"));
 
+    const message = cleanMessage(url.searchParams.get("dm_note"));
     let type = "";
     let contentId = "";
     if (url.searchParams.has("post")) {
@@ -62,17 +67,37 @@
     } else if (url.searchParams.has("notification")) {
       type = "notification";
       contentId = url.searchParams.get("notification") || "";
+    } else if (url.searchParams.has("short")) {
+      type = "post";
+      contentId = url.searchParams.get("short") || "";
+    } else if (url.searchParams.has("video")) {
+      type = "post";
+      contentId = url.searchParams.get("video") || "";
+    } else if (url.pathname.toLowerCase().endsWith("/media-short-player.html") && url.searchParams.has("id")) {
+      type = "post";
+      contentId = url.searchParams.get("id") || "";
+    } else if (url.searchParams.has("loc")) {
+      type = "location";
+      contentId = url.searchParams.get("loc") || "";
+    } else if (url.searchParams.has("profile")) {
+      type = "profile";
+      contentId = url.searchParams.get("profile") || "";
+    } else if (url.searchParams.has("server")) {
+      type = "invite";
+      contentId = url.searchParams.get("server") || "";
     }
     if (!type || !contentId) return null;
 
     url.searchParams.delete("by");
     url.searchParams.delete("byAvatar");
+    url.searchParams.delete("dm_note");
     return {
       sharerName,
       sharerAvatar,
       sharerKey: sharerName.toLocaleLowerCase(),
       type,
       contentId: String(contentId).slice(0, 4096),
+      message,
       href: url.pathname + url.search + url.hash
     };
   }
@@ -82,13 +107,15 @@
     if (!shared) return null;
 
     const data = readStore(storage);
-    const key = shared.sharerKey + "|" + shared.type + "|" + shared.contentId;
+    const baseKey = shared.sharerKey + "|" + shared.type + "|" + shared.contentId;
+    const key = shared.message ? baseKey + "|note:" + encodeURIComponent(shared.message) : baseKey;
     let item = data.items.find(entry => entry.key === key);
     if (item) {
       item.lastOpened = Number(openedAt) || Date.now();
       item.openCount = (Number(item.openCount) || 1) + 1;
       item.sharerName = shared.sharerName;
       if (shared.sharerAvatar) item.sharerAvatar = shared.sharerAvatar;
+      item.message = shared.message;
       item.href = shared.href;
     } else {
       item = {
@@ -98,6 +125,7 @@
         sharerKey: shared.sharerKey,
         type: shared.type,
         contentId: shared.contentId,
+        message: shared.message,
         href: shared.href,
         firstOpened: Number(openedAt) || Date.now(),
         lastOpened: Number(openedAt) || Date.now(),
@@ -142,6 +170,18 @@
     catch (_) { return false; }
   }
 
+  function removeMessageFromAddressBar() {
+    try {
+      const url = new URL(location.href);
+      if (!url.searchParams.has("dm_note")) return;
+      url.searchParams.delete("dm_note");
+      if (typeof history !== "undefined" && history && typeof history.replaceState === "function") {
+        history.replaceState(history.state || null, "", url.pathname + url.search + url.hash);
+      }
+    } catch (_) {}
+  }
+
   window.Sho1re1LocalShareActivity = { record, list, getConversation, clear, storageKey: STORAGE_KEY };
   record(location.href);
+  removeMessageFromAddressBar();
 })();
