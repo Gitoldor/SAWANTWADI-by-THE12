@@ -350,6 +350,16 @@
     return card;
   }
 
+  function buildShareNote(item) {
+    const note = String(item && item.note || "").trim().slice(0, 180);
+    if (!note) return null;
+    const box = document.createElement("div");
+    box.className = "share-note-box";
+    box.textContent = note;
+    box.setAttribute("role", "note");
+    return box;
+  }
+
   function renderMessage(item, index) {
     const row = document.createElement("article");
     row.className = "message-row";
@@ -360,6 +370,8 @@
 
     if (item.type === "post") {
       content.appendChild(buildPostPreview(item));
+      const note = buildShareNote(item);
+      if (note) content.appendChild(note);
     } else {
       const meta = document.createElement("div");
       meta.className = "message-meta";
@@ -371,6 +383,8 @@
       time.textContent = fullTime(item.lastOpened);
       meta.append(kind, time);
       content.append(meta, buildGenericPreview(item));
+      const note = buildShareNote(item);
+      if (note) content.appendChild(note);
     }
 
     row.append(avatar, content);
