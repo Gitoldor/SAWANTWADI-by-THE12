@@ -15,6 +15,16 @@
         ? localUser.displayName.trim().replace(/\s+/g, ' ').slice(0, 32) : '';
     } catch (_) { return ''; }
   }
+  function getPicture() {
+    try {
+      const authUser = window.Sho1re1Auth && typeof window.Sho1re1Auth.getUser === 'function'
+        ? window.Sho1re1Auth.getUser() : null;
+      const localUser = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      const picture = authUser && authUser.picture || localUser && localUser.picture || '';
+      const url = new URL(String(picture || ''));
+      return url.protocol === 'https:' && url.href.length <= 2048 ? url.href : '';
+    } catch (_) { return ''; }
+  }
   function show(value) {
     const name = String(value || '').trim().replace(/\s+/g, ' ').slice(0, 32);
     if (!name || !document.body) return;
@@ -39,5 +49,5 @@
       setTimeout(() => overlay.remove(), 180);
     }, 1000);
   }
-  window.Sho1re1SharedBy = { getName, show };
+  window.Sho1re1SharedBy = { getName, getPicture, show };
 })();

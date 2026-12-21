@@ -60,10 +60,11 @@
     }
     .person:active{background:#fafafa}
     .avatar{
-      width:54px;height:54px;flex:none;display:grid;place-items:center;border-radius:50%;
-      border:1px solid #e7e7e9;background:linear-gradient(145deg,#f7f7f8,#ececef);
+      width:58px;height:58px;flex:none;display:grid;place-items:center;border-radius:50%;
+      overflow:hidden;border:1px solid #e7e7e9;background:linear-gradient(145deg,#f7f7f8,#ececef);
       color:#555;font-size:16px;font-weight:600;letter-spacing:-.4px;
     }
+    .avatar img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
     .person-copy{flex:1;min-width:0}
     .person-line{display:flex;align-items:center;gap:8px;min-width:0}
     .person-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -79,10 +80,10 @@
     .empty-copy{font-size:12px;line-height:1.6;max-width:270px;margin:auto}
     .conversation-view{min-height:calc(100dvh - 66px);display:flex;flex-direction:column}
     .message-list{width:100%;max-width:700px;margin:0 auto;padding:20px 17px 26px;display:flex;flex-direction:column;gap:21px}
-    .message-row{display:flex;align-items:flex-end;gap:9px;width:100%}
-    .message-avatar{width:29px;height:29px;font-size:11px;margin-bottom:5px}
-    .message-bubble{width:min(100%,510px);min-width:0;border:1px solid #ededee;border-radius:18px 18px 18px 5px;background:#fff;padding:11px;box-shadow:0 2px 10px rgba(0,0,0,.025)}
-    .message-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 2px 9px}
+    .message-row{display:flex;align-items:flex-start;gap:12px;width:100%}
+    .message-avatar{width:52px;height:52px;font-size:13px;margin-top:1px}
+    .message-content{flex:1;min-width:0;width:calc(100% - 64px);max-width:500px}
+    .message-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 1px 8px}
     .message-kind{font-size:11px;font-weight:600;color:#45454a}
     .message-time{font-size:10px;color:#a0a0a5;white-space:nowrap}
     .shared-card{border:1px solid #eeeeef;border-radius:13px;overflow:hidden;background:#fafafa}
@@ -92,14 +93,6 @@
     .shared-card-copy{min-width:0;flex:1}
     .shared-card-title{font-size:11px;font-weight:600;color:#333}
     .shared-card-id{font-size:10px;color:#999;margin-top:3px;overflow-wrap:anywhere}
-    .preview-area{min-height:82px;display:grid;place-items:center;padding:13px;background:#f7f7f8}
-    .view-link{
-      display:inline-flex;align-items:center;justify-content:center;gap:7px;
-      padding:9px 13px;border:1px solid #e4e4e6;border-radius:999px;background:#fff;
-      color:#333;font-size:11px;font-weight:600;cursor:pointer;transition:background .16s,transform .16s;
-    }
-    .view-link:active{background:#f0f0f1;transform:scale(.98)}
-    .view-link svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
     .embedded-content{display:block;width:100%;height:min(62vh,480px);min-height:310px;border:0;background:#fff}
     .shared-card-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 11px;background:#fff;border-top:1px solid #eee}
     .opened-count{font-size:10px;color:#999}
@@ -117,28 +110,19 @@
       .topbar{min-height:62px;padding:8px 12px}
       .inbox-view{padding:22px 16px 32px}
       .inbox-title{font-size:25px}
-      .avatar{width:51px;height:51px}
+      .avatar{width:58px;height:58px}
       .message-list{padding:16px 11px 22px;gap:17px}
-      .message-avatar{width:26px;height:26px}
-      .message-bubble{padding:9px;border-radius:16px 16px 16px 5px}
-      .embedded-content{height:54vh;min-height:270px}
+      .message-avatar{width:50px;height:50px}
     }
-    .post-preview-card{
-      width:100%;overflow:hidden;border:1px solid #ededee;border-radius:14px;
-      background:#fff;cursor:pointer;transition:transform .16s,box-shadow .16s;
-    }
-    .post-preview-card:active{transform:scale(.992)}
-    .post-preview-media{width:100%;aspect-ratio:1.35/1;background:#f0f0f1;overflow:hidden}
+    .post-preview-link{display:block;width:100%;max-width:288px;color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
+    .post-preview-media{display:block;position:relative;width:100%;overflow:hidden;border-radius:10px;background:#f1f1f2}
+    .post-preview-media--short{width:min(100%,180px);aspect-ratio:9/16}
+    .post-preview-media--long{aspect-ratio:16/9}
+    .post-preview-media--post{width:min(100%,240px);aspect-ratio:4/5}
     .post-preview-media img{display:block;width:100%;height:100%;object-fit:cover}
-    .post-preview-placeholder{width:100%;height:100%;display:grid;place-items:center;color:#aaa;font-size:11px;font-weight:650;letter-spacing:.16em;background:linear-gradient(135deg,#f5f5f6,#e9e9eb)}
-    .post-preview-content{padding:11px 12px 9px}
-    .post-preview-label{font-size:9px;font-weight:700;letter-spacing:.12em;color:#9a9a9f}
-    .post-preview-title{font-size:13px;line-height:1.35;font-weight:650;color:#28282c;margin-top:5px;overflow-wrap:anywhere}
-    .post-preview-description{font-size:11px;line-height:1.45;color:#85858b;margin-top:5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-    .post-preview-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 12px;border-top:1px solid #f0f0f1}
-    .post-preview-opens{font-size:10px;color:#a0a0a5}
-    .post-preview-link{font-size:11px;font-weight:650;color:#343439;text-decoration:none}
-    .post-preview-link:active{opacity:.55}
+    .post-preview-placeholder{width:100%;height:100%;display:grid;place-items:center;color:#aaa;font-size:11px;font-weight:600;letter-spacing:.08em;background:#f1f1f2}
+    .post-preview-title{margin-top:7px;max-width:100%;font-size:12.5px;line-height:1.35;font-weight:650;color:#28282c;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    .post-preview-link:active .post-preview-media{opacity:.88}
     @media(prefers-reduced-motion:reduce){
       *,*::before,*::after{scroll-behavior:auto!important;transition:none!important}
     }
@@ -180,7 +164,7 @@
     </section>
   </main>
 
-  <script src="./share-activity-local.js?v=20261221local1"></script>
-  <script src="./share-activity-page.js?v=20261221local1"></script>
+  <script src="./share-activity-local.js?v=20261221insta1"></script>
+  <script src="./share-activity-page.js?v=20261221insta1"></script>
 </body>
 </html>

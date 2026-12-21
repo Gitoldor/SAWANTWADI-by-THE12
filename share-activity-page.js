@@ -13,7 +13,7 @@
   let contentReadyPromise = null;
 
   function initials(value) {
-    const words = String(value || "").trim().split(/\\s+/).filter(Boolean);
+    const words = String(value || "").trim().split(/\s+/).filter(Boolean);
     return (words.length > 1 ? words[0][0] + words[1][0] : (words[0] || "?").slice(0, 2)).toUpperCase();
   }
 
@@ -52,6 +52,36 @@
     } catch (_) {
       return "";
     }
+  }
+
+  function setAvatar(element, name, imageUrl) {
+    element.replaceChildren();
+    element.classList.remove("has-photo");
+    const src = safeUrl(imageUrl);
+    if (!src) {
+      element.textContent = initials(name);
+      return;
+    }
+    const image = document.createElement("img");
+    image.src = src;
+    image.alt = "";
+    image.loading = "lazy";
+    image.decoding = "async";
+    image.referrerPolicy = "no-referrer";
+    image.addEventListener("error", () => {
+      element.classList.remove("has-photo");
+      element.textContent = initials(name);
+    }, { once: true });
+    element.classList.add("has-photo");
+    element.appendChild(image);
+  }
+
+  function makeAvatar(name, imageUrl, extraClass) {
+    const avatar = document.createElement("span");
+    avatar.className = "avatar" + (extraClass ? " " + extraClass : "");
+    avatar.setAttribute("aria-hidden", "true");
+    setAvatar(avatar, name, imageUrl);
+    return avatar;
   }
 
   function normalizeFeed(items) {
@@ -165,9 +195,7 @@
     row.type = "button";
     row.className = "person";
 
-    const avatar = document.createElement("span");
-    avatar.className = "avatar";
-    avatar.textContent = initials(person.name);
+    const avatar = makeAvatar(person.name, person.avatar, "person-avatar");
 
     const copy = document.createElement("span");
     copy.className = "person-copy";
@@ -233,11 +261,14 @@
     ));
   }
 
-  function getPostDescription(post) {
-    return String(post && (
-      post.description || post.story || post.caption ||
-      post.address || post.location || post.subtype || post.type
-    ) || "");
+  function getPostKind(post) {
+    const raw = String(post && (
+      post.contentKind || post.content_kind || post.mediaType ||
+      post.media_type || post.type || post.kind || post.subtype
+    ) || "").toLowerCase().replace(/[\s-]+/g, "_");
+    if (raw.includes("short") || raw.includes("reel")) return "short";
+    if (raw.includes("long_form") || raw.includes("video")) return "long";
+    return "post";
   }
 
   function openOriginalPost(item) {
@@ -247,59 +278,38 @@
 
   function buildPostPreview(item) {
     const post = findSharedContent(item);
-    const preview = document.createElement("div");
-    preview.className = "post-preview-card";
+    const kind = getPostKind(post);
+    const preview = document.createElement("a");
+    preview.className = "post-preview-link post-preview-link--" + kind;
+    preview.href = openOriginalPost(item);
+    preview.target = "_blank";
+    preview.rel = "noopener";
 
     const imageUrl = getPostImage(post);
-    const media = document.createElement("div");
-    media.className = "post-preview-media";
+    const media = document.createElement("span");
+    media.className = "post-preview-media post-preview-media--" + kind;
     if (imageUrl) {
       const image = document.createElement("img");
       image.src = imageUrl;
-      image.alt = getPostTitle(post);
+      image.alt = "";
       image.loading = "lazy";
       image.decoding = "async";
+      image.referrerPolicy = "no-referrer";
       media.appendChild(image);
     } else {
-      const placeholder = document.createElement("div");
+      const placeholder = document.createElement("span");
       placeholder.className = "post-preview-placeholder";
-      placeholder.textContent = "POST";
+      placeholder.textContent = "Post";
       media.appendChild(placeholder);
     }
 
-    const content = document.createElement("div");
-    content.className = "post-preview-content";
-    const label = document.createElement("div");
-    label.className = "post-preview-label";
-    label.textContent = "POST";
     const title = document.createElement("div");
     title.className = "post-preview-title";
-    title.textContent = getPostTitle(post) === "Shared post" ? "Post · " + item.contentId : getPostTitle(post);
-    const description = document.createElement("div");
-    description.className = "post-preview-description";
-    description.textContent = getPostDescription(post);
-    content.append(label, title);
-    if (description.textContent) content.appendChild(description);
+    title.textContent = getPostTitle(post) === "Shared post"
+      ? "Post · " + item.contentId
+      : getPostTitle(post);
 
-    const footer = document.createElement("div");
-    footer.className = "post-preview-footer";
-    const opens = document.createElement("span");
-    opens.className = "post-preview-opens";
-    opens.textContent = (Number(item.openCount) || 1) > 1 ? "Opened " + item.openCount + " times" : "Shared with you";
-    const link = document.createElement("a");
-    link.className = "post-preview-link";
-    link.href = openOriginalPost(item);
-    link.target = "_blank";
-    link.rel = "noopener";
-    link.textContent = "View post";
-    footer.append(opens, link);
-
-    preview.append(media, content, footer);
-    preview.addEventListener("click", event => {
-      if (event.target.closest("a")) return;
-      window.open(openOriginalPost(item), "_blank", "noopener");
-    });
-    preview.setAttribute("role", "group");
+    preview.append(media, title);
     preview.setAttribute("aria-label", "Shared post: " + title.textContent);
     return preview;
   }
@@ -344,27 +354,26 @@
     const row = document.createElement("article");
     row.className = "message-row";
 
-    const avatar = document.createElement("span");
-    avatar.className = "avatar message-avatar";
-    avatar.textContent = initials(activeName);
-    avatar.setAttribute("aria-hidden", "true");
+    const avatar = makeAvatar(activeName, item.sharerAvatar, "message-avatar");
+    const content = document.createElement("div");
+    content.className = "message-content";
 
-    const bubble = document.createElement("div");
-    bubble.className = "message-bubble";
+    if (item.type === "post") {
+      content.appendChild(buildPostPreview(item));
+    } else {
+      const meta = document.createElement("div");
+      meta.className = "message-meta";
+      const kind = document.createElement("span");
+      kind.className = "message-kind";
+      kind.textContent = shareLabel(item.type);
+      const time = document.createElement("span");
+      time.className = "message-time";
+      time.textContent = fullTime(item.lastOpened);
+      meta.append(kind, time);
+      content.append(meta, buildGenericPreview(item));
+    }
 
-    const meta = document.createElement("div");
-    meta.className = "message-meta";
-    const kind = document.createElement("span");
-    kind.className = "message-kind";
-    kind.textContent = shareLabel(item.type);
-    const time = document.createElement("span");
-    time.className = "message-time";
-    time.textContent = fullTime(item.lastOpened);
-    meta.append(kind, time);
-
-    bubble.appendChild(meta);
-    bubble.appendChild(item.type === "post" ? buildPostPreview(item) : buildGenericPreview(item));
-    row.append(avatar, bubble);
+    row.append(avatar, content);
     row.dataset.messageIndex = String(index);
     return row;
   }
@@ -384,7 +393,7 @@
     conversationView.classList.remove("hidden");
     $("heading").textContent = name;
     $("subtitle").textContent = "Shared with you";
-    $("threadAvatar").textContent = initials(name);
+    setAvatar($("threadAvatar"), name, items[0] && items[0].sharerAvatar);
     $("threadAvatar").classList.remove("hidden");
     $("searchFocus").classList.add("hidden");
 
@@ -412,7 +421,7 @@
       $("heading").textContent = "Shared activity";
       $("subtitle").textContent = "Posts and links shared with you";
       $("threadAvatar").classList.add("hidden");
-      $("threadAvatar").textContent = "";
+      $("threadAvatar").replaceChildren();
       $("searchFocus").classList.remove("hidden");
       activeName = "";
       activeKey = "";
