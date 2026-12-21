@@ -162,6 +162,16 @@ function setupCardSave(btn, place) {
   });
 }
 
+// Expose the same save state and long-press/save behavior to the Bento iframe.
+// The iframe uses this bridge instead of creating a second save implementation.
+window.Sho1re1CardActions = {
+  setupSave: setupCardSave,
+  isSaved: function (place) {
+    return !!place && savedPlacesMap.has(place.id);
+  },
+  ready: window.Sho1re1CardActionsReady
+};
+
 /* =========================
 FULL-PAGE FOLDER OVERLAY LOGIC
 ========================= */
@@ -543,6 +553,7 @@ window.Sho1re1DataReady.then(() => {
   }).finally(() => {
     buildFilterChips();
     applyFilters();
+    if (typeof resolveCardActionsReady === 'function') resolveCardActionsReady();
   });
 }).catch(error => {
   console.error('Sho1re1 D1 initialization failed:', error);
