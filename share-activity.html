@@ -6,77 +6,164 @@
   <meta name="theme-color" content="#ffffff">
   <title>Shared activity · Sawantwadi</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700&display=swap" rel="stylesheet">
   <style>
-    :root{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#171717;background:#fff;color-scheme:light}
+    :root{
+      color-scheme:light;
+      font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+      color:#171717;background:#fff;
+      --muted:#8d8d93;--line:#ededee;--soft:#f7f7f8;
+    }
     *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-    body{margin:0;min-height:100vh;background:#fff}
-    button{font:inherit}
-    .page{width:min(100%,1040px);margin:auto;padding:20px 18px 40px}
-    .top{height:54px;display:flex;align-items:center;gap:13px;margin-bottom:20px}
-    .back{width:40px;height:40px;border:0;border-radius:14px;background:#f4f4f5;display:grid;place-items:center;color:#222}
-    .back svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-    .heading{font-size:21px;font-weight:650;letter-spacing:-.6px}
-    .sub{font-size:11px;color:#929299;margin-top:4px}
-    .section{font-size:11px;font-weight:600;color:#999;letter-spacing:.06em;text-transform:uppercase;margin:8px 0 12px}
-    .people{display:grid;gap:8px}
-    .person{width:100%;border:0;border-radius:17px;background:#f8f8f9;display:flex;align-items:center;gap:13px;text-align:left;padding:13px;cursor:pointer;transition:background .18s,transform .18s}
-    .person:active{background:#eee;transform:scale(.99)}
-    .avatar{width:42px;height:42px;border-radius:50%;background:#e9e9eb;display:grid;place-items:center;color:#777;font-size:14px;font-weight:600;flex:none}
-    .person-copy{min-width:0;flex:1}
-    .person-name{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .person-meta{font-size:11px;color:#929299;margin-top:5px}
-    .count{font-size:11px;color:#777;background:#eee;border-radius:999px;padding:6px 9px}
-    .empty{padding:44px 18px;border-radius:19px;background:#fafafa;text-align:center;color:#929299;font-size:13px;line-height:1.6}
-    .empty strong{display:block;color:#333;font-size:15px;margin-bottom:6px}
-    .conversation{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(260px,.8fr);gap:14px;min-height:min(70vh,680px)}
-    .preview{min-width:0;min-height:420px;border-radius:20px;background:#f7f7f8;overflow:hidden;position:relative}
-    .preview iframe{width:100%;height:100%;min-height:420px;border:0;background:#fff}
-    .preview-empty{height:100%;min-height:420px;display:grid;place-items:center;padding:25px;text-align:center;color:#999;font-size:13px}
-    .thread{min-width:0;border-radius:20px;background:#fafafa;padding:14px;display:flex;flex-direction:column;gap:10px;overflow:auto}
-    .thread-head{padding:3px 4px 9px}
-    .thread-name{font-size:15px;font-weight:650}
-    .thread-note{font-size:11px;color:#999;margin-top:4px}
-    .shared-item{width:100%;border:1px solid #ededee;border-radius:15px;background:#fff;padding:11px;text-align:left;display:flex;align-items:center;gap:10px;cursor:pointer}
-    .shared-item.active{border-color:#bdbdc2;background:#f6f6f7}
-    .item-icon{width:34px;height:34px;border-radius:11px;background:#f1f1f2;display:grid;place-items:center;color:#666;flex:none}
-    .item-icon svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-    .item-copy{min-width:0;flex:1}
-    .item-title{font-size:12px;font-weight:600}
-    .item-time{font-size:10px;color:#999;margin-top:5px}
-    .item-opens{font-size:10px;color:#888;white-space:nowrap}
+    html,body{margin:0;min-height:100%;background:#fff}
+    body{min-height:100dvh}
+    button,input{font:inherit}
+    button{color:inherit}
+    button:focus-visible,input:focus-visible{outline:2px solid #9a9a9e;outline-offset:3px}
+    .app-shell{width:min(100%,760px);min-height:100dvh;margin:0 auto;background:#fff}
+    .topbar{
+      position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:13px;
+      min-height:66px;padding:10px 18px;background:rgba(255,255,255,.96);
+      border-bottom:1px solid var(--line);backdrop-filter:saturate(160%) blur(14px);
+    }
+    .icon-button{
+      width:40px;height:40px;flex:none;display:grid;place-items:center;
+      border:0;border-radius:50%;background:transparent;cursor:pointer;
+      transition:background .16s,transform .16s;
+    }
+    .icon-button:active{background:#f1f1f2;transform:scale(.94)}
+    .icon-button svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .topbar-copy{min-width:0;flex:1}
+    .topbar-title{font-size:17px;font-weight:650;letter-spacing:-.35px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .topbar-subtitle{font-size:11px;color:var(--muted);margin-top:3px}
+    .topbar-avatar{width:38px;height:38px;margin-left:-3px}
+    .topbar-avatar.hidden{display:none}
+    .inbox-view{padding:25px 18px 40px}
+    .inbox-intro{margin:0 0 19px}
+    .eyebrow{font-size:10px;font-weight:600;letter-spacing:.11em;color:#a0a0a5;text-transform:uppercase;margin-bottom:7px}
+    .inbox-title{font-size:27px;line-height:1.15;font-weight:650;letter-spacing:-1px;margin:0}
+    .inbox-description{font-size:12px;line-height:1.5;color:var(--muted);margin:7px 0 0}
+    .search-box{
+      height:43px;display:flex;align-items:center;gap:10px;padding:0 13px;
+      border-radius:12px;background:#f5f5f6;margin-bottom:17px;
+    }
+    .search-box svg{width:17px;height:17px;flex:none;fill:none;stroke:#929298;stroke-width:1.8;stroke-linecap:round}
+    .search-box input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#222;font-size:13px}
+    .search-box input::placeholder{color:#a1a1a6}
+    .list-label{font-size:11px;font-weight:600;color:#999;margin:0 0 5px 2px}
+    .people-list{display:flex;flex-direction:column}
+    .person{
+      width:100%;display:flex;align-items:center;gap:12px;padding:12px 2px;
+      border:0;border-bottom:1px solid #f0f0f1;background:#fff;text-align:left;
+      cursor:pointer;transition:background .16s;
+    }
+    .person:active{background:#fafafa}
+    .avatar{
+      width:54px;height:54px;flex:none;display:grid;place-items:center;border-radius:50%;
+      border:1px solid #e7e7e9;background:linear-gradient(145deg,#f7f7f8,#ececef);
+      color:#555;font-size:16px;font-weight:600;letter-spacing:-.4px;
+    }
+    .person-copy{flex:1;min-width:0}
+    .person-line{display:flex;align-items:center;gap:8px;min-width:0}
+    .person-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .person-time{font-size:10px;color:#a2a2a7;white-space:nowrap;margin-left:auto}
+    .person-preview{font-size:11px;color:#85858b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:5px}
+    .person-trailing{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex:none}
+    .link-count{font-size:10px;color:#96969c}
+    .person-arrow{width:13px;height:13px;fill:none;stroke:#b7b7bc;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .empty-state{padding:62px 20px;text-align:center;color:var(--muted)}
+    .empty-icon{width:56px;height:56px;border:1px solid #e9e9eb;border-radius:50%;display:grid;place-items:center;margin:0 auto 15px;color:#777}
+    .empty-icon svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+    .empty-title{font-size:14px;font-weight:600;color:#333;margin-bottom:6px}
+    .empty-copy{font-size:12px;line-height:1.6;max-width:270px;margin:auto}
+    .conversation-view{min-height:calc(100dvh - 66px);display:flex;flex-direction:column}
+    .message-list{width:100%;max-width:700px;margin:0 auto;padding:20px 17px 26px;display:flex;flex-direction:column;gap:21px}
+    .message-row{display:flex;align-items:flex-end;gap:9px;width:100%}
+    .message-avatar{width:29px;height:29px;font-size:11px;margin-bottom:5px}
+    .message-bubble{width:min(100%,510px);min-width:0;border:1px solid #ededee;border-radius:18px 18px 18px 5px;background:#fff;padding:11px;box-shadow:0 2px 10px rgba(0,0,0,.025)}
+    .message-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 2px 9px}
+    .message-kind{font-size:11px;font-weight:600;color:#45454a}
+    .message-time{font-size:10px;color:#a0a0a5;white-space:nowrap}
+    .shared-card{border:1px solid #eeeeef;border-radius:13px;overflow:hidden;background:#fafafa}
+    .shared-card-head{display:flex;align-items:center;gap:9px;padding:10px 11px;background:#fff}
+    .type-icon{width:31px;height:31px;flex:none;border-radius:9px;background:#f3f3f4;display:grid;place-items:center;color:#666}
+    .type-icon svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+    .shared-card-copy{min-width:0;flex:1}
+    .shared-card-title{font-size:11px;font-weight:600;color:#333}
+    .shared-card-id{font-size:10px;color:#999;margin-top:3px;overflow-wrap:anywhere}
+    .preview-area{min-height:82px;display:grid;place-items:center;padding:13px;background:#f7f7f8}
+    .view-link{
+      display:inline-flex;align-items:center;justify-content:center;gap:7px;
+      padding:9px 13px;border:1px solid #e4e4e6;border-radius:999px;background:#fff;
+      color:#333;font-size:11px;font-weight:600;cursor:pointer;transition:background .16s,transform .16s;
+    }
+    .view-link:active{background:#f0f0f1;transform:scale(.98)}
+    .view-link svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .embedded-content{display:block;width:100%;height:min(62vh,480px);min-height:310px;border:0;background:#fff}
+    .shared-card-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 11px;background:#fff;border-top:1px solid #eee}
+    .opened-count{font-size:10px;color:#999}
+    .open-original{font-size:10px;font-weight:600;color:#57575c;text-decoration:none}
+    .open-original:active{opacity:.6}
+    .conversation-note{margin:auto auto 0;padding:12px 18px 20px;text-align:center;color:#a2a2a7;font-size:10px}
     .hidden{display:none!important}
-    @media(max-width:680px){.page{padding:14px 12px 28px}.conversation{grid-template-columns:1fr;min-height:0}.preview,.preview iframe,.preview-empty{min-height:44vh;height:44vh}.thread{max-height:42vh}.heading{font-size:19px}}
+    @media(min-width:761px){
+      .app-shell{border-left:1px solid #f3f3f4;border-right:1px solid #f3f3f4}
+      .topbar{padding-left:23px;padding-right:23px}
+      .inbox-view{padding-left:26px;padding-right:26px}
+      .message-list{padding-top:25px}
+    }
+    @media(max-width:480px){
+      .topbar{min-height:62px;padding:8px 12px}
+      .inbox-view{padding:22px 16px 32px}
+      .inbox-title{font-size:25px}
+      .avatar{width:51px;height:51px}
+      .message-list{padding:16px 11px 22px;gap:17px}
+      .message-avatar{width:26px;height:26px}
+      .message-bubble{padding:9px;border-radius:16px 16px 16px 5px}
+      .embedded-content{height:54vh;min-height:270px}
+    }
+    @media(prefers-reduced-motion:reduce){
+      *,*::before,*::after{scroll-behavior:auto!important;transition:none!important}
+    }
   </style>
 </head>
 <body>
-  <main class="page">
-    <header class="top">
-      <button class="back" id="backButton" aria-label="Go back">
+  <main class="app-shell">
+    <header class="topbar">
+      <button class="icon-button" id="backButton" type="button" aria-label="Go back">
         <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
       </button>
-      <div>
-        <div class="heading" id="heading">Shared activity</div>
-        <div class="sub" id="subtitle">Links you've opened, saved on this device</div>
+      <span class="avatar topbar-avatar hidden" id="threadAvatar" aria-hidden="true"></span>
+      <div class="topbar-copy">
+        <div class="topbar-title" id="heading">Shared activity</div>
+        <div class="topbar-subtitle" id="subtitle">Posts and links shared with you</div>
       </div>
+      <button class="icon-button" id="searchFocus" type="button" aria-label="Search shared activity">
+        <svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m16 16 4.2 4.2"/></svg>
+      </button>
     </header>
-    <section id="peopleView">
-      <div class="section">Shared by</div>
-      <div class="people" id="peopleList"></div>
-    </section>
-    <section id="conversationView" class="hidden">
-      <div class="conversation">
-        <div class="preview" id="previewPane"><div class="preview-empty">Choose a shared post to view it here.</div></div>
-        <div class="thread">
-          <div class="thread-head">
-            <div class="thread-name" id="threadName"></div>
-            <div class="thread-note">Shared links · read only</div>
-          </div>
-          <div id="threadItems"></div>
-        </div>
+
+    <section class="inbox-view" id="inboxView">
+      <div class="inbox-intro">
+        <div class="eyebrow">Your inbox</div>
+        <h1 class="inbox-title">Messages</h1>
+        <p class="inbox-description">People whose shared posts and links you've opened.</p>
       </div>
+      <label class="search-box">
+        <svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m16 16 4.2 4.2"/></svg>
+        <input id="searchInput" type="search" placeholder="Search" autocomplete="off" aria-label="Search people">
+      </label>
+      <div class="list-label">Recent</div>
+      <div class="people-list" id="peopleList"></div>
+    </section>
+
+    <section class="conversation-view hidden" id="conversationView">
+      <div class="message-list" id="threadItems"></div>
+      <div class="conversation-note">Shared links only</div>
     </section>
   </main>
+
   <script src="./share-activity-local.js?v=20261221local1"></script>
   <script src="./share-activity-page.js?v=20261221local1"></script>
 </body>
