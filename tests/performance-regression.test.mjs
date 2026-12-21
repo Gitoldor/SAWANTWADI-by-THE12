@@ -36,8 +36,8 @@ test('main map bootstrap is deferred without changing dependency order', () => {
     'app.js?v=20261130lightpass1',
     './pro-access.js?v=20261130identity1',
     'exploreapp.js?v=20261202mediaintegration1',
-    './shared-by.js',
-    'Universal.js?v=20261130lightpass1',
+    './shared-by.js?v=20261221avatar1',
+    'Universal.js?v=20261221avatar1',
     './map-location-share.js?v=20261130syntaxfix2',
     './main-map-app.js?v=20261204defer3',
     './nearby-sort.js?v=20261128drivetapfix1',
@@ -93,7 +93,7 @@ test('media and secondary pages defer ordered page-specific scripts', () => {
       './media-playlists-page.js?v=20261204defer1'
     ],
     'explore.html': ['explore.js', './explore-page.js?v=20261204defer1'],
-    'saved.html': ['shared-by.js', 'app.js', './saved-page.js?v=20261204defer3'],
+    'saved.html': ['./shared-by.js?v=20261221avatar1', 'app.js', './saved-page.js?v=20261221avatar1'],
     'menu.html': [
       'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
       './clarity.js',
