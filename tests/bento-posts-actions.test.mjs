@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import vm from "node:vm";
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 
@@ -52,4 +53,11 @@ test("each Bento card has one share/save action group that moves between its two
   assert.ok(html.slice(savedStyleStart, savedStyleEnd).includes("background: rgba(255,255,255,.95)"));
   assert.match(html, /\.sho-bento-post-media > \.sho-bento-post-actions/);
   assert.match(html, /prefers-reduced-motion:\s*reduce/);
+});
+
+
+test("Bento share/save integration scripts are valid classic JavaScript", async () => {
+  for (const path of ["bento-posts.js", "main-interactions.js", "Universal.js"]) {
+    new vm.Script(await read(path), { filename: path });
+  }
 });
