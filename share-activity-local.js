@@ -207,11 +207,37 @@
     return Array.from(groups.values()).sort((a, b) => b.lastOpened - a.lastOpened);
   }
 
+  function getConversationState(name, storage = localStorage) {
+    const key = cleanName(name).toLocaleLowerCase();
+    const data = readStore(storage);
+    const states = data.conversationStates && typeof data.conversationStates === "object"
+      ? data.conversationStates : {};
+    const state = states[key] && typeof states[key] === "object" ? states[key] : {};
+    return {
+      lastViewedAt: Number(state.lastViewedAt) || 0,
+      lastViewedItemKey: String(state.lastViewedItemKey || "")
+    };
+  }
+
+  function setConversationState(name, state, storage = localStorage) {
+    const key = cleanName(name).toLocaleLowerCase();
+    if (!key) return false;
+    const data = readStore(storage);
+    if (!data.conversationStates || typeof data.conversationStates !== "object") {
+      data.conversationStates = {};
+    }
+    data.conversationStates[key] = {
+      lastViewedAt: Math.max(0, Number(state && state.lastViewedAt) || 0),
+      lastViewedItemKey: String(state && state.lastViewedItemKey || "").slice(0, 512)
+    };
+    return writeStore(data, storage);
+  }
+
   function clear(storage = localStorage) {
     try { storage.removeItem(STORAGE_KEY); return true; }
     catch (_) { return false; }
   }
 
-  window.Sho1re1LocalShareActivity = { record, list, getConversation, clear, storageKey: STORAGE_KEY };
+  window.Sho1re1LocalShareActivity = { record, list, getConversation, getConversationState, setConversationState, clear, storageKey: STORAGE_KEY };
   record(location.href);
 })();
