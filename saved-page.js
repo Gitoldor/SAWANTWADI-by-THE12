@@ -190,6 +190,10 @@
       ? window.Sho1re1SharedBy.getName()
       : '';
     if (sharedBy) url.searchParams.set('by', sharedBy);
+    const sharedAvatar = window.Sho1re1SharedBy && window.Sho1re1SharedBy.getPicture
+      ? window.Sho1re1SharedBy.getPicture()
+      : '';
+    if (sharedBy && sharedAvatar) url.searchParams.set('byAvatar', sharedAvatar);
     const shareUrl = url.toString();
 
     if (navigator.share) {
