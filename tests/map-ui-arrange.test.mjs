@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { Script } from "node:vm";
 
 const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 
@@ -58,4 +59,10 @@ test("dragging stages positions and only Save commits them", () => {
   assert.match(editor, /window\.location\.replace\(['"]\.\/settings\.html['"]\)/);
   assert.match(editor, /catch\s*\([^)]*\)[\s\S]*?Retry save/,
     "storage errors keep the editor open and let the user retry");
+});
+
+
+test("map button arranger is valid classic JavaScript", () => {
+  const editor = read("map-ui-arrange.js");
+  assert.doesNotThrow(() => new Script(editor, { filename: "map-ui-arrange.js" }));
 });
