@@ -521,7 +521,8 @@
 
   function createShareURL(
     parameter,
-    id
+    id,
+    message
   ) {
 
     const url =
