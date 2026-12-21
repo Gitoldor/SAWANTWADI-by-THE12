@@ -533,8 +533,10 @@
       if (rect.top <= Math.min(window.innerHeight * 0.48, 360)) return row;
       return best;
     }, rows[0]);
+    const anchorItem = activity.getConversation(activeName)
+      .find(item => item.key === anchor.dataset.itemKey);
     activity.setConversationState(activeName, {
-      lastViewedAt: Date.now(),
+      lastViewedAt: Number(anchorItem && anchorItem.firstOpened) || Date.now(),
       lastViewedItemKey: anchor.dataset.itemKey || ""
     });
   }
@@ -584,7 +586,7 @@
       if (row) row.scrollIntoView({ block: "start" });
       if (activity.setConversationState) {
         activity.setConversationState(name, {
-          lastViewedAt: Date.now(),
+          lastViewedAt: Number(target.firstOpened) || Date.now(),
           lastViewedItemKey: target.key
         });
       }
