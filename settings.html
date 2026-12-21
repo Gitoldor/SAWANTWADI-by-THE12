@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <title>Settings</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; margin: 0; background: #fff; color: #111; }
+    body {
+      padding: max(16px, env(safe-area-inset-top)) 18px max(24px, env(safe-area-inset-bottom));
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .settings-page { width: 100%; max-width: 620px; margin: 0 auto; }
+    .settings-header {
+      display: flex; align-items: center; gap: 16px;
+      min-height: 54px; margin-bottom: 28px;
+    }
+    .back-link {
+      width: 42px; height: 42px; display: grid; place-items: center;
+      border: 0; border-radius: 14px; background: #f4f4f4; color: #111;
+      text-decoration: none;
+    }
+    .back-link svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    h1 { margin: 0; font-size: 25px; line-height: 1.1; font-weight: 750; letter-spacing: -.8px; }
+    .settings-section-label {
+      margin: 0 0 12px 4px; color: #85858a; font-size: 12px;
+      font-weight: 700; letter-spacing: .09em; text-transform: uppercase;
+    }
+    .settings-list { display: flex; flex-direction: column; gap: 8px; }
+    .setting-item {
+      min-height: 76px; padding: 12px 14px; display: flex;
+      align-items: center; gap: 13px; color: inherit; text-decoration: none;
+      border-radius: 20px; background: #f6f6f6;
+      transition: transform .18s ease, background .18s ease;
+    }
+    .setting-item:active { transform: scale(.985); background: #efefef; }
+    .setting-icon {
+      width: 46px; height: 46px; flex: 0 0 46px;
+      display: grid; place-items: center; border-radius: 15px; background: #fff;
+    }
+    .setting-icon svg { width: 23px; height: 23px; fill: none; stroke: #151515; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .setting-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+    .setting-title { font-size: 15px; font-weight: 700; letter-spacing: -.2px; }
+    .setting-description { font-size: 12px; line-height: 1.35; color: #85858a; font-weight: 500; }
+    .setting-chevron { width: 18px; height: 18px; color: #999; }
+    .setting-chevron svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="settings-page">
+    <header class="settings-header">
+      <a class="back-link" href="menu.html" aria-label="Back to menu">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6M9 12h12"/></svg>
+      </a>
+      <h1>Settings</h1>
+    </header>
+
+    <p class="settings-section-label">Preferences</p>
+    <nav class="settings-list" aria-label="Settings">
+      <a class="setting-item" href="index.html?mapUiEdit=1">
+        <span class="setting-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/><path d="M4 12h16"/></svg>
+        </span>
+        <span class="setting-copy">
+          <span class="setting-title">Buttons</span>
+          <span class="setting-description">Arrange the map buttons on your screen</span>
+        </span>
+        <span class="setting-chevron" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+        </span>
+      </a>
+    </nav>
+  </main>
+</body>
+</html>
