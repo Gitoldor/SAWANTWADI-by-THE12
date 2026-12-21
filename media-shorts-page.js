@@ -1433,10 +1433,12 @@
       button
     ) {
 
-      const url =
-        buildShareURL(
-          item.id
-        );
+      const composer = window.Sho1re1ShareMessage;
+      const customMessage = composer ? await composer.ask() : "";
+      if (customMessage === null) return;
+
+      const baseUrl = buildShareURL(item.id);
+      const url = composer ? composer.decorateUrl(baseUrl, customMessage) : baseUrl;
 
 
       /*
