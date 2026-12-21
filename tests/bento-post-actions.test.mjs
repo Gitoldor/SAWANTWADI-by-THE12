@@ -40,3 +40,17 @@ test("save buttons restore their saved state from the shared map IndexedDB", asy
   assert.match(script, /store\.put\(/);
   assert.match(script, /store\.delete\(/);
 });
+
+
+test("Bento save actions use the map controller and keep its live state in sync", async () => {
+  const map = await read("main-map-app.js");
+  const interactions = await read("main-interactions.js");
+  const script = await read("bento-posts.js");
+
+  assert.match(map, /sho-bento-save-state-query/);
+  assert.match(map, /sho-bento-save-request/);
+  assert.match(map, /dataset\\.postId/);
+  assert.match(interactions, /sho1re1:save-state-changed/);
+  assert.match(script, /sho-bento-save-result/);
+  assert.match(script, /sho-bento-save-state-result/);
+});
