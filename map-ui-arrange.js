@@ -1,5 +1,5 @@
 /* THE12 Map UI control arranger.
-   Triple-click any button to toggle edit mode for map controls only.
+   Settings → Buttons opens the map with edit mode enabled.
    Navigation dock/container controls are deliberately excluded. */
 (() => {
   'use strict';
@@ -15,7 +15,8 @@
     '#sho1re1-garage-button', '#sho1re1-exit-vehicle', '#sho1re1-uturn',
     '#sho1re1-speed-gears', '#sho1re1-joy-base', '#sho-mp-launch'
   ].join(',');
-  let lastButtonClick = null;
+  const searchParams = new URLSearchParams(window.location.search);
+  const settingsButtonEditor = searchParams.get('mapUiEdit') === '1';
   let editMode = false;
   let drag = null;
   let suppressClickUntil = 0;
@@ -56,6 +57,20 @@
       white-space: nowrap;
     }
     body.the12-map-ui-edit #the12-map-ui-edit-hint { opacity: 1; }
+    #the12-map-ui-save {
+      position: fixed; z-index: 1000020;
+      top: max(12px, env(safe-area-inset-top));
+      left: max(12px, env(safe-area-inset-left));
+      min-width: 76px; min-height: 42px; padding: 0 17px;
+      border: 1px solid rgba(0,0,0,.08); border-radius: 14px;
+      background: rgba(255,255,255,.97); color: #111;
+      box-shadow: 0 6px 22px rgba(0,0,0,.16);
+      font: 700 14px/1 Inter,system-ui,sans-serif;
+      cursor: pointer; -webkit-tap-highlight-color: transparent;
+      transition: transform .18s ease, box-shadow .18s ease;
+    }
+    #the12-map-ui-save:active { transform: scale(.94); }
+    #the12-map-ui-save:disabled { opacity: .65; cursor: wait; }
     @keyframes the12MapUiWiggle { from { rotate:-1deg; } to { rotate:1deg; } }
     @media(prefers-reduced-motion:reduce) {
       body.the12-map-ui-edit .the12-map-ui-arrange-target { animation:none; }
@@ -67,6 +82,16 @@
   hint.id = 'the12-map-ui-edit-hint';
   hint.textContent = 'MAP UI EDIT · DRAG CONTROLS';
   document.body.appendChild(hint);
+
+  let saveButton = null;
+  if (settingsButtonEditor) {
+    saveButton = document.createElement('button');
+    saveButton.type = 'button';
+    saveButton.id = 'the12-map-ui-save';
+    saveButton.textContent = 'Save';
+    saveButton.setAttribute('aria-label', 'Save button positions');
+    document.body.appendChild(saveButton);
+  }
 
   function allTargets() {
     return Array.from(document.querySelectorAll(SELECTOR))
@@ -169,7 +194,7 @@
         positions[el.dataset.the12MapUiId] = { x, y };
         el.style.setProperty('--the12-map-x', (x*100)+'%');
         el.style.setProperty('--the12-map-y', (y*100)+'%');
-        try { localStorage.setItem(KEY, JSON.stringify(positions)); } catch (_) {}
+        // Keep this as a draft. The Settings editor commits only when Save is pressed.
         suppressClickUntil = Date.now()+450;
       }
       drag = null;
@@ -183,34 +208,41 @@
     if (target) { event.preventDefault(); event.stopImmediatePropagation(); }
   }, true);
 
+  // Prevent a moved control from firing its normal click action on drag release.
   document.addEventListener('click', event => {
-    const clicked = event.target instanceof Element
-      ? event.target.closest('button,[role="button"],#savedFilterBtn,#toggleBtn,.sho1re1-ai-button,.s1trigger,#sho1re1-explore-left-button,#sho1re1-explore-right-button,#sho1re1-drive-button,#sho1re1-map-skin-button,#sho1re1-garage-button,#sho1re1-exit-vehicle,#sho1re1-uturn,#sho1re1-speed-gears,#sho1re1-joy-base,#sho-mp-launch')
+    if (Date.now() >= suppressClickUntil) return;
+    const target = event.target instanceof Element
+      ? event.target.closest('.the12-map-ui-arrange-target')
       : null;
-
-    if (Date.now() < suppressClickUntil) {
-      const target = event.target instanceof Element ? event.target.closest('.the12-map-ui-arrange-target') : null;
-      if (target) { event.preventDefault(); event.stopImmediatePropagation(); return; }
-    }
-
-    if (!clicked) { lastButtonClick = null; return; }
-    const now = Date.now();
-    if (lastButtonClick && lastButtonClick.el === clicked && now-lastButtonClick.at <= 750) {
-      lastButtonClick.count += 1;
-      lastButtonClick.at = now;
-    } else {
-      lastButtonClick = { el: clicked, count: 1, at: now };
-    }
-    if (lastButtonClick.count >= 3) {
-      lastButtonClick = null;
-      setEditMode(!editMode);
-      if (navigator.vibrate) { try { navigator.vibrate(22); } catch (_) {} }
+    if (target) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
     }
   }, true);
+
+  function saveAndReturnToSettings() {
+    if (!settingsButtonEditor || !saveButton) return;
+    registerTargets();
+    saveButton.disabled = true;
+    try {
+      localStorage.setItem(KEY, JSON.stringify(positions));
+      window.location.replace('./settings.html');
+    } catch (_) {
+      saveButton.disabled = false;
+      saveButton.textContent = 'Retry save';
+      saveButton.setAttribute('aria-label', 'Retry saving button positions');
+      hint.textContent = 'SAVE FAILED · TAP RETRY SAVE';
+    }
+  }
+
+  if (saveButton) {
+    saveButton.addEventListener('click', saveAndReturnToSettings);
+  }
 
   const observer = new MutationObserver(registerTargets);
   observer.observe(document.body, { childList: true, subtree: true });
   registerTargets();
+  if (settingsButtonEditor) setEditMode(true);
   window.addEventListener('resize', () => {
     // Percentage-based saved positions stay in the same relative screen area.
     registerTargets();
