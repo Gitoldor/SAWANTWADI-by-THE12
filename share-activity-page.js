@@ -14,6 +14,8 @@
   let conversationItems = [];
   let inboxScrollY = 0;
   let navigationBusy = false;
+  let searchIconToken = 0;
+  let searchPanelToken = 0;
 
   function initials(value) {
     const words = String(value || "").trim().split(/\s+/).filter(Boolean);
@@ -153,12 +155,14 @@
     if (!icon) return;
     const searchMarkup = '<circle cx="10.8" cy="10.8" r="6.6"></circle><path d="m16 16 4.2 4.2"></path>';
     const closeMarkup = '<path d="M6 6l12 12M18 6 6 18"></path>';
+    const token = ++searchIconToken;
     const markup = opening ? closeMarkup : searchMarkup;
     if (motionReduced() || typeof icon.animate !== "function") {
       icon.innerHTML = markup;
       return;
     }
     const swap = () => {
+      if (token !== searchIconToken) return;
       icon.innerHTML = markup;
       icon.animate([
         { opacity: 0, transform: "rotate(-35deg) scale(.72)" },
@@ -173,11 +177,13 @@
   }
 
   function resetSearchIcon(button) {
+    searchIconToken += 1;
     const icon = button && button.querySelector("svg");
     if (icon) icon.innerHTML = '<circle cx="10.8" cy="10.8" r="6.6"></circle><path d="m16 16 4.2 4.2"></path>';
   }
 
   function animateSearchPanel(panel, button, opening) {
+    const token = ++searchPanelToken;
     const input = panel.querySelector("input");
     if (opening) {
       animateSearchIcon(button, true);
@@ -192,7 +198,8 @@
         { width: "52px", opacity: .82, transform: "translateY(-5px)" },
         { width: fullWidth + "px", opacity: 1, transform: "translateY(0)" }
       ], { duration: 330, easing: "cubic-bezier(.18,.75,.22,1)" });
-            animation.addEventListener("finish", () => {
+      animation.addEventListener("finish", () => {
+        if (token !== searchPanelToken) return;
         panel.style.width = "";
         panel.style.marginLeft = "";
         panel.style.overflow = "";
@@ -216,6 +223,7 @@
       { width: "52px", opacity: .82, transform: "translateY(-4px)" }
     ], { duration: 250, easing: "cubic-bezier(.4,0,.2,1)" });
     animation.addEventListener("finish", () => {
+      if (token !== searchPanelToken) return;
       panel.classList.add("hidden");
       panel.style.width = "";
       panel.style.marginLeft = "";
