@@ -600,7 +600,9 @@
     $("subtitle").textContent = "Shared with you";
     setAvatar($("threadAvatar"), name, items[0] && items[0].sharerAvatar);
     $("threadAvatar").classList.remove("hidden");
-    $("searchFocus").classList.add("hidden");
+    $("searchFocus").classList.remove("hidden");
+    $("threadSearchPanel").classList.add("hidden");
+    $("threadSearchInput").value = "";
 
     if (!items.length) {
       showEmpty($("threadItems"), "No shared links", "When this person shares something with you, it will appear here.");
