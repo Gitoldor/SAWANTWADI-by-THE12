@@ -16,6 +16,7 @@
   let navigationBusy = false;
   let searchIconToken = 0;
   let searchPanelToken = 0;
+  let headerCopyToken = 0;
 
   function initials(value) {
     const words = String(value || "").trim().split(/\s+/).filter(Boolean);
@@ -134,6 +135,31 @@
       fromView.classList.add("hidden");
       Object.assign(fromView.style, savedStyle);
     });
+  }
+
+  function animateHeaderCopy(title, subtitle) {
+    const copy = document.querySelector(".topbar-copy");
+    const token = ++headerCopyToken;
+    const update = () => {
+      $("heading").textContent = title;
+      $("subtitle").textContent = subtitle;
+    };
+    if (motionReduced() || !copy || typeof copy.animate !== "function") {
+      update();
+      return;
+    }
+    const outgoing = copy.animate([
+      { opacity: 1, transform: "translateY(0)" },
+      { opacity: 0, transform: "translateY(-5px)" }
+    ], { duration: 105, easing: "ease-in" });
+    outgoing.finished.then(() => {
+      if (token !== headerCopyToken) return;
+      update();
+      copy.animate([
+        { opacity: 0, transform: "translateY(5px)" },
+        { opacity: 1, transform: "translateY(0)" }
+      ], { duration: 190, easing: "cubic-bezier(.2,.8,.2,1)" });
+    }, () => {});
   }
 
   function animateMessageEntrance(container) {
@@ -783,8 +809,7 @@
     const saved = activity.getConversationState
       ? activity.getConversationState(name) : { lastViewedAt: 0, lastViewedItemKey: "" };
 
-    $("heading").textContent = name;
-    $("subtitle").textContent = "Shared with you";
+    animateHeaderCopy(name, "Shared with you");
     setAvatar($("threadAvatar"), name, items[0] && items[0].sharerAvatar);
     $("threadAvatar").classList.remove("hidden");
     const viewMotion = animateViewTransition(inboxView, conversationView, "forward");
@@ -845,8 +870,7 @@
       saveViewedPosition();
       const threadAvatar = $("threadAvatar");
       const returnKey = activeKey;
-      $("heading").textContent = "Shared activity";
-      $("subtitle").textContent = "Posts and links shared with you";
+      animateHeaderCopy("Shared activity", "Posts and links shared with you");
       $("searchFocus").classList.remove("hidden");
       $("searchFocus").setAttribute("aria-label", "Search shared activity");
       $("threadSearchPanel").classList.add("hidden");
