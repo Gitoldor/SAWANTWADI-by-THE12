@@ -10,7 +10,7 @@
 
     loading = new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = './notification-share.js?v=20261202notificationsfix1';
+      script.src = './notification-share.js?v=20261221avatar1';
       script.async = true;
       script.onload = () => {
         loaded = true;
