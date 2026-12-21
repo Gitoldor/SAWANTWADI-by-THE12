@@ -476,8 +476,7 @@
   const incomingName = String(incoming.searchParams.get("by") || "").trim();
   if (incoming.searchParams.has("message") && incomingName) {
     const person = activity.list().find(entry =>
-      entry.key === incomingName.replace(/[\\u0000-\\u001f\\u007f]/g, "")
-        .replace(/\\s+/g, " ").trim().slice(0, 64).toLocaleLowerCase()
+      entry.key === incomingName.trim().toLocaleLowerCase()
     );
     if (person) openConversation(person.name, person.key);
   }
