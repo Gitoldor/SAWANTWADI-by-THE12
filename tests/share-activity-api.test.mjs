@@ -28,6 +28,7 @@ test("repeat opens are deduplicated per share and verified visitor", () => {
 
 test("anonymous opens are aggregated without storing network fingerprints", () => {
   assert.match(route, /visitor_email TEXT NOT NULL DEFAULT ''/);
+  assert.match(route, /visitor_key TEXT NOT NULL DEFAULT ''/);
   assert.match(route, /v\.visitor_email=''/);
   assert.doesNotMatch(route, /ip_address|fingerprint|user_agent/i);
 });
