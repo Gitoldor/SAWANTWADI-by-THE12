@@ -297,15 +297,17 @@
   function buildPostPreview(item) {
     const post = findSharedContent(item);
     const kind = getPostKind(post);
+    const mediaKind = kind === "video" || kind === "long" ? "long" :
+      kind === "reel" || kind === "short" ? "short" : "post";
     const preview = document.createElement("a");
-    preview.className = "post-preview-link post-preview-link--" + kind;
+    preview.className = "post-preview-link post-preview-link--" + mediaKind;
     preview.href = openOriginalPost(item);
     preview.target = "_blank";
     preview.rel = "noopener";
 
     const imageUrl = getPostImage(post);
     const media = document.createElement("span");
-    media.className = "post-preview-media post-preview-media--" + kind;
+    media.className = "post-preview-media post-preview-media--" + mediaKind;
     if (imageUrl) {
       const image = document.createElement("img");
       image.src = imageUrl;
