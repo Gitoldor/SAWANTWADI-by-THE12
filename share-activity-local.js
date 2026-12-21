@@ -14,6 +14,15 @@
       .slice(0, 64);
   }
 
+  function cleanAvatar(value) {
+    try {
+      const url = new URL(String(value || ""));
+      return url.protocol === "https:" && url.href.length <= 2048 ? url.href : "";
+    } catch (_) {
+      return "";
+    }
+  }
+
   function readStore(storage = localStorage) {
     try {
       const parsed = JSON.parse(storage.getItem(STORAGE_KEY) || '{"version":1,"items":[]}');
@@ -40,6 +49,7 @@
 
     const sharerName = cleanName(url.searchParams.get("by"));
     if (!sharerName) return null;
+    const sharerAvatar = cleanAvatar(url.searchParams.get("byAvatar"));
 
     let type = "";
     let contentId = "";
@@ -56,8 +66,10 @@
     if (!type || !contentId) return null;
 
     url.searchParams.delete("by");
+    url.searchParams.delete("byAvatar");
     return {
       sharerName,
+      sharerAvatar,
       sharerKey: sharerName.toLocaleLowerCase(),
       type,
       contentId: String(contentId).slice(0, 4096),
@@ -76,11 +88,13 @@
       item.lastOpened = Number(openedAt) || Date.now();
       item.openCount = (Number(item.openCount) || 1) + 1;
       item.sharerName = shared.sharerName;
+      if (shared.sharerAvatar) item.sharerAvatar = shared.sharerAvatar;
       item.href = shared.href;
     } else {
       item = {
         key,
         sharerName: shared.sharerName,
+        sharerAvatar: shared.sharerAvatar,
         sharerKey: shared.sharerKey,
         type: shared.type,
         contentId: shared.contentId,
@@ -108,13 +122,17 @@
     readStore(storage).items.forEach(item => {
       let group = groups.get(item.sharerKey);
       if (!group) {
-        group = { name: item.sharerName, key: item.sharerKey, count: 0, opens: 0, lastOpened: 0 };
+        group = { name: item.sharerName, avatar: item.sharerAvatar || "", key: item.sharerKey, count: 0, opens: 0, lastOpened: 0 };
         groups.set(item.sharerKey, group);
       }
       group.count += 1;
       group.opens += Number(item.openCount) || 1;
-      group.lastOpened = Math.max(group.lastOpened, Number(item.lastOpened) || 0);
-      if (Number(item.lastOpened) >= group.lastOpened) group.name = item.sharerName;
+      const itemLastOpened = Number(item.lastOpened) || 0;
+      if (itemLastOpened >= group.lastOpened) {
+        group.name = item.sharerName;
+        if (item.sharerAvatar) group.avatar = item.sharerAvatar;
+      }
+      group.lastOpened = Math.max(group.lastOpened, itemLastOpened);
     });
     return Array.from(groups.values()).sort((a, b) => b.lastOpened - a.lastOpened);
   }
