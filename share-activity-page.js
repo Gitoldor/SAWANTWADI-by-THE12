@@ -11,6 +11,7 @@
   let activeKey = "";
   let contentFeed = [];
   let contentReadyPromise = null;
+  let conversationItems = [];
 
   function initials(value) {
     const words = String(value || "").trim().split(/\s+/).filter(Boolean);
@@ -530,16 +531,34 @@
     return row;
   }
 
+  function filterConversationItems(items, query) {
+    const needle = String(query || "").trim().toLocaleLowerCase();
+    if (!needle) return items.slice();
+    return items.filter(item => {
+      const post = item.type === "post" ? findSharedContent(item) : null;
+      const searchable = [
+        item.message, item.note, item.locationTitle, item.contentId,
+        item.type, displayKind(item), getPostTitle(post),
+        post && (post.caption || post.name || post.description)
+      ].filter(Boolean).join(" ").toLocaleLowerCase();
+      return searchable.includes(needle);
+    });
+  }
+
   function renderConversationItems(items) {
     const thread = $("threadItems");
     thread.replaceChildren();
+    if (!items.length) {
+      showEmpty(thread, "No matches", "Try another word or clear your search.");
+      return;
+    }
     items.forEach((item, index) => {
       thread.appendChild(renderMessage(item, index));
     });
   }
 
   function saveViewedPosition() {
-    if (!activeName || !activity.setConversationState) return;
+    if (!activeName || !activity.setConversationState || $("threadSearchInput").value.trim()) return;
     const rows = Array.from($("threadItems").querySelectorAll(".message-row"));
     if (!rows.length) return;
     const anchor = rows.reduce((best, row) => {
@@ -571,6 +590,7 @@
     activeName = name;
     activeKey = key;
     const items = activity.getConversation(name).slice().reverse();
+    conversationItems = items;
     const saved = activity.getConversationState
       ? activity.getConversationState(name) : { lastViewedAt: 0, lastViewedItemKey: "" };
 
@@ -610,7 +630,7 @@
     if (items.some(item => item.type === "post")) {
       loadContentFeed().then(() => {
         if (activeKey !== key || !activeName) return;
-        renderConversationItems(items);
+        renderConversationItems(filterConversationItems(conversationItems, $("threadSearchInput").value));
         requestAnimationFrame(scrollToTarget);
       });
     }
@@ -627,6 +647,9 @@
       $("threadAvatar").classList.add("hidden");
       $("threadAvatar").replaceChildren();
       $("searchFocus").classList.remove("hidden");
+      $("threadSearchPanel").classList.add("hidden");
+      $("threadSearchInput").value = "";
+      conversationItems = [];
       activeName = "";
       activeKey = "";
       renderPeople();
@@ -638,8 +661,23 @@
 
   $("backButton").addEventListener("click", back);
   $("searchFocus").addEventListener("click", () => {
+    if (!conversationView.classList.contains("hidden")) {
+      const panel = $("threadSearchPanel");
+      const opening = panel.classList.contains("hidden");
+      panel.classList.toggle("hidden", !opening);
+      if (opening) {
+        $("threadSearchInput").focus();
+      } else {
+        $("threadSearchInput").value = "";
+        renderConversationItems(conversationItems);
+      }
+      return;
+    }
     searchInput.focus();
     searchInput.scrollIntoView({ block: "center", behavior: "smooth" });
+  });
+  $("threadSearchInput").addEventListener("input", () => {
+    renderConversationItems(filterConversationItems(conversationItems, $("threadSearchInput").value));
   });
   searchInput.addEventListener("input", renderPeople);
   renderPeople();
