@@ -6,6 +6,7 @@ const CF_ACCOUNT_ID = process.env.CF_ACCOUNT_ID;
 const CF_DATABASE_ID = process.env.CF_DATABASE_ID;
 const CF_API_TOKEN = process.env.CF_API_TOKEN;
 const AUTH_SESSION_SECRET = process.env.AUTH_SESSION_SECRET || "";
+let shareActivitySchemaPromise = null;
 
 const headers = {
   "Access-Control-Allow-Origin": "*",
@@ -402,6 +403,143 @@ const server = http.createServer(async (req, res) => {
     } catch (error) {
       console.error("PRO badge status check failed", error?.message || "Unknown error");
       return send(res, 500, { success: false, active: false, error: "Unable to check PRO status" });
+    }
+  }
+
+
+  // Read-only share activity. All account identities are resolved server-side.
+  if (req.method === "POST" && path === "/share-activity") {
+    if (!CF_ACCOUNT_ID || !CF_DATABASE_ID || !CF_API_TOKEN) {
+      return send(res, 503, { success: false, error: "D1 connection is not configured" });
+    }
+    try {
+      let raw = "";
+      for await (const chunk of req) {
+        raw += chunk;
+        if (raw.length > 12000) return send(res, 413, { success: false, error: "Request too large" });
+      }
+      const body = JSON.parse(raw || "{}");
+      const action = String(body.action || "");
+      const ensureShareActivityTables = async () => {
+        if (!shareActivitySchemaPromise) {
+          shareActivitySchemaPromise = (async () => {
+            await queryD1(`
+              CREATE TABLE IF NOT EXISTS share_links (
+                share_id TEXT PRIMARY KEY,
+                owner_email TEXT NOT NULL,
+                content_type TEXT NOT NULL,
+                content_id TEXT NOT NULL,
+                title TEXT,
+                image TEXT,
+                created_at TEXT NOT NULL
+              )
+            `);
+            await queryD1(`
+              CREATE TABLE IF NOT EXISTS share_visits (
+                share_id TEXT NOT NULL,
+                visitor_email TEXT NOT NULL DEFAULT '',
+                visitor_key TEXT NOT NULL DEFAULT '',
+                visitor_name TEXT,
+                visitor_photo TEXT,
+                first_opened TEXT NOT NULL,
+                last_opened TEXT NOT NULL,
+                open_count INTEGER NOT NULL DEFAULT 1,
+                PRIMARY KEY (share_id, visitor_email)
+              )
+            `);
+            await queryD1("CREATE INDEX IF NOT EXISTS idx_share_links_owner ON share_links(owner_email, created_at)");
+            await queryD1("CREATE INDEX IF NOT EXISTS idx_share_visits_visitor ON share_visits(visitor_email, last_opened)");
+          })().catch(error => {
+            shareActivitySchemaPromise = null;
+            throw error;
+          });
+        }
+        return shareActivitySchemaPromise;
+      };
+      const cleanText = (value, max) => typeof value === "string"
+        ? value.trim().split("").filter(ch => ch.charCodeAt(0) >= 32 && ch.charCodeAt(0) !== 127).join("").slice(0, max)
+        : "";
+      const safeImage = value => {
+        const image = cleanText(value, 1500);
+        return image.startsWith("https://") ? image : "";
+      };
+      await ensureShareActivityTables();
+
+      if (action === "create") {
+        const identity = await resolveIdentity(body);
+        if (!identity) return send(res, 401, { success: false, error: "Sign in to create tracked share links" });
+        const contentType = cleanText(body.contentType, 24);
+        const contentId = cleanText(body.contentId, 180);
+        if (!["post", "collection", "notification"].includes(contentType) || !contentId) {
+          return send(res, 400, { success: false, error: "Valid shared content is required" });
+        }
+        const shareId = crypto.randomUUID();
+        await queryD1(
+          "INSERT INTO share_links (share_id,owner_email,content_type,content_id,title,image,created_at) VALUES (?,?,?,?,?,?,?)",
+          [shareId, identity.email, contentType, contentId, cleanText(body.title, 200) || "Shared item", safeImage(body.image) || null, new Date().toISOString()]
+        );
+        return send(res, 201, { success: true, shareId });
+      }
+
+      if (action === "visit") {
+        const shareId = cleanText(body.shareId, 64);
+        if (!/^[0-9a-f-]{36}$/i.test(shareId)) return send(res, 400, { success: false, error: "Invalid share link" });
+        const linkResult = await queryD1(
+          "SELECT share_id,owner_email FROM share_links WHERE share_id=? LIMIT 1",
+          [shareId]
+        );
+        const link = linkResult[0]?.results?.[0];
+        if (!link) return send(res, 404, { success: false, error: "Share link not found" });
+        const identity = await resolveIdentity(body);
+        if (identity && identity.email === String(link.owner_email).toLowerCase()) {
+          return send(res, 200, { success: true, skipped: "owner" });
+        }
+        const visitorEmail = identity ? identity.email : "";
+        const visitorKey = identity ? crypto.createHmac("sha256", AUTH_SESSION_SECRET || CF_API_TOKEN).update(identity.email).digest("hex") : "";
+        const visitorName = identity ? (cleanText(body.visitorName, 48) || "Sho1re1 member") : "Anonymous";
+        const visitorPhoto = identity ? (safeImage(body.visitorPhoto) || null) : null;
+        const now = new Date().toISOString();
+        await queryD1(
+          "INSERT INTO share_visits (share_id,visitor_email,visitor_key,visitor_name,visitor_photo,first_opened,last_opened,open_count) VALUES (?,?,?,?,?,?,?,1) ON CONFLICT(share_id,visitor_email) DO UPDATE SET visitor_key=excluded.visitor_key,visitor_name=excluded.visitor_name,visitor_photo=excluded.visitor_photo,last_opened=excluded.last_opened,open_count=share_visits.open_count+1",
+          [shareId, visitorEmail, visitorKey, visitorName, visitorPhoto, now, now]
+        );
+        return send(res, 200, { success: true, anonymous: !identity });
+      }
+
+      if (action === "list" || action === "detail") {
+        const identity = await resolveIdentity(body);
+        if (!identity) return send(res, 401, { success: false, error: "Sign in to view your share activity" });
+        if (action === "list") {
+          const [visitorsResult, anonymousResult] = await Promise.all([
+            queryD1(
+              "SELECT v.visitor_key,v.visitor_name,v.visitor_photo,MAX(v.last_opened) AS last_opened,SUM(v.open_count) AS open_count,COUNT(DISTINCT v.share_id) AS shared_count FROM share_visits v INNER JOIN share_links s ON s.share_id=v.share_id WHERE s.owner_email=? COLLATE NOCASE AND v.visitor_email<>'' GROUP BY v.visitor_email ORDER BY last_opened DESC",
+              [identity.email]
+            ),
+            queryD1(
+              "SELECT COALESCE(SUM(v.open_count),0) AS open_count FROM share_visits v INNER JOIN share_links s ON s.share_id=v.share_id WHERE s.owner_email=? COLLATE NOCASE AND v.visitor_email=''",
+              [identity.email]
+            )
+          ]);
+          return send(res, 200, {
+            success: true,
+            visitors: visitorsResult[0]?.results || [],
+            anonymousOpens: Number(anonymousResult[0]?.results?.[0]?.open_count || 0)
+          });
+        }
+        const visitorKey = cleanText(body.visitorKey, 128);
+        if (!/^[0-9a-f]{64}$/i.test(visitorKey)) {
+          return send(res, 400, { success: false, error: "Valid visitor required" });
+        }
+        const result = await queryD1(
+          "SELECT s.share_id,s.content_type,s.content_id,s.title,s.image,s.created_at,v.first_opened,v.last_opened,v.open_count FROM share_links s INNER JOIN share_visits v ON v.share_id=s.share_id WHERE s.owner_email=? COLLATE NOCASE AND v.visitor_key=? ORDER BY v.last_opened DESC",
+          [identity.email, visitorKey]
+        );
+        return send(res, 200, { success: true, items: result[0]?.results || [] });
+      }
+      return send(res, 400, { success: false, error: "Unsupported share activity action" });
+    } catch (error) {
+      console.error("Share activity failed", error?.message || "Unknown error");
+      return send(res, 500, { success: false, error: "Unable to process share activity" });
     }
   }
 
