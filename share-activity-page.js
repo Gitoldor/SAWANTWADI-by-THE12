@@ -48,6 +48,33 @@
     return "Shared a notification";
   }
 
+  function animateFromOrigin(element, origin, opening) {
+    if (!element || !origin || typeof element.animate !== "function" ||
+        (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+      return null;
+    }
+    const originRect = typeof origin.getBoundingClientRect === "function"
+      ? origin.getBoundingClientRect() : origin;
+    const bounds = element.getBoundingClientRect();
+    if (!originRect || !bounds.width || !bounds.height) return null;
+
+    const x = originRect.left + originRect.width / 2 - bounds.left;
+    const y = originRect.top + originRect.height / 2 - bounds.top;
+    const radius = Math.ceil(Math.hypot(
+      Math.max(Math.abs(x), Math.abs(bounds.width - x)),
+      Math.max(Math.abs(y), Math.abs(bounds.height - y))
+    ));
+    const point = x + "px " + y + "px";
+    const collapsed = "circle(0px at " + point + ")";
+    const expanded = "circle(" + radius + "px at " + point + ")";
+    return element.animate(
+      opening
+        ? [{ clipPath: collapsed, opacity: 0.92 }, { clipPath: expanded, opacity: 1 }]
+        : [{ clipPath: expanded, opacity: 1 }, { clipPath: collapsed, opacity: 0.92 }],
+      { duration: 260, easing: "cubic-bezier(.2,.75,.25,1)" }
+    );
+  }
+
   function safeUrl(value) {
     try {
       const url = new URL(String(value || ""), document.baseURI);
@@ -257,7 +284,7 @@
     trailing.append(count, arrow);
 
     row.append(avatar, copy, trailing);
-    row.addEventListener("click", () => openConversation(person.name, person.key));
+    row.addEventListener("click", () => openConversation(person.name, person.key, row));
     return row;
   }
 
@@ -586,7 +613,8 @@
     });
   }, { passive: true });
 
-  function openConversation(name, key) {
+  function openConversation(name, key, originElement) {
+    const origin = originElement && originElement.getBoundingClientRect();
     activeName = name;
     activeKey = key;
     const items = activity.getConversation(name).slice().reverse();
@@ -596,6 +624,7 @@
 
     inboxView.classList.add("hidden");
     conversationView.classList.remove("hidden");
+    animateFromOrigin(conversationView, origin, true);
     $("heading").textContent = name;
     $("subtitle").textContent = "Shared with you";
     setAvatar($("threadAvatar"), name, items[0] && items[0].sharerAvatar);
@@ -643,8 +672,11 @@
   function back() {
     if (!conversationView.classList.contains("hidden")) {
       saveViewedPosition();
+      const backButton = $("backButton");
+      const origin = backButton.getBoundingClientRect();
       conversationView.classList.add("hidden");
       inboxView.classList.remove("hidden");
+      animateFromOrigin(inboxView, origin, true);
       $("heading").textContent = "Shared activity";
       $("subtitle").textContent = "Posts and links shared with you";
       $("threadAvatar").classList.add("hidden");
@@ -667,11 +699,18 @@
   $("searchFocus").addEventListener("click", () => {
     if (!conversationView.classList.contains("hidden")) {
       const panel = $("threadSearchPanel");
+      const searchButton = $("searchFocus");
+      const origin = searchButton.getBoundingClientRect();
       const opening = panel.classList.contains("hidden");
-      panel.classList.toggle("hidden", !opening);
       if (opening) {
+        panel.classList.remove("hidden");
+        animateFromOrigin(panel, origin, true);
         $("threadSearchInput").focus();
       } else {
+        const animation = animateFromOrigin(panel, origin, false);
+        const hidePanel = () => panel.classList.add("hidden");
+        if (animation) animation.finished.then(hidePanel, hidePanel);
+        else hidePanel();
         $("threadSearchInput").value = "";
         renderConversationItems(conversationItems);
       }
