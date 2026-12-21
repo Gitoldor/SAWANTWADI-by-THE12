@@ -92,7 +92,12 @@
     contentReadyPromise = Promise.resolve().then(() => {
       const cached = readCachedFeed();
       contentFeed = cached;
-      if (findSharedContent({ contentId: currentRequestedPostId() })) return cached;
+      const savedPosts = activity.list().flatMap(person =>
+        activity.getConversation(person.name).filter(entry => entry.type === "post")
+      );
+      const allPostsCached = savedPosts.length > 0 &&
+        savedPosts.every(entry => !!findSharedContent(entry));
+      if (allPostsCached) return cached;
 
       if (window.Sho1re1DataReady) {
         return window.Sho1re1DataReady.then(() => {
@@ -134,11 +139,6 @@
       return contentFeed;
     });
     return contentReadyPromise;
-  }
-
-  function currentRequestedPostId() {
-    const params = new URLSearchParams(location.search);
-    return params.get("post") || "";
   }
 
   function showEmpty(container, title, message) {
