@@ -36,6 +36,12 @@ test("each Bento card has one share/save action group that moves between its two
   assert.match(bento, /sho-bento-save-btn/);
   assert.match(bento, /moveCardActionsForGridMode/);
   assert.match(bento, /actions\.animate\(/);
+  const actionCapture = bento.slice(
+    bento.indexOf("function captureActionOrigins"),
+    bento.indexOf("function moveCardActionsForGridMode")
+  );
+  assert.match(actionCapture, /viewportHeight/);
+  assert.match(actionCapture, /rect\.bottom/);
   assert.match(html, /\.sho-bento-post-caption-row/);
   assert.match(html, /\.sho-bento-post-media > \.sho-bento-post-actions/);
   assert.match(html, /prefers-reduced-motion:\s*reduce/);
