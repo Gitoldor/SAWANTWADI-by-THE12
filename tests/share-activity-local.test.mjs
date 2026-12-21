@@ -1,0 +1,58 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import vm from "node:vm";
+
+const source = await readFile(new URL("../share-activity-local.js", import.meta.url), "utf8");
+
+function harness(search = "") {
+  const values = new Map();
+  const storage = {
+    getItem: key => values.has(key) ? values.get(key) : null,
+    setItem: (key, value) => values.set(key, String(value))
+  };
+  const window = {};
+  const location = { href: "https://sawantwadi-by-the12.pages.dev/index.html" + search, search };
+  vm.runInNewContext(source, { window, location, localStorage: storage, URL, URLSearchParams, Date, JSON, String, Array, Math });
+  return { api: window.Sho1re1LocalShareActivity, storage };
+}
+
+test("opening a post link stores the sharer's name and exact post ID locally", () => {
+  const h = harness("?post=post-42&by=Owais");
+  const list = h.api.list();
+  assert.equal(list.length, 1);
+  assert.equal(list[0].name, "Owais");
+  const items = h.api.getConversation("Owais");
+  assert.equal(items.length, 1);
+  assert.equal(items[0].contentId, "post-42");
+  assert.equal(new URL(items[0].href, "https://sawantwadi-by-the12.pages.dev").searchParams.get("post"), "post-42");
+});
+
+test("repeat opens update one saved link instead of duplicating it", () => {
+  const h = harness("?post=post-42&by=Owais");
+  h.api.record("https://sawantwadi-by-the12.pages.dev/index.html?post=post-42&by=Owais", 1000);
+  h.api.record("https://sawantwadi-by-the12.pages.dev/index.html?post=post-42&by=Owais", 2000);
+  const items = h.api.getConversation("Owais");
+  assert.equal(items.length, 1);
+  assert.equal(items[0].openCount, 3);
+  assert.equal(items[0].lastOpened, 2000);
+});
+
+test("collection and notification links are stored by sharer locally", () => {
+  const h = harness("");
+  h.api.record("https://sawantwadi-by-the12.pages.dev/index.html?collection=abc123&by=Riya", 3000);
+  h.api.record("https://sawantwadi-by-the12.pages.dev/index.html?notification=n11&by=Riya", 4000);
+  const items = h.api.getConversation("Riya");
+  assert.deepEqual(items.map(item => item.type).sort(), ["collection", "notification"]);
+});
+
+test("links without a sharer name are ignored", () => {
+  const h = harness("?post=post-42");
+  assert.equal(h.api.list().length, 0);
+});
+
+test("saved preview links remove attribution so the embedded page is not recorded again", () => {
+  const h = harness("?post=post-42&by=Owais");
+  const item = h.api.getConversation("Owais")[0];
+  assert.equal(new URL(item.href, "https://sawantwadi-by-the12.pages.dev").searchParams.has("by"), false);
+});
