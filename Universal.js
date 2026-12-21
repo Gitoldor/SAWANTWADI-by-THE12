@@ -472,6 +472,10 @@
     }
 
 
+    const shareComposer = window.Sho1re1ShareMessage;
+    const customMessage = shareComposer ? await shareComposer.ask() : "";
+    if (customMessage === null) return;
+
     const shareLink = new URL(window.location.href);
     shareLink.search = "";
     shareLink.hash = "";
@@ -484,7 +488,9 @@
       ? window.Sho1re1SharedBy.getPicture()
       : "";
     if (sharedBy && sharedAvatar) shareLink.searchParams.set("byAvatar", sharedAvatar);
-    const url = shareLink.toString();
+    const url = shareComposer
+      ? shareComposer.decorateUrl(shareLink.toString(), customMessage)
+      : shareLink.toString();
 
 
     const title =
