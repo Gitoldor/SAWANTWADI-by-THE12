@@ -16,6 +16,7 @@
   const gridFlipAnimations = new Set();
   const savedItemsById = new Map();
   let savedDbPromise = null;
+  let parentRequestCounter = 0;
 
   function savedItemId(item) {
     const raw = item && (item.id ?? item.post_id ?? item.postId ?? item._id ?? item.link ?? item.title);
@@ -87,6 +88,55 @@
     button.title = saved ? "Saved" : "Save";
   }
 
+  function requestParentMessage(message, expectedType, timeoutMs) {
+    if (window.parent === window || !window.parent || window.parent.location.origin !== window.location.origin) {
+      return Promise.resolve(null);
+    }
+    return new Promise(function (resolve) {
+      const requestId = "bento-" + (++parentRequestCounter);
+      let settled = false;
+      const finish = function (value) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        window.removeEventListener("message", onMessage);
+        resolve(value);
+      };
+      const onMessage = function (event) {
+        if (event.source !== window.parent || event.origin !== window.location.origin) return;
+        const data = event.data || {};
+        if (data.type !== expectedType || data.requestId !== requestId) return;
+        finish(data);
+      };
+      const timer = setTimeout(function () { finish(null); }, timeoutMs || 1200);
+      window.addEventListener("message", onMessage);
+      window.parent.postMessage(Object.assign({}, message, { requestId: requestId }), window.location.origin);
+    });
+  }
+
+  async function requestParentSave(id) {
+    if (window.parent === window) return null;
+    return new Promise(function (resolve) {
+      let settled = false;
+      const finish = function (value) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        window.removeEventListener("message", onMessage);
+        resolve(value);
+      };
+      const onMessage = function (event) {
+        if (event.source !== window.parent || event.origin !== window.location.origin) return;
+        const data = event.data || {};
+        if (data.type !== "sho-bento-save-result" || String(data.id) !== id) return;
+        finish(data);
+      };
+      const timer = setTimeout(function () { finish(null); }, 7500);
+      window.addEventListener("message", onMessage);
+      window.parent.postMessage({ type: "sho-bento-save-request", id: id }, window.location.origin);
+    });
+  }
+
   async function refreshSavedState() {
     try {
       const items = await readSavedItems();
@@ -95,8 +145,17 @@
         const id = savedItemId(item);
         if (id) savedItemsById.set(id, item);
       });
-      list.querySelectorAll(".sho-bento-post-save").forEach(function (button) {
-        paintSaveButton(button, savedItemsById.has(button.dataset.saveId));
+      const buttons = Array.from(list.querySelectorAll(".sho-bento-post-save"));
+      const parentState = await requestParentMessage({
+        type: "sho-bento-save-state-query",
+        ids: buttons.map(function (button) { return button.dataset.saveId; })
+      }, "sho-bento-save-state-result", 900);
+      buttons.forEach(function (button) {
+        const id = button.dataset.saveId;
+        const saved = parentState && Object.prototype.hasOwnProperty.call(parentState.states || {}, id)
+          ? !!parentState.states[id]
+          : savedItemsById.has(id);
+        paintSaveButton(button, saved);
       });
     } catch (error) {
       console.warn("Bento saved state could not be loaded:", error);
@@ -523,19 +582,33 @@
       saveButton.disabled = true;
       saveButton.setAttribute("aria-busy", "true");
       try {
-        const existing = savedItemsById.get(id);
-        if (existing) {
-          await deleteSavedItem(existing.id);
-          savedItemsById.delete(id);
-          paintSaveButton(saveButton, false);
+        const parentResult = await requestParentSave(id);
+        if (parentResult && parentResult.available) {
+          paintSaveButton(saveButton, !!parentResult.saved);
+          if (parentResult.saved) {
+            const existing = savedItemsById.get(id);
+            if (!existing) savedItemsById.set(id, Object.assign({}, item, {
+              id: item.id != null ? item.id : id,
+              folders: ["Default"]
+            }));
+          } else {
+            savedItemsById.delete(id);
+          }
         } else {
-          const saved = Object.assign({}, item, {
-            id: item.id != null ? item.id : id,
-            folders: ["Default"]
-          });
-          await writeSavedItem(saved);
-          savedItemsById.set(id, saved);
-          paintSaveButton(saveButton, true);
+          const existing = savedItemsById.get(id);
+          if (existing) {
+            await deleteSavedItem(existing.id);
+            savedItemsById.delete(id);
+            paintSaveButton(saveButton, false);
+          } else {
+            const saved = Object.assign({}, item, {
+              id: item.id != null ? item.id : id,
+              folders: ["Default"]
+            });
+            await writeSavedItem(saved);
+            savedItemsById.set(id, saved);
+            paintSaveButton(saveButton, true);
+          }
         }
       } catch (error) {
         console.error("Bento save action failed:", error);
