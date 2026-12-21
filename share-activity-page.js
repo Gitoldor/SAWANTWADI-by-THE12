@@ -9,9 +9,11 @@
   const searchInput = $("searchInput");
   let activeName = "";
   let activeKey = "";
+  let contentFeed = [];
+  let contentReadyPromise = null;
 
   function initials(value) {
-    const words = String(value || "").trim().split(/\s+/).filter(Boolean);
+    const words = String(value || "").trim().split(/\\s+/).filter(Boolean);
     return (words.length > 1 ? words[0][0] + words[1][0] : (words[0] || "?").slice(0, 2)).toUpperCase();
   }
 
@@ -41,6 +43,102 @@
     if (type === "post") return "Shared a post";
     if (type === "collection") return "Shared a collection";
     return "Shared a notification";
+  }
+
+  function safeUrl(value) {
+    try {
+      const url = new URL(String(value || ""), document.baseURI);
+      return url.protocol === "https:" || url.protocol === "http:" ? url.href : "";
+    } catch (_) {
+      return "";
+    }
+  }
+
+  function normalizeFeed(items) {
+    return (Array.isArray(items) ? items : []).map((item, index) => {
+      if (!item || typeof item !== "object") return null;
+      const copy = { ...item };
+      if (copy.id === undefined || copy.id === null || String(copy.id).trim() === "") {
+        copy.id = copy.post_id || copy.postId || copy.sourceId || copy.link ||
+          copy.title || ("content_" + index + "_" + (copy.lat ?? "") + "_" + (copy.lng ?? ""));
+      }
+      return copy;
+    }).filter(Boolean);
+  }
+
+  function readCachedFeed() {
+    const keys = ["sho1re1_d1_places_cache_v1", "sho1re1_d1_media_cache_v1"];
+    const cached = [];
+    keys.forEach(key => {
+      try {
+        const items = JSON.parse(localStorage.getItem(key) || "[]");
+        if (Array.isArray(items)) cached.push(...items);
+      } catch (_) {}
+    });
+    return normalizeFeed(cached);
+  }
+
+  function findSharedContent(item) {
+    const id = String(item && item.contentId || "");
+    if (!id) return null;
+    return contentFeed.find(post => {
+      const postId = post.id ?? post.post_id ?? post.postId ?? post._id ?? post.sourceId ?? post.link;
+      return postId != null && String(postId) === id;
+    }) || null;
+  }
+
+  function loadContentFeed() {
+    if (contentReadyPromise) return contentReadyPromise;
+    contentReadyPromise = Promise.resolve().then(() => {
+      const cached = readCachedFeed();
+      contentFeed = cached;
+      const savedPosts = activity.list().flatMap(person =>
+        activity.getConversation(person.name).filter(entry => entry.type === "post")
+      );
+      const allPostsCached = savedPosts.length > 0 &&
+        savedPosts.every(entry => !!findSharedContent(entry));
+      if (allPostsCached) return cached;
+
+      if (window.Sho1re1DataReady) {
+        return window.Sho1re1DataReady.then(() => {
+          const places = Array.isArray(window.Sho1re1Places) ? window.Sho1re1Places : [];
+          const media = typeof window.Sho1re1GetMediaItems === "function"
+            ? window.Sho1re1GetMediaItems()
+            : (Array.isArray(window.Sho1re1MediaItems) ? window.Sho1re1MediaItems : []);
+          contentFeed = normalizeFeed(places.concat(media));
+          return contentFeed;
+        });
+      }
+
+      return new Promise((resolve, reject) => {
+        const existing = document.querySelector('script[data-shared-post-data]');
+        if (existing) {
+          existing.addEventListener("load", resolve, { once: true });
+          existing.addEventListener("error", reject, { once: true });
+          return;
+        }
+        const script = document.createElement("script");
+        script.src = "./app.js?v=20261220bentodata2";
+        script.dataset.sharedPostData = "true";
+        script.onload = resolve;
+        script.onerror = () => reject(new Error("Shared post data could not be loaded"));
+        document.head.appendChild(script);
+      }).then(() => {
+        if (!window.Sho1re1DataReady) throw new Error("Shared post data did not initialize");
+        return window.Sho1re1DataReady;
+      }).then(() => {
+        const places = Array.isArray(window.Sho1re1Places) ? window.Sho1re1Places : [];
+        const media = typeof window.Sho1re1GetMediaItems === "function"
+          ? window.Sho1re1GetMediaItems()
+          : (Array.isArray(window.Sho1re1MediaItems) ? window.Sho1re1MediaItems : []);
+        contentFeed = normalizeFeed(places.concat(media));
+        return contentFeed;
+      });
+    }).catch(error => {
+      console.warn("Shared post previews could not be hydrated:", error);
+      return contentFeed;
+    });
+    return contentReadyPromise;
   }
 
   function showEmpty(container, title, message) {
@@ -123,33 +221,123 @@
     people.forEach(person => peopleList.appendChild(personRow(person)));
   }
 
-  function iconFor(type) {
-    if (type === "post") return '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h5"/></svg>';
-    if (type === "collection") return '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
-    return '<svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg>';
+  function getPostTitle(post) {
+    return String(post && (post.title || post.name || post.caption) || "Shared post");
   }
 
-  function loadPreview(item, previewArea, message) {
-    document.querySelectorAll(".embedded-content").forEach(frame => frame.remove());
-    document.querySelectorAll(".preview-area").forEach(area => {
-      area.classList.remove("has-preview");
-      const action = area.querySelector(".view-link");
-      if (action) action.classList.remove("hidden");
+  function getPostImage(post) {
+    return safeUrl(post && (
+      post.thumbnail || post.thumbnail_url || post.thumbnailUrl ||
+      post.image || post.image_url || post.imageUrl ||
+      post.cover || post.cover_url || post.coverUrl || post.poster
+    ));
+  }
+
+  function getPostDescription(post) {
+    return String(post && (
+      post.description || post.story || post.caption ||
+      post.address || post.location || post.subtype || post.type
+    ) || "");
+  }
+
+  function openOriginalPost(item) {
+    const href = safeUrl(item.href);
+    return href || location.origin + "/";
+  }
+
+  function buildPostPreview(item) {
+    const post = findSharedContent(item);
+    const preview = document.createElement("div");
+    preview.className = "post-preview-card";
+
+    const imageUrl = getPostImage(post);
+    const media = document.createElement("div");
+    media.className = "post-preview-media";
+    if (imageUrl) {
+      const image = document.createElement("img");
+      image.src = imageUrl;
+      image.alt = getPostTitle(post);
+      image.loading = "lazy";
+      image.decoding = "async";
+      media.appendChild(image);
+    } else {
+      const placeholder = document.createElement("div");
+      placeholder.className = "post-preview-placeholder";
+      placeholder.textContent = "POST";
+      media.appendChild(placeholder);
+    }
+
+    const content = document.createElement("div");
+    content.className = "post-preview-content";
+    const label = document.createElement("div");
+    label.className = "post-preview-label";
+    label.textContent = "POST";
+    const title = document.createElement("div");
+    title.className = "post-preview-title";
+    title.textContent = getPostTitle(post) === "Shared post" ? "Post · " + item.contentId : getPostTitle(post);
+    const description = document.createElement("div");
+    description.className = "post-preview-description";
+    description.textContent = getPostDescription(post);
+    content.append(label, title);
+    if (description.textContent) content.appendChild(description);
+
+    const footer = document.createElement("div");
+    footer.className = "post-preview-footer";
+    const opens = document.createElement("span");
+    opens.className = "post-preview-opens";
+    opens.textContent = (Number(item.openCount) || 1) > 1 ? "Opened " + item.openCount + " times" : "Shared with you";
+    const link = document.createElement("a");
+    link.className = "post-preview-link";
+    link.href = openOriginalPost(item);
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.textContent = "View post";
+    footer.append(opens, link);
+
+    preview.append(media, content, footer);
+    preview.addEventListener("click", event => {
+      if (event.target.closest("a")) return;
+      window.open(openOriginalPost(item), "_blank", "noopener");
     });
-    document.querySelectorAll(".message-bubble").forEach(bubble => bubble.classList.remove("selected"));
+    preview.setAttribute("role", "group");
+    preview.setAttribute("aria-label", "Shared post: " + title.textContent);
+    return preview;
+  }
 
-    const action = previewArea.querySelector(".view-link");
-    if (action) action.classList.add("hidden");
-    previewArea.classList.add("has-preview");
-    if (message) message.classList.add("selected");
-
-    const frame = document.createElement("iframe");
-    frame.className = "embedded-content";
-    frame.title = "Shared " + item.type;
-    frame.loading = "lazy";
-    frame.referrerPolicy = "strict-origin-when-cross-origin";
-    frame.src = item.href;
-    previewArea.appendChild(frame);
+  function buildGenericPreview(item) {
+    const card = document.createElement("div");
+    card.className = "shared-card";
+    const head = document.createElement("div");
+    head.className = "shared-card-head";
+    const icon = document.createElement("span");
+    icon.className = "type-icon";
+    icon.innerHTML = item.type === "collection"
+      ? '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>'
+      : '<svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg>';
+    const copy = document.createElement("div");
+    copy.className = "shared-card-copy";
+    const title = document.createElement("div");
+    title.className = "shared-card-title";
+    title.textContent = item.type === "collection" ? "Shared collection" : "Shared notification";
+    const id = document.createElement("div");
+    id.className = "shared-card-id";
+    id.textContent = String(item.contentId || "");
+    copy.append(title, id);
+    head.append(icon, copy);
+    const footer = document.createElement("div");
+    footer.className = "shared-card-foot";
+    const note = document.createElement("span");
+    note.className = "opened-count";
+    note.textContent = "Shared with you";
+    const link = document.createElement("a");
+    link.className = "open-original";
+    link.href = openOriginalPost(item);
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.textContent = item.type === "collection" ? "View collection" : "Open";
+    footer.append(note, link);
+    card.append(head, footer);
+    return card;
   }
 
   function renderMessage(item, index) {
@@ -174,52 +362,17 @@
     time.textContent = fullTime(item.lastOpened);
     meta.append(kind, time);
 
-    const card = document.createElement("div");
-    card.className = "shared-card";
-
-    const cardHead = document.createElement("div");
-    cardHead.className = "shared-card-head";
-    const typeIcon = document.createElement("span");
-    typeIcon.className = "type-icon";
-    typeIcon.innerHTML = iconFor(item.type);
-    const cardCopy = document.createElement("span");
-    cardCopy.className = "shared-card-copy";
-    const title = document.createElement("span");
-    title.className = "shared-card-title";
-    title.textContent = item.type === "post" ? "Shared post" : item.type === "collection" ? "Shared collection" : "Shared notification";
-    const id = document.createElement("span");
-    id.className = "shared-card-id";
-    id.textContent = item.type === "collection" ? "Collection" : String(item.contentId || "");
-    cardCopy.append(title, id);
-    cardHead.append(typeIcon, cardCopy);
-
-    const preview = document.createElement("div");
-    preview.className = "preview-area";
-    const action = document.createElement("button");
-    action.className = "view-link";
-    action.type = "button";
-    action.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>View shared ' + (item.type === "post" ? "post" : item.type === "collection" ? "collection" : "link") + "</span>";
-    action.addEventListener("click", () => loadPreview(item, preview, bubble));
-    preview.appendChild(action);
-
-    const foot = document.createElement("div");
-    foot.className = "shared-card-foot";
-    const opened = document.createElement("span");
-    opened.className = "opened-count";
-    opened.textContent = (Number(item.openCount) || 1) > 1 ? "Opened " + item.openCount + " times" : "Shared with you";
-    const original = document.createElement("a");
-    original.className = "open-original";
-    original.href = item.href;
-    original.target = "_blank";
-    original.rel = "noopener";
-    original.textContent = "Open full page";
-    foot.append(opened, original);
-
-    card.append(cardHead, preview, foot);
-    bubble.append(meta, card);
+    bubble.appendChild(meta);
+    bubble.appendChild(item.type === "post" ? buildPostPreview(item) : buildGenericPreview(item));
     row.append(avatar, bubble);
     row.dataset.messageIndex = String(index);
-    return { row, preview, bubble };
+    return row;
+  }
+
+  function renderConversationItems(items) {
+    const thread = $("threadItems");
+    thread.replaceChildren();
+    items.forEach((item, index) => thread.appendChild(renderMessage(item, index)));
   }
 
   function openConversation(name, key) {
@@ -235,32 +388,21 @@
     $("threadAvatar").classList.remove("hidden");
     $("searchFocus").classList.add("hidden");
 
-    const thread = $("threadItems");
-    thread.replaceChildren();
     if (!items.length) {
-      showEmpty(thread, "No shared links", "When this person shares something with you, it will appear here.");
+      showEmpty($("threadItems"), "No shared links", "When this person shares something with you, it will appear here.");
       return;
     }
 
-    let latestPreview = null;
-    let latestBubble = null;
-    let latestItem = null;
-    items.forEach((item, index) => {
-      const message = renderMessage(item, index);
-      thread.appendChild(message.row);
-      if (index === items.length - 1) {
-        latestPreview = message.preview;
-        latestBubble = message.bubble;
-        latestItem = item;
-      }
-    });
-    if (latestPreview && latestItem) {
-      loadPreview(latestItem, latestPreview, latestBubble);
-      requestAnimationFrame(() => {
-        conversationView.scrollIntoView({ block: "start" });
-        window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+    renderConversationItems(items);
+    if (items.some(item => item.type === "post")) {
+      loadContentFeed().then(() => {
+        if (activeKey !== key || !activeName) return;
+        renderConversationItems(items);
       });
     }
+    requestAnimationFrame(() => {
+      conversationView.scrollIntoView({ block: "start" });
+    });
   }
 
   function back() {
