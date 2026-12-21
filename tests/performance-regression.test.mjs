@@ -42,7 +42,7 @@ test('main map bootstrap is deferred without changing dependency order', () => {
     './main-map-app.js?v=20261204defer3',
     './nearby-sort.js?v=20261128drivetapfix1',
     './carousel-focus.js?v=20261204activecenter3',
-    './main-interactions.js?v=20261204defer1'
+    './main-interactions.js?v=20261221bentoactions1'
   ];
   let previous = -1;
   for (const src of ordered) {
