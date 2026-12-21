@@ -76,6 +76,7 @@ function setupCardSave(btn, place) {
   let timer = null;
   let isLongPress = false;
   let busy = false;
+  btn.setAttribute('aria-pressed', String(btn.classList.contains('is-saved')));
 
   btn.addEventListener('pointerdown', (e) => {
     e.stopPropagation();
@@ -134,11 +135,15 @@ function setupCardSave(btn, place) {
           if (isLocallySaved) await removePlaceFromDB(localItem.id);
           savedPlacesMap.delete(place.id);
           btn.classList.remove('is-saved');
+        btn.setAttribute('aria-pressed', 'false');
+          btn.setAttribute('aria-pressed', 'false');
         } else {
           await window.Sho1re1CloudSaves.save(id);
           cloudSavedIds.add(id);
           savedPlacesMap.set(place.id, { place, folders: ['Default'], cloud: true });
           btn.classList.add('is-saved');
+        btn.setAttribute('aria-pressed', 'true');
+          btn.setAttribute('aria-pressed', 'true');
         }
       } else if (existing) {
         await removePlaceFromDB(place.id);
