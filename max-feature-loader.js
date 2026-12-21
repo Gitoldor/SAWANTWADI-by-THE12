@@ -187,7 +187,7 @@
       if (!isMax()) return;
       await addScript('./max-plane.js?v=20261220offscreenpause1');
       if (!isMax()) return;
-      await addScript('./multiplayer.js?v=20261204background3');
+      await addScript('./multiplayer.js?v=20261221note1');
       if (!isMax()) return;
       if (window.Sho1re1Multiplayer && window.Sho1re1Multiplayer.setAccess) window.Sho1re1Multiplayer.setAccess(true);
       loaded = true;
