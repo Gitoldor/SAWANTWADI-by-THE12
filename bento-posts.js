@@ -14,6 +14,7 @@
   let twoColumnMode = false;
   let gridFlipFrame = 0;
   const gridFlipAnimations = new Set();
+  const gridFlipActionAnimations = new Set();
 
   function applyGridMode() {
     list.classList.toggle("is-two-column", twoColumnMode);
@@ -52,6 +53,84 @@
     gridFlipAnimations.delete(animation);
   }
 
+  function captureActionOrigins() {
+    const origins = new Map();
+    list.querySelectorAll(".sho-bento-post-actions").forEach(function (actions) {
+      const rect = actions.getBoundingClientRect();
+      if (rect.width && rect.height) {
+        origins.set(actions, {
+          left: rect.left,
+          top: rect.top,
+          width: rect.width,
+          height: rect.height
+        });
+      }
+    });
+    return origins;
+  }
+
+  function moveCardActionsForGridMode(origins) {
+    const reduceMotion = window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    list.querySelectorAll(".sho-bento-post").forEach(function (card) {
+      const actions = card.querySelector(".sho-bento-post-actions");
+      const destination = twoColumnMode
+        ? card.querySelector(".sho-bento-post-media")
+        : card.querySelector(".sho-bento-post-caption-row");
+      if (!actions || !destination || actions.parentElement === destination) return;
+
+      const start = origins && origins.get(actions)
+        ? origins.get(actions)
+        : actions.getBoundingClientRect();
+      destination.appendChild(actions);
+      const target = actions.getBoundingClientRect();
+      if (reduceMotion || document.hidden || !start.width || !start.height ||
+          !target.width || !target.height) return;
+
+      const dx = start.left - target.left;
+      const dy = start.top - target.top;
+      const sx = start.width / target.width;
+      const sy = start.height / target.height;
+      if (!Number.isFinite(sx) || !Number.isFinite(sy)) return;
+
+      let animation;
+      try {
+        animation = actions.animate([
+          {
+            transformOrigin: "top left",
+            transform: "translate3d(" + dx.toFixed(2) + "px," +
+              dy.toFixed(2) + "px,0) scale(" + sx.toFixed(4) + "," +
+              sy.toFixed(4) + ")"
+          },
+          {
+            transformOrigin: "top left",
+            transform: "translate3d(0,0,0) scale(1,1)"
+          }
+        ], {
+          duration: 470,
+          easing: "cubic-bezier(.16,1,.3,1)",
+          fill: "both"
+        });
+      } catch (_) {
+        return;
+      }
+
+      gridFlipActionAnimations.add(animation);
+      let cleaned = false;
+      function cleanup() {
+        if (cleaned) return;
+        cleaned = true;
+        gridFlipActionAnimations.delete(animation);
+      }
+      animation.addEventListener("finish", function () {
+        cleanup();
+        try { animation.cancel(); } catch (_) {}
+      }, { once: true });
+      animation.addEventListener("cancel", cleanup, { once: true });
+    });
+  }
+
   function cancelGridFlipAnimations() {
     if (gridFlipFrame) {
       cancelAnimationFrame(gridFlipFrame);
@@ -61,11 +140,16 @@
       try { animation.cancel(); } catch (_) {}
     });
     gridFlipAnimations.clear();
+    gridFlipActionAnimations.forEach(function (animation) {
+      try { animation.cancel(); } catch (_) {}
+    });
+    gridFlipActionAnimations.clear();
   }
 
   function animateGridModeChange() {
     // Keep the live, on-screen position when the user taps again mid-motion.
     const origins = captureVisibleCardOrigins();
+    const actionOrigins = captureActionOrigins();
     const triggerRect = gridToggle.getBoundingClientRect();
     const triggerX = triggerRect.left + triggerRect.width / 2;
     const triggerY = triggerRect.top + triggerRect.height / 2;
@@ -73,6 +157,7 @@
 
     twoColumnMode = !twoColumnMode;
     applyGridMode();
+    moveCardActionsForGridMode(actionOrigins);
 
     const reduceMotion = window.matchMedia &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
