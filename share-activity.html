@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <title>Shared activity · Sawantwadi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#171717;background:#fff;color-scheme:light}
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    body{margin:0;min-height:100vh;background:#fff}
+    button{font:inherit}
+    .page{width:min(100%,1040px);margin:auto;padding:20px 18px 40px}
+    .top{height:54px;display:flex;align-items:center;gap:13px;margin-bottom:20px}
+    .back{width:40px;height:40px;border:0;border-radius:14px;background:#f4f4f5;display:grid;place-items:center;color:#222}
+    .back svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .heading{font-size:21px;font-weight:650;letter-spacing:-.6px}
+    .sub{font-size:11px;color:#929299;margin-top:4px}
+    .section{font-size:11px;font-weight:600;color:#999;letter-spacing:.06em;text-transform:uppercase;margin:8px 0 12px}
+    .people{display:grid;gap:8px}
+    .person{width:100%;border:0;border-radius:17px;background:#f8f8f9;display:flex;align-items:center;gap:13px;text-align:left;padding:13px;cursor:pointer;transition:background .18s,transform .18s}
+    .person:active{background:#eee;transform:scale(.99)}
+    .avatar{width:42px;height:42px;border-radius:50%;background:#e9e9eb;display:grid;place-items:center;color:#777;font-size:14px;font-weight:600;flex:none}
+    .person-copy{min-width:0;flex:1}
+    .person-name{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .person-meta{font-size:11px;color:#929299;margin-top:5px}
+    .count{font-size:11px;color:#777;background:#eee;border-radius:999px;padding:6px 9px}
+    .empty{padding:44px 18px;border-radius:19px;background:#fafafa;text-align:center;color:#929299;font-size:13px;line-height:1.6}
+    .empty strong{display:block;color:#333;font-size:15px;margin-bottom:6px}
+    .conversation{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(260px,.8fr);gap:14px;min-height:min(70vh,680px)}
+    .preview{min-width:0;min-height:420px;border-radius:20px;background:#f7f7f8;overflow:hidden;position:relative}
+    .preview iframe{width:100%;height:100%;min-height:420px;border:0;background:#fff}
+    .preview-empty{height:100%;min-height:420px;display:grid;place-items:center;padding:25px;text-align:center;color:#999;font-size:13px}
+    .thread{min-width:0;border-radius:20px;background:#fafafa;padding:14px;display:flex;flex-direction:column;gap:10px;overflow:auto}
+    .thread-head{padding:3px 4px 9px}
+    .thread-name{font-size:15px;font-weight:650}
+    .thread-note{font-size:11px;color:#999;margin-top:4px}
+    .shared-item{width:100%;border:1px solid #ededee;border-radius:15px;background:#fff;padding:11px;text-align:left;display:flex;align-items:center;gap:10px;cursor:pointer}
+    .shared-item.active{border-color:#bdbdc2;background:#f6f6f7}
+    .item-icon{width:34px;height:34px;border-radius:11px;background:#f1f1f2;display:grid;place-items:center;color:#666;flex:none}
+    .item-icon svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+    .item-copy{min-width:0;flex:1}
+    .item-title{font-size:12px;font-weight:600}
+    .item-time{font-size:10px;color:#999;margin-top:5px}
+    .item-opens{font-size:10px;color:#888;white-space:nowrap}
+    .hidden{display:none!important}
+    @media(max-width:680px){.page{padding:14px 12px 28px}.conversation{grid-template-columns:1fr;min-height:0}.preview,.preview iframe,.preview-empty{min-height:44vh;height:44vh}.thread{max-height:42vh}.heading{font-size:19px}}
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="top">
+      <button class="back" id="backButton" aria-label="Go back">
+        <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <div>
+        <div class="heading" id="heading">Shared activity</div>
+        <div class="sub" id="subtitle">Links you've opened, saved on this device</div>
+      </div>
+    </header>
+    <section id="peopleView">
+      <div class="section">Shared by</div>
+      <div class="people" id="peopleList"></div>
+    </section>
+    <section id="conversationView" class="hidden">
+      <div class="conversation">
+        <div class="preview" id="previewPane"><div class="preview-empty">Choose a shared post to view it here.</div></div>
+        <div class="thread">
+          <div class="thread-head">
+            <div class="thread-name" id="threadName"></div>
+            <div class="thread-note">Shared links · read only</div>
+          </div>
+          <div id="threadItems"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script src="./share-activity-local.js?v=20261221local1"></script>
+  <script src="./share-activity-page.js?v=20261221local1"></script>
+</body>
+</html>
