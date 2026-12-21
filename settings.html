@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#ffffff">
   <title>Settings</title>
-  <script src="./page-theme.js?v=20261222dark1" defer id="the12-page-theme-loader"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -35,20 +34,6 @@
       font-weight: 700; letter-spacing: .09em; text-transform: uppercase;
     }
     .settings-list { display: flex; flex-direction: column; gap: 8px; }
-    .appearance-item { min-height: 82px; }
-    .appearance-options { display:flex; gap:6px; padding:4px; border-radius:14px; background:#eaeaec; }
-    .appearance-choice { min-width:68px; height:36px; padding:0 10px; border:0; border-radius:11px; background:transparent; color:#666; font:600 12px Inter,sans-serif; display:flex; align-items:center; justify-content:center; gap:6px; }
-    .appearance-choice[aria-pressed="true"] { background:#fff; color:#111; box-shadow:0 1px 4px #00000012; }
-    .appearance-choice svg { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
-    html[data-sho-theme="dark"] body { background:#101113; color:#f2f2f3; }
-    html[data-sho-theme="dark"] .back-link { background:#222428; color:#f2f2f3; }
-    html[data-sho-theme="dark"] .setting-item { background:#191a1d; }
-    html[data-sho-theme="dark"] .setting-icon { background:#222428; }
-    html[data-sho-theme="dark"] .setting-icon svg { stroke:#f2f2f3; }
-    html[data-sho-theme="dark"] .setting-description { color:#a0a1a6; }
-    html[data-sho-theme="dark"] .appearance-options { background:#292b30; }
-    html[data-sho-theme="dark"] .appearance-choice { color:#b8bac0; }
-    html[data-sho-theme="dark"] .appearance-choice[aria-pressed="true"] { background:#484a50; color:#fff; box-shadow:none; }
     .setting-item {
       min-height: 76px; padding: 12px 14px; display: flex;
       align-items: center; gap: 13px; color: inherit; text-decoration: none;
@@ -80,22 +65,7 @@
       <h1>Settings</h1>
     </header>
 
-    <p class="settings-section-label">Appearance</p>
-    <section class="setting-item appearance-item" aria-label="Appearance preference">
-      <span class="setting-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24"><path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z"/></svg>
-      </span>
-      <span class="setting-copy">
-        <span class="setting-title">Theme</span>
-        <span class="setting-description">Choose how Sawantwadi looks across the app</span>
-      </span>
-      <span class="appearance-options" role="group" aria-label="Choose theme">
-        <button class="appearance-choice" type="button" data-theme-choice="light" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>Light</button>
-        <button class="appearance-choice" type="button" data-theme-choice="dark" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z"/></svg>Dark</button>
-      </span>
-    </section>
-
-    <p class="settings-section-label" style="margin-top:28px">Preferences</p>
+    <p class="settings-section-label">Preferences</p>
     <nav class="settings-list" aria-label="Settings">
       <a class="setting-item" href="index.html?mapUiEdit=1">
         <span class="setting-icon" aria-hidden="true">
@@ -111,15 +81,5 @@
       </a>
     </nav>
   </main>
-  <script>
-    (function(){
-      const choices = Array.from(document.querySelectorAll("[data-theme-choice]"));
-      function sync(mode){ choices.forEach(function(button){ button.setAttribute("aria-pressed", String(button.dataset.themeChoice === mode)); }); }
-      function current(){ return document.documentElement.dataset.shoTheme || (localStorage.getItem("sho1re1_appearance_v1") === "dark" ? "dark" : "light"); }
-      sync(current());
-      choices.forEach(function(button){ button.addEventListener("click", function(){ const mode=button.dataset.themeChoice; if(window.Sho1re1Appearance) window.Sho1re1Appearance.set(mode); else { try{localStorage.setItem("sho1re1_appearance_v1",mode);}catch(e){} document.documentElement.dataset.shoTheme=mode; } sync(mode); }); });
-      document.addEventListener("sho1re1:appearance-changed",function(event){sync(event.detail.mode);});
-    })();
-  </script>
 </body>
 </html>
