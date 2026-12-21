@@ -600,6 +600,7 @@
 
   function back() {
     if (!conversationView.classList.contains("hidden")) {
+      saveViewedPosition();
       conversationView.classList.add("hidden");
       inboxView.classList.remove("hidden");
       $("heading").textContent = "Shared activity";
@@ -607,7 +608,6 @@
       $("threadAvatar").classList.add("hidden");
       $("threadAvatar").replaceChildren();
       $("searchFocus").classList.remove("hidden");
-      saveViewedPosition();
       activeName = "";
       activeKey = "";
       renderPeople();
