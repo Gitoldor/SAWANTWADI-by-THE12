@@ -198,6 +198,7 @@
       return animation;
     }
 
+    animateSearchIcon(button, false);
     if (motionReduced()) {
       panel.classList.add("hidden");
       return null;
@@ -211,7 +212,6 @@
       { width: fullWidth + "px", opacity: 1, transform: "translateY(0)" },
       { width: "52px", opacity: .82, transform: "translateY(-4px)" }
     ], { duration: 250, easing: "cubic-bezier(.4,0,.2,1)" });
-    animateSearchIcon(button, false);
     animation.addEventListener("finish", () => {
       panel.classList.add("hidden");
       panel.style.width = "";
