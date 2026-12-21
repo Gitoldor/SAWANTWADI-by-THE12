@@ -35,7 +35,7 @@ test('main map bootstrap is deferred without changing dependency order', () => {
   const ordered = [
     'app.js?v=20261130lightpass1',
     './pro-access.js?v=20261130identity1',
-    'exploreapp.js?v=20261202mediaintegration1',
+    'exploreapp.js?v=20261219search-fullwidth1',
     './shared-by.js?v=20261221avatar1',
     './share-message.js?v=20261221note1',
     './share-activity-local.js?v=20261221note1',
@@ -169,7 +169,7 @@ test('multiplayer pauses periodic state sends while the page is hidden', () => {
 test('saved collections defer off-screen image decoding and fetching', () => {
   const source = read('saved-page.js');
   assert.equal((source.match(/loading="lazy" decoding="async"/g) || []).length, 3);
-  assert.ok(read('saved.html').includes('saved-page.js?v=20261221avatar1'));
+  assert.ok(read('saved.html').includes('saved-page.js?v=20261221note1'));
 });
 
 
