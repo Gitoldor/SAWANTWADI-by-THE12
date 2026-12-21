@@ -12,6 +12,7 @@
   let contentFeed = [];
   let contentReadyPromise = null;
   let conversationItems = [];
+  let inboxScrollY = 0;
 
   function initials(value) {
     const words = String(value || "").trim().split(/\s+/).filter(Boolean);
@@ -99,22 +100,35 @@
       toView.classList.remove("hidden");
       return Promise.resolve();
     }
+    const rect = fromView.getBoundingClientRect();
+    const savedStyle = {
+      position: fromView.style.position, top: fromView.style.top,
+      left: fromView.style.left, width: fromView.style.width,
+      height: fromView.style.height, margin: fromView.style.margin,
+      zIndex: fromView.style.zIndex, pointerEvents: fromView.style.pointerEvents
+    };
+    Object.assign(fromView.style, {
+      position: "fixed", top: rect.top + "px", left: rect.left + "px",
+      width: rect.width + "px", height: rect.height + "px",
+      margin: "0", zIndex: "4", pointerEvents: "none"
+    });
+    toView.classList.remove("hidden");
+
     const forward = direction === "forward";
-    const exitX = forward ? -14 : 14;
-    const enterX = forward ? 18 : -18;
+    const exitX = forward ? -18 : 18;
+    const enterX = forward ? 22 : -22;
     const outgoing = fromView.animate([
       { opacity: 1, transform: "translate3d(0,0,0) scale(1)" },
-      { opacity: 0, transform: "translate3d(" + exitX + "px,0,0) scale(.992)" }
-    ], { duration: 150, easing: "cubic-bezier(.4,0,1,1)" });
+      { opacity: 0, transform: "translate3d(" + exitX + "px,0,0) scale(.99)" }
+    ], { duration: 330, easing: "cubic-bezier(.4,0,.2,1)" });
+    const incoming = toView.animate([
+      { opacity: 0, transform: "translate3d(" + enterX + "px,0,0) scale(.99)" },
+      { opacity: 1, transform: "translate3d(0,0,0) scale(1)" }
+    ], { duration: 390, easing: "cubic-bezier(.18,.72,.2,1)" });
 
-    return outgoing.finished.catch(() => {}).then(() => {
+    return Promise.all([outgoing.finished.catch(() => {}), incoming.finished.catch(() => {})]).then(() => {
       fromView.classList.add("hidden");
-      toView.classList.remove("hidden");
-      const incoming = toView.animate([
-        { opacity: 0, transform: "translate3d(" + enterX + "px,0,0) scale(.992)" },
-        { opacity: 1, transform: "translate3d(0,0,0) scale(1)" }
-      ], { duration: 290, easing: "cubic-bezier(.18,.72,.2,1)" });
-      return incoming.finished.catch(() => {});
+      Object.assign(fromView.style, savedStyle);
     });
   }
 
@@ -726,6 +740,7 @@
   }, { passive: true });
 
   function openConversation(name, key, originElement) {
+    if (originElement) inboxScrollY = window.scrollY || 0;
     activeName = name;
     activeKey = key;
     const items = activity.getConversation(name).slice().reverse();
@@ -756,7 +771,10 @@
       ? unseen[0]
       : (items.find(item => item.key === saved.lastViewedItemKey) || items[items.length - 1]);
     renderConversationItems(items);
-    viewMotion.then(() => animateMessageEntrance($("threadItems")));
+    viewMotion.then(() => {
+      animateMessageEntrance($("threadItems"));
+      requestAnimationFrame(scrollToTarget);
+    });
 
     const scrollToTarget = () => {
       const row = Array.from($("threadItems").querySelectorAll(".message-row"))
@@ -778,7 +796,6 @@
         requestAnimationFrame(scrollToTarget);
       });
     }
-    requestAnimationFrame(scrollToTarget);
   }
 
   function back() {
@@ -798,17 +815,19 @@
       renderPeople();
 
       const viewMotion = animateViewTransition(conversationView, inboxView, "back");
-      viewMotion.then(() => {
-        const returnRow = Array.from(peopleList.children)
+      window.scrollTo(0, inboxScrollY);
+      const returnRow = Array.from(peopleList.children)
           .find(row => row.dataset.personKey === returnKey);
-        const returnAvatar = returnRow && returnRow.querySelector(".person-avatar");
-        const avatarMotion = animateSharedAvatar(threadAvatar, returnAvatar);
-        threadAvatar.classList.add("hidden");
-        if (avatarMotion) {
-          avatarMotion.finished.then(() => threadAvatar.replaceChildren(), () => threadAvatar.replaceChildren());
-        } else {
-          threadAvatar.replaceChildren();
-        }
+      const returnAvatar = returnRow && returnRow.querySelector(".person-avatar");
+      const avatarMotion = animateSharedAvatar(threadAvatar, returnAvatar);
+      threadAvatar.classList.add("hidden");
+      if (avatarMotion) {
+        avatarMotion.finished.then(() => threadAvatar.replaceChildren(), () => threadAvatar.replaceChildren());
+      } else {
+        threadAvatar.replaceChildren();
+      }
+      viewMotion.then(() => {
+        if (!avatarMotion) threadAvatar.replaceChildren();
       });
       return;
     }
