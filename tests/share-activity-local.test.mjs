@@ -98,7 +98,9 @@ test("text-only share links store the sharer and message without a content previ
   const message = "Hey, check this out when you get a chance.";
   const photo = "https://lh3.googleusercontent.com/profile-photo";
   const h = harness("?by=Owais&byAvatar=" + encodeURIComponent(photo) + "&message=" + encodeURIComponent(message));
-  const item = h.api.getConversation("Owais")[0];
+  const items = h.api.getConversation("Owais");
+  assert.equal(items.length, 1);
+  const item = items[0];
   assert.equal(item.type, "message");
   assert.equal(item.message, message);
   assert.equal(item.sharerAvatar, photo);
@@ -109,7 +111,9 @@ test("text-only share links store the sharer and message without a content previ
 
 test("text-only shared messages are limited to 180 characters", () => {
   const h = harness("?by=Owais&message=" + "x".repeat(240));
-  assert.equal(h.api.getConversation("Owais")[0].message.length, 180);
+  const items = h.api.getConversation("Owais");
+  assert.equal(items.length, 1);
+  assert.equal(items[0].message.length, 180);
 });
 
 test("text-only messages without a sharer name are ignored", () => {
