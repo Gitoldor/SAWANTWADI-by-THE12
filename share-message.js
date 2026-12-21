@@ -94,6 +94,11 @@
   }
 
   function ask() {
+    const attribution = window.Sho1re1SharedBy;
+    const sharerName = attribution && typeof attribution.getName === "function"
+      ? String(attribution.getName() || "").trim()
+      : "";
+    if (!sharerName) return Promise.resolve("");
     if (typeof document === "undefined" || !document.body) return Promise.resolve(null);
     addStyles();
 
