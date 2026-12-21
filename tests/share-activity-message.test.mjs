@@ -69,6 +69,14 @@ test("shorts, long videos, map locations, profiles, and multiplayer invites are 
   }
 });
 
+test("direct Shorts player id links are stored as portrait posts", () => {
+  const h = harness("/media-short-player.html", "?id=s91&by=Owais&dm_note=Watch%20this");
+  const item = h.api.getConversation("Owais")[0];
+  assert.equal(item.type, "post");
+  assert.equal(item.contentId, "s91");
+  assert.equal(item.message, "Watch this");
+});
+
 test("oversized or whitespace-only message metadata is safely normalized", () => {
   const h = harness();
   h.api.record("https://sawantwadi-by-the12.pages.dev/index.html?post=p43&by=Owais&dm_note=" + encodeURIComponent("  " + "x".repeat(260) + "  "), 5000);
