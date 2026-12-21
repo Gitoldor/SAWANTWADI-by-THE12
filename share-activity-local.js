@@ -16,7 +16,7 @@
 
   function cleanMessage(value) {
     return String(value || "")
-      .replace(/[\\u0000-\\u001f\\u007f]/g, "")
+      .replace(/[\u0000-\u001f\u007f]/g, "")
       .trim()
       .slice(0, 180);
   }
@@ -59,6 +59,7 @@
     const sharerAvatar = cleanAvatar(url.searchParams.get("byAvatar"));
     const note = String(url.searchParams.get("note") || "")
       .replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 180);
+    const message = cleanMessage(url.searchParams.get("message"));
 
     let type = "";
     let contentId = "";
