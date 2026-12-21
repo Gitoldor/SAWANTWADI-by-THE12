@@ -25,7 +25,7 @@ test("opening a post link stores the sharer's name and exact post ID locally", (
   const items = h.api.getConversation("Owais");
   assert.equal(items.length, 1);
   assert.equal(items[0].contentId, "post-42");
-  assert.equal(new URL(items[0].href).searchParams.get("post"), "post-42");
+  assert.equal(new URL(items[0].href, "https://sawantwadi-by-the12.pages.dev").searchParams.get("post"), "post-42");
 });
 
 test("repeat opens update one saved link instead of duplicating it", () => {
@@ -54,5 +54,5 @@ test("links without a sharer name are ignored", () => {
 test("saved preview links remove attribution so the embedded page is not recorded again", () => {
   const h = harness("?post=post-42&by=Owais");
   const item = h.api.getConversation("Owais")[0];
-  assert.equal(new URL(item.href).searchParams.has("by"), false);
+  assert.equal(new URL(item.href, "https://sawantwadi-by-the12.pages.dev").searchParams.has("by"), false);
 });
