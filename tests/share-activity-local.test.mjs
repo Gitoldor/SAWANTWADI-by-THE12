@@ -211,7 +211,7 @@ test("DM search filters the open conversation by message, note, location and pos
   assert.match(page, /item\.message/);
   assert.match(page, /item\.note/);
   assert.match(page, /item\.locationTitle/);
-  assert.match(page, /getPostTitle\(findSharedContent\(item\)\)/);
+  assert.match(page, /getPostTitle\\(post\\)/);
   assert.match(page, /threadSearchInput\.addEventListener\("input"/);
   assert.match(html, /id="threadSearchInput"/);
   assert.match(page, /searchFocus.*conversationView/s);
