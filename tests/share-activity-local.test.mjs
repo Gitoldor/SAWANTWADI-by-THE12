@@ -126,7 +126,7 @@ test("shared activity page renders text messages as text-only content and suppor
   const html = await readFile(new URL("../share-activity.html", import.meta.url), "utf8");
   assert.match(page, /share-message-box/);
   assert.match(page, /messageBox\.textContent = item\.message/);
-  assert.match(page, /openConversation\(sharedName/);
+  assert.match(page, /openConversation\(person\.name, person\.key/);
   assert.match(html, /id="composeButton"/);
   assert.match(html, /maxlength="180"/);
 });
