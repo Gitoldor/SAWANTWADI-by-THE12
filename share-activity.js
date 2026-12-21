@@ -86,7 +86,7 @@
     $("detailName").textContent = visitor.visitor_name || "Sho1re1 member";
     activityList.innerHTML = '<div class="loading">Loading activity…</div>';
     try {
-      const data = await tracking.detail(visitor.visitor_email);
+      const data = await tracking.detail(visitor.visitor_key);
       activityList.innerHTML = "";
       if (!data.items || !data.items.length) {
         showError(activityList, "Nothing to show", "No shared links were found for this visitor.");
