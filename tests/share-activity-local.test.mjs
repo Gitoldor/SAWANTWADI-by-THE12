@@ -74,7 +74,7 @@ test("collection and notification links are stored by sharer locally", () => {
 test("shared post preview is plain and uses media-specific thumbnail proportions", async () => {
   const page = await readFile(new URL("../share-activity-page.js", import.meta.url), "utf8");
   const html = await readFile(new URL("../share-activity.html", import.meta.url), "utf8");
-  assert.match(page, /post-preview-media--" \+ kind/);
+  assert.match(page, /post-preview-media--" \+ mediaKind/);
   assert.doesNotMatch(page, /post-preview-card|message-bubble/);
   assert.match(html, /post-preview-media--short\{[^}]*aspect-ratio:9\/16/);
   assert.match(html, /post-preview-media--long\{[^}]*aspect-ratio:16\/9/);
@@ -172,4 +172,31 @@ test("shared activity shows a pinned map preview that opens the original locatio
   assert.match(page, /openOriginalPost\(item\)/);
   assert.match(html, /\.location-map-preview/);
   assert.match(page, /© OpenStreetMap contributors/);
+});
+
+test("DM read position persists per sharer without changing shared item records", () => {
+  const h = harness("?post=post-42&by=Owais");
+  h.api.setConversationState("Owais", {
+    lastViewedAt: 123456,
+    lastViewedItemKey: "owais|post|post-42"
+  });
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(h.api.getConversationState("Owais"))),
+    { lastViewedAt: 123456, lastViewedItemKey: "owais|post|post-42" }
+  );
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(h.api.getConversationState("Someone else"))),
+    { lastViewedAt: 0, lastViewedItemKey: "" }
+  );
+});
+
+test("DM page labels every shared item and restores the saved thread position", async () => {
+  const page = await readFile(new URL("../share-activity-page.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("../share-activity.html", import.meta.url), "utf8");
+  assert.match(page, /function displayKind\(item\)/);
+  assert.match(page, /New " \+ displayKind\(item\)/);
+  assert.match(page, /getConversationState/);
+  assert.match(page, /lastViewedItemKey/);
+  assert.match(page, /row\.scrollIntoView\(\{ block: "start" \}\)/);
+  assert.match(html, /\.new-items-divider/);
 });
