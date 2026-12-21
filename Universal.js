@@ -480,6 +480,10 @@
       ? window.Sho1re1SharedBy.getName()
       : "";
     if (sharedBy) shareLink.searchParams.set("by", sharedBy);
+    const sharedAvatar = window.Sho1re1SharedBy && window.Sho1re1SharedBy.getPicture
+      ? window.Sho1re1SharedBy.getPicture()
+      : "";
+    if (sharedBy && sharedAvatar) shareLink.searchParams.set("byAvatar", sharedAvatar);
     const url = shareLink.toString();
 
 
