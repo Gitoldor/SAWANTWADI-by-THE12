@@ -1,4 +1,9 @@
 
+let resolveCardActionsReady;
+window.Sho1re1CardActionsReady = new Promise(resolve => {
+  resolveCardActionsReady = resolve;
+});
+
 /* =========================
 FLOATING SAVE BUTTON (CLICK & LONG-CLICK)
 ========================= */
@@ -76,6 +81,7 @@ function setupCardSave(btn, place) {
   let timer = null;
   let isLongPress = false;
   let busy = false;
+  btn.setAttribute('aria-pressed', String(btn.classList.contains('is-saved')));
 
   btn.addEventListener('pointerdown', (e) => {
     e.stopPropagation();
@@ -134,20 +140,24 @@ function setupCardSave(btn, place) {
           if (isLocallySaved) await removePlaceFromDB(localItem.id);
           savedPlacesMap.delete(place.id);
           btn.classList.remove('is-saved');
+          btn.setAttribute('aria-pressed', 'false');
         } else {
           await window.Sho1re1CloudSaves.save(id);
           cloudSavedIds.add(id);
           savedPlacesMap.set(place.id, { place, folders: ['Default'], cloud: true });
           btn.classList.add('is-saved');
+          btn.setAttribute('aria-pressed', 'true');
         }
       } else if (existing) {
         await removePlaceFromDB(place.id);
         savedPlacesMap.delete(place.id);
         btn.classList.remove('is-saved');
+        btn.setAttribute('aria-pressed', 'false');
       } else {
         await savePlaceToDB(place, ['Default']);
         savedPlacesMap.set(place.id, { place, folders: ['Default'] });
         btn.classList.add('is-saved');
+        btn.setAttribute('aria-pressed', 'true');
       }
 
       if (showOnlySaved) applyFilters();
@@ -161,6 +171,16 @@ function setupCardSave(btn, place) {
     }
   });
 }
+
+// Expose the same save state and long-press/save behavior to the Bento iframe.
+// The iframe uses this bridge instead of creating a second save implementation.
+window.Sho1re1CardActions = {
+  setupSave: setupCardSave,
+  isSaved: function (place) {
+    return !!place && savedPlacesMap.has(place.id);
+  },
+  ready: window.Sho1re1CardActionsReady
+};
 
 /* =========================
 FULL-PAGE FOLDER OVERLAY LOGIC
@@ -543,10 +563,12 @@ window.Sho1re1DataReady.then(() => {
   }).finally(() => {
     buildFilterChips();
     applyFilters();
+    if (typeof resolveCardActionsReady === 'function') resolveCardActionsReady();
   });
 }).catch(error => {
   console.error('Sho1re1 D1 initialization failed:', error);
   rawPlaces = [];
   buildFilterChips();
   applyFilters();
+  if (typeof resolveCardActionsReady === 'function') resolveCardActionsReady();
 });

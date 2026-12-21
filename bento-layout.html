@@ -320,9 +320,108 @@
     pointer-events: none;
     background: linear-gradient(to top, rgba(0,0,0,.24), rgba(0,0,0,.02) 58%, transparent);
   }
+  .sho-bento-post-caption-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+  }
+  .sho-bento-post-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 7px;
+    flex: none;
+    margin-left: 4px;
+  }
+  .sho-bento-post-action {
+    appearance: none;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    flex: 0 0 38px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(0,0,0,.72);
+    color: #fff;
+    box-shadow: 0 3px 12px rgba(0,0,0,.25);
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      transform .18s ease,
+      background-color .18s ease,
+      color .18s ease,
+      box-shadow .18s ease;
+  }
+  .sho-bento-post-action:hover { transform: scale(1.06); }
+
+  .sho-bento-post-action svg {
+    display: block;
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+  }
+  .sho-bento-post-action:active {
+    transform: scale(.84);
+    box-shadow: 0 1px 4px rgba(0,0,0,.1);
+  }
+  .sho-bento-post-action:focus-visible {
+    outline: 2px solid #171717;
+    outline-offset: 3px;
+  }
+  .sho-bento-post-action:disabled {
+    opacity: .55;
+    cursor: wait;
+  }
+  .sho-bento-share-btn:active { transform: scale(.92); }
+  .sho-bento-save-btn:active {
+    transform: scale(.72);
+    transition-duration: .1s;
+  }
+  .sho-bento-save-btn:active svg { transform: scale(.72); }
+  .sho-bento-save-btn svg {
+    fill: currentColor;
+    stroke: none;
+  }
+  .sho-bento-save-btn.is-saved {
+    background: rgba(255,255,255,.95);
+    color: #000;
+    animation: shoBentoSavePop .5s cubic-bezier(.16,1.5,.3,1);
+  }
+  @keyframes shoBentoSavePop {
+    0% { transform: scale(.72) rotate(-10deg); }
+    55% { transform: scale(1.16) rotate(5deg); }
+    78% { transform: scale(.94); }
+    100% { transform: scale(1); }
+  }
+  .sho-bento-save-btn.is-saved svg path {
+    fill: currentColor;
+  }
+  .sho-bento-post-media > .sho-bento-post-actions {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    z-index: 3;
+    margin: 0;
+  }
+  .sho-bento-post-media > .sho-bento-post-actions .sho-bento-post-action {
+    width: 38px;
+    height: 38px;
+    flex-basis: 38px;
+  }
   .sho-bento-post-caption {
     display: -webkit-box;
     max-width: 100%;
+    flex: 1 1 auto;
+    min-width: 0;
     margin: 8px 3px 5px;
     overflow: hidden;
     color: #242424;
@@ -381,7 +480,8 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .sho-bento-post img,
-    .sho-bento-post { transition: none !important; }
+    .sho-bento-post,
+    .sho-bento-post-action { transition: none !important; animation: none !important; }
     .bento-posts-skeleton-card::after { animation: none; }
   }
 
@@ -441,6 +541,6 @@
     </section>
   </main>
 
-<script src="./bento-posts.js?v=20261221fromtitles2line1" defer></script>
+<script src="./bento-posts.js?v=20261221bentoactions1" defer></script>
 </body>
 </html>
