@@ -7,7 +7,7 @@
   const SHARE_PARAM = "share_id";
   let visitPromise = null;
 
-  async function authPayload() {
+  async function authPayload(allowSessionRefresh = true) {
     const auth = window.Sho1re1Auth;
     const user = auth && auth.getUser ? auth.getUser() : null;
     if (!user) return {};
@@ -15,10 +15,10 @@
     let credential = "";
     try {
       sessionToken = auth.getSessionToken ? auth.getSessionToken() : "";
-      if (!sessionToken && typeof auth.ensureSessionToken === "function") {
+      if (!sessionToken && allowSessionRefresh && typeof auth.ensureSessionToken === "function") {
         sessionToken = await auth.ensureSessionToken();
       }
-      if (!sessionToken && auth.getCredential) credential = auth.getCredential() || "";
+      if (!sessionToken && allowSessionRefresh && auth.getCredential) credential = auth.getCredential() || "";
     } catch (_) {}
     const payload = {};
     if (sessionToken) payload.sessionToken = sessionToken;
@@ -69,7 +69,7 @@
     if (!shareId) return Promise.resolve(null);
     visitPromise = (async () => {
       try {
-        const auth = await authPayload();
+        const auth = await authPayload(false);
         return await post({ ...auth, action: "visit", shareId });
       } catch (error) {
         console.warn("Sho1re1 could not record this share open.", error);
