@@ -570,4 +570,5 @@ window.Sho1re1DataReady.then(() => {
   rawPlaces = [];
   buildFilterChips();
   applyFilters();
+  if (typeof resolveCardActionsReady === 'function') resolveCardActionsReady();
 });
