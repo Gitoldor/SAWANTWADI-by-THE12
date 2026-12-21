@@ -198,7 +198,7 @@
       <div class="inbox-intro">
         <div class="eyebrow">Your inbox</div>
         <h1 class="inbox-title">Messages</h1>
-        <p class="inbox-description">People whose shared posts and links you've opened.</p>
+        <p class="inbox-description">People whose posts, links or messages you've opened.</p>
         <button class="compose-button" id="composeButton" type="button">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>
           Write a message
@@ -214,7 +214,7 @@
 
     <section class="conversation-view hidden" id="conversationView">
       <div class="message-list" id="threadItems"></div>
-      <div class="conversation-note">Shared links only</div>
+      <div class="conversation-note">Shared items · read only</div>
     </section>
   </main>
 
@@ -224,7 +224,7 @@
       <p class="composer-help">A text-only message. It will appear in Shared activity, not on the map. Up to 180 characters.</p>
       <textarea class="composer-input" id="composeMessage" maxlength="180" placeholder="Write something..." aria-label="Message" rows="4"></textarea>
       <div class="composer-meta">
-        <span>Only the message and your name are shared.</span>
+        <span>Your name, profile photo and message are in the link.</span>
         <span id="composeCounter">0 / 180</span>
       </div>
       <div class="composer-actions">
