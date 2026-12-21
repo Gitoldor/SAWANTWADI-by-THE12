@@ -203,8 +203,12 @@
         }
 
 
-        var shareUrl =
-          buildShareUrl(shortId);
+        var composer = window.Sho1re1ShareMessage;
+        var customMessage = composer ? await composer.ask() : "";
+        if (customMessage === null) return;
+
+        var shareUrl = buildShareUrl(shortId);
+        if (composer) shareUrl = composer.decorateUrl(shareUrl, customMessage);
 
 
         /*
