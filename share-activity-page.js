@@ -182,6 +182,7 @@
     const searchMarkup = '<circle cx="10.8" cy="10.8" r="6.6"></circle><path d="m16 16 4.2 4.2"></path>';
     const closeMarkup = '<path d="M6 6l12 12M18 6 6 18"></path>';
     const token = ++searchIconToken;
+    if (typeof icon.getAnimations === "function") icon.getAnimations().forEach(animation => animation.cancel());
     const markup = opening ? closeMarkup : searchMarkup;
     if (motionReduced() || typeof icon.animate !== "function") {
       icon.innerHTML = markup;
@@ -205,6 +206,7 @@
   function resetSearchIcon(button) {
     searchIconToken += 1;
     const icon = button && button.querySelector("svg");
+    if (icon && typeof icon.getAnimations === "function") icon.getAnimations().forEach(animation => animation.cancel());
     if (icon) icon.innerHTML = '<circle cx="10.8" cy="10.8" r="6.6"></circle><path d="m16 16 4.2 4.2"></path>';
   }
 
