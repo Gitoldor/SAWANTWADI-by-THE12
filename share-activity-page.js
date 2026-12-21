@@ -213,13 +213,33 @@
 
     const preview = document.createElement("span");
     preview.className = "person-preview";
-    preview.textContent = recent
-      ? (recent.type === "message"
-          ? recent.message || "Sent a message"
-          : recent.type === "location"
-            ? shareLabel(recent.type) + (recent.locationTitle ? " · " + recent.locationTitle : "")
-            : shareLabel(recent.type) + (recent.type === "post" ? " · " + recent.contentId : ""))
-      : "Shared something with you";
+    const viewed = activity.getConversationState
+      ? activity.getConversationState(person.name) : { lastViewedAt: 0 };
+    const unseen = recentItems.filter(item =>
+      Number(item.firstOpened) > Number(viewed.lastViewedAt || 0)
+    );
+    const newestUnseen = unseen[0];
+    if (newestUnseen) {
+      const newLabel = document.createElement("strong");
+      newLabel.className = "person-new-label";
+      newLabel.textContent = "New " + displayKind(newestUnseen);
+      preview.appendChild(newLabel);
+      if (newestUnseen.type === "message" && newestUnseen.message) {
+        preview.appendChild(document.createTextNode(" · " + newestUnseen.message));
+      } else if (newestUnseen.type === "location" && newestUnseen.locationTitle) {
+        preview.appendChild(document.createTextNode(" · " + newestUnseen.locationTitle));
+      } else if (newestUnseen.type === "post" && newestUnseen.contentId) {
+        preview.appendChild(document.createTextNode(" · " + newestUnseen.contentId));
+      }
+    } else {
+      preview.textContent = recent
+        ? (recent.type === "message"
+            ? recent.message || "Sent a message"
+            : recent.type === "location"
+              ? shareLabel(recent.type) + (recent.locationTitle ? " · " + recent.locationTitle : "")
+              : shareLabel(recent.type) + (recent.type === "post" ? " · " + recent.contentId : ""))
+        : "Shared something with you";
+    }
     copy.append(line, preview);
 
     const trailing = document.createElement("span");
@@ -510,16 +530,10 @@
     return row;
   }
 
-  function renderConversationItems(items, newItemKeys) {
+  function renderConversationItems(items) {
     const thread = $("threadItems");
     thread.replaceChildren();
     items.forEach((item, index) => {
-      if (newItemKeys && newItemKeys.has(item.key)) {
-        const divider = document.createElement("div");
-        divider.className = "new-items-divider";
-        divider.textContent = "New " + displayKind(item);
-        thread.appendChild(divider);
-      }
       thread.appendChild(renderMessage(item, index));
     });
   }
@@ -579,8 +593,7 @@
     const target = unseen.length
       ? unseen[0]
       : (items.find(item => item.key === saved.lastViewedItemKey) || items[items.length - 1]);
-    const newItemKeys = new Set(unseen.map(item => item.key));
-    renderConversationItems(items, newItemKeys);
+    renderConversationItems(items);
 
     const scrollToTarget = () => {
       const row = Array.from($("threadItems").querySelectorAll(".message-row"))
@@ -597,7 +610,7 @@
     if (items.some(item => item.type === "post")) {
       loadContentFeed().then(() => {
         if (activeKey !== key || !activeName) return;
-        renderConversationItems(items, newItemKeys);
+        renderConversationItems(items);
         requestAnimationFrame(scrollToTarget);
       });
     }
