@@ -45,7 +45,7 @@
       url.searchParams.delete("byAvatar");
     }
 
-    const note = normalize(message);
+    const note = name ? normalize(message) : "";
     if (note) url.searchParams.set(NOTE_PARAM, note);
     else url.searchParams.delete(NOTE_PARAM);
 
@@ -94,7 +94,7 @@
   }
 
   function ask() {
-    if (!document || !document.body) return Promise.resolve(null);
+    if (typeof document === "undefined" || !document.body) return Promise.resolve(null);
     addStyles();
 
     return new Promise(resolve => {
