@@ -834,10 +834,10 @@
       ? unseen[0]
       : (items.find(item => item.key === saved.lastViewedItemKey) || items[items.length - 1]);
     renderConversationItems(items);
+    animateMessageEntrance($("threadItems"));
     Promise.all([viewMotion, avatarMotion ? avatarMotion.finished.catch(() => {}) : Promise.resolve()])
       .then(() => {
         navigationBusy = false;
-        animateMessageEntrance($("threadItems"));
         requestAnimationFrame(scrollToTarget);
       });
 
