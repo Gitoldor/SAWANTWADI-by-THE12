@@ -13,6 +13,7 @@
   let contentReadyPromise = null;
   let conversationItems = [];
   let inboxScrollY = 0;
+  let navigationBusy = false;
 
   function initials(value) {
     const words = String(value || "").trim().split(/\s+/).filter(Boolean);
@@ -762,6 +763,8 @@
   }, { passive: true });
 
   function openConversation(name, key, originElement) {
+    if (navigationBusy) return;
+    navigationBusy = true;
     if (originElement) inboxScrollY = window.scrollY || 0;
     activeName = name;
     activeKey = key;
@@ -775,7 +778,8 @@
     setAvatar($("threadAvatar"), name, items[0] && items[0].sharerAvatar);
     $("threadAvatar").classList.remove("hidden");
     const viewMotion = animateViewTransition(inboxView, conversationView, "forward");
-    if (originElement) animateSharedAvatar(originElement.querySelector(".person-avatar"), $("threadAvatar"));
+    const avatarMotion = originElement
+      ? animateSharedAvatar(originElement.querySelector(".person-avatar"), $("threadAvatar")) : null;
     $("searchFocus").classList.remove("hidden");
     $("searchFocus").setAttribute("aria-label", "Search this chat");
     $("threadSearchPanel").classList.add("hidden");
@@ -783,6 +787,8 @@
 
     if (!items.length) {
       showEmpty($("threadItems"), "No shared links", "When this person shares something with you, it will appear here.");
+      Promise.all([viewMotion, avatarMotion ? avatarMotion.finished.catch(() => {}) : Promise.resolve()])
+        .then(() => { navigationBusy = false; });
       return;
     }
 
@@ -793,10 +799,12 @@
       ? unseen[0]
       : (items.find(item => item.key === saved.lastViewedItemKey) || items[items.length - 1]);
     renderConversationItems(items);
-    viewMotion.then(() => {
-      animateMessageEntrance($("threadItems"));
-      requestAnimationFrame(scrollToTarget);
-    });
+    Promise.all([viewMotion, avatarMotion ? avatarMotion.finished.catch(() => {}) : Promise.resolve()])
+      .then(() => {
+        navigationBusy = false;
+        animateMessageEntrance($("threadItems"));
+        requestAnimationFrame(scrollToTarget);
+      });
 
     const scrollToTarget = () => {
       const row = Array.from($("threadItems").querySelectorAll(".message-row"))
@@ -822,6 +830,8 @@
 
   function back() {
     if (!conversationView.classList.contains("hidden")) {
+      if (navigationBusy) return;
+      navigationBusy = true;
       saveViewedPosition();
       const threadAvatar = $("threadAvatar");
       const returnKey = activeKey;
@@ -844,14 +854,11 @@
       const returnAvatar = returnRow && returnRow.querySelector(".person-avatar");
       const avatarMotion = animateSharedAvatar(threadAvatar, returnAvatar);
       threadAvatar.classList.add("hidden");
-      if (avatarMotion) {
-        avatarMotion.finished.then(() => threadAvatar.replaceChildren(), () => threadAvatar.replaceChildren());
-      } else {
-        threadAvatar.replaceChildren();
-      }
-      viewMotion.then(() => {
-        if (!avatarMotion) threadAvatar.replaceChildren();
-      });
+      Promise.all([viewMotion, avatarMotion ? avatarMotion.finished.catch(() => {}) : Promise.resolve()])
+        .then(() => {
+          navigationBusy = false;
+          threadAvatar.replaceChildren();
+        });
       return;
     }
     if (history.length > 1) history.back();
