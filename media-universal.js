@@ -548,7 +548,9 @@
     );
 
 
-    return url.toString();
+    const baseUrl = url.toString();
+    const composer = window.Sho1re1ShareMessage;
+    return composer ? composer.decorateUrl(baseUrl, message) : baseUrl;
 
   }
 
@@ -630,10 +632,15 @@
     }
 
 
+    const composer = window.Sho1re1ShareMessage;
+    const customMessage = composer ? await composer.ask() : "";
+    if (customMessage === null) return;
+
     const shareURL =
       createShareURL(
         parameter,
-        item.id
+        item.id,
+        customMessage
       );
 
 
