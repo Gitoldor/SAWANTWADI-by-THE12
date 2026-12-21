@@ -313,8 +313,17 @@
       const r=await fetch(API+'/api/rooms',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionToken,credential})});
       const data=await r.json();if(!r.ok||!data.roomId)throw new Error(data.error||'Could not create server');
       const url=new URL(location.href);url.searchParams.set('server',data.roomId);
-      $('sho-mp-share').style.display='block';$('sho-mp-share').innerHTML='<strong>INVITE LINK</strong><br>'+escapeHtml(url.href)+'<br><button class="sho-mp-action" id="sho-mp-copy">COPY INVITE LINK</button>';
-      $('sho-mp-copy').onclick=()=>{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(url.href).then(()=>status('Invite link copied.')).catch(()=>status('Copy failed; select the link above.'));};
+      $('sho-mp-share').style.display='block';$('sho-mp-share').innerHTML='<strong>INVITE LINK</strong><br><span id="sho-mp-invite-url">'+escapeHtml(url.href)+'</span><br><button class="sho-mp-action" id="sho-mp-copy">COPY INVITE LINK</button>';
+      $('sho-mp-copy').onclick=async()=>{
+        const composer=window.Sho1re1ShareMessage;
+        const customMessage=composer?await composer.ask():'';
+        if(customMessage===null)return;
+        const inviteUrl=composer?composer.decorateUrl(url.href,customMessage):url.href;
+        const inviteLabel=$('sho-mp-invite-url');
+        if(inviteLabel)inviteLabel.textContent=inviteUrl;
+        if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(inviteUrl).then(()=>status('Invite link copied.')).catch(()=>status('Copy failed; select the link above.'));
+        else status('Copy failed; select the link above.');
+      };
       connect(data.roomId,name);
       history.replaceState({},'',url.href);
     }catch(e){status(e.message||'Could not create server.');}
