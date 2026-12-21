@@ -484,7 +484,7 @@
       ? window.Sho1re1SharedBy.getPicture()
       : "";
     if (sharedBy && sharedAvatar) shareLink.searchParams.set("byAvatar", sharedAvatar);
-    const note = window.Sho1re1SharedBy && window.Sho1re1SharedBy.getMessage
+    const note = sharedBy && window.Sho1re1SharedBy && window.Sho1re1SharedBy.getMessage
       ? window.Sho1re1SharedBy.getMessage()
       : "";
     if (note === null) return;
