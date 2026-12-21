@@ -480,13 +480,21 @@
       ? window.Sho1re1SharedBy.getName()
       : "";
     if (sharedBy) shareLink.searchParams.set("by", sharedBy);
-    const url = shareLink.toString();
-
-
     const title =
       post.title ||
       post.name ||
       "Shared post";
+
+    let url = shareLink.toString();
+    if (window.Sho1re1ShareTracking) {
+      url = await window.Sho1re1ShareTracking.createShareLink({
+        url,
+        contentType: "post",
+        contentId: String(id),
+        title,
+        image: post.image || post.imageUrl || post.thumbnail || ""
+      });
+    }
 
 
     try {

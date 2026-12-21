@@ -170,7 +170,7 @@
 
   // Create a portable link containing post IDs, not local IndexedDB data.
   // Anyone opening it resolves those IDs against the current public app.js dataset.
-  function shareCurrentFolder() {
+  async function shareCurrentFolder() {
     if (!currentFolderName || !currentFolderItems.length) {
       alert('This collection has no posts to share yet.');
       return;
@@ -190,7 +190,16 @@
       ? window.Sho1re1SharedBy.getName()
       : '';
     if (sharedBy) url.searchParams.set('by', sharedBy);
-    const shareUrl = url.toString();
+    let shareUrl = url.toString();
+    if (window.Sho1re1ShareTracking) {
+      shareUrl = await window.Sho1re1ShareTracking.createShareLink({
+        url: shareUrl,
+        contentType: 'collection',
+        contentId: currentFolderName,
+        title: currentFolderName,
+        image: currentFolderItems[0] && currentFolderItems[0].image || ''
+      });
+    }
 
     if (navigator.share) {
       navigator.share({ title: currentFolderName + ' · Sho1re1', text: 'Check out this Sho1re1 collection', url: shareUrl })
