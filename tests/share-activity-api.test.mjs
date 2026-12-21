@@ -33,6 +33,6 @@ test("anonymous opens are aggregated without storing network fingerprints", () =
   assert.doesNotMatch(route, /ip_address|fingerprint|user_agent/i);
 });
 
-test("detail endpoint scopes visitor records to the signed-in sharer", () => {
-  assert.match(route, /WHERE s\.owner_email=\? COLLATE NOCASE AND v\.visitor_email=\? COLLATE NOCASE/);
+test("detail endpoint scopes visitor records to the signed-in sharer and opaque key", () => {
+  assert.match(route, /WHERE s\.owner_email=\? COLLATE NOCASE AND v\.visitor_key=\?/);
 });
