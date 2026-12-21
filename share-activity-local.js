@@ -14,6 +14,13 @@
       .slice(0, 64);
   }
 
+  function cleanMessage(value) {
+    return String(value || "")
+      .replace(/[\\u0000-\\u001f\\u007f]/g, "")
+      .trim()
+      .slice(0, 180);
+  }
+
   function cleanAvatar(value) {
     try {
       const url = new URL(String(value || ""));
@@ -64,15 +71,20 @@
     } else if (url.searchParams.has("notification")) {
       type = "notification";
       contentId = url.searchParams.get("notification") || "";
+    } else if (message) {
+      type = "message";
+      contentId = message;
     }
     if (!type || !contentId) return null;
 
     url.searchParams.delete("by");
     url.searchParams.delete("byAvatar");
     url.searchParams.delete("note");
+    url.searchParams.delete("message");
     return {
       sharerName,
       note,
+      message,
       sharerAvatar,
       sharerKey: sharerName.toLocaleLowerCase(),
       type,
@@ -94,6 +106,7 @@
       item.sharerName = shared.sharerName;
       if (shared.sharerAvatar) item.sharerAvatar = shared.sharerAvatar;
       item.note = shared.note;
+      item.message = shared.message;
       item.href = shared.href;
     } else {
       item = {
@@ -101,6 +114,7 @@
         sharerName: shared.sharerName,
         sharerAvatar: shared.sharerAvatar,
         note: shared.note,
+        message: shared.message,
         sharerKey: shared.sharerKey,
         type: shared.type,
         contentId: shared.contentId,
