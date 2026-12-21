@@ -25,6 +25,11 @@
       return url.protocol === 'https:' && url.href.length <= 2048 ? url.href : '';
     } catch (_) { return ''; }
   }
+  function getMessage() {
+    const value = window.prompt('Add a note (optional, up to 180 characters):', '');
+    if (value === null) return null;
+    return String(value).replace(/[\\u0000-\\u001f\\u007f]/g, '').trim().slice(0, 180);
+  }
   function show(value) {
     const name = String(value || '').trim().replace(/\s+/g, ' ').slice(0, 32);
     if (!name || !document.body) return;
@@ -49,5 +54,5 @@
       setTimeout(() => overlay.remove(), 180);
     }, 1000);
   }
-  window.Sho1re1SharedBy = { getName, getPicture, show };
+  window.Sho1re1SharedBy = { getName, getPicture, getMessage, show };
 })();
