@@ -49,7 +49,7 @@ test("Bento save actions use the map controller and keep its live state in sync"
 
   assert.match(map, /sho-bento-save-state-query/);
   assert.match(map, /sho-bento-save-request/);
-  assert.match(map, /dataset\\.postId/);
+  assert.match(map, /dataset\.postId/);
   assert.match(interactions, /sho1re1:save-state-changed/);
   assert.match(script, /sho-bento-save-result/);
   assert.match(script, /sho-bento-save-state-result/);
