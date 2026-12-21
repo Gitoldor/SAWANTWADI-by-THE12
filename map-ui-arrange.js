@@ -57,6 +57,20 @@
       white-space: nowrap;
     }
     body.the12-map-ui-edit #the12-map-ui-edit-hint { opacity: 1; }
+    #the12-map-ui-save {
+      position: fixed; z-index: 1000020;
+      top: max(12px, env(safe-area-inset-top));
+      left: max(12px, env(safe-area-inset-left));
+      min-width: 76px; min-height: 42px; padding: 0 17px;
+      border: 1px solid rgba(0,0,0,.08); border-radius: 14px;
+      background: rgba(255,255,255,.97); color: #111;
+      box-shadow: 0 6px 22px rgba(0,0,0,.16);
+      font: 700 14px/1 Inter,system-ui,sans-serif;
+      cursor: pointer; -webkit-tap-highlight-color: transparent;
+      transition: transform .18s ease, box-shadow .18s ease;
+    }
+    #the12-map-ui-save:active { transform: scale(.94); }
+    #the12-map-ui-save:disabled { opacity: .65; cursor: wait; }
     @keyframes the12MapUiWiggle { from { rotate:-1deg; } to { rotate:1deg; } }
     @media(prefers-reduced-motion:reduce) {
       body.the12-map-ui-edit .the12-map-ui-arrange-target { animation:none; }
