@@ -601,6 +601,7 @@
     setAvatar($("threadAvatar"), name, items[0] && items[0].sharerAvatar);
     $("threadAvatar").classList.remove("hidden");
     $("searchFocus").classList.remove("hidden");
+    $("searchFocus").setAttribute("aria-label", "Search this chat");
     $("threadSearchPanel").classList.add("hidden");
     $("threadSearchInput").value = "";
 
@@ -649,6 +650,7 @@
       $("threadAvatar").classList.add("hidden");
       $("threadAvatar").replaceChildren();
       $("searchFocus").classList.remove("hidden");
+      $("searchFocus").setAttribute("aria-label", "Search shared activity");
       $("threadSearchPanel").classList.add("hidden");
       $("threadSearchInput").value = "";
       conversationItems = [];
