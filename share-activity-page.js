@@ -138,12 +138,12 @@
       panel.classList.remove("hidden");
       if (motionReduced()) return null;
       const fullWidth = panel.getBoundingClientRect().width;
-      panel.style.width = "52px;
+      panel.style.width = "52px";
       panel.style.marginLeft = "auto";
       panel.style.overflow = "hidden";
       input.style.opacity = "0";
       const animation = panel.animate([
-        { width: "52px, opacity: .82, transform: "translateY(-5px)" },
+        { width: "52px", opacity: .82, transform: "translateY(-5px)" },
         { width: fullWidth + "px", opacity: 1, transform: "translateY(0)" }
       ], { duration: 330, easing: "cubic-bezier(.18,.75,.22,1)" });
       if (icon) icon.animate([
@@ -170,7 +170,7 @@
     input.style.opacity = "0";
     const animation = panel.animate([
       { width: fullWidth + "px", opacity: 1, transform: "translateY(0)" },
-      { width: "52px, opacity: .82, transform: "translateY(-4px)" }
+      { width: "52px", opacity: .82, transform: "translateY(-4px)" }
     ], { duration: 250, easing: "cubic-bezier(.4,0,.2,1)" });
     if (icon) icon.animate([
       { transform: "rotate(90deg) scale(.86)" },
