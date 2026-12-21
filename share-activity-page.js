@@ -55,7 +55,8 @@
   }
 
   function animateSharedAvatar(fromElement, toElement) {
-    if (!fromElement || !toElement || motionReduced() || typeof fromElement.cloneNode !== "function") return null;
+    if (!fromElement || !toElement || motionReduced() ||
+        typeof fromElement.cloneNode !== "function" || typeof fromElement.animate !== "function") return null;
     const from = fromElement.getBoundingClientRect();
     const to = toElement.getBoundingClientRect();
     if (!from.width || !from.height || !to.width || !to.height) return null;
@@ -136,6 +137,7 @@
   function animateMessageEntrance(container) {
     if (!container || motionReduced()) return;
     Array.from(container.querySelectorAll(".message-row")).slice(0, 8).forEach((row, index) => {
+      if (typeof row.animate !== "function") return;
       row.animate([
         { opacity: 0, transform: "translate3d(0,12px,0) scale(.99)" },
         { opacity: 1, transform: "translate3d(0,0,0) scale(1)" }
@@ -152,7 +154,7 @@
     const searchMarkup = '<circle cx="10.8" cy="10.8" r="6.6"></circle><path d="m16 16 4.2 4.2"></path>';
     const closeMarkup = '<path d="M6 6l12 12M18 6 6 18"></path>';
     const markup = opening ? closeMarkup : searchMarkup;
-    if (motionReduced()) {
+    if (motionReduced() || typeof icon.animate !== "function") {
       icon.innerHTML = markup;
       return;
     }
@@ -180,7 +182,7 @@
     if (opening) {
       animateSearchIcon(button, true);
       panel.classList.remove("hidden");
-      if (motionReduced()) return null;
+      if (motionReduced() || typeof panel.animate !== "function") return null;
       const fullWidth = panel.getBoundingClientRect().width;
       panel.style.width = "52px";
       panel.style.marginLeft = "auto";
@@ -200,7 +202,7 @@
     }
 
     animateSearchIcon(button, false);
-    if (motionReduced()) {
+    if (motionReduced() || typeof panel.animate !== "function") {
       panel.classList.add("hidden");
       return null;
     }
