@@ -12,6 +12,7 @@ test("From Sawantwadi uses the map page save state and save handler", async () =
   assert.match(mapActions, /setupSave\s*:\s*setupCardSave/);
   assert.match(mapActions, /isSaved\s*:/);
   assert.match(mapActions, /Sho1re1CardActionsReady|readyResolve/);
+  assert.match(mapActions, /Sho1re1 D1 initialization failed:[\\s\\S]*?resolveCardActionsReady\\(\\)/);
   assert.match(bento, /Sho1re1CardActions/);
   assert.match(bento, /setupSave\(/);
   assert.match(bento, /isSaved\(/);
