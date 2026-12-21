@@ -131,3 +131,45 @@ test("shared activity page renders text messages as text-only content and suppor
   assert.match(html, /maxlength="180"/);
 });
 
+
+
+test("hold-to-share location links are saved as location items with their map details", () => {
+  const title = "Quiet sunset point";
+  const photo = "https://images.example.com/spot.jpg";
+  const video = "https://videos.example.com/spot.mp4";
+  const query = "?loc=16.003210,73.533210&t=" + encodeURIComponent(title) +
+    "&i=" + encodeURIComponent(photo) + "&v=" + encodeURIComponent(video) +
+    "&by=Owais&byAvatar=" + encodeURIComponent("https://lh3.googleusercontent.com/profile-photo");
+  const h = harness(query);
+  const item = h.api.getConversation("Owais")[0];
+
+  assert.equal(item.type, "location");
+  assert.equal(item.contentId, "16.003210,73.533210");
+  assert.equal(item.locationTitle, title);
+  assert.equal(item.locationImage, photo);
+  assert.equal(item.locationVideo, video);
+  assert.equal(item.sharerAvatar, "https://lh3.googleusercontent.com/profile-photo");
+
+  const previewUrl = new URL(item.href, "https://sawantwadi-by-the12.pages.dev");
+  assert.equal(previewUrl.searchParams.get("loc"), "16.003210,73.533210");
+  assert.equal(previewUrl.searchParams.get("t"), title);
+  assert.equal(previewUrl.searchParams.get("i"), photo);
+  assert.equal(previewUrl.searchParams.get("v"), video);
+  assert.equal(previewUrl.searchParams.has("by"), false);
+  assert.equal(previewUrl.searchParams.has("byAvatar"), false);
+});
+
+test("hold-to-share links with invalid coordinates are ignored", () => {
+  const h = harness("?loc=91,181&by=Owais");
+  assert.equal(h.api.list().length, 0);
+});
+
+test("shared activity shows a pinned map preview that opens the original location link", async () => {
+  const page = await readFile(new URL("../share-activity-page.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("../share-activity.html", import.meta.url), "utf8");
+  assert.match(page, /function buildLocationPreview\(item\)/);
+  assert.match(page, /location-map-pin/);
+  assert.match(page, /openOriginalPost\(item\)/);
+  assert.match(html, /\.location-map-preview/);
+  assert.match(page, /© OpenStreetMap contributors/);
+});

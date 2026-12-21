@@ -41,6 +41,7 @@
 
   function shareLabel(type) {
     if (type === "post") return "Shared a post";
+    if (type === "location") return "Shared a location";
     if (type === "collection") return "Shared a collection";
     if (type === "message") return "Sent a message";
     return "Shared a notification";
@@ -215,7 +216,9 @@
     preview.textContent = recent
       ? (recent.type === "message"
           ? recent.message || "Sent a message"
-          : shareLabel(recent.type) + (recent.type === "post" ? " · " + recent.contentId : ""))
+          : recent.type === "location"
+            ? shareLabel(recent.type) + (recent.locationTitle ? " · " + recent.locationTitle : "")
+            : shareLabel(recent.type) + (recent.type === "post" ? " · " + recent.contentId : ""))
       : "Shared something with you";
     copy.append(line, preview);
 
@@ -317,6 +320,95 @@
     return preview;
   }
 
+
+  function buildLocationPreview(item) {
+    const parts = String(item && item.contentId || "").split(",");
+    const lat = Number(parts[0]);
+    const lng = Number(parts[1]);
+    const preview = document.createElement("a");
+    preview.className = "location-preview";
+    preview.href = openOriginalPost(item);
+    preview.target = "_blank";
+    preview.rel = "noopener";
+    preview.setAttribute("aria-label", "Open shared location: " +
+      (item.locationTitle || "Shared spot"));
+
+    const map = document.createElement("span");
+    map.className = "location-map-preview";
+    map.setAttribute("role", "img");
+    map.setAttribute("aria-label", "Map with a pin at " +
+      lat.toFixed(6) + ", " + lng.toFixed(6));
+
+    if (Number.isFinite(lat) && Number.isFinite(lng)) {
+      const zoom = 15;
+      const tileCount = Math.pow(2, zoom);
+      const tileLat = Math.max(-85.05112878, Math.min(85.05112878, lat));
+      const radians = tileLat * Math.PI / 180;
+      const x = ((lng + 180) / 360) * tileCount;
+      const y = ((1 - Math.asinh(Math.tan(radians)) / Math.PI) / 2) * tileCount;
+      const tileX = Math.floor(x - 0.5);
+      const tileY = Math.max(0, Math.min(tileCount - 2, Math.floor(y - 0.5)));
+      const markerX = (x - tileX) * 256;
+      const markerY = (y - tileY) * 256;
+
+      const tiles = document.createElement("span");
+      tiles.className = "location-map-tiles";
+      tiles.style.left = "50%";
+      tiles.style.top = "50%";
+      tiles.style.transform = "translate(" + (-markerX) + "px," + (-markerY) + "px)";
+      for (let row = 0; row < 2; row += 1) {
+        for (let column = 0; column < 2; column += 1) {
+          const image = document.createElement("img");
+          const wrappedX = ((tileX + column) % tileCount + tileCount) % tileCount;
+          image.src = "https://tile.openstreetmap.org/" + zoom + "/" +
+            wrappedX + "/" + (tileY + row) + ".png";
+          image.alt = "";
+          image.loading = "lazy";
+          image.decoding = "async";
+          image.draggable = false;
+          image.style.left = (column * 256) + "px";
+          image.style.top = (row * 256) + "px";
+          image.addEventListener("error", () => { image.style.display = "none"; }, { once: true });
+          tiles.appendChild(image);
+        }
+      }
+      map.appendChild(tiles);
+    }
+
+    const pin = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    pin.setAttribute("viewBox", "0 0 32 40");
+    pin.setAttribute("class", "location-map-pin");
+    pin.setAttribute("aria-hidden", "true");
+    const shape = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    shape.setAttribute("d", "M16 39S29 25.8 29 16A13 13 0 1 0 3 16C3 25.8 16 39 16 39Z");
+    shape.setAttribute("fill", "#171717");
+    shape.setAttribute("stroke", "#fff");
+    shape.setAttribute("stroke-width", "1.5");
+    const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    dot.setAttribute("cx", "16");
+    dot.setAttribute("cy", "16");
+    dot.setAttribute("r", "4.5");
+    dot.setAttribute("fill", "#fff");
+    pin.append(shape, dot);
+
+    const attribution = document.createElement("span");
+    attribution.className = "location-map-attribution";
+    attribution.textContent = "© OpenStreetMap contributors";
+    map.append(pin, attribution);
+
+    const title = document.createElement("div");
+    title.className = "location-preview-title";
+    title.textContent = item.locationTitle || "Shared spot";
+    const coordinates = document.createElement("div");
+    coordinates.className = "location-preview-coordinates";
+    coordinates.textContent = Number.isFinite(lat) && Number.isFinite(lng)
+      ? lat.toFixed(5) + ", " + lng.toFixed(5)
+      : "Location";
+
+    preview.append(map, title, coordinates);
+    return preview;
+  }
+
   function buildGenericPreview(item) {
     const card = document.createElement("div");
     card.className = "shared-card";
@@ -386,6 +478,17 @@
       messageBox.className = "share-message-box";
       messageBox.textContent = item.message || "";
       content.append(meta, messageBox);
+    } else if (item.type === "location") {
+      const meta = document.createElement("div");
+      meta.className = "message-meta";
+      const kind = document.createElement("span");
+      kind.className = "message-kind";
+      kind.textContent = "Location";
+      const time = document.createElement("span");
+      time.className = "message-time";
+      time.textContent = fullTime(item.lastOpened);
+      meta.append(kind, time);
+      content.append(meta, buildLocationPreview(item));
     } else if (item.type === "post") {
       content.appendChild(buildPostPreview(item));
       const note = buildShareNote(item);
