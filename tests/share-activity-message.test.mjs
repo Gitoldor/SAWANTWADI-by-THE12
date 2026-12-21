@@ -83,6 +83,7 @@ test("Shared Activity renders the note as text below an item preview", async () 
   const html = await readFile(new URL("../share-activity.html", import.meta.url), "utf8");
   assert.match(page, /function buildMessageNote/);
   assert.match(page, /note\.textContent/);
-  assert.match(page, /content\.appendChild\(buildMessageNote\(item\.message\)\)/);
+  assert.match(page, /const messageNote = buildMessageNote\\(item\\.message\\)/);
+  assert.match(page, /if \\(messageNote\\) content\\.appendChild\\(messageNote\\)/);
   assert.match(html, /\.message-note\{/);
 });
