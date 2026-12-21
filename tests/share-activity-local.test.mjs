@@ -224,7 +224,7 @@ test("DM navigation uses a reversible shared-avatar transition instead of a circ
   assert.match(page, /function animateViewTransition\(fromView, toView, direction\)/);
   assert.match(page, /function animateMessageEntrance\(container\)/);
   assert.match(page, /cloneNode\(true\)/);
-  assert.match(page, /data-person-key/);
+  assert.match(page, /dataset\\.personKey/);
   assert.match(page, /animateSharedAvatar\(originElement/);
   assert.match(page, /animateSharedAvatar\(\$\("threadAvatar"\), returnAvatar\)/);
   assert.match(page, /animateViewTransition\(inboxView, conversationView, "forward"\)/);
