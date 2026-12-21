@@ -170,11 +170,15 @@
 
   // Create a portable link containing post IDs, not local IndexedDB data.
   // Anyone opening it resolves those IDs against the current public app.js dataset.
-  function shareCurrentFolder() {
+  async function shareCurrentFolder() {
     if (!currentFolderName || !currentFolderItems.length) {
       alert('This collection has no posts to share yet.');
       return;
     }
+
+    const shareComposer = window.Sho1re1ShareMessage;
+    const customMessage = shareComposer ? await shareComposer.ask() : "";
+    if (customMessage === null) return;
 
     const payload = {
       v: 1,
@@ -194,7 +198,9 @@
       ? window.Sho1re1SharedBy.getPicture()
       : '';
     if (sharedBy && sharedAvatar) url.searchParams.set('byAvatar', sharedAvatar);
-    const shareUrl = url.toString();
+    const shareUrl = shareComposer
+      ? shareComposer.decorateUrl(url.toString(), customMessage)
+      : url.toString();
 
     if (navigator.share) {
       navigator.share({ title: currentFolderName + ' · Sho1re1', text: 'Check out this Sho1re1 collection', url: shareUrl })
