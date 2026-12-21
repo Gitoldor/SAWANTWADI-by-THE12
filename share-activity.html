@@ -79,6 +79,13 @@
     .empty-title{font-size:14px;font-weight:600;color:#333;margin-bottom:6px}
     .empty-copy{font-size:12px;line-height:1.6;max-width:270px;margin:auto}
     .conversation-view{min-height:calc(100dvh - 66px);display:flex;flex-direction:column}
+    .thread-search-box{
+      margin:12px 17px 0;padding:0 12px;height:42px;display:flex;align-items:center;gap:9px;
+      border:1px solid #ededee;border-radius:11px;background:#f7f7f8;
+    }
+    .thread-search-box svg{width:16px;height:16px;flex:none;fill:none;stroke:#929298;stroke-width:1.8;stroke-linecap:round}
+    .thread-search-box input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#222;font-size:13px}
+    .thread-search-box input::placeholder{color:#a1a1a6}
     .message-list{width:100%;max-width:700px;margin:0 auto;padding:20px 17px 26px;display:flex;flex-direction:column;gap:21px}
     .message-row{display:flex;align-items:flex-start;gap:12px;width:100%}
     .message-avatar{width:52px;height:52px;font-size:13px;margin-top:1px}
@@ -223,6 +230,10 @@
     </section>
 
     <section class="conversation-view hidden" id="conversationView">
+      <label class="thread-search-box hidden" id="threadSearchPanel">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m16 16 4.2 4.2"/></svg>
+        <input id="threadSearchInput" type="search" placeholder="Search this chat" autocomplete="off" aria-label="Search this conversation">
+      </label>
       <div class="message-list" id="threadItems"></div>
       <div class="conversation-note">Shared items · read only</div>
     </section>
@@ -253,7 +264,7 @@
 
   <script src="./shared-by.js?v=20261221textshare1"></script>
   <script src="./share-activity-local.js?v=20261222dmread1"></script>
-  <script src="./share-activity-page.js?v=20261222listnew1"></script>
+  <script src="./share-activity-page.js?v=20261222dmsearch1"></script>
   <script src="./share-activity-compose.js?v=20261221textshare1"></script>
 </body>
 </html>
