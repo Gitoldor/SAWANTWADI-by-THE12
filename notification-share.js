@@ -242,9 +242,14 @@
     id,
     button
   ) {
+    const shareComposer = window.Sho1re1ShareMessage;
+    const customMessage = shareComposer ? await shareComposer.ask() : "";
+    if (customMessage === null) return;
 
-    const shareURL =
-      getShareURL(id);
+    const baseShareURL = getShareURL(id);
+    const shareURL = shareComposer
+      ? shareComposer.decorateUrl(baseShareURL, customMessage)
+      : baseShareURL;
 
 
     /* =====================================
