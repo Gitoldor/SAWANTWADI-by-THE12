@@ -447,11 +447,11 @@ const server = http.createServer(async (req, res) => {
         await queryD1("CREATE INDEX IF NOT EXISTS idx_share_visits_visitor ON share_visits(visitor_email, last_opened)");
       };
       const cleanText = (value, max) => typeof value === "string"
-        ? value.trim().replace(/[\\u0000-\\u001f\\u007f]/g, "").slice(0, max)
+        ? value.trim().split("").filter(ch => ch.charCodeAt(0) >= 32 && ch.charCodeAt(0) !== 127).join("").slice(0, max)
         : "";
       const safeImage = value => {
         const image = cleanText(value, 1500);
-        return /^https:\\/\\//i.test(image) ? image : "";
+        return image.startsWith("https://") ? image : "";
       };
       await ensureShareActivityTables();
 
@@ -516,7 +516,7 @@ const server = http.createServer(async (req, res) => {
           });
         }
         const visitorEmail = cleanText(body.visitorEmail, 320).toLowerCase();
-        if (!visitorEmail || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(visitorEmail)) {
+        if (!visitorEmail || visitorEmail.includes(" ") || visitorEmail.indexOf("@") < 1 || visitorEmail.lastIndexOf(".") <= visitorEmail.indexOf("@")) {
           return send(res, 400, { success: false, error: "Valid visitor required" });
         }
         const result = await queryD1(
