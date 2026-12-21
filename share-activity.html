@@ -129,6 +129,50 @@
       color:#333;font-size:15px;font-weight:600;line-height:1.55;white-space:pre-wrap;
       overflow-wrap:anywhere;
     }
+    .share-message-box{
+      width:100%;max-width:340px;padding:12px 14px;border:1px solid #ededee;
+      border-radius:12px;background:#fafafa;color:#333;font-size:15px;
+      font-weight:600;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;
+    }
+    .compose-button{
+      display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:9px 13px;
+      border:1px solid #e9e9eb;border-radius:999px;background:#fff;color:#333;
+      font-size:12px;font-weight:600;cursor:pointer;transition:background .16s,transform .16s;
+    }
+    .compose-button:active{background:#f5f5f6;transform:scale(.97)}
+    .compose-button svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .composer-overlay{
+      position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;
+      justify-content:center;padding:14px;background:rgba(16,16,18,.28);
+    }
+    .composer-overlay.hidden{display:none}
+    .composer-sheet{
+      width:min(100%,520px);padding:20px;border:1px solid #ededee;border-radius:22px;
+      background:#fff;box-shadow:0 18px 60px rgba(0,0,0,.14);
+    }
+    .composer-title{font-size:17px;font-weight:650;letter-spacing:-.3px}
+    .composer-help{margin-top:5px;color:#8d8d93;font-size:11px;line-height:1.5}
+    .composer-input{
+      display:block;width:100%;min-height:116px;margin-top:15px;padding:12px;
+      resize:vertical;border:1px solid #e9e9eb;border-radius:12px;background:#fafafa;
+      color:#222;font-size:14px;line-height:1.5;
+    }
+    .composer-meta{display:flex;justify-content:space-between;gap:10px;margin-top:7px;color:#999;font-size:10px}
+    .composer-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+    .composer-action{
+      min-height:38px;padding:0 14px;border:1px solid #e8e8ea;border-radius:999px;
+      background:#fff;color:#444;font-size:12px;font-weight:600;cursor:pointer;
+    }
+    .composer-action.primary{border-color:#171717;background:#171717;color:#fff}
+    .composer-action:disabled{opacity:.38;cursor:default}
+    .share-link-result{margin-top:14px}
+    .share-link-result.hidden{display:none}
+    .share-link-output{
+      width:100%;min-width:0;padding:10px;border:1px solid #e9e9eb;border-radius:9px;
+      background:#f7f7f8;color:#555;font-size:11px;
+    }
+    .composer-status{min-height:16px;margin-top:9px;color:#777;font-size:11px}
+    @media(min-width:600px){.composer-overlay{align-items:center}}
     @media(prefers-reduced-motion:reduce){
       *,*::before,*::after{scroll-behavior:auto!important;transition:none!important}
     }
@@ -154,7 +198,11 @@
       <div class="inbox-intro">
         <div class="eyebrow">Your inbox</div>
         <h1 class="inbox-title">Messages</h1>
-        <p class="inbox-description">People whose shared posts and links you've opened.</p>
+        <p class="inbox-description">People whose posts, links or messages you've opened.</p>
+        <button class="compose-button" id="composeButton" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>
+          Write a message
+        </button>
       </div>
       <label class="search-box">
         <svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m16 16 4.2 4.2"/></svg>
@@ -166,11 +214,36 @@
 
     <section class="conversation-view hidden" id="conversationView">
       <div class="message-list" id="threadItems"></div>
-      <div class="conversation-note">Shared links only</div>
+      <div class="conversation-note">Shared items · read only</div>
     </section>
   </main>
 
-  <script src="./share-activity-local.js?v=20261221note2"></script>
-  <script src="./share-activity-page.js?v=20261221note2"></script>
+  <div class="composer-overlay hidden" id="composerOverlay">
+    <section class="composer-sheet" role="dialog" aria-modal="true" aria-labelledby="composerTitle">
+      <div class="composer-title" id="composerTitle">Write a message</div>
+      <p class="composer-help">A text-only message. It will appear in Shared activity, not on the map. Up to 180 characters.</p>
+      <textarea class="composer-input" id="composeMessage" maxlength="180" placeholder="Write something..." aria-label="Message" rows="4"></textarea>
+      <div class="composer-meta">
+        <span>Your name, profile photo and message are in the link.</span>
+        <span id="composeCounter">0 / 180</span>
+      </div>
+      <div class="composer-actions">
+        <button class="composer-action" id="cancelCompose" type="button">Cancel</button>
+        <button class="composer-action primary" id="shareMessageButton" type="button" disabled>Share message</button>
+      </div>
+      <div class="share-link-result hidden" id="shareLinkResult">
+        <input class="share-link-output" id="shareLinkOutput" type="text" readonly aria-label="Share link">
+        <div class="composer-actions">
+          <button class="composer-action" id="copyMessageLink" type="button">Copy link</button>
+        </div>
+      </div>
+      <p class="composer-status" id="composeStatus" role="status" aria-live="polite"></p>
+    </section>
+  </div>
+
+  <script src="./shared-by.js?v=20261221textshare1"></script>
+  <script src="./share-activity-local.js?v=20261221textshare1"></script>
+  <script src="./share-activity-page.js?v=20261221textshare1"></script>
+  <script src="./share-activity-compose.js?v=20261221textshare1"></script>
 </body>
 </html>

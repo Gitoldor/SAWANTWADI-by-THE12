@@ -42,6 +42,7 @@
   function shareLabel(type) {
     if (type === "post") return "Shared a post";
     if (type === "collection") return "Shared a collection";
+    if (type === "message") return "Sent a message";
     return "Shared a notification";
   }
 
@@ -212,7 +213,9 @@
     const preview = document.createElement("span");
     preview.className = "person-preview";
     preview.textContent = recent
-      ? shareLabel(recent.type) + (recent.type === "post" ? " · " + recent.contentId : "")
+      ? (recent.type === "message"
+          ? recent.message || "Sent a message"
+          : shareLabel(recent.type) + (recent.type === "post" ? " · " + recent.contentId : ""))
       : "Shared something with you";
     copy.append(line, preview);
 
@@ -220,7 +223,7 @@
     trailing.className = "person-trailing";
     const count = document.createElement("span");
     count.className = "link-count";
-    count.textContent = person.count + (person.count === 1 ? " link" : " links");
+    count.textContent = person.count + (person.count === 1 ? " item" : " items");
     const arrow = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     arrow.setAttribute("viewBox", "0 0 24 24");
     arrow.setAttribute("class", "person-arrow");
@@ -368,7 +371,22 @@
     const content = document.createElement("div");
     content.className = "message-content";
 
-    if (item.type === "post") {
+    if (item.type === "message") {
+      const meta = document.createElement("div");
+      meta.className = "message-meta";
+      const kind = document.createElement("span");
+      kind.className = "message-kind";
+      kind.textContent = "Message";
+      const time = document.createElement("span");
+      time.className = "message-time";
+      time.textContent = fullTime(item.lastOpened);
+      meta.append(kind, time);
+
+      const messageBox = document.createElement("div");
+      messageBox.className = "share-message-box";
+      messageBox.textContent = item.message || "";
+      content.append(meta, messageBox);
+    } else if (item.type === "post") {
       content.appendChild(buildPostPreview(item));
       const note = buildShareNote(item);
       if (note) content.appendChild(note);
@@ -453,4 +471,13 @@
   });
   searchInput.addEventListener("input", renderPeople);
   renderPeople();
+
+  const incoming = new URL(location.href);
+  const incomingName = String(incoming.searchParams.get("by") || "").trim();
+  if (incoming.searchParams.has("message") && incomingName) {
+    const person = activity.list().find(entry =>
+      entry.key === incomingName.trim().toLocaleLowerCase()
+    );
+    if (person) openConversation(person.name, person.key);
+  }
 })();
