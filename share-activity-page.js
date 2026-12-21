@@ -145,10 +145,39 @@
     });
   }
 
+  function animateSearchIcon(button, opening) {
+    const icon = button && button.querySelector("svg");
+    if (!icon) return;
+    const searchMarkup = '<circle cx="10.8" cy="10.8" r="6.6"></circle><path d="m16 16 4.2 4.2"></path>';
+    const closeMarkup = '<path d="M6 6l12 12M18 6 6 18"></path>';
+    const markup = opening ? closeMarkup : searchMarkup;
+    if (motionReduced()) {
+      icon.innerHTML = markup;
+      return;
+    }
+    const swap = () => {
+      icon.innerHTML = markup;
+      icon.animate([
+        { opacity: 0, transform: "rotate(-35deg) scale(.72)" },
+        { opacity: 1, transform: "rotate(0deg) scale(1)" }
+      ], { duration: 150, easing: "cubic-bezier(.2,.8,.2,1)" });
+    };
+    const fade = icon.animate([
+      { opacity: 1, transform: "rotate(0deg) scale(1)" },
+      { opacity: 0, transform: "rotate(35deg) scale(.72)" }
+    ], { duration: 105, easing: "ease-in" });
+    fade.finished.then(swap, swap);
+  }
+
+  function resetSearchIcon(button) {
+    const icon = button && button.querySelector("svg");
+    if (icon) icon.innerHTML = '<circle cx="10.8" cy="10.8" r="6.6"></circle><path d="m16 16 4.2 4.2"></path>';
+  }
+
   function animateSearchPanel(panel, button, opening) {
     const input = panel.querySelector("input");
-    const icon = button.querySelector("svg");
     if (opening) {
+      animateSearchIcon(button, true);
       panel.classList.remove("hidden");
       if (motionReduced()) return null;
       const fullWidth = panel.getBoundingClientRect().width;
@@ -160,11 +189,7 @@
         { width: "52px", opacity: .82, transform: "translateY(-5px)" },
         { width: fullWidth + "px", opacity: 1, transform: "translateY(0)" }
       ], { duration: 330, easing: "cubic-bezier(.18,.75,.22,1)" });
-      if (icon) icon.animate([
-        { transform: "rotate(0deg) scale(1)" },
-        { transform: "rotate(90deg) scale(.86)" }
-      ], { duration: 260, easing: "cubic-bezier(.2,.8,.2,1)" });
-      animation.addEventListener("finish", () => {
+            animation.addEventListener("finish", () => {
         panel.style.width = "";
         panel.style.marginLeft = "";
         panel.style.overflow = "";
@@ -186,10 +211,7 @@
       { width: fullWidth + "px", opacity: 1, transform: "translateY(0)" },
       { width: "52px", opacity: .82, transform: "translateY(-4px)" }
     ], { duration: 250, easing: "cubic-bezier(.4,0,.2,1)" });
-    if (icon) icon.animate([
-      { transform: "rotate(90deg) scale(.86)" },
-      { transform: "rotate(0deg) scale(1)" }
-    ], { duration: 220, easing: "cubic-bezier(.2,.8,.2,1)" });
+    animateSearchIcon(button, false);
     animation.addEventListener("finish", () => {
       panel.classList.add("hidden");
       panel.style.width = "";
@@ -809,6 +831,7 @@
       $("searchFocus").setAttribute("aria-label", "Search shared activity");
       $("threadSearchPanel").classList.add("hidden");
       $("threadSearchInput").value = "";
+      resetSearchIcon($("searchFocus"));
       conversationItems = [];
       activeName = "";
       activeKey = "";
