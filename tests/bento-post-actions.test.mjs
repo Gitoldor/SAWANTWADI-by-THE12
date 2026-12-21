@@ -37,8 +37,8 @@ test("save buttons restore their saved state from the shared map IndexedDB", asy
   assert.match(script, /saved_places/);
   assert.match(script, /aria-pressed/);
   assert.match(script, /is-saved/);
-  assert.match(script, /store\.put\(/);
-  assert.match(script, /store\.delete\(/);
+  assert.match(script, /objectStore\(["']saved_places["']\)\.put\(/);
+  assert.match(script, /objectStore\(["']saved_places["']\)\.delete\(/);
 });
 
 
