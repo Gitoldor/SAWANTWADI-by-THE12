@@ -223,7 +223,7 @@
     trailing.className = "person-trailing";
     const count = document.createElement("span");
     count.className = "link-count";
-    count.textContent = person.count + (person.count === 1 ? " link" : " links");
+    count.textContent = person.count + (person.count === 1 ? " item" : " items");
     const arrow = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     arrow.setAttribute("viewBox", "0 0 24 24");
     arrow.setAttribute("class", "person-arrow");
