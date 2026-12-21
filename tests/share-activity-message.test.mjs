@@ -49,7 +49,7 @@ test("different notes create separate entries while repeat opens of the same not
   h.api.record("https://sawantwadi-by-the12.pages.dev/index.html?post=p42&by=Owais&dm_note=Second", 3000);
   const items = h.api.getConversation("Owais");
   assert.equal(items.length, 2);
-  assert.deepEqual(items.map(item => item.message).sort(), ["First", "Second"]);
+  assert.equal(JSON.stringify(items.map(item => item.message).sort()), JSON.stringify(["First", "Second"]));
   assert.equal(items.find(item => item.message === "First").openCount, 2);
 });
 
