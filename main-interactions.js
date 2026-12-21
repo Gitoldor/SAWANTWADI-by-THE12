@@ -1,4 +1,9 @@
 
+let resolveCardActionsReady;
+window.Sho1re1CardActionsReady = new Promise(resolve => {
+  resolveCardActionsReady = resolve;
+});
+
 /* =========================
 FLOATING SAVE BUTTON (CLICK & LONG-CLICK)
 ========================= */
@@ -135,24 +140,24 @@ function setupCardSave(btn, place) {
           if (isLocallySaved) await removePlaceFromDB(localItem.id);
           savedPlacesMap.delete(place.id);
           btn.classList.remove('is-saved');
-        btn.setAttribute('aria-pressed', 'false');
           btn.setAttribute('aria-pressed', 'false');
         } else {
           await window.Sho1re1CloudSaves.save(id);
           cloudSavedIds.add(id);
           savedPlacesMap.set(place.id, { place, folders: ['Default'], cloud: true });
           btn.classList.add('is-saved');
-        btn.setAttribute('aria-pressed', 'true');
           btn.setAttribute('aria-pressed', 'true');
         }
       } else if (existing) {
         await removePlaceFromDB(place.id);
         savedPlacesMap.delete(place.id);
         btn.classList.remove('is-saved');
+        btn.setAttribute('aria-pressed', 'false');
       } else {
         await savePlaceToDB(place, ['Default']);
         savedPlacesMap.set(place.id, { place, folders: ['Default'] });
         btn.classList.add('is-saved');
+        btn.setAttribute('aria-pressed', 'true');
       }
 
       if (showOnlySaved) applyFilters();
