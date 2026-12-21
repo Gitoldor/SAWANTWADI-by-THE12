@@ -174,14 +174,24 @@
         setStatus("Your " + (planId === "MAX_30D" ? "MAX" : "PRO") + " share link is ready.");
       }
 
-      async function copyLink() {
-        if (!shareUrl) return;
+      async function prepareShareUrl() {
+        if (!shareUrl) return "";
+        const composer = window.Sho1re1ShareMessage;
+        if (!composer) return shareUrl;
+        const customMessage = await composer.ask();
+        if (customMessage === null) return "";
+        return composer.decorateUrl(shareUrl, customMessage);
+      }
+
+      async function copyLink(preparedUrl) {
+        const outgoingUrl = preparedUrl || await prepareShareUrl();
+        if (!outgoingUrl) return;
         try {
-          await navigator.clipboard.writeText(shareUrl);
+          await navigator.clipboard.writeText(outgoingUrl);
           setStatus("Link copied.");
         } catch (_) {
           const field = document.createElement("textarea");
-          field.value = shareUrl;
+          field.value = outgoingUrl;
           field.style.position = "fixed";
           field.style.opacity = "0";
           document.body.appendChild(field);
@@ -196,15 +206,17 @@
         }
       }
 
-      $("copyButton").addEventListener("click", copyLink);
+      $("copyButton").addEventListener("click", () => copyLink());
       $("shareButton").addEventListener("click", async function () {
         if (!shareUrl) return;
+        const outgoingUrl = await prepareShareUrl();
+        if (!outgoingUrl) return;
         if (navigator.share) {
           try {
             await navigator.share({
               title: "My Sho1re1 PRO profile",
               text: "I'm a PRO Sawantwadi user on Sho1re1.",
-              url: shareUrl
+              url: outgoingUrl
             });
           } catch (error) {
             if (error && error.name !== "AbortError") {
@@ -212,7 +224,7 @@
             }
           }
         } else {
-          await copyLink();
+          await copyLink(outgoingUrl);
         }
       });
 
