@@ -64,3 +64,23 @@ test("decorateUrl omits empty notes and invalid avatars", () => {
   assert.equal(result.searchParams.has("byAvatar"), false);
   assert.equal(result.searchParams.has("dm_note"), false);
 });
+
+test("every content share generator asks for a note and decorates its outgoing URL", async () => {
+  const paths = [
+    "Universal.js",
+    "saved-page.js",
+    "notification-share.js",
+    "media-universal.js",
+    "media-universalshorts.js",
+    "media-shorts-page.js",
+    "map-location-share.js",
+    "pro-share-page.js",
+    "multiplayer.js"
+  ];
+  for (const path of paths) {
+    const source = await readFile(new URL("../" + path, import.meta.url), "utf8");
+    assert.match(source, /Sho1re1ShareMessage/, path + " should use shared message helper");
+    assert.match(source, /\.ask\(/, path + " should open the message composer");
+    assert.match(source, /decorateUrl/, path + " should encode the note and sharer");
+  }
+});
