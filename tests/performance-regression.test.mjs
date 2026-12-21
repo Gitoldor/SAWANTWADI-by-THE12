@@ -150,7 +150,7 @@ test('multiplayer pauses periodic state sends while the page is hidden', () => {
 test('saved collections defer off-screen image decoding and fetching', () => {
   const source = read('saved-page.js');
   assert.equal((source.match(/loading="lazy" decoding="async"/g) || []).length, 3);
-  assert.match(read('saved.html'), //saved-page\\\.js\\\?v=20261221avatar1//);
+  assert.ok(read('saved.html').includes('saved-page.js?v=20261221avatar1'));
 });
 
 
