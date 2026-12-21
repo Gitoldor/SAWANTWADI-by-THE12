@@ -271,10 +271,22 @@
     const raw = String(post && (
       post.contentKind || post.content_kind || post.mediaType ||
       post.media_type || post.type || post.kind || post.subtype
-    ) || "").toLowerCase().replace(/[\s-]+/g, "_");
-    if (raw.includes("short") || raw.includes("reel")) return "short";
-    if (raw.includes("long_form") || raw.includes("video")) return "long";
+    ) || "").toLowerCase().replace(/[\\s-]+/g, "_");
+    if (raw.includes("reel")) return "reel";
+    if (raw.includes("short")) return "short";
+    if (raw.includes("long_form") || raw.includes("video")) return "video";
     return "post";
+  }
+
+  function displayKind(item) {
+    if (item.type === "message") return "Message";
+    if (item.type === "location") return "Location";
+    if (item.type === "post") {
+      const kind = getPostKind(findSharedContent(item));
+      return kind === "reel" ? "Reel" : kind === "short" ? "Short" :
+        kind === "video" ? "Video" : "Post";
+    }
+    return item.type === "collection" ? "Collection" : "Notification";
   }
 
   function openOriginalPost(item) {
@@ -458,71 +470,89 @@
   function renderMessage(item, index) {
     const row = document.createElement("article");
     row.className = "message-row";
+    row.dataset.itemKey = String(item.key || "");
+    row.dataset.messageIndex = String(index);
 
     const avatar = makeAvatar(activeName, item.sharerAvatar, "message-avatar");
     const content = document.createElement("div");
     content.className = "message-content";
 
-    if (item.type === "message") {
-      const meta = document.createElement("div");
-      meta.className = "message-meta";
-      const kind = document.createElement("span");
-      kind.className = "message-kind";
-      kind.textContent = "Message";
-      const time = document.createElement("span");
-      time.className = "message-time";
-      time.textContent = fullTime(item.lastOpened);
-      meta.append(kind, time);
+    const meta = document.createElement("div");
+    meta.className = "message-meta";
+    const kind = document.createElement("span");
+    kind.className = "message-kind";
+    kind.textContent = displayKind(item);
+    const time = document.createElement("span");
+    time.className = "message-time";
+    time.textContent = fullTime(item.lastOpened);
+    meta.append(kind, time);
+    content.appendChild(meta);
 
+    if (item.type === "message") {
       const messageBox = document.createElement("div");
       messageBox.className = "share-message-box";
       messageBox.textContent = item.message || "";
-      content.append(meta, messageBox);
+      content.appendChild(messageBox);
     } else if (item.type === "location") {
-      const meta = document.createElement("div");
-      meta.className = "message-meta";
-      const kind = document.createElement("span");
-      kind.className = "message-kind";
-      kind.textContent = "Location";
-      const time = document.createElement("span");
-      time.className = "message-time";
-      time.textContent = fullTime(item.lastOpened);
-      meta.append(kind, time);
-      content.append(meta, buildLocationPreview(item));
+      content.appendChild(buildLocationPreview(item));
     } else if (item.type === "post") {
       content.appendChild(buildPostPreview(item));
-      const note = buildShareNote(item);
-      if (note) content.appendChild(note);
     } else {
-      const meta = document.createElement("div");
-      meta.className = "message-meta";
-      const kind = document.createElement("span");
-      kind.className = "message-kind";
-      kind.textContent = shareLabel(item.type);
-      const time = document.createElement("span");
-      time.className = "message-time";
-      time.textContent = fullTime(item.lastOpened);
-      meta.append(kind, time);
-      content.append(meta, buildGenericPreview(item));
-      const note = buildShareNote(item);
-      if (note) content.appendChild(note);
+      content.appendChild(buildGenericPreview(item));
     }
 
+    const note = buildShareNote(item);
+    if (note) content.appendChild(note);
+
     row.append(avatar, content);
-    row.dataset.messageIndex = String(index);
     return row;
   }
 
-  function renderConversationItems(items) {
+  function renderConversationItems(items, newItemKey) {
     const thread = $("threadItems");
     thread.replaceChildren();
-    items.forEach((item, index) => thread.appendChild(renderMessage(item, index)));
+    items.forEach((item, index) => {
+      if (newItemKey && item.key === newItemKey) {
+        const divider = document.createElement("div");
+        divider.className = "new-items-divider";
+        divider.textContent = "New " + displayKind(item);
+        thread.appendChild(divider);
+      }
+      thread.appendChild(renderMessage(item, index));
+    });
   }
+
+  function saveViewedPosition() {
+    if (!activeName || !activity.setConversationState) return;
+    const rows = Array.from($("threadItems").querySelectorAll(".message-row"));
+    if (!rows.length) return;
+    const anchor = rows.reduce((best, row) => {
+      const rect = row.getBoundingClientRect();
+      if (rect.top <= Math.min(window.innerHeight * 0.48, 360)) return row;
+      return best;
+    }, rows[0]);
+    activity.setConversationState(activeName, {
+      lastViewedAt: Date.now(),
+      lastViewedItemKey: anchor.dataset.itemKey || ""
+    });
+  }
+
+  let positionSaveQueued = false;
+  window.addEventListener("scroll", () => {
+    if (!activeName || positionSaveQueued) return;
+    positionSaveQueued = true;
+    requestAnimationFrame(() => {
+      positionSaveQueued = false;
+      saveViewedPosition();
+    });
+  }, { passive: true });
 
   function openConversation(name, key) {
     activeName = name;
     activeKey = key;
     const items = activity.getConversation(name).slice().reverse();
+    const saved = activity.getConversationState
+      ? activity.getConversationState(name) : { lastViewedAt: 0, lastViewedItemKey: "" };
 
     inboxView.classList.add("hidden");
     conversationView.classList.remove("hidden");
@@ -537,16 +567,35 @@
       return;
     }
 
-    renderConversationItems(items);
+    const unseen = saved.lastViewedAt
+      ? items.filter(item => Number(item.firstOpened) > saved.lastViewedAt)
+      : [items[items.length - 1]];
+    const target = unseen.length
+      ? unseen[0]
+      : (items.find(item => item.key === saved.lastViewedItemKey) || items[items.length - 1]);
+    const newItemKey = unseen.length ? target.key : "";
+    renderConversationItems(items, newItemKey);
+
+    const scrollToTarget = () => {
+      const row = Array.from($("threadItems").querySelectorAll(".message-row"))
+        .find(element => element.dataset.itemKey === target.key);
+      if (row) row.scrollIntoView({ block: "start" });
+      if (activity.setConversationState) {
+        activity.setConversationState(name, {
+          lastViewedAt: Date.now(),
+          lastViewedItemKey: target.key
+        });
+      }
+    };
+
     if (items.some(item => item.type === "post")) {
       loadContentFeed().then(() => {
         if (activeKey !== key || !activeName) return;
-        renderConversationItems(items);
+        renderConversationItems(items, newItemKey);
+        requestAnimationFrame(scrollToTarget);
       });
     }
-    requestAnimationFrame(() => {
-      conversationView.scrollIntoView({ block: "start" });
-    });
+    requestAnimationFrame(scrollToTarget);
   }
 
   function back() {
@@ -558,6 +607,7 @@
       $("threadAvatar").classList.add("hidden");
       $("threadAvatar").replaceChildren();
       $("searchFocus").classList.remove("hidden");
+      saveViewedPosition();
       activeName = "";
       activeKey = "";
       renderPeople();
