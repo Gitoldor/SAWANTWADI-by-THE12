@@ -28,7 +28,7 @@
   function getMessage() {
     const value = window.prompt('Add a note (optional, up to 180 characters):', '');
     if (value === null) return null;
-    return String(value).replace(/[\\u0000-\\u001f\\u007f]/g, '').trim().slice(0, 180);
+    return String(value).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 180);
   }
   function show(value) {
     const name = String(value || '').trim().replace(/\s+/g, ' ').slice(0, 32);
