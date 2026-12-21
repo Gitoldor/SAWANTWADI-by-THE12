@@ -429,7 +429,7 @@
   bentoEmbed.id = 'sho-explore-bento-embed';
   // Do not download the Bento feed, category art or its data script while
   // Explore is completely off-screen. The first real Explore expansion loads it.
-  bentoEmbed.dataset.src = './bento-layout.html?v=20261220bentoshortsnew1';
+  bentoEmbed.dataset.src = './bento-layout.html?v=20261221bentoactions1';
   bentoEmbed.title = 'Explore bento cards';
   bentoEmbed.loading = 'lazy';
   bentoEmbed.setAttribute('aria-hidden', 'true');
