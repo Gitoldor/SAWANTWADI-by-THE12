@@ -312,7 +312,9 @@
       if(!sessionToken&&!credential)throw new Error('Sign in with your MAX account first.');
       const r=await fetch(API+'/api/rooms',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionToken,credential})});
       const data=await r.json();if(!r.ok||!data.roomId)throw new Error(data.error||'Could not create server');
-      const url=new URL(location.href);url.searchParams.set('server',data.roomId);
+      const url=new URL(location.href);
+      ['post','collection','notification','short','video','id','profile','loc','t','i','v','dm_note','by','byAvatar','server'].forEach(key=>url.searchParams.delete(key));
+      url.searchParams.set('server',data.roomId);
       $('sho-mp-share').style.display='block';$('sho-mp-share').innerHTML='<strong>INVITE LINK</strong><br><span id="sho-mp-invite-url">'+escapeHtml(url.href)+'</span><br><button class="sho-mp-action" id="sho-mp-copy">COPY INVITE LINK</button>';
       $('sho-mp-copy').onclick=async()=>{
         const composer=window.Sho1re1ShareMessage;
