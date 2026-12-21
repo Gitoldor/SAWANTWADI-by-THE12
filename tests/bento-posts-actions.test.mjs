@@ -1,0 +1,41 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
+
+test("From Sawantwadi uses the map page save state and save handler", async () => {
+  const bento = await read("bento-posts.js");
+  const mapActions = await read("main-interactions.js");
+
+  assert.match(mapActions, /window\.Sho1re1CardActions\s*=/);
+  assert.match(mapActions, /setupSave\s*:\s*setupCardSave/);
+  assert.match(mapActions, /isSaved\s*:/);
+  assert.match(mapActions, /Sho1re1CardActionsReady|readyResolve/);
+  assert.match(bento, /Sho1re1CardActions/);
+  assert.match(bento, /setupSave\(/);
+  assert.match(bento, /isSaved\(/);
+});
+
+test("From Sawantwadi shares posts through the same map share-link builder", async () => {
+  const bento = await read("bento-posts.js");
+  const universal = await read("Universal.js");
+
+  assert.match(universal, /window\.Sho1re1SharePost\s*=\s*sharePost/);
+  assert.match(bento, /Sho1re1SharePost/);
+  assert.match(bento, /sho-bento-share-btn/);
+  assert.match(bento, /stopPropagation/);
+});
+
+test("each Bento card has one share/save action group that moves between its two layouts", async () => {
+  const bento = await read("bento-posts.js");
+  const html = await read("bento-layout.html");
+
+  assert.match(bento, /sho-bento-post-actions/);
+  assert.match(bento, /sho-bento-save-btn/);
+  assert.match(bento, /moveCardActionsForGridMode/);
+  assert.match(bento, /actions\.animate\(/);
+  assert.match(html, /\.sho-bento-post-caption-row/);
+  assert.match(html, /\.bento-posts-list\.is-two-column \.sho-bento-post-actions/);
+  assert.match(html, /prefers-reduced-motion:\s*reduce/);
+});
