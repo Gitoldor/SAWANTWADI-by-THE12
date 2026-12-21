@@ -554,6 +554,9 @@
 
 
 
+  // Reuse this exact share flow from the From Sawantwadi iframe.
+  window.Sho1re1SharePost = sharePost;
+
   /* ============================================================
      ADD SHARE BUTTONS
      ============================================================ */
