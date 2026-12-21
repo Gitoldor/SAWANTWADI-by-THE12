@@ -6,6 +6,7 @@ const CF_ACCOUNT_ID = process.env.CF_ACCOUNT_ID;
 const CF_DATABASE_ID = process.env.CF_DATABASE_ID;
 const CF_API_TOKEN = process.env.CF_API_TOKEN;
 const AUTH_SESSION_SECRET = process.env.AUTH_SESSION_SECRET || "";
+let shareActivitySchemaPromise = null;
 
 const headers = {
   "Access-Control-Allow-Origin": "*",
@@ -420,31 +421,39 @@ const server = http.createServer(async (req, res) => {
       const body = JSON.parse(raw || "{}");
       const action = String(body.action || "");
       const ensureShareActivityTables = async () => {
-        await queryD1(`
-          CREATE TABLE IF NOT EXISTS share_links (
-            share_id TEXT PRIMARY KEY,
-            owner_email TEXT NOT NULL,
-            content_type TEXT NOT NULL,
-            content_id TEXT NOT NULL,
-            title TEXT,
-            image TEXT,
-            created_at TEXT NOT NULL
-          )
-        `);
-        await queryD1(`
-          CREATE TABLE IF NOT EXISTS share_visits (
-            share_id TEXT NOT NULL,
-            visitor_email TEXT NOT NULL DEFAULT '',
-            visitor_name TEXT,
-            visitor_photo TEXT,
-            first_opened TEXT NOT NULL,
-            last_opened TEXT NOT NULL,
-            open_count INTEGER NOT NULL DEFAULT 1,
-            PRIMARY KEY (share_id, visitor_email)
-          )
-        `);
-        await queryD1("CREATE INDEX IF NOT EXISTS idx_share_links_owner ON share_links(owner_email, created_at)");
-        await queryD1("CREATE INDEX IF NOT EXISTS idx_share_visits_visitor ON share_visits(visitor_email, last_opened)");
+        if (!shareActivitySchemaPromise) {
+          shareActivitySchemaPromise = (async () => {
+            await queryD1(`
+              CREATE TABLE IF NOT EXISTS share_links (
+                share_id TEXT PRIMARY KEY,
+                owner_email TEXT NOT NULL,
+                content_type TEXT NOT NULL,
+                content_id TEXT NOT NULL,
+                title TEXT,
+                image TEXT,
+                created_at TEXT NOT NULL
+              )
+            `);
+            await queryD1(`
+              CREATE TABLE IF NOT EXISTS share_visits (
+                share_id TEXT NOT NULL,
+                visitor_email TEXT NOT NULL DEFAULT '',
+                visitor_name TEXT,
+                visitor_photo TEXT,
+                first_opened TEXT NOT NULL,
+                last_opened TEXT NOT NULL,
+                open_count INTEGER NOT NULL DEFAULT 1,
+                PRIMARY KEY (share_id, visitor_email)
+              )
+            `);
+            await queryD1("CREATE INDEX IF NOT EXISTS idx_share_links_owner ON share_links(owner_email, created_at)");
+            await queryD1("CREATE INDEX IF NOT EXISTS idx_share_visits_visitor ON share_visits(visitor_email, last_opened)");
+          })().catch(error => {
+            shareActivitySchemaPromise = null;
+            throw error;
+          });
+        }
+        return shareActivitySchemaPromise;
       };
       const cleanText = (value, max) => typeof value === "string"
         ? value.trim().split("").filter(ch => ch.charCodeAt(0) >= 32 && ch.charCodeAt(0) !== 127).join("").slice(0, max)
