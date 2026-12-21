@@ -109,6 +109,11 @@
       ? window.Sho1re1SharedBy.getPicture()
       : "";
     if (sharedBy && sharedAvatar) url.searchParams.set("byAvatar", sharedAvatar);
+    const note = sharedBy && window.Sho1re1SharedBy && window.Sho1re1SharedBy.getMessage
+      ? window.Sho1re1SharedBy.getMessage()
+      : "";
+    if (note === null) return "";
+    if (note) url.searchParams.set("note", note);
 
     return url.toString();
 
@@ -246,6 +251,7 @@
     const shareURL =
       getShareURL(id);
 
+    if (!shareURL) return;
 
     /* =====================================
        NATIVE SHARE

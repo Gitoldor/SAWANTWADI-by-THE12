@@ -50,6 +50,8 @@
     const sharerName = cleanName(url.searchParams.get("by"));
     if (!sharerName) return null;
     const sharerAvatar = cleanAvatar(url.searchParams.get("byAvatar"));
+    const note = String(url.searchParams.get("note") || "")
+      .replace(/[\\u0000-\\u001f\\u007f]/g, "").trim().slice(0, 180);
 
     let type = "";
     let contentId = "";
@@ -67,8 +69,10 @@
 
     url.searchParams.delete("by");
     url.searchParams.delete("byAvatar");
+    url.searchParams.delete("note");
     return {
       sharerName,
+      note,
       sharerAvatar,
       sharerKey: sharerName.toLocaleLowerCase(),
       type,
@@ -89,12 +93,14 @@
       item.openCount = (Number(item.openCount) || 1) + 1;
       item.sharerName = shared.sharerName;
       if (shared.sharerAvatar) item.sharerAvatar = shared.sharerAvatar;
+      item.note = shared.note;
       item.href = shared.href;
     } else {
       item = {
         key,
         sharerName: shared.sharerName,
         sharerAvatar: shared.sharerAvatar,
+        note: shared.note,
         sharerKey: shared.sharerKey,
         type: shared.type,
         contentId: shared.contentId,

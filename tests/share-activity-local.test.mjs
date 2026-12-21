@@ -39,6 +39,20 @@ test("shared activity keeps the sharer's profile photo and strips it from the pr
   assert.equal(previewUrl.searchParams.has("byAvatar"), false);
 });
 
+test("custom share note is stored for the DM only and removed from the content URL", () => {
+  const note = "Meet me here after lunch 🙂";
+  const h = harness("?post=post-42&by=Owais&note=" + encodeURIComponent(note));
+  const item = h.api.getConversation("Owais")[0];
+  assert.equal(item.note, note);
+  const previewUrl = new URL(item.href, "https://sawantwadi-by-the12.pages.dev");
+  assert.equal(previewUrl.searchParams.has("note"), false);
+});
+
+test("custom share notes are limited to 180 characters", () => {
+  const h = harness("?post=post-42&by=Owais&note=" + "x".repeat(240));
+  assert.equal(h.api.getConversation("Owais")[0].note.length, 180);
+});
+
 test("repeat opens update one saved link instead of duplicating it", () => {
   const h = harness("?post=post-42&by=Owais");
   h.api.record("https://sawantwadi-by-the12.pages.dev/index.html?post=post-42&by=Owais", 1000);
