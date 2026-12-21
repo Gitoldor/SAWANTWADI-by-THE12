@@ -702,12 +702,11 @@
       const searchButton = $("searchFocus");
       const origin = searchButton.getBoundingClientRect();
       const opening = panel.classList.contains("hidden");
+      if (opening) panel.classList.remove("hidden");
+      const animation = animateFromOrigin(panel, origin, opening);
       if (opening) {
-        panel.classList.remove("hidden");
-        animateFromOrigin(panel, origin, true);
         $("threadSearchInput").focus();
       } else {
-        const animation = animateFromOrigin(panel, origin, false);
         const hidePanel = () => panel.classList.add("hidden");
         if (animation) animation.finished.then(hidePanel, hidePanel);
         else hidePanel();
