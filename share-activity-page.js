@@ -12,6 +12,11 @@
   let contentFeed = [];
   let contentReadyPromise = null;
   let conversationItems = [];
+  let inboxScrollY = 0;
+  let navigationBusy = false;
+  let searchIconToken = 0;
+  let searchPanelToken = 0;
+  let headerCopyToken = 0;
 
   function initials(value) {
     const words = String(value || "").trim().split(/\s+/).filter(Boolean);
@@ -48,31 +53,212 @@
     return "Shared a notification";
   }
 
-  function animateFromOrigin(element, origin, opening) {
-    if (!element || !origin || typeof element.animate !== "function" ||
-        (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+  function motionReduced() {
+    return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
+  function animateSharedAvatar(fromElement, toElement) {
+    if (!fromElement || !toElement || motionReduced() ||
+        typeof fromElement.cloneNode !== "function" || typeof fromElement.animate !== "function") return null;
+    const from = fromElement.getBoundingClientRect();
+    const to = toElement.getBoundingClientRect();
+    if (!from.width || !from.height || !to.width || !to.height) return null;
+
+    const clone = fromElement.cloneNode(true);
+    clone.removeAttribute("id");
+    clone.setAttribute("aria-hidden", "true");
+    Object.assign(clone.style, {
+      position: "fixed", left: from.left + "px", top: from.top + "px",
+      width: from.width + "px", height: from.height + "px", margin: "0",
+      zIndex: "40", pointerEvents: "none", transformOrigin: "top left",
+      borderRadius: "50%", overflow: "hidden", willChange: "transform"
+    });
+    document.body.appendChild(clone);
+
+    const fromOpacity = fromElement.style.opacity;
+    const toOpacity = toElement.style.opacity;
+    fromElement.style.opacity = "0";
+    toElement.style.opacity = "0";
+
+    const animation = clone.animate([
+      { transform: "translate3d(0,0,0) scale(1,1)" },
+      {
+        transform: "translate3d(" + (to.left - from.left) + "px," +
+          (to.top - from.top) + "px,0) scale(" +
+          (to.width / from.width) + "," + (to.height / from.height) + ")"
+      }
+    ], { duration: 440, easing: "cubic-bezier(.2,.78,.22,1)" });
+
+    const cleanup = () => {
+      clone.remove();
+      fromElement.style.opacity = fromOpacity;
+      toElement.style.opacity = toOpacity;
+    };
+    animation.addEventListener("finish", cleanup, { once: true });
+    animation.addEventListener("cancel", cleanup, { once: true });
+    return animation;
+  }
+
+  function animateViewTransition(fromView, toView, direction) {
+    if (motionReduced() || typeof fromView.animate !== "function") {
+      fromView.classList.add("hidden");
+      toView.classList.remove("hidden");
+      return Promise.resolve();
+    }
+    const rect = fromView.getBoundingClientRect();
+    const savedStyle = {
+      position: fromView.style.position, top: fromView.style.top,
+      left: fromView.style.left, width: fromView.style.width,
+      height: fromView.style.height, margin: fromView.style.margin,
+      zIndex: fromView.style.zIndex, pointerEvents: fromView.style.pointerEvents
+    };
+    Object.assign(fromView.style, {
+      position: "fixed", top: rect.top + "px", left: rect.left + "px",
+      width: rect.width + "px", height: rect.height + "px",
+      margin: "0", zIndex: "4", pointerEvents: "none"
+    });
+    toView.classList.remove("hidden");
+
+    const forward = direction === "forward";
+    const exitX = forward ? -18 : 18;
+    const enterX = forward ? 22 : -22;
+    const outgoing = fromView.animate([
+      { opacity: 1, transform: "translate3d(0,0,0) scale(1)" },
+      { opacity: 0, transform: "translate3d(" + exitX + "px,0,0) scale(.99)" }
+    ], { duration: 330, easing: "cubic-bezier(.4,0,.2,1)" });
+    const incoming = toView.animate([
+      { opacity: 0, transform: "translate3d(" + enterX + "px,0,0) scale(.99)" },
+      { opacity: 1, transform: "translate3d(0,0,0) scale(1)" }
+    ], { duration: 390, easing: "cubic-bezier(.18,.72,.2,1)" });
+
+    return Promise.all([outgoing.finished.catch(() => {}), incoming.finished.catch(() => {})]).then(() => {
+      fromView.classList.add("hidden");
+      Object.assign(fromView.style, savedStyle);
+    });
+  }
+
+  function animateHeaderCopy(title, subtitle) {
+    const copy = document.querySelector(".topbar-copy");
+    const token = ++headerCopyToken;
+    const update = () => {
+      $("heading").textContent = title;
+      $("subtitle").textContent = subtitle;
+    };
+    if (motionReduced() || !copy || typeof copy.animate !== "function") {
+      update();
+      return;
+    }
+    const outgoing = copy.animate([
+      { opacity: 1, transform: "translateY(0)" },
+      { opacity: 0, transform: "translateY(-5px)" }
+    ], { duration: 105, easing: "ease-in" });
+    outgoing.finished.then(() => {
+      if (token !== headerCopyToken) return;
+      update();
+      copy.animate([
+        { opacity: 0, transform: "translateY(5px)" },
+        { opacity: 1, transform: "translateY(0)" }
+      ], { duration: 190, easing: "cubic-bezier(.2,.8,.2,1)" });
+    }, () => {});
+  }
+
+  function animateMessageEntrance(container) {
+    if (!container || motionReduced()) return;
+    Array.from(container.querySelectorAll(".message-row")).slice(0, 8).forEach((row, index) => {
+      if (typeof row.animate !== "function") return;
+      row.animate([
+        { opacity: 0, transform: "translate3d(0,12px,0) scale(.99)" },
+        { opacity: 1, transform: "translate3d(0,0,0) scale(1)" }
+      ], {
+        duration: 340, delay: Math.min(index, 6) * 34,
+        easing: "cubic-bezier(.2,.72,.22,1)"
+      });
+    });
+  }
+
+  function animateSearchIcon(button, opening) {
+    const icon = button && button.querySelector("svg");
+    if (!icon) return;
+    const searchMarkup = '<circle cx="10.8" cy="10.8" r="6.6"></circle><path d="m16 16 4.2 4.2"></path>';
+    const closeMarkup = '<path d="M6 6l12 12M18 6 6 18"></path>';
+    const token = ++searchIconToken;
+    if (typeof icon.getAnimations === "function") icon.getAnimations().forEach(animation => animation.cancel());
+    const markup = opening ? closeMarkup : searchMarkup;
+    if (motionReduced() || typeof icon.animate !== "function") {
+      icon.innerHTML = markup;
+      return;
+    }
+    const swap = () => {
+      if (token !== searchIconToken) return;
+      icon.innerHTML = markup;
+      icon.animate([
+        { opacity: 0, transform: "rotate(-35deg) scale(.72)" },
+        { opacity: 1, transform: "rotate(0deg) scale(1)" }
+      ], { duration: 150, easing: "cubic-bezier(.2,.8,.2,1)" });
+    };
+    const fade = icon.animate([
+      { opacity: 1, transform: "rotate(0deg) scale(1)" },
+      { opacity: 0, transform: "rotate(35deg) scale(.72)" }
+    ], { duration: 105, easing: "ease-in" });
+    fade.finished.then(swap, swap);
+  }
+
+  function resetSearchIcon(button) {
+    searchIconToken += 1;
+    const icon = button && button.querySelector("svg");
+    if (icon && typeof icon.getAnimations === "function") icon.getAnimations().forEach(animation => animation.cancel());
+    if (icon) icon.innerHTML = '<circle cx="10.8" cy="10.8" r="6.6"></circle><path d="m16 16 4.2 4.2"></path>';
+  }
+
+  function animateSearchPanel(panel, button, opening) {
+    const token = ++searchPanelToken;
+    const input = panel.querySelector("input");
+    if (opening) {
+      animateSearchIcon(button, true);
+      panel.classList.remove("hidden");
+      if (motionReduced() || typeof panel.animate !== "function") return null;
+      const fullWidth = panel.getBoundingClientRect().width;
+      panel.style.width = "52px";
+      panel.style.marginLeft = "auto";
+      panel.style.overflow = "hidden";
+      input.style.opacity = "0";
+      const animation = panel.animate([
+        { width: "52px", opacity: .82, transform: "translateY(-5px)" },
+        { width: fullWidth + "px", opacity: 1, transform: "translateY(0)" }
+      ], { duration: 330, easing: "cubic-bezier(.18,.75,.22,1)" });
+      animation.addEventListener("finish", () => {
+        if (token !== searchPanelToken) return;
+        panel.style.width = "";
+        panel.style.marginLeft = "";
+        panel.style.overflow = "";
+        input.style.opacity = "";
+      }, { once: true });
+      return animation;
+    }
+
+    animateSearchIcon(button, false);
+    if (motionReduced() || typeof panel.animate !== "function") {
+      panel.classList.add("hidden");
       return null;
     }
-    const originRect = typeof origin.getBoundingClientRect === "function"
-      ? origin.getBoundingClientRect() : origin;
-    const bounds = element.getBoundingClientRect();
-    if (!originRect || !bounds.width || !bounds.height) return null;
-
-    const x = originRect.left + originRect.width / 2 - bounds.left;
-    const y = originRect.top + originRect.height / 2 - bounds.top;
-    const radius = Math.ceil(Math.hypot(
-      Math.max(Math.abs(x), Math.abs(bounds.width - x)),
-      Math.max(Math.abs(y), Math.abs(bounds.height - y))
-    ));
-    const point = x + "px " + y + "px";
-    const collapsed = "circle(0px at " + point + ")";
-    const expanded = "circle(" + radius + "px at " + point + ")";
-    return element.animate(
-      opening
-        ? [{ clipPath: collapsed, opacity: 0.92 }, { clipPath: expanded, opacity: 1 }]
-        : [{ clipPath: expanded, opacity: 1 }, { clipPath: collapsed, opacity: 0.92 }],
-      { duration: 260, easing: "cubic-bezier(.2,.75,.25,1)" }
-    );
+    const fullWidth = panel.getBoundingClientRect().width;
+    panel.style.width = fullWidth + "px";
+    panel.style.marginLeft = "auto";
+    panel.style.overflow = "hidden";
+    input.style.opacity = "0";
+    const animation = panel.animate([
+      { width: fullWidth + "px", opacity: 1, transform: "translateY(0)" },
+      { width: "52px", opacity: .82, transform: "translateY(-4px)" }
+    ], { duration: 250, easing: "cubic-bezier(.4,0,.2,1)" });
+    animation.addEventListener("finish", () => {
+      if (token !== searchPanelToken) return;
+      panel.classList.add("hidden");
+      panel.style.width = "";
+      panel.style.marginLeft = "";
+      panel.style.overflow = "";
+      input.style.opacity = "";
+    }, { once: true });
+    return animation;
   }
 
   function safeUrl(value) {
@@ -224,6 +410,7 @@
     const row = document.createElement("button");
     row.type = "button";
     row.className = "person";
+    row.dataset.personKey = person.key;
 
     const avatar = makeAvatar(person.name, person.avatar, "person-avatar");
 
@@ -614,7 +801,9 @@
   }, { passive: true });
 
   function openConversation(name, key, originElement) {
-    const origin = originElement && originElement.getBoundingClientRect();
+    if (navigationBusy) return;
+    navigationBusy = true;
+    if (originElement) inboxScrollY = window.scrollY || 0;
     activeName = name;
     activeKey = key;
     const items = activity.getConversation(name).slice().reverse();
@@ -622,13 +811,12 @@
     const saved = activity.getConversationState
       ? activity.getConversationState(name) : { lastViewedAt: 0, lastViewedItemKey: "" };
 
-    inboxView.classList.add("hidden");
-    conversationView.classList.remove("hidden");
-    animateFromOrigin(conversationView, origin, true);
-    $("heading").textContent = name;
-    $("subtitle").textContent = "Shared with you";
+    animateHeaderCopy(name, "Shared with you");
     setAvatar($("threadAvatar"), name, items[0] && items[0].sharerAvatar);
     $("threadAvatar").classList.remove("hidden");
+    const viewMotion = animateViewTransition(inboxView, conversationView, "forward");
+    const avatarMotion = originElement
+      ? animateSharedAvatar(originElement.querySelector(".person-avatar"), $("threadAvatar")) : null;
     $("searchFocus").classList.remove("hidden");
     $("searchFocus").setAttribute("aria-label", "Search this chat");
     $("threadSearchPanel").classList.add("hidden");
@@ -636,6 +824,8 @@
 
     if (!items.length) {
       showEmpty($("threadItems"), "No shared links", "When this person shares something with you, it will appear here.");
+      Promise.all([viewMotion, avatarMotion ? avatarMotion.finished.catch(() => {}) : Promise.resolve()])
+        .then(() => { navigationBusy = false; });
       return;
     }
 
@@ -646,6 +836,12 @@
       ? unseen[0]
       : (items.find(item => item.key === saved.lastViewedItemKey) || items[items.length - 1]);
     renderConversationItems(items);
+    animateMessageEntrance($("threadItems"));
+    Promise.all([viewMotion, avatarMotion ? avatarMotion.finished.catch(() => {}) : Promise.resolve()])
+      .then(() => {
+        navigationBusy = false;
+        requestAnimationFrame(scrollToTarget);
+      });
 
     const scrollToTarget = () => {
       const row = Array.from($("threadItems").querySelectorAll(".message-row"))
@@ -663,32 +859,42 @@
       loadContentFeed().then(() => {
         if (activeKey !== key || !activeName) return;
         renderConversationItems(filterConversationItems(conversationItems, $("threadSearchInput").value));
+        animateMessageEntrance($("threadItems"));
         requestAnimationFrame(scrollToTarget);
       });
     }
-    requestAnimationFrame(scrollToTarget);
   }
 
   function back() {
     if (!conversationView.classList.contains("hidden")) {
+      if (navigationBusy) return;
+      navigationBusy = true;
       saveViewedPosition();
-      const backButton = $("backButton");
-      const origin = backButton.getBoundingClientRect();
-      conversationView.classList.add("hidden");
-      inboxView.classList.remove("hidden");
-      animateFromOrigin(inboxView, origin, true);
-      $("heading").textContent = "Shared activity";
-      $("subtitle").textContent = "Posts and links shared with you";
-      $("threadAvatar").classList.add("hidden");
-      $("threadAvatar").replaceChildren();
+      const threadAvatar = $("threadAvatar");
+      const returnKey = activeKey;
+      animateHeaderCopy("Shared activity", "Posts and links shared with you");
       $("searchFocus").classList.remove("hidden");
       $("searchFocus").setAttribute("aria-label", "Search shared activity");
       $("threadSearchPanel").classList.add("hidden");
       $("threadSearchInput").value = "";
+      resetSearchIcon($("searchFocus"));
       conversationItems = [];
       activeName = "";
       activeKey = "";
       renderPeople();
+
+      const viewMotion = animateViewTransition(conversationView, inboxView, "back");
+      window.scrollTo(0, inboxScrollY);
+      const returnRow = Array.from(peopleList.children)
+          .find(row => row.dataset.personKey === returnKey);
+      const returnAvatar = returnRow && returnRow.querySelector(".person-avatar");
+      const avatarMotion = animateSharedAvatar(threadAvatar, returnAvatar);
+      threadAvatar.classList.add("hidden");
+      Promise.all([viewMotion, avatarMotion ? avatarMotion.finished.catch(() => {}) : Promise.resolve()])
+        .then(() => {
+          navigationBusy = false;
+          threadAvatar.replaceChildren();
+        });
       return;
     }
     if (history.length > 1) history.back();
@@ -700,16 +906,12 @@
     if (!conversationView.classList.contains("hidden")) {
       const panel = $("threadSearchPanel");
       const searchButton = $("searchFocus");
-      const origin = searchButton.getBoundingClientRect();
       const opening = panel.classList.contains("hidden");
-      if (opening) panel.classList.remove("hidden");
-      const animation = animateFromOrigin(panel, origin, opening);
+      animateSearchPanel(panel, searchButton, opening);
+      searchButton.setAttribute("aria-label", opening ? "Close chat search" : "Search this chat");
       if (opening) {
         $("threadSearchInput").focus();
       } else {
-        const hidePanel = () => panel.classList.add("hidden");
-        if (animation) animation.finished.then(hidePanel, hidePanel);
-        else hidePanel();
         $("threadSearchInput").value = "";
         renderConversationItems(conversationItems);
       }
