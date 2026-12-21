@@ -227,6 +227,6 @@ test("DM panels reveal from the control that opened them and reverse toward that
   assert.match(page, /openConversation\(person\.name, person\.key, row\)/);
   assert.match(page, /animateFromOrigin\(conversationView, origin, true\)/);
   assert.match(page, /animateFromOrigin\(inboxView, origin, true\)/);
-  assert.match(page, /animateFromOrigin\(panel, searchButton, opening\)/);
+  assert.match(page, /animateFromOrigin\(panel, origin, opening\)/);
   assert.match(html, /\.conversation-view/);
 });
