@@ -510,11 +510,11 @@
     return row;
   }
 
-  function renderConversationItems(items, newItemKey) {
+  function renderConversationItems(items, newItemKeys) {
     const thread = $("threadItems");
     thread.replaceChildren();
     items.forEach((item, index) => {
-      if (newItemKey && item.key === newItemKey) {
+      if (newItemKeys && newItemKeys.has(item.key)) {
         const divider = document.createElement("div");
         divider.className = "new-items-divider";
         divider.textContent = "New " + displayKind(item);
@@ -579,8 +579,8 @@
     const target = unseen.length
       ? unseen[0]
       : (items.find(item => item.key === saved.lastViewedItemKey) || items[items.length - 1]);
-    const newItemKey = unseen.length ? target.key : "";
-    renderConversationItems(items, newItemKey);
+    const newItemKeys = new Set(unseen.map(item => item.key));
+    renderConversationItems(items, newItemKeys);
 
     const scrollToTarget = () => {
       const row = Array.from($("threadItems").querySelectorAll(".message-row"))
@@ -597,7 +597,7 @@
     if (items.some(item => item.type === "post")) {
       loadContentFeed().then(() => {
         if (activeKey !== key || !activeName) return;
-        renderConversationItems(items, newItemKey);
+        renderConversationItems(items, newItemKeys);
         requestAnimationFrame(scrollToTarget);
       });
     }
