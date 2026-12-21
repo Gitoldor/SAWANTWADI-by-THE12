@@ -57,14 +57,17 @@
     const origins = new Map();
     const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
     list.querySelectorAll(".sho-bento-post-actions").forEach(function (actions) {
+      const card = actions.closest(".sho-bento-post");
       const rect = actions.getBoundingClientRect();
-      // Match the card FLIP window: off-screen action groups are relocated
-      // immediately, but only nearby groups receive their own animation.
+      const cardRect = card ? card.getBoundingClientRect() : { left: 0, top: 0 };
+      // Keep coordinates relative to the card so the action animation composes
+      // with the card's own FLIP transform instead of double-translating it.
       if (!rect.width || !rect.height ||
           rect.bottom < -220 || rect.top > viewportHeight + 220) return;
       origins.set(actions, {
-        left: rect.left,
-        top: rect.top,
+        left: rect.left - cardRect.left,
+        top: rect.top - cardRect.top,
+        screenTop: rect.top,
         width: rect.width,
         height: rect.height
       });
@@ -83,18 +86,28 @@
         : card.querySelector(".sho-bento-post-caption-row");
       if (!actions || !destination || actions.parentElement === destination) return;
 
+      const cardBefore = card.getBoundingClientRect();
+      const current = actions.getBoundingClientRect();
       const start = origins && origins.get(actions)
         ? origins.get(actions)
-        : actions.getBoundingClientRect();
+        : {
+            left: current.left - cardBefore.left,
+            top: current.top - cardBefore.top,
+            screenTop: current.top,
+            width: current.width,
+            height: current.height
+          };
       destination.appendChild(actions);
       const target = actions.getBoundingClientRect();
+      const cardAfter = card.getBoundingClientRect();
       const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
-      const nearViewport = start.top + start.height >= -220 && start.top <= viewportHeight + 220;
+      const screenTop = start.screenTop === undefined ? start.top + cardBefore.top : start.screenTop;
+      const nearViewport = screenTop + start.height >= -220 && screenTop <= viewportHeight + 220;
       if (reduceMotion || document.hidden || !nearViewport ||
           !start.width || !start.height || !target.width || !target.height) return;
 
-      const dx = start.left - target.left;
-      const dy = start.top - target.top;
+      const dx = start.left - (target.left - cardAfter.left);
+      const dy = start.top - (target.top - cardAfter.top);
       const sx = start.width / target.width;
       const sy = start.height / target.height;
       if (!Number.isFinite(sx) || !Number.isFinite(sy)) return;
