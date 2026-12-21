@@ -239,19 +239,8 @@
     button
   ) {
 
-    let shareURL = getShareURL(id);
-    if (window.Sho1re1ShareTracking) {
-      const card = button && button.closest ? button.closest('.s1item') : null;
-      const title = card ? (card.querySelector('[data-notification-title]')?.textContent || card.innerText || 'Sawantwadi notification') : 'Sawantwadi notification';
-      const image = card && card.querySelector('img') ? card.querySelector('img').src : '';
-      shareURL = await window.Sho1re1ShareTracking.createShareLink({
-        url: shareURL,
-        contentType: 'notification',
-        contentId: String(id),
-        title: String(title).trim().slice(0, 200),
-        image
-      });
-    }
+    const shareURL =
+      getShareURL(id);
 
 
     /* =====================================
