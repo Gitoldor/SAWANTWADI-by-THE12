@@ -203,3 +203,16 @@ test("DM page labels every shared item and restores the saved thread position", 
   assert.match(page, /row\.scrollIntoView\(\{ block: "start" \}\)/);
   assert.match(html, /\.new-items-divider/);
 });
+
+test("DM search filters the open conversation by message, note, location and post details", async () => {
+  const page = await readFile(new URL("../share-activity-page.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("../share-activity.html", import.meta.url), "utf8");
+  assert.match(page, /function filterConversationItems\(items, query\)/);
+  assert.match(page, /item\.message/);
+  assert.match(page, /item\.note/);
+  assert.match(page, /item\.locationTitle/);
+  assert.match(page, /getPostTitle\(post\)/);
+  assert.match(page, /threadSearchInput\.addEventListener\("input"/);
+  assert.match(html, /id="threadSearchInput"/);
+  assert.match(page, /searchFocus.*conversationView/s);
+});
