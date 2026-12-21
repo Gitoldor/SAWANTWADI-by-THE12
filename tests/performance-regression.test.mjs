@@ -37,7 +37,9 @@ test('main map bootstrap is deferred without changing dependency order', () => {
     './pro-access.js?v=20261130identity1',
     'exploreapp.js?v=20261202mediaintegration1',
     './shared-by.js?v=20261221avatar1',
-    'Universal.js?v=20261221avatar1',
+    './share-message.js?v=20261221note1',
+    './share-activity-local.js?v=20261221note1',
+    'Universal.js?v=20261221note1',
     './map-location-share.js?v=20261130syntaxfix2',
     './main-map-app.js?v=20261204defer3',
     './nearby-sort.js?v=20261128drivetapfix1',
@@ -70,19 +72,36 @@ test('extracted main map scripts preserve classic-script syntax', () => {
 test('media and secondary pages defer ordered page-specific scripts', () => {
   const pages = {
     'media.html': [
+      './shared-by.js?v=20261221avatar1',
+      './share-message.js?v=20261221note1',
+      './share-activity-local.js?v=20261221note1',
       './media-data.js?v=20261202media3',
-      './media-universal.js?v=20261204scope1',
+      './media-universal.js?v=20261221note1',
       './media-page.js?v=20261204defer1',
       './media-exploreapp.js?v=20261202media3'
     ],
     'media-shorts.html': [
+      './shared-by.js?v=20261221avatar1',
+      './share-message.js?v=20261221note1',
+      './share-activity-local.js?v=20261221note1',
       './media-data.js?v=20261202media3',
-      './media-shorts-page.js?v=20261204defer1'
+      './media-shorts-page.js?v=20261221note1'
     ],
     'media-short-player.html': [
+      './shared-by.js?v=20261221avatar1',
+      './share-message.js?v=20261221note1',
+      './share-activity-local.js?v=20261221note1',
       './media-data.js?v=20261202media3',
       './media-short-player-page.js?v=20261204defer1',
-      './media-universalshorts.js?v=20261204scope1'
+      './media-universalshorts.js?v=20261221note1'
+    ],
+    'bento-shorts.html': [
+      './shared-by.js?v=20261221avatar1',
+      './share-message.js?v=20261221note1',
+      './share-activity-local.js?v=20261221note1',
+      './media-data.js?v=20261202media3',
+      './bento-shorts-page.js?v=20261220refererfix2',
+      './media-universalshorts.js?v=20261221note1'
     ],
     'media-history.html': [
       './media-data.js?v=20261202media3',
@@ -93,7 +112,7 @@ test('media and secondary pages defer ordered page-specific scripts', () => {
       './media-playlists-page.js?v=20261204defer1'
     ],
     'explore.html': ['explore.js', './explore-page.js?v=20261204defer1'],
-    'saved.html': ['./shared-by.js?v=20261221avatar1', 'app.js', './saved-page.js?v=20261221avatar1'],
+    'saved.html': ['./shared-by.js?v=20261221avatar1', './share-message.js?v=20261221note1', 'app.js', './saved-page.js?v=20261221note1'],
     'menu.html': [
       'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
       './clarity.js',
@@ -157,7 +176,7 @@ test('saved collections defer off-screen image decoding and fetching', () => {
 test('plan, sharing, and 3D pages defer their ordered scripts', () => {
   const pages = {
     'pro.html': ['./google-login.js', './pro-page.js?v=20261204defer1'],
-    'pro-share.html': ['./google-login.js', './pro-share-page.js?v=20261204defer1'],
+    'pro-share.html': ['./google-login.js?v=20261218persist1', './shared-by.js?v=20261221avatar1', './share-message.js?v=20261221note1', './share-activity-local.js?v=20261221note1', './pro-share-page.js?v=20261221note1'],
     'multiplayer-game.html': [
       'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js',
       './max-road-graph.js?v=20261202roads1',
