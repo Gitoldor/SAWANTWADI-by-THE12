@@ -438,6 +438,7 @@ const server = http.createServer(async (req, res) => {
               CREATE TABLE IF NOT EXISTS share_visits (
                 share_id TEXT NOT NULL,
                 visitor_email TEXT NOT NULL DEFAULT '',
+                visitor_key TEXT NOT NULL DEFAULT '',
                 visitor_name TEXT,
                 visitor_photo TEXT,
                 first_opened TEXT NOT NULL,
@@ -494,12 +495,13 @@ const server = http.createServer(async (req, res) => {
           return send(res, 200, { success: true, skipped: "owner" });
         }
         const visitorEmail = identity ? identity.email : "";
+        const visitorKey = identity ? crypto.createHmac("sha256", AUTH_SESSION_SECRET || CF_API_TOKEN).update(identity.email).digest("hex") : "";
         const visitorName = identity ? (cleanText(body.visitorName, 48) || "Sho1re1 member") : "Anonymous";
         const visitorPhoto = identity ? (safeImage(body.visitorPhoto) || null) : null;
         const now = new Date().toISOString();
         await queryD1(
-          "INSERT INTO share_visits (share_id,visitor_email,visitor_name,visitor_photo,first_opened,last_opened,open_count) VALUES (?,?,?,?,?,?,1) ON CONFLICT(share_id,visitor_email) DO UPDATE SET visitor_name=excluded.visitor_name,visitor_photo=excluded.visitor_photo,last_opened=excluded.last_opened,open_count=share_visits.open_count+1",
-          [shareId, visitorEmail, visitorName, visitorPhoto, now, now]
+          "INSERT INTO share_visits (share_id,visitor_email,visitor_key,visitor_name,visitor_photo,first_opened,last_opened,open_count) VALUES (?,?,?,?,?,?,?,1) ON CONFLICT(share_id,visitor_email) DO UPDATE SET visitor_key=excluded.visitor_key,visitor_name=excluded.visitor_name,visitor_photo=excluded.visitor_photo,last_opened=excluded.last_opened,open_count=share_visits.open_count+1",
+          [shareId, visitorEmail, visitorKey, visitorName, visitorPhoto, now, now]
         );
         return send(res, 200, { success: true, anonymous: !identity });
       }
@@ -510,7 +512,7 @@ const server = http.createServer(async (req, res) => {
         if (action === "list") {
           const [visitorsResult, anonymousResult] = await Promise.all([
             queryD1(
-              "SELECT v.visitor_email,v.visitor_name,v.visitor_photo,MAX(v.last_opened) AS last_opened,SUM(v.open_count) AS open_count,COUNT(DISTINCT v.share_id) AS shared_count FROM share_visits v INNER JOIN share_links s ON s.share_id=v.share_id WHERE s.owner_email=? COLLATE NOCASE AND v.visitor_email<>'' GROUP BY v.visitor_email ORDER BY last_opened DESC",
+              "SELECT v.visitor_key,v.visitor_name,v.visitor_photo,MAX(v.last_opened) AS last_opened,SUM(v.open_count) AS open_count,COUNT(DISTINCT v.share_id) AS shared_count FROM share_visits v INNER JOIN share_links s ON s.share_id=v.share_id WHERE s.owner_email=? COLLATE NOCASE AND v.visitor_email<>'' GROUP BY v.visitor_email ORDER BY last_opened DESC",
               [identity.email]
             ),
             queryD1(
@@ -524,13 +526,13 @@ const server = http.createServer(async (req, res) => {
             anonymousOpens: Number(anonymousResult[0]?.results?.[0]?.open_count || 0)
           });
         }
-        const visitorEmail = cleanText(body.visitorEmail, 320).toLowerCase();
-        if (!visitorEmail || visitorEmail.includes(" ") || visitorEmail.indexOf("@") < 1 || visitorEmail.lastIndexOf(".") <= visitorEmail.indexOf("@")) {
+        const visitorKey = cleanText(body.visitorKey, 128);
+        if (!/^[0-9a-f]{64}$/i.test(visitorKey)) {
           return send(res, 400, { success: false, error: "Valid visitor required" });
         }
         const result = await queryD1(
-          "SELECT s.share_id,s.content_type,s.content_id,s.title,s.image,s.created_at,v.first_opened,v.last_opened,v.open_count FROM share_links s INNER JOIN share_visits v ON v.share_id=s.share_id WHERE s.owner_email=? COLLATE NOCASE AND v.visitor_email=? COLLATE NOCASE ORDER BY v.last_opened DESC",
-          [identity.email, visitorEmail]
+          "SELECT s.share_id,s.content_type,s.content_id,s.title,s.image,s.created_at,v.first_opened,v.last_opened,v.open_count FROM share_links s INNER JOIN share_visits v ON v.share_id=s.share_id WHERE s.owner_email=? COLLATE NOCASE AND v.visitor_key=? ORDER BY v.last_opened DESC",
+          [identity.email, visitorKey]
         );
         return send(res, 200, { success: true, items: result[0]?.results || [] });
       }
