@@ -220,18 +220,18 @@ test("DM search filters the open conversation by message, note, location and pos
 test("DM navigation uses a reversible shared-avatar transition instead of a circular reveal", async () => {
   const page = await readFile(new URL("../share-activity-page.js", import.meta.url), "utf8");
   const html = await readFile(new URL("../share-activity.html", import.meta.url), "utf8");
-  assert.match(page, /function animateSharedAvatar\\(fromElement, toElement\\)/);
-  assert.match(page, /function animateViewTransition\\(fromView, toView, direction\\)/);
-  assert.match(page, /function animateMessageEntrance\\(container\\)/);
-  assert.match(page, /cloneNode\\(true\\)/);
+  assert.match(page, /function animateSharedAvatar\(fromElement, toElement\)/);
+  assert.match(page, /function animateViewTransition\(fromView, toView, direction\)/);
+  assert.match(page, /function animateMessageEntrance\(container\)/);
+  assert.match(page, /cloneNode\(true\)/);
   assert.match(page, /data-person-key/);
-  assert.match(page, /animateSharedAvatar\\(originElement/);
-  assert.match(page, /animateSharedAvatar\\(\\$\\("threadAvatar"\\), returnAvatar\\)/);
-  assert.match(page, /animateViewTransition\\(inboxView, conversationView, "forward"\\)/);
-  assert.match(page, /animateViewTransition\\(conversationView, inboxView, "back"\\)/);
-  assert.match(page, /animateMessageEntrance\\(\\$\\("threadItems"\\)\\)/);
+  assert.match(page, /animateSharedAvatar\(originElement/);
+  assert.match(page, /animateSharedAvatar\(\$\("threadAvatar"\), returnAvatar\)/);
+  assert.match(page, /animateViewTransition\(inboxView, conversationView, "forward"\)/);
+  assert.match(page, /animateViewTransition\(conversationView, inboxView, "back"\)/);
+  assert.match(page, /animateMessageEntrance\(\$\("threadItems"\)\)/);
   assert.match(page, /prefers-reduced-motion: reduce/);
   assert.doesNotMatch(page, /clipPath|clip-path/);
-  assert.match(html, /\\.thread-search-box/);
+  assert.match(html, /\.thread-search-box/);
   assert.match(html, /prefers-reduced-motion:reduce/);
 });
