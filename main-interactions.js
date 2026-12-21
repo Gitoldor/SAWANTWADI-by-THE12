@@ -150,6 +150,9 @@ function setupCardSave(btn, place) {
         btn.classList.add('is-saved');
       }
 
+      window.dispatchEvent(new CustomEvent('sho1re1:save-state-changed', {
+        detail: { id: String(place.id), saved: savedPlacesMap.has(place.id) }
+      }));
       if (showOnlySaved) applyFilters();
     } catch (error) {
       console.error('Save button action failed:', error);

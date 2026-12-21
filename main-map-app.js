@@ -218,6 +218,55 @@ document.addEventListener('pointerup', (e) => {
 
 document.addEventListener('pointercancel', () => { hActive = false; });
 
+
+/* Bento feed save bridge: route saves through the same map-card controller
+   so local folders and MAX cloud saves keep one source of truth. */
+window.addEventListener('message', event => {
+  if (event.origin !== window.location.origin || event.source === window) return;
+  const message = event.data || {};
+  if (message.type !== 'sho-bento-save-state-query' &&
+      message.type !== 'sho-bento-save-request') return;
+  const ids = Array.isArray(message.ids) ? message.ids.map(String) : [String(message.id || '')];
+  const states = {};
+  ids.forEach(id => {
+    const place = (activePlaces || []).find(item => String(item && item.id) === id) ||
+      (rawPlaces || []).find(item => String(item && item.id) === id);
+    if (place) states[id] = !!(savedPlacesMap.has(place.id) ||
+      (typeof cloudSavedIds !== 'undefined' && cloudSavedIds.has(id)));
+  });
+  if (message.type === 'sho-bento-save-state-query') {
+    event.source.postMessage({ type: 'sho-bento-save-state-result', requestId: message.requestId, states }, event.origin);
+    return;
+  }
+
+  const id = ids[0];
+  const card = Array.from(document.querySelectorAll('#carousel .card[data-post-id]'))
+    .find(item => item.dataset.postId === id);
+  const button = card && card.querySelector('.card-save-btn');
+  if (!button) {
+    event.source.postMessage({ type: 'sho-bento-save-result', id, available: false }, event.origin);
+    return;
+  }
+  const onChanged = changeEvent => {
+    const detail = changeEvent.detail || {};
+    if (String(detail.id) !== id) return;
+    window.removeEventListener('sho1re1:save-state-changed', onChanged);
+    clearTimeout(timeout);
+    event.source.postMessage({
+      type: 'sho-bento-save-result',
+      id,
+      available: true,
+      saved: !!detail.saved
+    }, event.origin);
+  };
+  const timeout = setTimeout(() => {
+    window.removeEventListener('sho1re1:save-state-changed', onChanged);
+    event.source.postMessage({ type: 'sho-bento-save-result', id, available: false }, event.origin);
+  }, 7000);
+  window.addEventListener('sho1re1:save-state-changed', onChanged);
+  button.click();
+});
+
 /* =========================
 MAP INITIALIZATION & UI EVENTS
 ========================= */
@@ -763,6 +812,7 @@ function renderMapAndCarousel() {
     // database values into HTML attributes or markup.
     const card = document.createElement('div');
     card.className = 'card' + (mediaClass ? ' ' + mediaClass : '');
+    card.dataset.postId = String(place.id);
 
     const saveButton = document.createElement('button');
     saveButton.type = 'button';
