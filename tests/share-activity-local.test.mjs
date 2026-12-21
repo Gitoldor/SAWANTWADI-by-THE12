@@ -171,5 +171,5 @@ test("shared activity shows a pinned map preview that opens the original locatio
   assert.match(page, /location-map-pin/);
   assert.match(page, /openOriginalPost\(item\)/);
   assert.match(html, /\.location-map-preview/);
-  assert.match(html, /© OpenStreetMap contributors/);
+  assert.match(page, /© OpenStreetMap contributors/);
 });
