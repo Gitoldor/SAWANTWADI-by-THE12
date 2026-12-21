@@ -55,16 +55,19 @@
 
   function captureActionOrigins() {
     const origins = new Map();
+    const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
     list.querySelectorAll(".sho-bento-post-actions").forEach(function (actions) {
       const rect = actions.getBoundingClientRect();
-      if (rect.width && rect.height) {
-        origins.set(actions, {
-          left: rect.left,
-          top: rect.top,
-          width: rect.width,
-          height: rect.height
-        });
-      }
+      // Match the card FLIP window: off-screen action groups are relocated
+      // immediately, but only nearby groups receive their own animation.
+      if (!rect.width || !rect.height ||
+          rect.bottom < -220 || rect.top > viewportHeight + 220) return;
+      origins.set(actions, {
+        left: rect.left,
+        top: rect.top,
+        width: rect.width,
+        height: rect.height
+      });
     });
     return origins;
   }
@@ -85,8 +88,10 @@
         : actions.getBoundingClientRect();
       destination.appendChild(actions);
       const target = actions.getBoundingClientRect();
-      if (reduceMotion || document.hidden || !start.width || !start.height ||
-          !target.width || !target.height) return;
+      const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
+      const nearViewport = start.top + start.height >= -220 && start.top <= viewportHeight + 220;
+      if (reduceMotion || document.hidden || !nearViewport ||
+          !start.width || !start.height || !target.width || !target.height) return;
 
       const dx = start.left - target.left;
       const dy = start.top - target.top;
