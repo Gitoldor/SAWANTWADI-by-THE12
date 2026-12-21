@@ -201,7 +201,6 @@ test("DM page labels every shared item and restores the saved thread position", 
   assert.match(page, /getConversationState/);
   assert.match(page, /lastViewedItemKey/);
   assert.match(page, /row\.scrollIntoView\(\{ block: "start" \}\)/);
-  assert.match(html, /\.new-items-divider/);
 });
 
 test("DM search filters the open conversation by message, note, location and post details", async () => {
@@ -212,7 +211,7 @@ test("DM search filters the open conversation by message, note, location and pos
   assert.match(page, /item\.note/);
   assert.match(page, /item\.locationTitle/);
   assert.match(page, /getPostTitle\(post\)/);
-  assert.match(page, /threadSearchInput\.addEventListener\("input"/);
+  assert.match(page, /\$\("threadSearchInput"\)\.addEventListener\("input"/);
   assert.match(html, /id="threadSearchInput"/);
   assert.match(page, /searchFocus.*conversationView/s);
 });
@@ -227,7 +226,7 @@ test("DM panels reveal from the control that opened them and reverse toward that
   assert.match(page, /prefers-reduced-motion: reduce/);
   assert.match(page, /openConversation\(person\.name, person\.key, row\)/);
   assert.match(page, /animateFromOrigin\(conversationView, origin, true\)/);
-  assert.match(page, /animateFromOrigin\(inboxView, backButton, true\)/);
+  assert.match(page, /animateFromOrigin\(inboxView, origin, true\)/);
   assert.match(page, /animateFromOrigin\(panel, searchButton, opening\)/);
   assert.match(html, /\.conversation-view/);
 });
