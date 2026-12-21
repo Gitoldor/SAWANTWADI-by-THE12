@@ -65,6 +65,21 @@ test("decorateUrl omits empty notes and invalid avatars", () => {
   assert.equal(result.searchParams.has("dm_note"), false);
 });
 
+test("decorateUrl does not attach a message when the sharer has no display name", () => {
+  const helper = loadHelper({ name: "", picture: "" });
+  const result = new URL(helper.decorateUrl(
+    "https://sawantwadi-by-the12.pages.dev/index.html?post=p42",
+    "This needs an attributed DM"
+  ));
+  assert.equal(result.searchParams.has("dm_note"), false);
+  assert.equal(result.searchParams.has("by"), false);
+});
+
+test("location sharing clears conflicting deep-link parameters before adding loc", async () => {
+  const source = await readFile(new URL("../map-location-share.js", import.meta.url), "utf8");
+  assert.match(source, /\['post','collection','notification','short','video','id','profile','server','loc'/);
+});
+
 test("every content share generator asks for a note and decorates its outgoing URL", async () => {
   const paths = [
     "Universal.js",
