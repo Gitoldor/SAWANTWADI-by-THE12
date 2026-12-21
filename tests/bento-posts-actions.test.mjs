@@ -45,6 +45,8 @@ test("each Bento card has one share/save action group that moves between its two
   assert.match(bento, /target\.left - cardAfter\.left/);
   assert.match(bento, /target\.top - cardAfter\.top/);
   assert.match(html, /\.sho-bento-post-caption-row/);
+  assert.match(html, /background:\s*rgba\(0,0,0,\.72\)/);
+  assert.match(html, /\.sho-bento-save-btn\.is-saved[\\s\\S]*?background:\s*rgba\(255,255,255,\.95\)/);
   assert.match(html, /\.sho-bento-post-media > \.sho-bento-post-actions/);
   assert.match(html, /prefers-reduced-motion:\s*reduce/);
 });
