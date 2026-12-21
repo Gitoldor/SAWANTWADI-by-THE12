@@ -57,6 +57,16 @@ test("collection and notification links are stored by sharer locally", () => {
   assert.deepEqual(items.map(item => item.type).sort(), ["collection", "notification"]);
 });
 
+test("shared post preview is plain and uses media-specific thumbnail proportions", async () => {
+  const page = await readFile(new URL("../share-activity-page.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("../share-activity.html", import.meta.url), "utf8");
+  assert.match(page, /post-preview-media--" \+ kind/);
+  assert.doesNotMatch(page, /post-preview-card|message-bubble/);
+  assert.match(html, /post-preview-media--short\{[^}]*aspect-ratio:9\/16/);
+  assert.match(html, /post-preview-media--long\{[^}]*aspect-ratio:16\/9/);
+  assert.match(html, /message-avatar\{width:52px;height:52px/);
+});
+
 test("links without a sharer name are ignored", () => {
   const h = harness("?post=post-42");
   assert.equal(h.api.list().length, 0);
