@@ -37,7 +37,9 @@ test("the recipient stores a custom note locally and removes it from map and pre
   assert.equal(preview.searchParams.has("by"), false);
   assert.equal(preview.searchParams.has("byAvatar"), false);
   assert.equal(h.replacements.length, 1);
-  assert.match(h.replacements[0], /^\/index\.html\?post=p42$/);
+  const visibleAddress = new URL(h.replacements[0], "https://sawantwadi-by-the12.pages.dev");
+  assert.equal(visibleAddress.searchParams.get("post"), "p42");
+  assert.equal(visibleAddress.searchParams.has("dm_note"), false);
 });
 
 test("different notes create separate entries while repeat opens of the same note deduplicate", () => {
