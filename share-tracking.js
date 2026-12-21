@@ -89,7 +89,7 @@
     createShareLink,
     recordCurrentVisit,
     list: () => request("list"),
-    detail: visitorEmail => request("detail", { visitorEmail })
+    detail: visitorKey => request("detail", { visitorKey })
   };
 
   // This script is loaded after google-login.js on map and saved pages.
