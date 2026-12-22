@@ -226,13 +226,13 @@ test("DM navigation uses a reversible shared-avatar transition instead of a circ
   assert.match(page, /function animateHeaderCopy\(title, subtitle\)/);
   assert.match(page, /function animateSearchPanel\(panel, button, opening\)/);
   assert.match(page, /function animateSearchIcon\(button, opening\)/);
-  assert.match(page, /cloneNode\(true\)/);
+  assert.doesNotMatch(page, /cloneNode\(true\)|position:\s*"fixed"/);
   assert.match(page, /dataset\.personKey/);
   assert.match(page, /animateSharedAvatar\(originElement/);
   assert.match(page, /animateSharedAvatar\(threadAvatar, returnAvatar\)/);
   assert.match(page, /animateViewTransition\(inboxView, conversationView, "forward"\)/);
   assert.match(page, /animateViewTransition\(conversationView, inboxView, "back"\)/);
-  assert.match(page, /animateMessageEntrance\(\$\("threadItems"\)\)/);
+  assert.match(page, /animateMessageEntrance\(\$\("threadItems"\)\)/);\n  assert.match(page, /querySelectorAll\("\.message-row"\)\)\.slice\(0, 3\)/);\n  const viewMotion = page.match(/function animateViewTransition\(fromView, toView, direction\) \{([\\s\\S]*?)\\n  \}\\n\\n  function animateHeaderCopy/)[1];\n  assert.doesNotMatch(viewMotion, /getBoundingClientRect|fromView\\.animate|position:/);\n  assert.match(viewMotion, /toView\\.animate/);\n  const searchMotion = page.match(/function animateSearchPanel\(panel, button, opening\) \{([\\s\\S]*?)\\n  \}\\n\\n  function safeUrl/)[1];\n  assert.doesNotMatch(searchMotion, /width:/);\n  assert.match(searchMotion, /scaleX/);
   assert.match(page, /prefers-reduced-motion: reduce/);
   assert.doesNotMatch(page, /clipPath|clip-path/);
   assert.match(html, /\.thread-search-box/);
