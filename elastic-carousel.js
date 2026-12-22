@@ -1,4 +1,4 @@
-/* Sho1re1 elastic map carousel cards — touch + pointer support. */
+/* Sho1re1 elastic map carousel cards — all-direction jelly drag. */
 (function () {
   'use strict';
   if (window.__shoElasticCarouselInstalled) return;
@@ -18,27 +18,32 @@
     active = { card: card, x: x, y: y, id: id, kind: kind, dragging: false };
     card.style.willChange = 'transform';
   }
-  function move(x, y, id, kind, event) {
+  function move(x, y, id, kind) {
     if (!active || active.id !== id || active.kind !== kind) return;
     var dx = x - active.x, dy = y - active.y;
     if (!active.dragging) {
-      if (Math.abs(dx) > 9 && Math.abs(dx) > Math.abs(dy)) { active = null; return; }
-      if (Math.abs(dy) < 5) return;
+      if (Math.hypot(dx, dy) < 5) return;
       active.dragging = true;
     }
-    if (event && event.cancelable) event.preventDefault();
+    active.dx = dx;
     active.dy = dy;
     if (!frame) frame = requestAnimationFrame(paint);
   }
   function paint() {
     frame = 0;
     if (!active || !active.dragging) return;
-    var pull = Math.max(-125, Math.min(125, active.dy));
-    var amount = Math.min(.16, Math.abs(pull) / 650);
-    var y = pull * .72;
-    var rotation = Math.max(-4.5, Math.min(4.5, pull * .035));
-    active.card.style.transform = 'translate3d(0,' + y + 'px,0) rotate(' +
-      rotation + 'deg) scale(' + (1 + amount) + ',' + (1 - amount * .78) + ')';
+    var dx = Math.max(-115, Math.min(115, active.dx));
+    var dy = Math.max(-115, Math.min(115, active.dy));
+    var distance = Math.hypot(dx, dy);
+    var amount = Math.min(.19, distance / 620);
+    var angle = Math.atan2(dy, dx);
+    var sx = 1 + amount * Math.cos(angle) * Math.cos(angle) -
+      amount * .72 * Math.sin(angle) * Math.sin(angle);
+    var sy = 1 + amount * Math.sin(angle) * Math.sin(angle) -
+      amount * .72 * Math.cos(angle) * Math.cos(angle);
+    var rotation = Math.max(-5, Math.min(5, (dx - dy) * .022));
+    active.card.style.transform = 'translate3d(' + dx * .62 + 'px,' +
+      dy * .62 + 'px,0) rotate(' + rotation + 'deg) scale(' + sx + ',' + sy + ')';
   }
   function finish(id, kind) {
     if (!active || (id != null && (active.id !== id || active.kind !== kind))) return;
@@ -46,7 +51,7 @@
     active = null;
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
-    card.style.transition = 'transform 620ms cubic-bezier(.16,1.65,.32,1)';
+    card.style.transition = 'transform 650ms cubic-bezier(.16,1.65,.32,1)';
     card.style.transform = '';
     var clean = function () {
       card.style.removeProperty('transition');
@@ -54,7 +59,7 @@
       card.removeEventListener('transitionend', clean);
     };
     card.addEventListener('transitionend', clean);
-    setTimeout(clean, 700);
+    setTimeout(clean, 720);
   }
 
   carousel.addEventListener('touchstart', function (e) {
@@ -67,11 +72,11 @@
     for (var i = 0; i < e.changedTouches.length; i++) {
       var t = e.changedTouches[i];
       if (t.identifier === active.id) {
-        move(t.clientX, t.clientY, t.identifier, 'touch', e);
+        move(t.clientX, t.clientY, t.identifier, 'touch');
         break;
       }
     }
-  }, { passive: false });
+  }, { passive: true });
   document.addEventListener('touchend', function (e) {
     if (!active || active.kind !== 'touch') return;
     for (var i = 0; i < e.changedTouches.length; i++)
@@ -87,8 +92,8 @@
   }, { passive: true });
   document.addEventListener('pointermove', function (e) {
     if (e.pointerType === 'touch') return;
-    move(e.clientX, e.clientY, e.pointerId, 'pointer', e);
-  }, { passive: false });
+    move(e.clientX, e.clientY, e.pointerId, 'pointer');
+  }, { passive: true });
   document.addEventListener('pointerup', function (e) {
     if (e.pointerType !== 'touch') finish(e.pointerId, 'pointer');
   }, { passive: true });
