@@ -70,11 +70,11 @@
     toView.classList.remove("hidden");
     if (motionReduced() || typeof toView.animate !== "function") return Promise.resolve();
 
-    const offsetY = direction === "forward" ? 7 : -5;
+    const offsetX = direction === "forward" ? 24 : -20;
     const animation = toView.animate([
-      { opacity: 0, transform: "translate3d(0," + offsetY + "px,0)" },
+      { opacity: 0, transform: "translate3d(" + offsetX + "px,0,0)" },
       { opacity: 1, transform: "translate3d(0,0,0)" }
-    ], { duration: 220, easing: "cubic-bezier(.2,.7,.25,1)" });
+    ], { duration: 210, easing: "cubic-bezier(.22,.72,.2,1)" });
     return animation.finished.catch(() => {});
   }
 
