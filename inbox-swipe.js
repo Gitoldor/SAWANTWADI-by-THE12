@@ -18,38 +18,61 @@
  function build(){
   if(overlay)return;
   overlay=document.createElement('div');overlay.id='s1-inbox-overlay';
-  frame=document.createElement('iframe');frame.id='s1-inbox-frame';frame.title='Sawantwadi Inbox';frame.src='./inbox.html';
-  overlay.appendChild(frame);document.body.appendChild(overlay);
+  frame=document.createElement('iframe');frame.id='s1-inbox-frame';frame.title='Sawantwadi Inbox';
+  /* Install the load handler BEFORE assigning src/inserting the frame: cached pages can load immediately. */
   frame.addEventListener('load',()=>{
    try{
     const doc=frame.contentDocument;
-    const edge=doc.createElement('div');
-    edge.id='s1-inbox-return-edge';
-    edge.setAttribute('aria-hidden','true');
-    edge.style.cssText='position:fixed;left:0;top:0;bottom:0;width:38px;z-index:2147483647;background:transparent;touch-action:pan-y;pointer-events:auto;';
-    doc.body.appendChild(edge);
-    let drag=null;
-    edge.addEventListener('pointerdown',e=>{
-     if(!e.isPrimary||e.button!==0)return;
-     drag={id:e.pointerId,x:e.clientX,y:e.clientY,axis:null};
-     try{edge.setPointerCapture(e.pointerId)}catch(_){}
-    });
-    edge.addEventListener('pointermove',e=>{
-     if(!drag||e.pointerId!==drag.id)return;
-     const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
-     if(!drag.axis&&Math.max(Math.abs(dx),Math.abs(dy))>7)drag.axis=Math.abs(dx)>Math.abs(dy)*1.1?'x':'y';
-     if(drag.axis==='x'&&e.cancelable)e.preventDefault();
-    });
-    edge.addEventListener('pointerup',e=>{
-     if(!drag||e.pointerId!==drag.id)return;
-     const d=drag;drag=null;
-     if(d.axis==='x'&&e.clientX-d.x>65)window.parent.postMessage({type:'sho1re1-inbox-swipe-close'},'*');
-    });
-    const cancel=()=>{drag=null};
-    edge.addEventListener('pointercancel',cancel);
-    edge.addEventListener('lostpointercapture',cancel);
+    if(!doc||!doc.body)return;
+    doc.documentElement.style.touchAction='pan-y';
+    doc.body.style.touchAction='pan-y';
+    let touch=null,mouse=null,closing=false;
+    const requestClose=()=>{
+     if(closing)return;
+     closing=true;
+     window.parent.postMessage({type:'sho1re1-inbox-swipe-close'},'*');
+     setTimeout(()=>{closing=false},700);
+    };
+    doc.addEventListener('touchstart',e=>{
+     if(touch||!e.touches||e.touches.length!==1)return;
+     const p=e.touches[0];
+     if(p.clientX>64)return;
+     touch={x:p.clientX,y:p.clientY,axis:null};
+    },{capture:true,passive:true});
+    doc.addEventListener('touchmove',e=>{
+     if(!touch||!e.touches||e.touches.length!==1)return;
+     const p=e.touches[0],dx=p.clientX-touch.x,dy=p.clientY-touch.y;
+     if(!touch.axis&&Math.max(Math.abs(dx),Math.abs(dy))>8)touch.axis=Math.abs(dx)>Math.abs(dy)*1.15?'x':'y';
+     if(touch.axis==='x'&&e.cancelable)e.preventDefault();
+    },{capture:true,passive:false});
+    doc.addEventListener('touchend',e=>{
+     if(!touch)return;
+     const t=touch;touch=null;
+     const p=e.changedTouches&&e.changedTouches[0];
+     if(p&&t.axis==='x'&&p.clientX-t.x>72&&Math.abs(p.clientX-t.x)>Math.abs(p.clientY-t.y)*1.2)requestClose();
+    },{capture:true,passive:true});
+    doc.addEventListener('touchcancel',()=>{touch=null},{capture:true,passive:true});
+    /* Mouse fallback for desktop testing; mobile uses the touch path above. */
+    doc.addEventListener('pointerdown',e=>{
+     if(e.pointerType==='touch'||!e.isPrimary||e.button!==0||e.clientX>64)return;
+     mouse={id:e.pointerId,x:e.clientX,y:e.clientY,axis:null};
+    },{capture:true,passive:true});
+    doc.addEventListener('pointermove',e=>{
+     if(!mouse||e.pointerId!==mouse.id)return;
+     const dx=e.clientX-mouse.x,dy=e.clientY-mouse.y;
+     if(!mouse.axis&&Math.max(Math.abs(dx),Math.abs(dy))>8)mouse.axis=Math.abs(dx)>Math.abs(dy)*1.15?'x':'y';
+     if(mouse.axis==='x'&&e.cancelable)e.preventDefault();
+    },{capture:true,passive:false});
+    doc.addEventListener('pointerup',e=>{
+     if(!mouse||e.pointerId!==mouse.id)return;
+     const m=mouse;mouse=null;
+     if(m.axis==='x'&&e.clientX-m.x>72)requestClose();
+    },{capture:true,passive:true});
+    doc.addEventListener('pointercancel',()=>{mouse=null},{capture:true,passive:true});
    }catch(_){/* Same-origin iframe normally permits gesture binding. */}
   });
+  frame.src='./inbox.html';
+  overlay.appendChild(frame);document.body.appendChild(overlay);
  }
  function paint(p){
   progress=Math.max(0,Math.min(1,p));
