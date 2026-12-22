@@ -58,83 +58,24 @@
   }
 
   function animateSharedAvatar(fromElement, toElement) {
-    if (!fromElement || !toElement || motionReduced() ||
-        typeof fromElement.cloneNode !== "function" || typeof fromElement.animate !== "function") return null;
-    const from = fromElement.getBoundingClientRect();
-    const to = toElement.getBoundingClientRect();
-    if (!from.width || !from.height || !to.width || !to.height) return null;
-
-    const clone = fromElement.cloneNode(true);
-    clone.removeAttribute("id");
-    clone.setAttribute("aria-hidden", "true");
-    Object.assign(clone.style, {
-      position: "fixed", left: from.left + "px", top: from.top + "px",
-      width: from.width + "px", height: from.height + "px", margin: "0",
-      zIndex: "40", pointerEvents: "none", transformOrigin: "top left",
-      borderRadius: "50%", overflow: "hidden", willChange: "transform"
-    });
-    document.body.appendChild(clone);
-
-    const fromOpacity = fromElement.style.opacity;
-    const toOpacity = toElement.style.opacity;
-    fromElement.style.opacity = "0";
-    toElement.style.opacity = "0";
-
-    const animation = clone.animate([
-      { transform: "translate3d(0,0,0) scale(1,1)" },
-      {
-        transform: "translate3d(" + (to.left - from.left) + "px," +
-          (to.top - from.top) + "px,0) scale(" +
-          (to.width / from.width) + "," + (to.height / from.height) + ")"
-      }
-    ], { duration: 440, easing: "cubic-bezier(.2,.78,.22,1)" });
-
-    const cleanup = () => {
-      clone.remove();
-      fromElement.style.opacity = fromOpacity;
-      toElement.style.opacity = toOpacity;
-    };
-    animation.addEventListener("finish", cleanup, { once: true });
-    animation.addEventListener("cancel", cleanup, { once: true });
-    return animation;
+    if (!toElement || motionReduced() || typeof toElement.animate !== "function") return null;
+    return toElement.animate([
+      { opacity: 0, transform: "translate3d(0,0,0) scale(.88)" },
+      { opacity: 1, transform: "translate3d(0,0,0) scale(1)" }
+    ], { duration: 170, easing: "cubic-bezier(.2,.75,.25,1)" });
   }
 
   function animateViewTransition(fromView, toView, direction) {
-    if (motionReduced() || typeof fromView.animate !== "function") {
-      fromView.classList.add("hidden");
-      toView.classList.remove("hidden");
-      return Promise.resolve();
-    }
-    const rect = fromView.getBoundingClientRect();
-    const savedStyle = {
-      position: fromView.style.position, top: fromView.style.top,
-      left: fromView.style.left, width: fromView.style.width,
-      height: fromView.style.height, margin: fromView.style.margin,
-      zIndex: fromView.style.zIndex, pointerEvents: fromView.style.pointerEvents
-    };
-    Object.assign(fromView.style, {
-      position: "fixed", top: rect.top + "px", left: rect.left + "px",
-      width: rect.width + "px", height: rect.height + "px",
-      margin: "0", zIndex: "4", pointerEvents: "none"
-    });
+    fromView.classList.add("hidden");
     toView.classList.remove("hidden");
+    if (motionReduced() || typeof toView.animate !== "function") return Promise.resolve();
 
-    const forward = direction === "forward";
-    const exitX = forward ? -18 : 18;
-    const enterX = forward ? 22 : -22;
-    const outgoing = fromView.animate([
-      { opacity: 1, transform: "translate3d(0,0,0) scale(1)" },
-      { opacity: 0, transform: "translate3d(" + exitX + "px,0,0) scale(.99)" }
-    ], { duration: 330, easing: "cubic-bezier(.4,0,.2,1)" });
-    const incoming = toView.animate([
-      { opacity: 0, transform: "translate3d(" + enterX + "px,0,0) scale(.99)" },
-      { opacity: 1, transform: "translate3d(0,0,0) scale(1)" }
-    ], { duration: 390, easing: "cubic-bezier(.18,.72,.2,1)" });
-
-    return Promise.all([outgoing.finished.catch(() => {}), incoming.finished.catch(() => {})]).then(() => {
-      fromView.classList.add("hidden");
-      Object.assign(fromView.style, savedStyle);
-    });
+    const offsetY = direction === "forward" ? 7 : -5;
+    const animation = toView.animate([
+      { opacity: 0, transform: "translate3d(0," + offsetY + "px,0)" },
+      { opacity: 1, transform: "translate3d(0,0,0)" }
+    ], { duration: 220, easing: "cubic-bezier(.2,.7,.25,1)" });
+    return animation.finished.catch(() => {});
   }
 
   function animateHeaderCopy(title, subtitle) {
@@ -164,13 +105,13 @@
 
   function animateMessageEntrance(container) {
     if (!container || motionReduced()) return;
-    Array.from(container.querySelectorAll(".message-row")).slice(0, 8).forEach((row, index) => {
+    Array.from(container.querySelectorAll(".message-row")).slice(0, 3).forEach((row, index) => {
       if (typeof row.animate !== "function") return;
       row.animate([
-        { opacity: 0, transform: "translate3d(0,12px,0) scale(.99)" },
-        { opacity: 1, transform: "translate3d(0,0,0) scale(1)" }
+        { opacity: 0, transform: "translate3d(0,8px,0)" },
+        { opacity: 1, transform: "translate3d(0,0,0)" }
       ], {
-        duration: 340, delay: Math.min(index, 6) * 34,
+        duration: 180, delay: index * 20,
         easing: "cubic-bezier(.2,.72,.22,1)"
       });
     });
@@ -212,52 +153,31 @@
 
   function animateSearchPanel(panel, button, opening) {
     const token = ++searchPanelToken;
-    const input = panel.querySelector("input");
-    if (opening) {
-      animateSearchIcon(button, true);
-      panel.classList.remove("hidden");
-      if (motionReduced() || typeof panel.animate !== "function") return null;
-      const fullWidth = panel.getBoundingClientRect().width;
-      panel.style.width = "52px";
-      panel.style.marginLeft = "auto";
-      panel.style.overflow = "hidden";
-      input.style.opacity = "0";
-      const animation = panel.animate([
-        { width: "52px", opacity: .82, transform: "translateY(-5px)" },
-        { width: fullWidth + "px", opacity: 1, transform: "translateY(0)" }
-      ], { duration: 330, easing: "cubic-bezier(.18,.75,.22,1)" });
-      animation.addEventListener("finish", () => {
-        if (token !== searchPanelToken) return;
-        panel.style.width = "";
-        panel.style.marginLeft = "";
-        panel.style.overflow = "";
-        input.style.opacity = "";
-      }, { once: true });
-      return animation;
-    }
+    animateSearchIcon(button, opening);
 
-    animateSearchIcon(button, false);
+    if (opening) panel.classList.remove("hidden");
     if (motionReduced() || typeof panel.animate !== "function") {
-      panel.classList.add("hidden");
+      if (!opening) panel.classList.add("hidden");
       return null;
     }
-    const fullWidth = panel.getBoundingClientRect().width;
-    panel.style.width = fullWidth + "px";
-    panel.style.marginLeft = "auto";
-    panel.style.overflow = "hidden";
-    input.style.opacity = "0";
-    const animation = panel.animate([
-      { width: fullWidth + "px", opacity: 1, transform: "translateY(0)" },
-      { width: "52px", opacity: .82, transform: "translateY(-4px)" }
-    ], { duration: 250, easing: "cubic-bezier(.4,0,.2,1)" });
-    animation.addEventListener("finish", () => {
-      if (token !== searchPanelToken) return;
-      panel.classList.add("hidden");
-      panel.style.width = "";
-      panel.style.marginLeft = "";
-      panel.style.overflow = "";
-      input.style.opacity = "";
-    }, { once: true });
+
+    const animation = panel.animate(
+      opening
+        ? [
+            { opacity: 0, transform: "translate3d(0,-3px,0) scaleX(.96)" },
+            { opacity: 1, transform: "translate3d(0,0,0) scaleX(1)" }
+          ]
+        : [
+            { opacity: 1, transform: "translate3d(0,0,0) scaleX(1)" },
+            { opacity: 0, transform: "translate3d(0,-2px,0) scaleX(.96)" }
+          ],
+      { duration: 180, easing: "cubic-bezier(.2,.7,.25,1)" }
+    );
+    if (!opening) {
+      animation.addEventListener("finish", () => {
+        if (token === searchPanelToken) panel.classList.add("hidden");
+      }, { once: true });
+    }
     return animation;
   }
 
