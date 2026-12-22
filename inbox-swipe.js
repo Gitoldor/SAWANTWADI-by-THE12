@@ -72,7 +72,15 @@
    }catch(_){/* Same-origin iframe normally permits gesture binding. */}
   });
   frame.src='./inbox.html';
-  overlay.appendChild(frame);document.body.appendChild(overlay);
+  /* A real parent-document edge surface is required: touch events inside an
+     iframe do not reach the map document's gesture controller. */
+  const returnEdge=document.createElement('div');
+  returnEdge.id='s1-inbox-parent-return-edge';
+  returnEdge.setAttribute('aria-label','Swipe right to return to map');
+  returnEdge.style.cssText='position:absolute;left:0;top:0;width:64px;height:100%;z-index:2147483647;background:transparent;touch-action:pan-y;-webkit-user-select:none;user-select:none;';
+  overlay.appendChild(frame);
+  overlay.appendChild(returnEdge);
+  document.body.appendChild(overlay);
  }
  function paint(p){
   progress=Math.max(0,Math.min(1,p));
