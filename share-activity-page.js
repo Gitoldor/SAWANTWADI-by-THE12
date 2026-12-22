@@ -779,7 +779,6 @@
       loadContentFeed().then(() => {
         if (activeKey !== key || !activeName) return;
         renderConversationItems(filterConversationItems(conversationItems, $("threadSearchInput").value));
-        animateMessageEntrance($("threadItems"));
         requestAnimationFrame(scrollToTarget);
       });
     }
