@@ -16,10 +16,10 @@
 
 /* Carousel controls: change these values to set its size and how many cards are visible.
    36.6% shows about 2 full cards plus 60% of the third on this page width. */
-:root{--story-card-width:36.6%;--story-card-height:214px;--story-card-radius:42px;--story-gap:13px}
+:root{--story-card-width:36.6%;--story-card-radius:42px;--story-gap:13px}
 .stories{display:flex;gap:var(--story-gap);overflow-x:auto;scrollbar-width:none;padding:0 0 20px;scroll-snap-type:x mandatory;margin:0}
 .stories::-webkit-scrollbar{display:none}
-.story{position:relative;display:block;flex:0 0 var(--story-card-width);height:var(--story-card-height);border-radius:var(--story-card-radius);overflow:hidden;background:#eee;scroll-snap-align:start;color:#080808;text-decoration:none}
+.story{position:relative;display:block;flex:0 0 var(--story-card-width);aspect-ratio:1/1;height:auto;border-radius:var(--story-card-radius);overflow:hidden;background:#eee;scroll-snap-align:start;color:#080808;text-decoration:none}
 .story img{width:100%;height:100%;object-fit:cover;display:block}
 .inbox-title{font-size:43px;font-weight:900;letter-spacing:-2px;line-height:1.1;margin:42px 0 20px;text-decoration:underline;text-decoration-thickness:4px;text-underline-offset:6px}
 .filters{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:0 0 22px}
