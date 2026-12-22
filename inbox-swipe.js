@@ -23,10 +23,23 @@
   frame.addEventListener('load',()=>{
    try{
     const doc=frame.contentDocument;let touch=null;
-    doc.addEventListener('pointerdown',e=>{if(!e.isPrimary||e.clientX>96)return;touch={x:e.clientX,y:e.clientY,id:e.pointerId,axis:null};},{capture:true,passive:true});
-    doc.addEventListener('pointermove',e=>{if(!touch||e.pointerId!==touch.id)return;const dx=e.clientX-touch.x,dy=e.clientY-touch.y;if(!touch.axis&&Math.max(Math.abs(dx),Math.abs(dy))>7)touch.axis=Math.abs(dx)>Math.abs(dy)*1.15?'x':'y';if(touch.axis==='x'&&e.cancelable)e.preventDefault();},{capture:true,passive:false});
-    const end=e=>{if(!touch||e.pointerId!==touch.id)return;const t=touch;touch=null;if(t.axis==='x'&&e.clientX-t.x>Math.min(90,window.innerWidth*.18))window.parent.postMessage({type:'sho1re1-inbox-swipe-close'},'*');};
-    doc.addEventListener('pointerup',end,{capture:true,passive:true});doc.addEventListener('pointercancel',()=>{touch=null;},{capture:true,passive:true});
+    doc.documentElement.style.touchAction='pan-y';
+    doc.body.style.touchAction='pan-y';
+    doc.addEventListener('touchstart',e=>{
+     const p=e.touches[0];if(!p||p.clientX>84)return;
+     touch={x:p.clientX,y:p.clientY,axis:null};
+    },{capture:true,passive:true});
+    doc.addEventListener('touchmove',e=>{
+     if(!touch)return;const p=e.touches[0];if(!p)return;
+     const dx=p.clientX-touch.x,dy=p.clientY-touch.y;
+     if(!touch.axis&&Math.max(Math.abs(dx),Math.abs(dy))>8)touch.axis=Math.abs(dx)>Math.abs(dy)*1.15?'x':'y';
+     if(touch.axis==='x'&&e.cancelable)e.preventDefault();
+    },{capture:true,passive:false});
+    doc.addEventListener('touchend',e=>{
+     if(!touch)return;const t=touch;touch=null;const p=e.changedTouches[0];
+     if(p&&t.axis==='x'&&p.clientX-t.x>80)window.parent.postMessage({type:'sho1re1-inbox-swipe-close'},'*');
+    },{capture:true,passive:true});
+    doc.addEventListener('touchcancel',()=>{touch=null;},{capture:true,passive:true});
    }catch(_){/* Same-origin iframe normally permits gesture binding. */}
   });
  }
