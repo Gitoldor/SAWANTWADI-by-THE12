@@ -6,15 +6,15 @@
  let start=null,overlay=null,frame=null,progress=0;
  const style=document.createElement('style');
  style.textContent=`
-  body > :not(#s1-inbox-overlay){transition:transform .58s cubic-bezier(.22,.72,.18,1)}
-  body > :not(#s1-inbox-overlay){transform:translate3d(var(--s1-page-x,0px),0,0)}
-  body.s1-inbox-dragging > :not(#s1-inbox-overlay){transition:none!important}
+  body > :not(#s1-inbox-overlay):not(.left-drawer){transition:transform .58s cubic-bezier(.22,.72,.18,1)}
+  body > :not(#s1-inbox-overlay):not(.left-drawer){transform:translate3d(var(--s1-page-x,0px),0,0)}
+  body.s1-inbox-dragging > :not(#s1-inbox-overlay):not(.left-drawer){transition:none!important}
   #s1-inbox-overlay{position:fixed;inset:0 auto 0 0;width:100vw;height:100dvh;z-index:2147483000;background:#fff;transform:translate3d(var(--s1-inbox-x,100vw),0,0);visibility:hidden;transition:transform .58s cubic-bezier(.22,.72,.18,1),visibility .58s;will-change:transform;overflow:hidden}
   #s1-inbox-overlay.open{visibility:visible}
   body.s1-inbox-dragging #s1-inbox-overlay{transition:none!important;visibility:visible}
   #s1-inbox-frame{width:100%;height:100%;border:0;display:block;background:#fff}
   #s1-inbox-close{position:absolute;z-index:2;top:calc(env(safe-area-inset-top) + 8px);right:14px;width:38px;height:38px;border:0;border-radius:50%;background:#ffffffdf;color:#111;font:400 27px/1 Inter,system-ui;box-shadow:0 2px 12px #00000012}
-  @media(prefers-reduced-motion:reduce){body > :not(#s1-inbox-overlay),#s1-inbox-overlay{transition-duration:.01ms}}
+  @media(prefers-reduced-motion:reduce){body > :not(#s1-inbox-overlay):not(.left-drawer),#s1-inbox-overlay{transition-duration:.01ms}}
  `;
  document.head.appendChild(style);
  function build(){
