@@ -6,8 +6,8 @@
  let start=null,overlay=null,frame=null;
  const style=document.createElement('style');
  style.textContent=`
-  #appWrapper{transition:transform .68s cubic-bezier(.22,.72,.18,1)}
-  body.sho1re1-inbox-open #appWrapper{transform:translate3d(-100vw,0,0)!important;will-change:transform}
+  body > :not(#s1-inbox-overlay){transition:transform .68s cubic-bezier(.22,.72,.18,1)}
+  body.sho1re1-inbox-open > :not(#s1-inbox-overlay){transform:translate3d(-100vw,0,0)!important;will-change:transform}
   #s1-inbox-overlay{position:fixed;inset:0 0 0 100vw;width:100vw;height:100dvh;z-index:2147483000;background:#fff;transform:translate3d(0,0,0);visibility:hidden;transition:transform .68s cubic-bezier(.22,.72,.18,1),visibility .68s;will-change:transform;overflow:hidden}
   #s1-inbox-overlay.open{transform:translate3d(-100vw,0,0);visibility:visible}
   #s1-inbox-frame{width:100%;height:100%;border:0;display:block;background:#fff}
