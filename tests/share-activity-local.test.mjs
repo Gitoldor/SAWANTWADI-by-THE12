@@ -237,6 +237,8 @@ test("DM navigation uses lightweight compositor-only transitions on low-end devi
   const viewMotion = page.match(/function animateViewTransition\(fromView, toView, direction\) \{([\s\S]*?)\n  \}\n\n  function animateHeaderCopy/)[1];
   assert.doesNotMatch(viewMotion, /getBoundingClientRect|fromView\.animate|position:/);
   assert.match(viewMotion, /toView\.animate/);
+  assert.match(viewMotion, /offsetX = direction === "forward" \? 24 : -20/);
+  assert.match(viewMotion, /translate3d\(" \+ offsetX \+ "px,0,0\)/);
   const searchMotion = page.match(/function animateSearchPanel\(panel, button, opening\) \{([\s\S]*?)\n  \}\n\n  function safeUrl/)[1];
   assert.doesNotMatch(searchMotion, /width:/);
   assert.match(searchMotion, /scaleX/);
