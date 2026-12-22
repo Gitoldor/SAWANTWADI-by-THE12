@@ -78,5 +78,9 @@
 <script>
 (()=>{'use strict';const buttons=[...document.querySelectorAll('.filter')],posts=[...document.querySelectorAll('.post')],empty=document.getElementById('empty');buttons.forEach(b=>b.addEventListener('click',()=>{buttons.forEach(x=>x.classList.toggle('active',x===b));let n=0;posts.forEach(p=>{const show=b.dataset.filter==='all'||p.dataset.category.split(' ').includes(b.dataset.filter);p.hidden=!show;if(show)n++});empty.style.display=n?'none':'block'}));})();
 </script>
+
+<script src="./pro-access.js?v=20261130identity1" defer></script>
+<script src="./google-login.js?v=20261218persist1" defer></script>
+<script src="./studio-swipe.js" defer></script>
 </body>
 </html>
