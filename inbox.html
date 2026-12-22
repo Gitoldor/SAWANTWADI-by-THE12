@@ -14,6 +14,9 @@
 
 .section{padding:calc(env(safe-area-inset-top) + 12px) 15px 0}
 
+.inbox-hero{width:calc(100% + 30px);aspect-ratio:16/9;margin:calc(-1 * (env(safe-area-inset-top) + 12px)) -15px 18px;overflow:hidden;background:#e8e8e8}
+.inbox-hero img{display:block;width:100%;height:100%;object-fit:cover}
+
 /* Carousel controls: increase --story-card-width to make the square cards larger. */
 :root{--story-card-width:60%;--story-card-radius:42px;--story-gap:13px}
 .stories{display:flex;gap:var(--story-gap);overflow-x:auto;scrollbar-width:none;padding:0 0 20px;scroll-snap-type:x mandatory;margin:0}
@@ -44,6 +47,7 @@
 <main class="page">
 
 <section class="section">
+  <div class="inbox-hero" aria-label="Featured photo"><img src="https://images.unsplash.com/photo-1500375592092-40eb2168fd21?auto=format&fit=crop&w=1200&q=88" alt=""></div>
   <div class="stories" aria-label="Featured images">
     <a class="story" href="news.html"><img src="https://images.unsplash.com/photo-1500375592092-40eb2168fd21?auto=format&fit=crop&w=600&q=85" alt=""></a>
     <a class="story" href="news.html"><img src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=600&q=85" alt=""></a>
