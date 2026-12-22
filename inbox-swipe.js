@@ -35,10 +35,19 @@
   if(progress>0.001)build();
   if(overlay)overlay.classList.toggle('open',progress>0.001);
  }
+ function restoreExploreBar(){
+  if(!exploreBar||!exploreParent)return;
+  if(exploreNext&&exploreNext.parentNode===exploreParent)exploreParent.insertBefore(exploreBar,exploreNext);
+  else exploreParent.appendChild(exploreBar);
+ }
  function settle(open){
   document.body.classList.remove('s1-inbox-dragging');
   if(open){build();document.body.classList.add('sho1re1-inbox-open');paint(1)}
-  else{document.body.classList.remove('sho1re1-inbox-open');paint(0)}
+  else{
+   document.body.classList.remove('sho1re1-inbox-open');
+   paint(0);
+   restoreExploreBar();
+  }
  }
  function openInbox(){settle(true)}
  function closeInbox(){if(overlay||progress>0)settle(false)}
