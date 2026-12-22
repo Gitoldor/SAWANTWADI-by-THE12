@@ -3,30 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#222">
+<meta name="theme-color" content="#fff">
 <title>Sawantwadi · Inbox</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Inter,Arial,sans-serif;color:#090a09;-webkit-tap-highlight-color:transparent}body{background:#30302f;overflow-x:hidden;padding:0 0 env(safe-area-inset-bottom)}
-.page{position:relative;width:min(100%,560px);min-height:100vh;margin:auto;overflow:hidden;background:#f8f8f7;isolation:isolate}
-.backdrop{position:absolute;z-index:-2;inset:0 0 auto;height:790px;background-image:linear-gradient(180deg,rgba(12,12,12,.92) 0%,rgba(22,22,22,.66) 17%,rgba(255,255,255,.06) 54%,#fff 100%),url('https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=1000&q=85');background-size:cover;background-position:center 22%;filter:none}
-.topbar{height:162px;padding:calc(env(safe-area-inset-top) + 17px) 18px 0;display:flex;align-items:flex-start;justify-content:space-between;position:relative}
-.wordmark{font-family:Anton,Impact,sans-serif;font-size:clamp(42px,12vw,66px);line-height:.98;letter-spacing:1px;color:#090909;text-shadow:0 1px 1px rgba(255,255,255,.15);white-space:nowrap;max-width:calc(100% - 105px);overflow:hidden}
-.header-actions{display:flex;align-items:flex-start;gap:10px;padding-top:8px}
-.circle{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.9);border:0;color:#111;text-decoration:none;overflow:hidden}
-.circle svg{width:25px;height:25px;stroke:#111;fill:none;stroke-width:2;stroke-linecap:round}
-.profile{width:58px;height:58px;background:#ddd;object-fit:cover;border:2px solid rgba(255,255,255,.75)}
-.inbox-link{position:absolute;right:20px;top:calc(env(safe-area-inset-top) + 76px);font-size:11px;font-weight:700;color:#171717;text-decoration:none}
-.section{padding:0 15px}
-.updates-title{display:inline-block;font-size:33px;font-weight:900;letter-spacing:-1.6px;line-height:1.05;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px;background:#fff;border-radius:40px;padding:11px 18px 12px;margin:148px 0 16px}
-.stories{display:flex;gap:13px;overflow-x:auto;scrollbar-width:none;padding:0 0 20px;scroll-snap-type:x mandatory}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Inter,Arial,sans-serif;color:#090a09;-webkit-tap-highlight-color:transparent}body{background:#fff;overflow-x:hidden;padding:0 0 env(safe-area-inset-bottom)}
+.page{position:relative;width:min(100%,560px);min-height:100vh;margin:auto;overflow:hidden;background:#fff;isolation:isolate}
+
+
+.section{padding:calc(env(safe-area-inset-top) + 12px) 15px 0}
+
+/* Carousel controls: change these values to set its size and how many cards are visible.
+   36.6% shows about 2 full cards plus 60% of the third on this page width. */
+:root{--story-card-width:36.6%;--story-card-height:214px;--story-card-radius:42px;--story-gap:13px}
+.stories{display:flex;gap:var(--story-gap);overflow-x:auto;scrollbar-width:none;padding:0 0 20px;scroll-snap-type:x mandatory;margin:0}
 .stories::-webkit-scrollbar{display:none}
-.story{position:relative;flex:0 0 214px;height:214px;border-radius:48px;overflow:hidden;background:#aaa;scroll-snap-align:start;color:#080808;text-decoration:none}
+.story{position:relative;display:block;flex:0 0 var(--story-card-width);height:var(--story-card-height);border-radius:var(--story-card-radius);overflow:hidden;background:#eee;scroll-snap-align:start;color:#080808;text-decoration:none}
 .story img{width:100%;height:100%;object-fit:cover;display:block}
-.story:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.04),transparent 45%,rgba(0,0,0,.12))}
-.story-top{position:absolute;z-index:1;left:10px;top:11px;max-width:calc(100% - 20px);background:#fff;border-radius:30px;padding:7px 13px;font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.story-bottom{position:absolute;z-index:1;bottom:-1px;left:50%;transform:translateX(-50%);background:#fff;border-radius:30px 30px 0 0;padding:8px 20px 7px;font-size:13px;font-weight:800;white-space:nowrap}
 .inbox-title{font-size:43px;font-weight:900;letter-spacing:-2px;line-height:1.1;margin:42px 0 20px;text-decoration:underline;text-decoration-thickness:4px;text-underline-offset:6px}
 .filters{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:0 0 22px}
 .filters::-webkit-scrollbar{display:none}
@@ -43,31 +37,19 @@
 .post-actions{display:flex;gap:12px;margin-top:7px}
 .post-actions button{border:0;background:transparent;color:#888;padding:0;font:600 10px Inter}
 .empty{display:none;text-align:center;padding:30px 10px;color:#888;font-size:13px;background:#fff}
-@media(max-width:380px){.story{flex-basis:190px;height:190px;border-radius:42px}.post-image{width:116px;height:116px;flex-basis:116px;border-radius:31px}.post{gap:15px;min-height:155px}.username{font-size:23px}.caption{font-size:15px}.updates-title{margin-top:125px}}
+@media(max-width:380px){.post-image{width:116px;height:116px;flex-basis:116px;border-radius:31px}.post{gap:15px;min-height:155px}.username{font-size:23px}.caption{font-size:15px}}
 
-/* Raise the horizontal update cards closer to their heading. */
-.stories{transform:translateY(-42px);margin-bottom:-42px}
-@media(max-width:380px){.stories{transform:translateY(-38px);margin-bottom:-38px}}
 </style>
 </head>
 <body>
 <main class="page">
-<div class="backdrop" aria-hidden="true"></div>
-<header class="topbar">
-  <a class="wordmark" href="index.html">sawantwadi</a>
-  <div class="header-actions">
-    <a class="circle" href="explore.html" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></a>
-    <a href="account.html" aria-label="Profile"><img class="circle profile" src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=120&q=80" alt=""></a>
-  </div>
-  <a class="inbox-link" href="#inbox">inbox</a>
-</header>
+
 <section class="section">
-  <h1 class="updates-title">updates</h1>
-  <div class="stories">
-    <a class="story" href="news.html"><img src="https://images.unsplash.com/photo-1500375592092-40eb2168fd21?auto=format&fit=crop&w=600&q=85" alt=""><span class="story-top">New 450GS is out</span><span class="story-bottom">Bike 1</span></a>
-    <a class="story" href="news.html"><img src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=600&q=85" alt=""><span class="story-top">New 450GS is out</span><span class="story-bottom">Bike 2</span></a>
-    <a class="story" href="news.html"><img src="https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=600&q=85" alt=""><span class="story-top">Latest update</span><span class="story-bottom">Local</span></a>
-    <a class="story" href="news.html"><img src="https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=600&q=85" alt=""><span class="story-top">Around Sawantwadi</span><span class="story-bottom">Places</span></a>
+  <div class="stories" aria-label="Featured images">
+    <a class="story" href="news.html"><img src="https://images.unsplash.com/photo-1500375592092-40eb2168fd21?auto=format&fit=crop&w=600&q=85" alt=""></a>
+    <a class="story" href="news.html"><img src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=600&q=85" alt=""></a>
+    <a class="story" href="news.html"><img src="https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=600&q=85" alt=""></a>
+    <a class="story" href="news.html"><img src="https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=600&q=85" alt=""></a>
   </div>
   <h2 class="inbox-title" id="inbox">Inbox</h2>
   <nav class="filters" aria-label="Filter posts">
