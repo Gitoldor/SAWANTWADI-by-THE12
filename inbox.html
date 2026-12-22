@@ -79,5 +79,6 @@
 (()=>{'use strict';const buttons=[...document.querySelectorAll('.filter')],posts=[...document.querySelectorAll('.post')],empty=document.getElementById('empty');buttons.forEach(b=>b.addEventListener('click',()=>{buttons.forEach(x=>x.classList.toggle('active',x===b));let n=0;posts.forEach(p=>{const show=b.dataset.filter==='all'||p.dataset.category.split(' ').includes(b.dataset.filter);p.hidden=!show;if(show)n++});empty.style.display=n?'none':'block'}));})();
 </script>
 
+<script src="./inbox-explore.js?v=20261223ownbar1" defer></script>
 </body>
 </html>
