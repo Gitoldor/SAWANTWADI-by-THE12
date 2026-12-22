@@ -217,7 +217,7 @@ test("DM search filters the open conversation by message, note, location and pos
 });
 
 
-test("DM navigation uses a reversible shared-avatar transition instead of a circular reveal", async () => {
+test("DM navigation uses lightweight compositor-only transitions on low-end devices", async () => {
   const page = await readFile(new URL("../share-activity-page.js", import.meta.url), "utf8");
   const html = await readFile(new URL("../share-activity.html", import.meta.url), "utf8");
   assert.match(page, /function animateSharedAvatar\(fromElement, toElement\)/);
@@ -232,7 +232,14 @@ test("DM navigation uses a reversible shared-avatar transition instead of a circ
   assert.match(page, /animateSharedAvatar\(threadAvatar, returnAvatar\)/);
   assert.match(page, /animateViewTransition\(inboxView, conversationView, "forward"\)/);
   assert.match(page, /animateViewTransition\(conversationView, inboxView, "back"\)/);
-  assert.match(page, /animateMessageEntrance\(\$\("threadItems"\)\)/);\n  assert.match(page, /querySelectorAll\("\.message-row"\)\)\.slice\(0, 3\)/);\n  const viewMotion = page.match(/function animateViewTransition\(fromView, toView, direction\) \{([\\s\\S]*?)\\n  \}\\n\\n  function animateHeaderCopy/)[1];\n  assert.doesNotMatch(viewMotion, /getBoundingClientRect|fromView\\.animate|position:/);\n  assert.match(viewMotion, /toView\\.animate/);\n  const searchMotion = page.match(/function animateSearchPanel\(panel, button, opening\) \{([\\s\\S]*?)\\n  \}\\n\\n  function safeUrl/)[1];\n  assert.doesNotMatch(searchMotion, /width:/);\n  assert.match(searchMotion, /scaleX/);
+  assert.match(page, /animateMessageEntrance\(\$\("threadItems"\)\)/);
+  assert.match(page, /querySelectorAll\("\.message-row"\)\)\.slice\(0, 3\)/);
+  const viewMotion = page.match(/function animateViewTransition\(fromView, toView, direction\) \{([\s\S]*?)\n  \}\n\n  function animateHeaderCopy/)[1];
+  assert.doesNotMatch(viewMotion, /getBoundingClientRect|fromView\.animate|position:/);
+  assert.match(viewMotion, /toView\.animate/);
+  const searchMotion = page.match(/function animateSearchPanel\(panel, button, opening\) \{([\s\S]*?)\n  \}\n\n  function safeUrl/)[1];
+  assert.doesNotMatch(searchMotion, /width:/);
+  assert.match(searchMotion, /scaleX/);
   assert.match(page, /prefers-reduced-motion: reduce/);
   assert.doesNotMatch(page, /clipPath|clip-path/);
   assert.match(html, /\.thread-search-box/);
