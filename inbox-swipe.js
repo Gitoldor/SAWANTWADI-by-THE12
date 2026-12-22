@@ -12,16 +12,23 @@
   #s1-inbox-overlay{position:fixed;inset:0 auto 0 0;width:100vw;height:100dvh;z-index:2147483000;background:#fff;transform:translate3d(var(--s1-inbox-x,100vw),0,0);visibility:hidden;transition:transform .58s cubic-bezier(.22,.72,.18,1),visibility .58s;will-change:transform;overflow:hidden}
   #s1-inbox-overlay.open{visibility:visible}
   body.s1-inbox-dragging #s1-inbox-overlay{transition:none!important;visibility:visible}
-  #s1-inbox-frame{width:100%;height:100%;border:0;display:block;background:#fff}\n  #s1-inbox-close{position:absolute;z-index:2;top:calc(env(safe-area-inset-top) + 8px);right:14px;width:38px;height:38px;border:0;border-radius:50%;background:#ffffffdf;color:#111;font:400 27px/1 Inter,system-ui;box-shadow:0 2px 12px #00000012}
-  @media(prefers-reduced-motion:reduce){body > :not(#s1-inbox-overlay):not(.left-drawer),#s1-inbox-overlay{transition-duration:.01ms}}
+  #s1-inbox-frame{width:100%;height:100%;border:0;display:block;background:#fff}\n  @media(prefers-reduced-motion:reduce){body > :not(#s1-inbox-overlay):not(.left-drawer),#s1-inbox-overlay{transition-duration:.01ms}}
  `;
  document.head.appendChild(style);
  function build(){
   if(overlay)return;
   overlay=document.createElement('div');overlay.id='s1-inbox-overlay';
   frame=document.createElement('iframe');frame.id='s1-inbox-frame';frame.title='Sawantwadi Inbox';frame.src='./inbox.html';
-  const close=document.createElement('button');close.id='s1-inbox-close';close.type='button';close.setAttribute('aria-label','Close Inbox');close.textContent='×';close.addEventListener('click',closeInbox);
-  overlay.appendChild(frame);overlay.appendChild(close);document.body.appendChild(overlay);
+  overlay.appendChild(frame);document.body.appendChild(overlay);
+  frame.addEventListener('load',()=>{
+   try{
+    const doc=frame.contentDocument;let touch=null;
+    doc.addEventListener('pointerdown',e=>{if(!e.isPrimary||e.clientX>96)return;touch={x:e.clientX,y:e.clientY,id:e.pointerId,axis:null};},{capture:true,passive:true});
+    doc.addEventListener('pointermove',e=>{if(!touch||e.pointerId!==touch.id)return;const dx=e.clientX-touch.x,dy=e.clientY-touch.y;if(!touch.axis&&Math.max(Math.abs(dx),Math.abs(dy))>7)touch.axis=Math.abs(dx)>Math.abs(dy)*1.15?'x':'y';if(touch.axis==='x'&&e.cancelable)e.preventDefault();},{capture:true,passive:false});
+    const end=e=>{if(!touch||e.pointerId!==touch.id)return;const t=touch;touch=null;if(t.axis==='x'&&e.clientX-t.x>Math.min(90,window.innerWidth*.18))window.parent.postMessage({type:'sho1re1-inbox-swipe-close'},'*');};
+    doc.addEventListener('pointerup',end,{capture:true,passive:true});doc.addEventListener('pointercancel',()=>{touch=null;},{capture:true,passive:true});
+   }catch(_){/* Same-origin iframe normally permits gesture binding. */}
+  });
  }
  function paint(p){
   progress=Math.max(0,Math.min(1,p));
@@ -80,5 +87,6 @@
  }
  document.addEventListener('pointerup',e=>finish(e,false),{capture:true,passive:true});
  document.addEventListener('pointercancel',e=>finish(e,true),{capture:true,passive:true});
+ window.addEventListener('message',e=>{if(e.source===frame?.contentWindow&&e.data?.type==='sho1re1-inbox-swipe-close')closeInbox()});
  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeInbox()});
 })();
