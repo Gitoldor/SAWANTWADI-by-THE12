@@ -45,7 +45,11 @@
   if(isOpen){if(e.clientX>96)return}
   else{
    if(e.clientX<window.innerWidth-96)return;
-   if(e.target.closest('button,a,input,textarea,select,.leaflet-control,.leaflet-marker-icon,.leaflet-popup'))return;
+   /* The Explore/search bar is not a swipe launch area. */
+   if(e.target.closest('#filterContainer,.filter-container,.search-chip-wrapper,.search-chip-input,.search-toggle-btn'))return;
+   /* Multiplayer and AI controls remain valid swipe-start areas and travel with the page. */
+   const allowedControl=e.target.closest('.s1trigger,.sho1re1-ai-button,[data-multiplayer-button],[data-ai-button]');
+   if(!allowedControl&&e.target.closest('button,a,input,textarea,select,.leaflet-control,.leaflet-marker-icon,.leaflet-popup'))return;
   }
   /* Keep the map's own left-edge drawer gesture from claiming Inbox's return swipe. */
   e.stopPropagation();
