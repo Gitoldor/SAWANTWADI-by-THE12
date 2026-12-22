@@ -47,6 +47,8 @@
    if(e.clientX<window.innerWidth-96)return;
    if(e.target.closest('button,a,input,textarea,select,.leaflet-control,.leaflet-marker-icon,.leaflet-popup'))return;
   }
+  /* Keep the map's own left-edge drawer gesture from claiming Inbox's return swipe. */
+  e.stopPropagation();
   start={x:e.clientX,y:e.clientY,lastX:e.clientX,lastT:performance.now(),velocity:0,id:e.pointerId,wasOpen:isOpen,axis:null};
  },{capture:true,passive:true});
  document.addEventListener('pointermove',e=>{
