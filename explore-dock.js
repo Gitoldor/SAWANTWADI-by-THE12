@@ -446,6 +446,10 @@
     const width = baseWidth + (maxWidth - baseWidth) * p;
 
     if (p <= 0.001) {
+      root.style.removeProperty("left");
+      root.style.removeProperty("right");
+      root.style.removeProperty("margin-left");
+      root.style.removeProperty("transform");
       [root, wrapper, bar, inner].forEach(el => {
         el.style.removeProperty("width");
         el.style.removeProperty("height");
@@ -457,6 +461,12 @@
       inner.style.removeProperty("-webkit-backdrop-filter");
       inner.style.removeProperty("box-shadow");
     } else {
+      // Keep the dock anchored to the viewport centre while its width changes.
+      // Do not inherit horizontal offsets from the moving carousel/map layers.
+      root.style.left = "50%";
+      root.style.right = "auto";
+      root.style.marginLeft = "0";
+      root.style.transform = "translate3d(-50%,0,0)";
       const widthValue = width.toFixed(2) + "px";
       const dockHeight = (55 + 7*p).toFixed(2) + "px";
       [root, wrapper, bar, inner].forEach(el => el.style.height = dockHeight);
@@ -506,18 +516,19 @@
       const targetLeft = dockRect.left + (dockRect.width - targetWidth) / 2;
       const targetTop = dockRect.top - 65;
       const searchWidth = sourceRect.width + (targetWidth - sourceRect.width) * reveal;
-      const searchLeft = sourceRect.left + (targetLeft - sourceRect.left) * reveal;
       const searchTop = sourceRect.top + (targetTop - sourceRect.top) * reveal;
 
       floatingSearch.style.position = "fixed";
-      floatingSearch.style.left = searchLeft.toFixed(2) + "px";
+      // Grow around the viewport centre instead of interpolating a drifting
+      // left edge from a moving carousel coordinate.
+      floatingSearch.style.left = "50%";
       floatingSearch.style.top = searchTop.toFixed(2) + "px";
       floatingSearch.style.bottom = "auto";
       floatingSearch.style.width = Math.max(1, searchWidth).toFixed(2) + "px";
       floatingSearch.style.height = "55px";
       floatingSearch.style.maxWidth = "calc(100vw - 24px)";
       floatingSearch.style.transform =
-        "translate3d(0,0,0) scale(" + (.88 + .12*reveal).toFixed(3) + ")";
+        "translate3d(-50%,0,0) scale(" + (.88 + .12*reveal).toFixed(3) + ")";
       floatingSearch.style.opacity = String(reveal);
       floatingSearch.style.pointerEvents =
         reveal > .98 && !document.body.classList.contains("sho-explore-dragging")
