@@ -147,6 +147,40 @@ body.conversation-open #inbox-explore-bar,body.composer-open #inbox-explore-bar{
 .post.post--compact .post-time,.post.post--compact .post-count{font-size:9px}
 .inbox-group-items .post--compact+.post--compact{border-top:1px solid rgba(0,0,0,.035)}
 
+
+/* Sawantwadi conversation language: quiet surfaces, squircle controls, clear activity cards. */
+#conversationView{background:#fff;color:#151515;overscroll-behavior-y:contain}
+#conversationView .topbar{min-height:72px;padding:10px 16px;background:rgba(255,255,255,.94);border-bottom:1px solid #f0f0f0;gap:12px}
+#conversationView .icon-button{width:42px;height:42px;border-radius:15px;background:#f6f6f6;color:#202020;transition:background .2s ease,transform .2s cubic-bezier(.2,.8,.2,1)}
+#conversationView .icon-button:active{background:#ececec;transform:scale(.94)}
+#conversationView .topbar-avatar{width:42px;height:42px;border-radius:14px;background:#f0f0f0}
+#conversationView .topbar-title{font-size:17px;font-weight:750;letter-spacing:-.55px;color:#171717}
+#conversationView .topbar-subtitle{font-size:11px;letter-spacing:.05px;color:#929292}
+#conversationView .message-list{max-width:600px;padding:22px 16px 34px;gap:24px}
+#conversationView .message-row{position:relative;align-items:flex-start;gap:11px}
+#conversationView .message-avatar{width:39px;height:39px;margin-top:3px;border:0;border-radius:13px;background:#f1f1f1;color:#555;font-size:11px}
+#conversationView .message-content{max-width:460px}
+#conversationView .message-meta{justify-content:flex-start;gap:9px;margin:0 2px 7px}
+#conversationView .message-kind{font-size:11px;font-weight:700;letter-spacing:.1px;color:#303030}
+#conversationView .message-time{font-size:10px;color:#a0a0a0}
+#conversationView .share-message-box{max-width:100%;padding:13px 15px;border:1px solid #ededed;border-radius:5px 17px 17px 17px;background:#f7f7f7;color:#242424;font-size:14px;font-weight:500;line-height:1.65}
+#conversationView .share-note-box{max-width:100%;padding:11px 13px;border:1px solid #ededed;border-radius:13px;background:#fafafa;color:#555;font-size:12px;line-height:1.6}
+#conversationView .post-preview-link,#conversationView .location-preview{max-width:min(100%,300px);padding:7px;border:1px solid #ededed;border-radius:16px;background:#fff;transition:transform .2s ease,background .2s ease}
+#conversationView .post-preview-link:active,#conversationView .location-preview:active{transform:scale(.985);background:#fafafa}
+#conversationView .post-preview-media,#conversationView .location-map-preview{border-radius:11px}
+#conversationView .post-preview-title,#conversationView .location-preview-title{padding:0 4px 3px;font-size:12px;font-weight:650;color:#282828}
+#conversationView .shared-card{max-width:100%;border:1px solid #ededed;border-radius:16px;background:#fafafa}
+#conversationView .shared-card-head,#conversationView .shared-card-foot{padding:11px 12px;background:transparent}
+#conversationView .type-icon{width:34px;height:34px;border-radius:11px;background:#f0f0f0;color:#555}
+#conversationView .shared-card-title{font-size:12px;font-weight:700;color:#282828}
+#conversationView .shared-card-id{font-size:10px;color:#999}
+#conversationView .shared-card-foot{border-top:1px solid #ededed}
+#conversationView .thread-search-box{top:72px;height:44px;margin:10px 16px 0;border:1px solid #ededed;border-radius:14px;background:#f7f7f7}
+#conversationView .thread-search-box input{font-family:Inter,Arial,sans-serif}
+#conversationView .conversation-note{padding:10px 18px 24px;color:#aaa;font-size:10px;letter-spacing:.1px}
+#conversationView .empty{background:#fff}
+@media(max-width:380px){#conversationView .message-list{padding-left:12px;padding-right:12px;gap:21px}#conversationView .message-avatar{width:35px;height:35px;flex-basis:35px}#conversationView .share-message-box{font-size:13px}}
+
 </style>
 </head>
 <body>
