@@ -735,6 +735,56 @@
         const media = typeof source.Sho1re1GetMediaItems === "function"
           ? source.Sho1re1GetMediaItems()
           : (Array.isArray(source.Sho1re1MediaItems) ? source.Sho1re1MediaItems : []);
+
+        // Use a random real database item as each Explore bento category
+        // thumbnail. Reuse the data already loaded for the feed.
+        function bentoImage(item) {
+          const raw = item && (
+            item.thumbnail || item.thumbnail_url || item.thumbnailUrl ||
+            item.image || item.image_url || item.imageUrl ||
+            item.cover || item.cover_url || item.coverUrl || item.poster
+          );
+          return safeUrl(raw);
+        }
+        function randomWithImage(items) {
+          const candidates = (items || []).filter(function (item) {
+            return !!bentoImage(item);
+          });
+          return candidates.length
+            ? candidates[Math.floor(Math.random() * candidates.length)]
+            : null;
+        }
+        function setBentoThumbnail(selector, item) {
+          if (!item) return;
+          const tile = document.querySelector(selector);
+          const image = tile && tile.querySelector("img");
+          const url = bentoImage(item);
+          if (!image || !url) return;
+          image.src = url;
+          image.removeAttribute("srcset");
+        }
+        function mediaType(item) {
+          return String(
+            item && (item.contentKind || item.content_kind || item.type || item.subtype) || ""
+          ).toLowerCase().replace(/[\\s-]+/g, "_");
+        }
+
+        const shorts = media.filter(function (item) {
+          return ["short", "shorts", "reel"].includes(mediaType(item));
+        });
+        const longForms = media.filter(function (item) {
+          return ["long_form", "video", "longform"].includes(mediaType(item));
+        });
+        const posts = media.filter(function (item) {
+          return ["post", "posts"].includes(mediaType(item));
+        });
+
+        setBentoThumbnail(".tile--shorts", randomWithImage(shorts));
+        setBentoThumbnail(".tile--places", randomWithImage(places));
+        setBentoThumbnail(".tile--square-top", randomWithImage(posts));
+        setBentoThumbnail(".tile--longform", randomWithImage(longForms));
+        setBentoThumbnail(".tile--square-bottom", randomWithImage(posts));
+
         finish(places.concat(media));
       });
     })
