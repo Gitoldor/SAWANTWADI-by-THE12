@@ -29,7 +29,9 @@
 .filters{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:0 0 22px}
 .filters::-webkit-scrollbar{display:none}
 .filter{flex:0 0 auto;min-width:91px;border:0;border-radius:35px;background:rgba(255,255,255,.93);padding:12px 18px;font:750 15px Inter;color:#111;box-shadow:0 1px 5px rgba(0,0,0,.05)}
-.filter.active{background:#fff;outline:1px solid rgba(0,0,0,.12)}
+.filter:nth-child(1){background:#e8f2ff}
+.filter:nth-child(2){background:#e9f7ed}
+.filter.active{outline:1px solid rgba(0,0,0,.14);box-shadow:0 2px 8px rgba(0,0,0,.07)}
 .feed{margin:0 -15px;background:linear-gradient(180deg,rgba(255,255,255,.84),#fff 24%);min-height:350px;padding:4px 15px 30px}
 .post{display:flex;align-items:center;gap:14px;min-height:128px;padding:12px 5px;border-bottom:1px solid rgba(0,0,0,.035);text-decoration:none;color:inherit}
 .post[hidden]{display:none}
