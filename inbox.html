@@ -82,7 +82,7 @@
 </section>
 </main>
 <script>
-(()=>{'use strict';document.querySelectorAll('.story').forEach(card=>{const angle=1+Math.random()*2;card.style.transform=`rotate(${(Math.random()<.5?-1:1)*angle}deg)`});const buttons=[...document.querySelectorAll('.filter')],posts=[...document.querySelectorAll('.post')],empty=document.getElementById('empty');buttons.forEach(b=>b.addEventListener('click',()=>{buttons.forEach(x=>x.classList.toggle('active',x===b));let n=0;posts.forEach(p=>{const show=b.dataset.filter==='all'||p.dataset.category.split(' ').includes(b.dataset.filter);p.hidden=!show;if(show)n++});empty.style.display=n?'none':'block'}));})();
+(()=>{'use strict';const cards=[...document.querySelectorAll('.story')],firstDirection=Math.random()<.5?-1:1;cards.forEach((card,i)=>{const angle=1+Math.random()*2,direction=firstDirection*(i%2===0?1:-1);card.style.transform=`rotate(${direction*angle}deg)`});const buttons=[...document.querySelectorAll('.filter')],posts=[...document.querySelectorAll('.post')],empty=document.getElementById('empty');buttons.forEach(b=>b.addEventListener('click',()=>{buttons.forEach(x=>x.classList.toggle('active',x===b));let n=0;posts.forEach(p=>{const show=b.dataset.filter==='all'||p.dataset.category.split(' ').includes(b.dataset.filter);p.hidden=!show;if(show)n++});empty.style.display=n?'none':'block'}));})();
 </script>
 
 <script src="./inbox-explore.js?v=20261223ownbar1" defer></script>
