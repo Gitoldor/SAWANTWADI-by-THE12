@@ -1,4 +1,4 @@
-/* Text-only sharing for the Shared activity inbox. */
+/* Text-only sharing from the Inbox page. */
 (() => {
   "use strict";
 
