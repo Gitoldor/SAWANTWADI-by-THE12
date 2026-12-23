@@ -468,14 +468,24 @@
     normalHeading.textContent = "All activity";
     peopleList.appendChild(normalHeading);
 
-    if (!people.length) {
-      const empty = document.createElement("div");
-      empty.className = "empty empty-state";
-      empty.textContent = "When you open a link shared by someone, their conversation will appear here.";
-      peopleList.appendChild(empty);
+    const normalPeople = people.filter(person => {
+      const viewed = activity.getConversationState
+        ? activity.getConversationState(person.name) : { lastViewedAt: 0 };
+      const lastViewedAt = Number(viewed.lastViewedAt || 0);
+      return activity.getConversation(person.name).some(item =>
+        Number(item.firstOpened) <= lastViewedAt
+      );
+    });
+    if (!normalPeople.length) {
+      if (!people.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty empty-state";
+        empty.textContent = "When you open a link shared by someone, their conversation will appear here.";
+        peopleList.appendChild(empty);
+      }
       return;
     }
-    people.forEach(person => peopleList.appendChild(personRow(person)));
+    normalPeople.forEach(person => peopleList.appendChild(personRow(person)));
   }
 
   function getPostTitle(post) {
