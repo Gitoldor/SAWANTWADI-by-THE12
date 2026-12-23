@@ -921,7 +921,9 @@
 
   const incoming = new URL(location.href);
   const incomingName = String(incoming.searchParams.get("by") || "").trim();
-  if (incoming.searchParams.has("message") && incomingName) {
+  const isSharedActivity = ["post", "message", "loc", "collection", "notification"]
+    .some(parameter => incoming.searchParams.has(parameter));
+  if (isSharedActivity && incomingName) {
     const person = activity.list().find(entry =>
       entry.key === incomingName.trim().toLocaleLowerCase()
     );
