@@ -56,8 +56,15 @@
       const haystack=((post.dataset.search||"")+" "+post.textContent).toLowerCase();
       post.hidden=!!query&&!haystack.includes(query);
     });
-    const empty=document.querySelector(".empty");
-    const visible=[...document.querySelectorAll(".post")].some(post=>!post.hidden);
+    const posts=[...document.querySelectorAll(".post")];
+    const visible=posts.some(post=>!post.hidden);
+    let empty=document.querySelector(".empty");
+    if(!visible&&!empty&&posts.length){
+      empty=document.createElement("div");
+      empty.className="empty";
+      empty.textContent="No matching activity.";
+      document.getElementById("peopleList")?.appendChild(empty);
+    }
     if(empty)empty.style.display=visible?"none":"block";
   }
   input.addEventListener("input",filterPosts);
