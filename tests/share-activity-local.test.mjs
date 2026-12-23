@@ -72,8 +72,8 @@ test("collection and notification links are stored by sharer locally", () => {
 });
 
 test("shared post preview is plain and uses media-specific thumbnail proportions", async () => {
-  const page = await readFile(new URL("../share-activity-page.js", import.meta.url), "utf8");
-  const html = await readFile(new URL("../share-activity.html", import.meta.url), "utf8");
+  const page = await readFile(new URL("../inbox-activity.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("../inbox.html", import.meta.url), "utf8");
   assert.match(page, /post-preview-media--" \+ mediaKind/);
   assert.doesNotMatch(page, /post-preview-card|message-bubble/);
   assert.match(html, /post-preview-media--short\{[^}]*aspect-ratio:9\/16/);
@@ -121,9 +121,9 @@ test("text-only messages without a sharer name are ignored", () => {
   assert.equal(h.api.list().length, 0);
 });
 
-test("shared activity page renders text messages as text-only content and supports composing", async () => {
-  const page = await readFile(new URL("../share-activity-page.js", import.meta.url), "utf8");
-  const html = await readFile(new URL("../share-activity.html", import.meta.url), "utf8");
+test("Inbox renders shared messages and retains the message composer", async () => {
+  const page = await readFile(new URL("../inbox-activity.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("../inbox.html", import.meta.url), "utf8");
   assert.match(page, /share-message-box/);
   assert.match(page, /messageBox\.textContent = item\.message/);
   assert.match(page, /openConversation\(person\.name, person\.key/);
@@ -165,8 +165,8 @@ test("hold-to-share links with invalid coordinates are ignored", () => {
 });
 
 test("shared activity shows a pinned map preview that opens the original location link", async () => {
-  const page = await readFile(new URL("../share-activity-page.js", import.meta.url), "utf8");
-  const html = await readFile(new URL("../share-activity.html", import.meta.url), "utf8");
+  const page = await readFile(new URL("../inbox-activity.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("../inbox.html", import.meta.url), "utf8");
   assert.match(page, /function buildLocationPreview\(item\)/);
   assert.match(page, /location-map-pin/);
   assert.match(page, /openOriginalPost\(item\)/);
@@ -190,9 +190,9 @@ test("DM read position persists per sharer without changing shared item records"
   );
 });
 
-test("DM page labels every shared item and restores the saved thread position", async () => {
-  const page = await readFile(new URL("../share-activity-page.js", import.meta.url), "utf8");
-  const html = await readFile(new URL("../share-activity.html", import.meta.url), "utf8");
+test("Inbox activity list labels unseen items and restores the saved thread position", async () => {
+  const page = await readFile(new URL("../inbox-activity.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("../inbox.html", import.meta.url), "utf8");
   assert.match(page, /function displayKind\(item\)/);
   assert.match(page, /newLabel\.textContent = "New " \+ displayKind\(newestUnseen\)/);
   assert.match(page, /person-new-label/);
@@ -203,9 +203,9 @@ test("DM page labels every shared item and restores the saved thread position", 
   assert.match(page, /row\.scrollIntoView\(\{ block: "start" \}\)/);
 });
 
-test("DM search filters the open conversation by message, note, location and post details", async () => {
-  const page = await readFile(new URL("../share-activity-page.js", import.meta.url), "utf8");
-  const html = await readFile(new URL("../share-activity.html", import.meta.url), "utf8");
+test("Inbox chat search filters shared messages, notes, locations and post details", async () => {
+  const page = await readFile(new URL("../inbox-activity.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("../inbox.html", import.meta.url), "utf8");
   assert.match(page, /function filterConversationItems\(items, query\)/);
   assert.match(page, /item\.message/);
   assert.match(page, /item\.note/);
@@ -217,9 +217,9 @@ test("DM search filters the open conversation by message, note, location and pos
 });
 
 
-test("DM navigation uses lightweight compositor-only transitions on low-end devices", async () => {
-  const page = await readFile(new URL("../share-activity-page.js", import.meta.url), "utf8");
-  const html = await readFile(new URL("../share-activity.html", import.meta.url), "utf8");
+test("Inbox conversation navigation keeps the existing lightweight transitions", async () => {
+  const page = await readFile(new URL("../inbox-activity.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("../inbox.html", import.meta.url), "utf8");
   assert.match(page, /function animateSharedAvatar\(fromElement, toElement\)/);
   assert.match(page, /function animateViewTransition\(fromView, toView, direction\)/);
   assert.match(page, /function animateMessageEntrance\(container\)/);
