@@ -223,6 +223,39 @@
       pointer-events: none;
       will-change: transform, opacity;
     }
+    #sho-explore-account-button {
+      position: absolute;
+      z-index: 3;
+      top: 15px;
+      right: 16px;
+      display: flex;
+      width: 42px;
+      height: 42px;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(0,0,0,.07);
+      border-radius: 15px;
+      background: rgba(255,255,255,.92);
+      color: #171717;
+      box-shadow: 0 4px 14px rgba(0,0,0,.10);
+      text-decoration: none;
+      opacity: 0;
+      transform: translate3d(0,-72px,0);
+      pointer-events: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: background .2s ease, transform .12s ease;
+    }
+    #sho-explore-account-button svg {
+      width: 22px;
+      height: 22px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    #sho-explore-account-button:active { transform: translate3d(0,0,0) scale(.91); }
+
     #sho-explore-bento-embed {
       position: absolute;
       top: 240px;
@@ -448,6 +481,15 @@
   exploreFocusLabel.textContent = 'EXPLORE';
   exploreWhiteout.appendChild(exploreFocusLabel);
 
+  // Account action follows the Explore wordmark's exact reveal progress.
+  const exploreAccountButton = document.createElement('a');
+  exploreAccountButton.id = 'sho-explore-account-button';
+  exploreAccountButton.href = './account.html';
+  exploreAccountButton.target = '_top';
+  exploreAccountButton.setAttribute('aria-label', 'Open account');
+  exploreAccountButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M5 20c.8-3.2 3.4-5 7-5s6.2 1.8 7 5"></path></svg>';
+  exploreWhiteout.appendChild(exploreAccountButton);
+
   let exploreFocusProgress = 0;
   let exploreFocusStartProgress = 0;
   let exploreFocusAnimationFrame = 0;
@@ -563,6 +605,9 @@
     document.querySelectorAll('#carousel .card').forEach(restoreExploreCardStyles);
     exploreFocusLabel.style.transform = 'translate3d(0,-72px,0)';
     exploreFocusLabel.style.opacity = '0';
+    exploreAccountButton.style.transform = 'translate3d(0,-72px,0)';
+    exploreAccountButton.style.opacity = '0';
+    exploreAccountButton.style.pointerEvents = 'none';
     exploreFocusCard = null;
     exploreFocusBaseRect = null;
     exploreFocusRailTop = null;
@@ -637,6 +682,9 @@
     document.body.classList.toggle('sho-explore-focus', p > 0.001);
     exploreFocusLabel.style.transform = 'translate3d(0,' + (-72 * (1 - p)) + 'px,0)';
     exploreFocusLabel.style.opacity = String(p);
+    exploreAccountButton.style.transform = 'translate3d(0,' + (-72 * (1 - p)) + 'px,0)';
+    exploreAccountButton.style.opacity = String(p);
+    exploreAccountButton.style.pointerEvents = p > 0.92 ? 'auto' : 'none';
     const cards = Array.from(carousel.querySelectorAll('.card'));
     const baseRects = cards.map(card => {
       const saved = card.__shoExploreFocusRect;
