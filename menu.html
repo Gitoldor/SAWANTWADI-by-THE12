@@ -834,6 +834,20 @@ body{background:linear-gradient(180deg,#fff 0%,#fff 100%)!important}
 .pro-menu-link.max-active .feed-icon svg path,
 .pro-menu-link.max-active .feed-icon svg circle{color:#f28a24!important;stroke:#f28a24!important}
 #otherFeedsToggle{background:transparent!important}
+
+/* Subtle separators for the Suggested and Other feeds lists only. */
+#suggestedList .list-item + .list-item::before,
+#otherFeedsList .list-item + .list-item::before{
+  content:"";
+  position:absolute;
+  top:-3px;
+  right:8px;
+  height:1px;
+  background:rgba(25,25,25,.09);
+  pointer-events:none;
+}
+#suggestedList .list-item + .list-item::before{left:97px}
+#otherFeedsList .list-item + .list-item::before{left:68px}
 </style>
 
 </body>
