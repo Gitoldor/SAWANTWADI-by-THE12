@@ -12,7 +12,7 @@
       </button>
       <label class="inbox-explore-search">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg>
-        <input type="search" autocomplete="off" placeholder="Search inbox..." aria-label="Search inbox">
+        <input id="searchInput" type="search" autocomplete="off" placeholder="Search inbox..." aria-label="Search inbox">
         <button class="inbox-explore-clear" type="button" aria-label="Clear search">×</button>
       </label>
     </div>
@@ -57,7 +57,8 @@
       post.hidden=!!query&&!haystack.includes(query);
     });
     const empty=document.querySelector(".empty");
-    if(empty)empty.style.display=query&&![...document.querySelectorAll(".post")].some(post=>!post.hidden)?"block":"none";
+    const visible=[...document.querySelectorAll(".post")].some(post=>!post.hidden);
+    if(empty)empty.style.display=visible?"none":"block";
   }
   input.addEventListener("input",filterPosts);
   clear.addEventListener("click",()=>{input.value="";filterPosts();input.focus()});
