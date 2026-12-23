@@ -51,6 +51,12 @@
     .setting-description { font-size: 12px; line-height: 1.35; color: #85858a; font-weight: 500; }
     .setting-chevron { width: 18px; height: 18px; color: #999; }
     .setting-chevron svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .open-links-card { margin-top: 8px; padding: 14px; border-radius: 20px; background: #f6f6f6; }
+    .open-links-options { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 13px; padding: 4px; border-radius: 15px; background: #ebebeb; }
+    .open-links-option { min-height: 42px; border: 0; border-radius: 12px; background: transparent; color: #777; font: 650 13px Inter, sans-serif; cursor: pointer; transition: background .18s ease, color .18s ease, box-shadow .18s ease; }
+    .open-links-option[aria-pressed="true"] { background: #fff; color: #151515; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+    .open-links-option:active { transform: scale(.98); }
+    .open-links-status { margin: 9px 2px 0; color: #85858a; font-size: 11px; line-height: 1.4; }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
     }
@@ -80,6 +86,41 @@
         </span>
       </a>
     </nav>
+
+    <section class="open-links-card" aria-labelledby="openLinksTitle">
+      <div class="setting-copy">
+        <span class="setting-title" id="openLinksTitle">Open links</span>
+        <span class="setting-description">Choose where shared post links open on this device</span>
+      </div>
+      <div class="open-links-options" role="group" aria-label="Shared post link destination">
+        <button class="open-links-option" type="button" data-open-route="inbox" aria-pressed="false">Inbox</button>
+        <button class="open-links-option" type="button" data-open-route="map" aria-pressed="true">Map</button>
+      </div>
+      <p class="open-links-status" id="openLinksStatus" aria-live="polite">Shared posts open on the map.</p>
+    </section>
   </main>
+  <script>
+    (() => {
+      const KEY = "sho1re1_open_shared_links_v1";
+      const options = Array.from(document.querySelectorAll("[data-open-route]"));
+      const status = document.getElementById("openLinksStatus");
+      const read = () => {
+        try { return localStorage.getItem(KEY) === "inbox" ? "inbox" : "map"; }
+        catch (_) { return "map"; }
+      };
+      const paint = value => {
+        options.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.openRoute === value)));
+        if (status) status.textContent = value === "inbox"
+          ? "Shared posts open in your Inbox."
+          : "Shared posts open on the map.";
+      };
+      options.forEach(button => button.addEventListener("click", () => {
+        const value = button.dataset.openRoute === "inbox" ? "inbox" : "map";
+        try { localStorage.setItem(KEY, value); } catch (_) {}
+        paint(value);
+      }));
+      paint(read());
+    })();
+  </script>
 </body>
 </html>
