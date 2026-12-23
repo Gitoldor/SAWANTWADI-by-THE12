@@ -37,6 +37,7 @@
 
   function closeComposer() {
     overlay.classList.add("hidden");
+    document.body.classList.remove("composer-open");
     openButton.focus();
   }
 
@@ -65,6 +66,7 @@
 
   openButton.addEventListener("click", () => {
     overlay.classList.remove("hidden");
+    document.body.classList.add("composer-open");
     messageInput.focus();
   });
 
