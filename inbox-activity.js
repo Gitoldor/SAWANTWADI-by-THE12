@@ -461,13 +461,6 @@
     peopleList.appendChild(makeUnreadGroup("New messages", "messages", messages));
     peopleList.appendChild(makeUnreadGroup("Notifications", "notifications", notifications));
 
-    const normalHeading = document.createElement("div");
-    normalHeading.className = "inbox-group-toggle";
-    normalHeading.style.background = "#fff";
-    normalHeading.style.borderBottom = "1px solid rgba(0,0,0,.045)";
-    normalHeading.textContent = "All activity";
-    peopleList.appendChild(normalHeading);
-
     const normalPeople = people.filter(person => {
       const viewed = activity.getConversationState
         ? activity.getConversationState(person.name) : { lastViewedAt: 0 };
