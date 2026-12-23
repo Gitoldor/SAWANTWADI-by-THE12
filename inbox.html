@@ -116,16 +116,20 @@ body.conversation-open #inbox-explore-bar,body.composer-open #inbox-explore-bar{
 
 
 .inbox-group{width:100%}
-.post.inbox-group-toggle{position:relative;display:flex;align-items:center;width:100%;min-height:128px;padding:12px 11px;border:0;border-bottom:1px solid rgba(0,0,0,.035);text-align:left;font:inherit;color:inherit;cursor:pointer}
+.post.inbox-group-toggle{position:relative;display:flex;align-items:center;width:100%;min-height:128px;padding:12px 11px;border:0;border-bottom:1px solid rgba(0,0,0,.035);text-align:left;font:inherit;color:inherit;cursor:pointer;transform:translateZ(0);transition:transform .18s cubic-bezier(.2,.8,.2,1),filter .18s ease}
+.post.inbox-group-toggle:active{transform:scale(.985);filter:brightness(.975)}
 .post.inbox-group-toggle--messages{background:#eaf3ff}
 .post.inbox-group-toggle--notifications{background:#eaf7ed}
-.inbox-group-icon{display:grid;place-items:center;color:#454b55}
+.inbox-group-icon{display:grid;place-items:center;color:#454b55;transition:transform .22s cubic-bezier(.2,.8,.2,1)}
 .inbox-group-icon svg{width:38px;height:38px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.inbox-group.is-open .inbox-group-icon{transform:scale(.94)}
 .inbox-group-heading{display:flex;align-items:center;gap:8px}
 .inbox-group-count{font:600 11px Inter,sans-serif;color:#777}
-.inbox-group-chevron{font-size:30px;color:#555;transition:transform .22s ease}
+.inbox-group-chevron{font-size:30px;color:#555;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
 .inbox-group.is-open .inbox-group-chevron{transform:rotate(90deg)}
-.inbox-group-items[hidden]{display:none}
+.inbox-group-items{display:grid;grid-template-rows:0fr;opacity:0;transform:translateY(-7px);transition:grid-template-rows .34s cubic-bezier(.2,.75,.25,1),opacity .22s ease,transform .34s cubic-bezier(.2,.75,.25,1);pointer-events:none}
+.inbox-group-items-inner{min-height:0;overflow:hidden}
+.inbox-group.is-open .inbox-group-items{grid-template-rows:1fr;opacity:1;transform:translateY(0);pointer-events:auto}
 .post.post--compact{min-height:76px;padding:8px 12px;gap:10px;background:#fff}
 .post.post--compact .post-image{width:52px;height:52px;flex-basis:52px;border-radius:19px}
 .post.post--compact .post-avatar{font-size:16px}
