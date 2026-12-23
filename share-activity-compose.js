@@ -96,7 +96,7 @@
       return;
     }
 
-    const url = new URL("./share-activity.html", location.href);
+    const url = new URL("./inbox.html", location.href);
     url.searchParams.set("by", name);
     if (avatar) url.searchParams.set("byAvatar", avatar);
     url.searchParams.set("message", message);
