@@ -184,6 +184,52 @@ body.conversation-open #inbox-explore-bar,body.composer-open #inbox-explore-bar{
 #conversationView .empty{background:#fff}
 @media(max-width:380px){#conversationView .message-list{padding-left:12px;padding-right:12px;gap:21px}#conversationView .message-avatar{width:35px;height:35px;flex-basis:35px}#conversationView .share-message-box{font-size:13px}}
 
+
+/* Compact inbox rows while keeping the two priority groups easy to spot. */
+#peopleList>.post,
+#peopleList .inbox-group-toggle,
+#peopleList .inbox-group-items .post{
+  min-height:104px;
+  padding:10px 11px;
+  gap:12px;
+}
+#peopleList .post-image{
+  width:76px;
+  height:76px;
+  flex-basis:76px;
+  border-radius:27px;
+}
+#peopleList .inbox-group-toggle .inbox-group-icon{
+  width:76px;
+  height:76px;
+  flex-basis:76px;
+  border-radius:27px;
+}
+#peopleList .inbox-group-icon svg{width:34px;height:34px}
+#peopleList .inbox-group.is-condensed>.post.inbox-group-toggle{
+  min-height:76px;
+  padding-top:8px;
+  padding-bottom:8px;
+}
+#peopleList .inbox-group.is-condensed .inbox-group-icon{
+  width:60px;
+  height:60px;
+  flex-basis:60px;
+  border-radius:21px;
+}
+#peopleList .inbox-group.is-condensed .inbox-group-icon svg{
+  width:28px;
+  height:28px;
+}
+@media(max-width:380px){
+  #peopleList>.post,
+  #peopleList .inbox-group-toggle,
+  #peopleList .inbox-group-items .post{min-height:96px;padding:8px 10px}
+  #peopleList .post-image{width:70px;height:70px;flex-basis:70px;border-radius:24px}
+  #peopleList .inbox-group-toggle .inbox-group-icon{width:70px;height:70px;flex-basis:70px;border-radius:24px}
+  #peopleList .inbox-group.is-condensed>.post.inbox-group-toggle{min-height:72px}
+  #peopleList .inbox-group.is-condensed .inbox-group-icon{width:56px;height:56px;flex-basis:56px}
+}
 </style>
 </head>
 <body>
