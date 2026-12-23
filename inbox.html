@@ -114,6 +114,27 @@ body.conversation-open #inbox-explore-bar,body.composer-open #inbox-explore-bar{
 @media(max-width:380px){.post-image{width:88px;height:88px;flex-basis:88px;border-radius:32px}.post{gap:12px;min-height:112px}.username{font-size:20px}.caption{font-size:13px}.post-avatar{font-size:21px}.message-list{padding-left:11px;padding-right:11px}}
 @media(prefers-reduced-motion:reduce){.topbar,.icon-button,.post,.conversation-view *,.composer-overlay *{transition-duration:.01ms!important;animation-duration:.01ms!important}}
 
+
+.inbox-group{width:100%}
+.inbox-group-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:66px;padding:13px 16px;border:0;text-align:left;font:700 19px Inter,sans-serif;color:#17191c;cursor:pointer}
+.inbox-group-toggle--messages{background:#eaf3ff}
+.inbox-group-toggle--notifications{background:#eaf7ed}
+.inbox-group-heading{display:flex;align-items:center;gap:9px}
+.inbox-group-count{font:600 11px Inter,sans-serif;color:#777}
+.inbox-group-chevron{font:400 22px Inter,sans-serif;transition:transform .22s ease}
+.inbox-group.is-open .inbox-group-chevron{transform:rotate(90deg)}
+.inbox-group-items[hidden]{display:none}
+.post.post--compact{min-height:76px;padding:8px 12px;gap:10px;background:#fff}
+.post.post--compact .post-image{width:52px;height:52px;flex-basis:52px;border-radius:19px}
+.post.post--compact .post-avatar{font-size:16px}
+.post.post--compact .post-info{gap:3px}
+.post.post--compact .username{font-size:15px;letter-spacing:-.35px;text-decoration:none}
+.post.post--compact .chevron{font-size:19px}
+.post.post--compact .caption{font-size:11px;margin-top:0}
+.post.post--compact .post-trailing{gap:3px}
+.post.post--compact .post-time,.post.post--compact .post-count{font-size:9px}
+.inbox-group-items .post--compact+.post--compact{border-top:1px solid rgba(0,0,0,.035)}
+
 </style>
 </head>
 <body>
