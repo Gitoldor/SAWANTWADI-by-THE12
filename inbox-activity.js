@@ -438,19 +438,14 @@
       inner.appendChild(empty);
     }
     items.appendChild(inner);
-    let condenseTimer = 0;
     toggle.addEventListener("click", () => {
       const open = group.classList.toggle("is-open");
       toggle.setAttribute("aria-expanded", String(open));
-      window.clearTimeout(condenseTimer);
-      group.classList.remove("is-condensed");
-      if (open) {
-        condenseTimer = window.setTimeout(() => {
-          if (group.classList.contains("is-open")) group.classList.add("is-condensed");
-        }, 3000);
-      }
     });
     group.append(toggle, items);
+    window.setTimeout(() => {
+      if (group.isConnected) group.classList.add("is-condensed");
+    }, 3000);
     return group;
   }
 
