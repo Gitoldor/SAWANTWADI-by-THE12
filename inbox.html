@@ -14,7 +14,7 @@
 
 .section{padding:calc(min(56.25vw,315px) + 18px) 15px 0}
 
-.inbox-hero{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:100;width:min(100%,560px);aspect-ratio:16/9;margin:0;overflow:hidden;background:transparent;pointer-events:none}
+.inbox-hero{position:fixed;top:0;left:50%;transform:translate(-50%,var(--hero-scroll-y,0%));z-index:100;width:min(100%,560px);aspect-ratio:16/9;margin:0;overflow:hidden;background:transparent;pointer-events:none;will-change:transform}
 .inbox-hero img{display:block;width:100%;height:100%;object-fit:cover}
 
 /* Carousel controls: increase --story-card-width to make the square cards larger. */
@@ -82,7 +82,7 @@
 </section>
 </main>
 <script>
-(()=>{'use strict';const carousel=document.querySelector('.stories');if(carousel){let tiltIndex=0;const firstDirection=Math.random()<.5?-1:1;const applyTilt=card=>{if(!card.matches('.story')||card.dataset.tiltApplied==='1')return;const angle=1+Math.random()*2,direction=firstDirection*(tiltIndex++%2===0?1:-1);card.style.transform=`rotate(${direction*angle}deg)`;card.dataset.tiltApplied='1'};carousel.querySelectorAll('.story').forEach(applyTilt);new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{if(node.nodeType!==1)return;applyTilt(node);node.querySelectorAll?.('.story').forEach(applyTilt)}))).observe(carousel,{childList:true,subtree:true})}const buttons=[...document.querySelectorAll('.filter')],posts=[...document.querySelectorAll('.post')],empty=document.getElementById('empty');buttons.forEach(b=>b.addEventListener('click',()=>{buttons.forEach(x=>x.classList.toggle('active',x===b));let n=0;posts.forEach(p=>{const show=b.dataset.filter==='all'||p.dataset.category.split(' ').includes(b.dataset.filter);p.hidden=!show;if(show)n++});empty.style.display=n?'none':'block'}));})();
+(()=>{'use strict';const hero=document.querySelector('.inbox-hero');let scrollFrame=0;const moveHero=()=>{scrollFrame=0;if(!hero)return;const start=70,end=270,progress=Math.max(0,Math.min(1,(window.scrollY-start)/(end-start)));const eased=progress*progress*(3-2*progress);hero.style.setProperty('--hero-scroll-y',`${-eased*100}%`)};window.addEventListener('scroll',()=>{if(!scrollFrame)scrollFrame=requestAnimationFrame(moveHero)},{passive:true});moveHero();const carousel=document.querySelector('.stories');if(carousel){let tiltIndex=0;const firstDirection=Math.random()<.5?-1:1;const applyTilt=card=>{if(!card.matches('.story')||card.dataset.tiltApplied==='1')return;const angle=1+Math.random()*2,direction=firstDirection*(tiltIndex++%2===0?1:-1);card.style.transform=`rotate(${direction*angle}deg)`;card.dataset.tiltApplied='1'};carousel.querySelectorAll('.story').forEach(applyTilt);new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{if(node.nodeType!==1)return;applyTilt(node);node.querySelectorAll?.('.story').forEach(applyTilt)}))).observe(carousel,{childList:true,subtree:true})}const buttons=[...document.querySelectorAll('.filter')],posts=[...document.querySelectorAll('.post')],empty=document.getElementById('empty');buttons.forEach(b=>b.addEventListener('click',()=>{buttons.forEach(x=>x.classList.toggle('active',x===b));let n=0;posts.forEach(p=>{const show=b.dataset.filter==='all'||p.dataset.category.split(' ').includes(b.dataset.filter);p.hidden=!show;if(show)n++});empty.style.display=n?'none':'block'}));})();
 </script>
 
 <script src="./inbox-explore.js?v=20261223ownbar1" defer></script>
