@@ -412,7 +412,13 @@
     const items = document.createElement("div");
     items.className = "inbox-group-items";
     items.hidden = true;
-    entries.forEach(entry => items.appendChild(unreadRow(entry.person, entry.item)));
+    if (entries.length) entries.forEach(entry => items.appendChild(unreadRow(entry.person, entry.item)));
+    else {
+      const empty = document.createElement("div");
+      empty.className = "empty";
+      empty.textContent = "Nothing new here.";
+      items.appendChild(empty);
+    }
     toggle.addEventListener("click", () => {
       const open = group.classList.toggle("is-open");
       items.hidden = !open;
@@ -438,8 +444,8 @@
     messages.sort(newestFirst);
     notifications.sort(newestFirst);
 
-    if (messages.length) peopleList.appendChild(makeUnreadGroup("New messages", "messages", messages));
-    if (notifications.length) peopleList.appendChild(makeUnreadGroup("Notifications", "notifications", notifications));
+    peopleList.appendChild(makeUnreadGroup("New messages", "messages", messages));
+    peopleList.appendChild(makeUnreadGroup("Notifications", "notifications", notifications));
 
     const normalHeading = document.createElement("div");
     normalHeading.className = "inbox-group-toggle";
@@ -449,11 +455,10 @@
     peopleList.appendChild(normalHeading);
 
     if (!people.length) {
-      showEmpty(
-        peopleList,
-        "Nothing here yet",
-        "When you open a link shared by someone, their conversation will appear here."
-      );
+      const empty = document.createElement("div");
+      empty.className = "empty empty-state";
+      empty.textContent = "When you open a link shared by someone, their conversation will appear here.";
+      peopleList.appendChild(empty);
       return;
     }
     people.forEach(person => peopleList.appendChild(personRow(person)));
