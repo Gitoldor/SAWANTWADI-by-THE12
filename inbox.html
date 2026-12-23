@@ -134,6 +134,52 @@ body.conversation-open #inbox-explore-bar{display:none}
   <div class="feed" id="peopleList" aria-live="polite"></div>
 </section>
 </main>
+
+<section class="conversation-view hidden" id="conversationView" aria-label="Shared activity conversation">
+  <header class="topbar">
+    <button class="icon-button" id="backButton" type="button" aria-label="Back to Inbox">
+      <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <span class="avatar topbar-avatar hidden" id="threadAvatar" aria-hidden="true"></span>
+    <div class="topbar-copy">
+      <div class="topbar-title" id="heading">Inbox</div>
+      <div class="topbar-subtitle" id="subtitle">Shared links and activity</div>
+    </div>
+    <button class="icon-button" id="searchFocus" type="button" aria-label="Search this chat">
+      <svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m16 16 4.2 4.2"/></svg>
+    </button>
+  </header>
+  <label class="thread-search-box hidden" id="threadSearchPanel">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m16 16 4.2 4.2"/></svg>
+    <input id="threadSearchInput" type="search" placeholder="Search this chat" autocomplete="off" aria-label="Search this conversation">
+  </label>
+  <div class="message-list" id="threadItems"></div>
+  <div class="conversation-note">Shared items · read only</div>
+</section>
+
+<div class="composer-overlay hidden" id="composerOverlay">
+  <section class="composer-sheet" role="dialog" aria-modal="true" aria-labelledby="composerTitle">
+    <div class="composer-title" id="composerTitle">Write a message</div>
+    <p class="composer-help">A text-only message. It will appear in the recipient’s Inbox, not on the map. Up to 180 characters.</p>
+    <textarea class="composer-input" id="composeMessage" maxlength="180" placeholder="Write something..." aria-label="Message" rows="4"></textarea>
+    <div class="composer-meta">
+      <span>Your name and profile photo will be included in the link.</span>
+      <span id="composeCounter">0 / 180</span>
+    </div>
+    <div class="composer-actions">
+      <button class="composer-action" id="cancelCompose" type="button">Cancel</button>
+      <button class="composer-action primary" id="shareMessageButton" type="button" disabled>Share message</button>
+    </div>
+    <div class="share-link-result hidden" id="shareLinkResult">
+      <input class="share-link-output" id="shareLinkOutput" type="text" readonly aria-label="Share link">
+      <div class="composer-actions">
+        <button class="composer-action" id="copyMessageLink" type="button">Copy link</button>
+      </div>
+    </div>
+    <p class="composer-status" id="composeStatus" role="status" aria-live="polite"></p>
+  </section>
+</div>
+
 <script>
 (()=>{'use strict';
 const hero=document.querySelector('.inbox-hero');let scrollFrame=0;
