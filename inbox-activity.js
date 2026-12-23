@@ -428,17 +428,18 @@
 
     const items = document.createElement("div");
     items.className = "inbox-group-items";
-    items.hidden = true;
-    if (entries.length) entries.forEach(entry => items.appendChild(unreadRow(entry.person, entry.item)));
+    const inner = document.createElement("div");
+    inner.className = "inbox-group-items-inner";
+    if (entries.length) entries.forEach(entry => inner.appendChild(unreadRow(entry.person, entry.item)));
     else {
       const empty = document.createElement("div");
       empty.className = "empty";
       empty.textContent = "Nothing new here.";
-      items.appendChild(empty);
+      inner.appendChild(empty);
     }
+    items.appendChild(inner);
     toggle.addEventListener("click", () => {
       const open = group.classList.toggle("is-open");
-      items.hidden = !open;
       toggle.setAttribute("aria-expanded", String(open));
     });
     group.append(toggle, items);
