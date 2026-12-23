@@ -116,12 +116,14 @@ body.conversation-open #inbox-explore-bar,body.composer-open #inbox-explore-bar{
 
 
 .inbox-group{width:100%}
-.inbox-group-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:66px;padding:13px 16px;border:0;text-align:left;font:700 19px Inter,sans-serif;color:#17191c;cursor:pointer}
-.inbox-group-toggle--messages{background:#eaf3ff}
-.inbox-group-toggle--notifications{background:#eaf7ed}
-.inbox-group-heading{display:flex;align-items:center;gap:9px}
+.post.inbox-group-toggle{position:relative;display:flex;align-items:center;width:100%;min-height:128px;padding:12px 11px;border:0;border-bottom:1px solid rgba(0,0,0,.035);text-align:left;font:inherit;color:inherit;cursor:pointer}
+.post.inbox-group-toggle--messages{background:#eaf3ff}
+.post.inbox-group-toggle--notifications{background:#eaf7ed}
+.inbox-group-icon{display:grid;place-items:center;color:#454b55}
+.inbox-group-icon svg{width:38px;height:38px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.inbox-group-heading{display:flex;align-items:center;gap:8px}
 .inbox-group-count{font:600 11px Inter,sans-serif;color:#777}
-.inbox-group-chevron{font:400 22px Inter,sans-serif;transition:transform .22s ease}
+.inbox-group-chevron{font-size:30px;color:#555;transition:transform .22s ease}
 .inbox-group.is-open .inbox-group-chevron{transform:rotate(90deg)}
 .inbox-group-items[hidden]{display:none}
 .post.post--compact{min-height:76px;padding:8px 12px;gap:10px;background:#fff}
