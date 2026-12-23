@@ -7,6 +7,10 @@
   const conversationView = $("conversationView");
   const peopleList = $("peopleList");
   const searchInput = $("searchInput");
+  if (!activity || !inboxView || !conversationView || !peopleList || !searchInput) {
+    console.warn("Inbox activity could not initialize: a required element is missing.");
+    return;
+  }
   let activeName = "";
   let activeKey = "";
   let contentFeed = [];
