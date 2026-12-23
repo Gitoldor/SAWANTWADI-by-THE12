@@ -350,15 +350,109 @@
     return row;
   }
 
+  function unreadItemsFor(person) {
+    const viewed = activity.getConversationState
+      ? activity.getConversationState(person.name) : { lastViewedAt: 0 };
+    return activity.getConversation(person.name).filter(item =>
+      Number(item.firstOpened) > Number(viewed.lastViewedAt || 0)
+    );
+  }
+
+  function unreadRow(person, item) {
+    const row = document.createElement("button");
+    row.type = "button";
+    row.className = "post post--compact";
+    row.dataset.personKey = person.key;
+    const avatar = makeAvatar(person.name, item.sharerAvatar || person.avatar,
+      "person-avatar post-avatar post-image");
+    const copy = document.createElement("span");
+    copy.className = "post-info";
+    const name = document.createElement("span");
+    name.className = "username";
+    name.textContent = person.name;
+    const preview = document.createElement("span");
+    preview.className = "caption";
+    const detail = item.type === "message" ? (item.message || "New message") :
+      item.type === "location" ? (item.locationTitle || "Shared a location") :
+      item.type === "post" ? (item.contentId || "Shared a post") :
+      shareLabel(item.type);
+    preview.textContent = displayKind(item) + " · " + detail;
+    copy.append(name, preview);
+    const trailing = document.createElement("span");
+    trailing.className = "post-trailing";
+    const time = document.createElement("span");
+    time.className = "post-time";
+    time.textContent = relativeTime(item.lastOpened || item.firstOpened);
+    trailing.appendChild(time);
+    row.dataset.search = [person.name, detail, displayKind(item)].join(" ");
+    row.append(avatar, copy, trailing);
+    row.addEventListener("click", () => openConversation(person.name, person.key, row));
+    return row;
+  }
+
+  function makeUnreadGroup(title, kind, entries) {
+    const group = document.createElement("section");
+    group.className = "inbox-group";
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "inbox-group-toggle inbox-group-toggle--" + kind;
+    toggle.setAttribute("aria-expanded", "false");
+    const heading = document.createElement("span");
+    heading.className = "inbox-group-heading";
+    const label = document.createElement("span");
+    label.textContent = title;
+    const count = document.createElement("span");
+    count.className = "inbox-group-count";
+    count.textContent = entries.length;
+    heading.append(label, count);
+    const chevron = document.createElement("span");
+    chevron.className = "inbox-group-chevron";
+    chevron.textContent = "›";
+    toggle.append(heading, chevron);
+    const items = document.createElement("div");
+    items.className = "inbox-group-items";
+    items.hidden = true;
+    entries.forEach(entry => items.appendChild(unreadRow(entry.person, entry.item)));
+    toggle.addEventListener("click", () => {
+      const open = group.classList.toggle("is-open");
+      items.hidden = !open;
+      toggle.setAttribute("aria-expanded", String(open));
+    });
+    group.append(toggle, items);
+    return group;
+  }
+
   function renderPeople() {
-    const query = "";
-    const people = activity.list().filter(person => person.name.toLocaleLowerCase().includes(query));
+    const people = activity.list();
     peopleList.replaceChildren();
+    const messages = [];
+    const notifications = [];
+    people.forEach(person => {
+      unreadItemsFor(person).forEach(item => {
+        const entry = { person, item };
+        (item.type === "message" ? messages : notifications).push(entry);
+      });
+    });
+    const newestFirst = (a, b) =>
+      Number(b.item.firstOpened || b.item.lastOpened) - Number(a.item.firstOpened || a.item.lastOpened);
+    messages.sort(newestFirst);
+    notifications.sort(newestFirst);
+
+    if (messages.length) peopleList.appendChild(makeUnreadGroup("New messages", "messages", messages));
+    if (notifications.length) peopleList.appendChild(makeUnreadGroup("Notifications", "notifications", notifications));
+
+    const normalHeading = document.createElement("div");
+    normalHeading.className = "inbox-group-toggle";
+    normalHeading.style.background = "#fff";
+    normalHeading.style.borderBottom = "1px solid rgba(0,0,0,.045)";
+    normalHeading.textContent = "All activity";
+    peopleList.appendChild(normalHeading);
+
     if (!people.length) {
       showEmpty(
         peopleList,
-        query ? "No results" : "Nothing here yet",
-        query ? "Try another name." : "When you open a link shared by someone, their conversation will appear here."
+        "Nothing here yet",
+        "When you open a link shared by someone, their conversation will appear here."
       );
       return;
     }
