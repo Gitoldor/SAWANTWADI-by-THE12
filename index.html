@@ -11,6 +11,16 @@
 <script>
 // Shared collection links must keep the main map from auto-recentering to GPS.
 try { if (new URLSearchParams(location.search).has("collection")) window.Sho1re1SharedLocationActive = true; } catch (_) {}
+// Route incoming shared-post links to the user's chosen destination before the map starts.
+try {
+  const params = new URLSearchParams(location.search);
+  if (params.has("post") && localStorage.getItem("sho1re1_open_shared_links_v1") === "inbox") {
+    const inboxUrl = new URL("./inbox.html", location.href);
+    inboxUrl.search = location.search;
+    inboxUrl.hash = location.hash;
+    location.replace(inboxUrl.href);
+  }
+} catch (_) {}
 </script>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
