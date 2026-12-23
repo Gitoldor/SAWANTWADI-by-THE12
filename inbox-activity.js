@@ -472,9 +472,10 @@
       const viewed = activity.getConversationState
         ? activity.getConversationState(person.name) : { lastViewedAt: 0 };
       const lastViewedAt = Number(viewed.lastViewedAt || 0);
-      return activity.getConversation(person.name).some(item =>
-        Number(item.firstOpened) <= lastViewedAt
+      const hasUnread = activity.getConversation(person.name).some(item =>
+        Number(item.firstOpened) > lastViewedAt
       );
+      return !hasUnread;
     });
     if (!normalPeople.length) {
       if (!people.length) {
