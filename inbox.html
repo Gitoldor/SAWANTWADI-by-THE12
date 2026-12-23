@@ -116,13 +116,18 @@ body.conversation-open #inbox-explore-bar,body.composer-open #inbox-explore-bar{
 
 
 .inbox-group{width:100%}
-.post.inbox-group-toggle{position:relative;display:flex;align-items:center;width:100%;min-height:128px;padding:12px 11px;border:0;border-bottom:1px solid rgba(0,0,0,.035);text-align:left;font:inherit;color:inherit;cursor:pointer;transform:translateZ(0);transition:transform .18s cubic-bezier(.2,.8,.2,1),filter .18s ease}
+.post.inbox-group-toggle{position:relative;display:flex;align-items:center;width:100%;min-height:128px;padding:12px 11px;border:0;border-bottom:1px solid rgba(0,0,0,.035);text-align:left;font:inherit;color:inherit;cursor:pointer;transform:translateZ(0);transition:min-height .55s cubic-bezier(.2,.75,.25,1),padding .55s cubic-bezier(.2,.75,.25,1),transform .18s cubic-bezier(.2,.8,.2,1),filter .18s ease}
 .post.inbox-group-toggle:active{transform:scale(.985);filter:brightness(.975)}
 .post.inbox-group-toggle--messages{background:#eaf3ff}
 .post.inbox-group-toggle--notifications{background:#eaf7ed}
-.inbox-group-icon{display:grid;place-items:center;color:#454b55;transition:transform .22s cubic-bezier(.2,.8,.2,1)}
-.inbox-group-icon svg{width:38px;height:38px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.inbox-group-icon{display:grid;place-items:center;color:#454b55;transition:width .55s cubic-bezier(.2,.75,.25,1),height .55s cubic-bezier(.2,.75,.25,1),flex-basis .55s cubic-bezier(.2,.75,.25,1),border-radius .55s ease,transform .22s cubic-bezier(.2,.8,.2,1)}
+.inbox-group-icon svg{width:38px;height:38px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transition:width .55s cubic-bezier(.2,.75,.25,1),height .55s cubic-bezier(.2,.75,.25,1)}
 .inbox-group.is-open .inbox-group-icon{transform:scale(.94)}
+.inbox-group.is-condensed>.post.inbox-group-toggle{min-height:64px;padding-top:6px;padding-bottom:6px}
+.inbox-group.is-condensed .inbox-group-icon{width:50px;height:50px;flex-basis:50px;border-radius:18px}
+.inbox-group.is-condensed .inbox-group-icon svg{width:25px;height:25px}
+.inbox-group.is-condensed .username{font-size:17px;letter-spacing:-.5px}
+.inbox-group.is-condensed .caption{font-size:11px}
 .inbox-group-heading{display:flex;align-items:center;gap:8px}
 .inbox-group-count{font:600 11px Inter,sans-serif;color:#777}
 .inbox-group-chevron{font-size:30px;color:#555;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
