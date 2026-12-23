@@ -754,6 +754,7 @@
       activeKey = "";
       document.body.classList.remove("conversation-open");
       renderPeople();
+      searchInput.dispatchEvent(new Event("input", { bubbles: true }));
 
       const viewMotion = animateViewTransition(conversationView, inboxView, "back");
       window.scrollTo(0, inboxScrollY);
