@@ -165,10 +165,13 @@ body.conversation-open #inbox-explore-bar,body.composer-open #inbox-explore-bar{
 #conversationView .message-time{font-size:10px;color:#a0a0a0}
 #conversationView .share-message-box{max-width:100%;padding:13px 15px;border:1px solid #ededed;border-radius:5px 17px 17px 17px;background:#f7f7f7;color:#242424;font-size:14px;font-weight:500;line-height:1.65}
 #conversationView .share-note-box{max-width:100%;padding:11px 13px;border:1px solid #ededed;border-radius:13px;background:#fafafa;color:#555;font-size:12px;line-height:1.6}
-#conversationView .post-preview-link,#conversationView .location-preview{max-width:min(100%,300px);padding:7px;border:1px solid #ededed;border-radius:16px;background:#fff;transition:transform .2s ease,background .2s ease}
-#conversationView .post-preview-link:active,#conversationView .location-preview:active{transform:scale(.985);background:#fafafa}
-#conversationView .post-preview-media,#conversationView .location-map-preview{border-radius:11px}
-#conversationView .post-preview-title,#conversationView .location-preview-title{padding:0 4px 3px;font-size:12px;font-weight:650;color:#282828}
+#conversationView .post-preview-link{display:block;width:fit-content;max-width:min(100%,300px);padding:0;border:0;border-radius:0;background:transparent;transition:transform .2s ease}
+#conversationView .post-preview-link:active{transform:scale(.985)}
+#conversationView .post-preview-media{border-radius:13px;background:transparent;overflow:hidden}
+#conversationView .post-preview-title{display:none}
+#conversationView .location-preview{max-width:min(100%,300px);padding:0;border:0;border-radius:0;background:transparent}
+#conversationView .location-map-preview{border-radius:13px}
+#conversationView .location-preview-title{padding:0;font-size:12px;font-weight:650;color:#282828}
 #conversationView .shared-card{max-width:100%;border:1px solid #ededed;border-radius:16px;background:#fafafa}
 #conversationView .shared-card-head,#conversationView .shared-card-foot{padding:11px 12px;background:transparent}
 #conversationView .type-icon{width:34px;height:34px;border-radius:11px;background:#f0f0f0;color:#555}
