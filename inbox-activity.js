@@ -284,7 +284,13 @@
 
   function personRow(person) {
     const recentItems = activity.getConversation(person.name);
-    const recent = recentItems[0];
+    const viewed = activity.getConversationState
+      ? activity.getConversationState(person.name) : { lastViewedAt: 0 };
+    const lastViewedAt = Number(viewed.lastViewedAt || 0);
+    const hasUnread = recentItems.some(item => Number(item.firstOpened) > lastViewedAt);
+    const recent = hasUnread
+      ? recentItems.find(item => Number(item.firstOpened) <= lastViewedAt)
+      : recentItems[0];
     const row = document.createElement("button");
     row.type = "button";
     row.className = "post";
@@ -304,21 +310,8 @@
 
     const preview = document.createElement("span");
     preview.className = "caption";
-    const viewed = activity.getConversationState
-      ? activity.getConversationState(person.name) : { lastViewedAt: 0 };
-    const unseen = recentItems.filter(item =>
-      Number(item.firstOpened) > Number(viewed.lastViewedAt || 0)
-    );
-    const newestUnseen = unseen[0];
-    if (newestUnseen) {
-      const newLabel = document.createElement("strong");
-      newLabel.className = "person-new-label";
-      newLabel.textContent = "New " + displayKind(newestUnseen);
-      preview.appendChild(newLabel);
-      const detail = newestUnseen.type === "message" ? newestUnseen.message :
-        newestUnseen.type === "location" ? newestUnseen.locationTitle :
-        newestUnseen.type === "post" ? newestUnseen.contentId : "";
-      if (detail) preview.appendChild(document.createTextNode(" · " + detail));
+    if (hasUnread) {
+      preview.textContent = "Unread activity above";
     } else if (recent) {
       preview.textContent = recent.type === "message"
         ? (recent.message || "Sent a message")
@@ -361,7 +354,7 @@
   function unreadRow(person, item) {
     const row = document.createElement("button");
     row.type = "button";
-    row.className = "post post--compact";
+    row.className = "post";
     row.dataset.personKey = person.key;
     const avatar = makeAvatar(person.name, item.sharerAvatar || person.avatar,
       "person-avatar post-avatar post-image");
