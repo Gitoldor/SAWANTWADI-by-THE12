@@ -395,20 +395,37 @@
     group.className = "inbox-group";
     const toggle = document.createElement("button");
     toggle.type = "button";
-    toggle.className = "inbox-group-toggle inbox-group-toggle--" + kind;
+    toggle.className = "post inbox-group-toggle inbox-group-toggle--" + kind;
     toggle.setAttribute("aria-expanded", "false");
+
+    const icon = document.createElement("span");
+    icon.className = "post-image inbox-group-icon";
+    icon.setAttribute("aria-hidden", "true");
+    icon.innerHTML = kind === "messages"
+      ? '<svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-5.5A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11h8M8 14h5"/></svg>'
+      : '<svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg>';
+
+    const copy = document.createElement("span");
+    copy.className = "post-info";
     const heading = document.createElement("span");
-    heading.className = "inbox-group-heading";
-    const label = document.createElement("span");
-    label.textContent = title;
+    heading.className = "username";
+    heading.textContent = title;
+    const subline = document.createElement("span");
+    subline.className = "caption";
+    subline.textContent = kind === "messages" ? "Unread messages" : "Unread notifications";
+    copy.append(heading, subline);
+
+    const trailing = document.createElement("span");
+    trailing.className = "post-trailing";
     const count = document.createElement("span");
-    count.className = "inbox-group-count";
-    count.textContent = entries.length;
-    heading.append(label, count);
+    count.className = "post-count";
+    count.textContent = entries.length + (entries.length === 1 ? " new" : " new");
     const chevron = document.createElement("span");
     chevron.className = "inbox-group-chevron";
     chevron.textContent = "›";
-    toggle.append(heading, chevron);
+    trailing.append(count, chevron);
+    toggle.append(icon, copy, trailing);
+
     const items = document.createElement("div");
     items.className = "inbox-group-items";
     items.hidden = true;
