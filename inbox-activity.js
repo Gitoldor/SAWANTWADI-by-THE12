@@ -446,7 +446,10 @@
     items.className = "inbox-group-items";
     const inner = document.createElement("div");
     inner.className = "inbox-group-items-inner";
-    if (entries.length) entries.forEach(entry => inner.appendChild(unreadRow(entry.person, entry.item)));
+    if (kind === "notifications") {
+      inner.id = "inboxNotificationsList";
+      const loading = document.createElement("div"); loading.className = "empty"; loading.textContent = "Loading notifications…"; inner.appendChild(loading);
+    } else if (entries.length) entries.forEach(entry => inner.appendChild(unreadRow(entry.person, entry.item)));
     else {
       const empty = document.createElement("div");
       empty.className = "empty";
@@ -473,7 +476,7 @@
     people.forEach(person => {
       unreadItemsFor(person).forEach(item => {
         const entry = { person, item };
-        (item.type === "message" ? messages : notifications).push(entry);
+        if (item.type === "message") messages.push(entry);
       });
     });
     const newestFirst = (a, b) =>
@@ -482,7 +485,8 @@
     notifications.sort(newestFirst);
 
     peopleList.appendChild(makeUnreadGroup("New messages", "messages", messages));
-    peopleList.appendChild(makeUnreadGroup("Notifications", "notifications", notifications));
+    peopleList.appendChild(makeUnreadGroup("Notifications", "notifications", []));
+    window.dispatchEvent(new Event("sho1re1:inbox-notifications-ready"));
 
     const normalPeople = people.filter(person => {
       const viewed = activity.getConversationState
