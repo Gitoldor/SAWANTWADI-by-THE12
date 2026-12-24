@@ -29,6 +29,10 @@
     .account-kicker{font-size:9px;font-weight:800;letter-spacing:1.3px;color:#a0a0a5}
     .account-email{font-size:13px;line-height:1.4;font-weight:700;color:#28282d;overflow-wrap:anywhere}
     .account-strip[hidden]{display:none!important}
+    .pro-wallet{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 18px;padding:15px 17px;border:1px solid #e9e9ec;border-radius:18px;background:#fff}
+    .pro-wallet-label{display:block;margin-bottom:5px;color:#999;font-size:9px;font-weight:800;letter-spacing:1.2px}
+    .pro-wallet-balance{display:block;font-size:21px;line-height:1.15;font-weight:850;letter-spacing:-.5px}
+    .pro-wallet a{flex:none;color:#222;text-decoration:none;font-size:11px;font-weight:750;padding:10px 12px;border-radius:12px;background:#f3f3f4}
     .membership-status{display:none;margin:0 0 20px;padding:18px;border:1px solid #e7e7eb;border-radius:19px;background:#fff;box-shadow:0 7px 24px #00000006}
     .membership-status.show{display:block}
     .membership-status h2{font-size:15px;margin:0 0 8px;font-weight:800}
@@ -102,19 +106,21 @@
       </div>
     </section>
 
+    <section class="pro-wallet" aria-label="S-Coin balance"><div><span class="pro-wallet-label">YOUR MAIN BALANCE</span><strong class="pro-wallet-balance" id="pro-coin-balance">Loading…</strong></div><a href="./wallet.html">Open wallet</a></section>
+
     <section class="plans" id="membership-plans" aria-label="Sho1re1 membership plans" hidden>
-      <article class="plan" data-card="PRO_7D"><h2>PRO</h2><div class="price-line"><span class="price">₹5</span><span class="duration">/ 7 days</span></div><button class="choose" type="button" data-plan="PRO_7D">Choose PRO</button></article>
-      <article class="plan" data-card="MAX_30D"><h2>MAX</h2><div class="price-line"><span class="price">₹20</span><span class="duration">/ 30 days</span></div><button class="choose" type="button" data-plan="MAX_30D">Choose MAX</button></article>
-      <article class="plan" data-card="BUSINESS_PRO"><h2>BUSINESS PRO</h2><div class="price-line"><span class="price">₹10</span><span class="duration">/ 7 days</span></div><button class="choose" type="button" data-plan="BUSINESS_PRO">Choose BUSINESS PRO</button></article>
-      <article class="plan" data-card="BUSINESS_MAX"><h2>BUSINESS MAX</h2><div class="price-line"><span class="price">₹30</span><span class="duration">/ 30 days</span></div><button class="choose" type="button" data-plan="BUSINESS_MAX">Choose BUSINESS MAX</button></article>
+      <article class="plan" data-card="PRO_7D"><h2>PRO</h2><div class="price-line"><span class="price">50</span><span class="duration">S-Coins · 7 days</span></div><button class="choose" type="button" data-plan="PRO_7D">Buy with 50 S-Coins</button></article>
+      <article class="plan" data-card="MAX_30D"><h2>MAX</h2><div class="price-line"><span class="price">200</span><span class="duration">S-Coins · 30 days</span></div><button class="choose" type="button" data-plan="MAX_30D">Buy with 200 S-Coins</button></article>
+      <article class="plan" data-card="BUSINESS_PRO"><h2>BUSINESS PRO</h2><div class="price-line"><span class="price">100</span><span class="duration">S-Coins · 7 days</span></div><button class="choose" type="button" data-plan="BUSINESS_PRO">Buy with 100 S-Coins</button></article>
+      <article class="plan" data-card="BUSINESS_MAX"><h2>BUSINESS MAX</h2><div class="price-line"><span class="price">300</span><span class="duration">S-Coins · 30 days</span></div><button class="choose" type="button" data-plan="BUSINESS_MAX">Buy with 300 S-Coins</button></article>
     </section>
 
     <div class="message" id="pro-message" role="status" aria-live="polite"></div>
-    <p class="note">Your account email is saved to the subscription database only after FamGateway confirms the full payment. Orders are verified by the Sho1re1 server.</p>
+    <p class="note">Membership plans are purchased using S-Coins from your wallet. Add S-Coins to your balance before choosing a plan.</p>
   </main>
 
   <script src="./google-login.js?v=20261224users1" defer></script>
-  <script src="./pro-page.js?v=20261224savedcheckout1" defer></script>
+  <script src="./pro-page.js?v=20261224scoinplans1" defer></script>
 
 <script src="./interaction-feedback.js?v=1" defer></script>
 </body>
