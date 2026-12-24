@@ -742,9 +742,43 @@ const server = http.createServer(async (req, res) => {
         await queryD1("UPDATE users SET logger=?,updated_at=?,last_seen_at=? WHERE email=? COLLATE NOCASE", [logger, now, now, email]);
       }
       const expiry = row.expires_at == null ? 0 : Number(row.expires_at);
-      if (Number(row.enabled) !== 1) return send(res, 200, { success: true, email, subscriptions: [] });
-      if (expiry && expiry <= now) { await queryD1("UPDATE users SET enabled=0,updated_at=? WHERE email=? COLLATE NOCASE", [now, email]); return send(res, 200, { success: true, email, subscriptions: [] }); }
-      return send(res, 200, { success: true, email, subscriptions: [{ family: row.plan && row.plan.startsWith("BUSINESS_") ? "BUSINESS" : "PERSONAL", planId: row.plan || "PRO_7D", expiresAt: expiry ? new Date(expiry * 1000).toISOString() : null }] });
+      const subscriptions = [];
+      if (Number(row.enabled) === 1 && (!expiry || expiry > now)) {
+        subscriptions.push({
+          family: row.plan && row.plan.startsWith("BUSINESS_") ? "BUSINESS" : "PERSONAL",
+          planId: row.plan || "PRO_7D",
+          expiresAt: expiry ? new Date(expiry * 1000).toISOString() : null
+        });
+      } else if (Number(row.enabled) === 1 && expiry && expiry <= now) {
+        await queryD1("UPDATE users SET enabled=0,updated_at=? WHERE email=? COLLATE NOCASE", [now, email]);
+      }
+      const weeklyRows = await queryD1(
+        "SELECT s.package_id,s.status,s.expires_at,s.billing_provider,s.auto_renew,s.cancel_at_cycle_end,p.dots_per_week " +
+        "FROM dots_weekly_subscriptions s LEFT JOIN dots_weekly_packages p ON p.package_id=s.package_id " +
+        "WHERE s.email=? COLLATE NOCASE LIMIT 1",
+        [email]
+      );
+      const weekly = weeklyRows[0];
+      const weeklyStatus = String(weekly?.status || "").toLowerCase();
+      const weeklyExpiry = Number(weekly?.expires_at) || 0;
+      if (weekly && weeklyExpiry > now && ["active","pending","halted","paused"].includes(weeklyStatus)) {
+        const weeklyNames = {
+          dots_109: "DOTS_109_PRO",
+          dots_124: "DOTS_124_PRO",
+          dots_159: "DOTS_159_PRO_PLUS",
+          dots_199: "DOTS_199_MAX"
+        };
+        subscriptions.push({
+          family: "DOTS",
+          planId: weeklyNames[weekly.package_id] || "DOTS_WEEKLY",
+          expiresAt: new Date(weeklyExpiry * 1000).toISOString(),
+          dotsPerWeek: Number(weekly.dots_per_week) || 0,
+          autoRenew: Number(weekly.auto_renew) === 1,
+          cancelAtCycleEnd: Number(weekly.cancel_at_cycle_end) === 1,
+          billingProvider: weekly.billing_provider || "famgateway"
+        });
+      }
+      return send(res, 200, { success: true, email, subscriptions });
     }
     return send(res, 404, { success: false, error: "Not found" });
   } catch (error) {
