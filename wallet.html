@@ -3,14 +3,51 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fff">
 <title>Dots Wallet · Sawantwadi</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./google-login.css"><link rel="stylesheet" href="./wallet.css?v=20261224dots1">
-<script src="./page-theme.js?v=20261219wallet1" defer></script><style>
+<link rel="stylesheet" href="./google-login.css"><link rel="stylesheet" href="./wallet.css?v=20261225weeklydots1">
+<script src="./page-theme.js?v=20261225weeklydots1" defer></script><style>
 .coin-withdraw-form{display:grid;gap:9px}.coin-withdraw-form label,.coin-withdraw-result p{font-size:11px;font-weight:700;color:#555}.coin-withdraw-form input,.coin-withdraw-result input{width:100%;height:46px;border:1px solid #e8e8e8;border-radius:13px;padding:0 13px;font:600 14px Inter;background:#fafafa;color:#111}.coin-withdraw-form button,.coin-withdraw-result button,#redeem-claim{height:45px;border:0;border-radius:14px;background:#171717;color:#fff;font:700 12px Inter}.coin-withdraw-form button:disabled{opacity:.5}.coin-withdraw-result{margin-top:13px;padding:14px;border-radius:16px;background:#f5f5f3}.coin-withdraw-result p{margin:0 0 9px}.coin-withdraw-result button{width:100%;margin-top:9px}.coin-withdraw-result small{display:block;margin-top:10px;color:#888;font-size:10px;line-height:1.5}#redeem-claim{width:100%;margin-top:12px}.coin-withdraw-section{padding-bottom:2px}
 </style></head>
 <body class="coin-page"><main class="coin-shell">
 <header class="coin-topbar"><a class="coin-back" href="menu.html" aria-label="Back"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></a><span>DOTS</span><span class="coin-top-spacer"></span></header>
 <section class="coin-balance-card"><div class="coin-balance-label">YOUR BALANCE</div><div class="coin-balance-line"><span class="coin-mark">D</span><strong id="coin-balance">—</strong><span class="coin-unit">Dots</span></div><div class="coin-account" id="coin-account">Connect your Google account</div></section>
-<section class="coin-section coin-buy-section"><div class="coin-section-heading"><div><p class="coin-eyebrow">DOT PACKAGES</p><h1>Buy Dots</h1></div><span class="coin-lock" id="coin-topup-state">Unavailable</span></div>
+<section class="coin-section coin-weekly-section">
+  <div class="coin-section-heading"><div><p class="coin-eyebrow">WEEKLY DOTS PASSES</p><h1>Weekly packages</h1></div><span class="coin-lock">7 days</span></div>
+  <p class="coin-subtitle">Swipe to explore. Each verified weekly payment adds Dots directly to your main balance and unlocks the package features for 7 days.</p>
+  <div class="coin-weekly-carousel" id="coin-weekly-carousel" aria-label="Weekly Dots packages">
+    <article class="coin-weekly-card" data-weekly-card="dots_109">
+      <div class="coin-weekly-top"><span class="coin-weekly-label">STARTER</span><span class="coin-weekly-period">7 DAYS</span></div>
+      <div class="coin-weekly-amount">109 <small>Dots / week</small></div>
+      <p class="coin-weekly-copy">A lighter weekly boost.</p>
+      <ul><li>PRO PhotoSwipe slide</li><li>Swipe-to-dismiss notifications</li></ul>
+      <button type="button" data-weekly-pack="dots_109" disabled>Loading…</button>
+    </article>
+    <article class="coin-weekly-card" data-weekly-card="dots_124">
+      <div class="coin-weekly-top"><span class="coin-weekly-label">PLUS</span><span class="coin-weekly-period">7 DAYS</span></div>
+      <div class="coin-weekly-amount">124 <small>Dots / week</small></div>
+      <p class="coin-weekly-copy">More control over your app.</p>
+      <ul><li>Everything in Starter</li><li>Location customization</li></ul>
+      <button type="button" data-weekly-pack="dots_124" disabled>Loading…</button>
+    </article>
+    <article class="coin-weekly-card" data-weekly-card="dots_159">
+      <div class="coin-weekly-top"><span class="coin-weekly-label">MAX PLUS</span><span class="coin-weekly-period">7 DAYS</span></div>
+      <div class="coin-weekly-amount">159 <small>Dots / week</small></div>
+      <p class="coin-weekly-copy">More ways to save and customize.</p>
+      <ul><li>Everything in Plus</li><li>Marker Studio</li><li>Cloud Saves</li></ul>
+      <button type="button" data-weekly-pack="dots_159" disabled>Loading…</button>
+    </article>
+    <article class="coin-weekly-card coin-weekly-card-featured" data-weekly-card="dots_199">
+      <div class="coin-weekly-tag">FULL ACCESS</div>
+      <div class="coin-weekly-top"><span class="coin-weekly-label">ULTRA</span><span class="coin-weekly-period">7 DAYS</span></div>
+      <div class="coin-weekly-amount">199 <small>Dots / week</small></div>
+      <p class="coin-weekly-copy">The complete weekly experience.</p>
+      <ul><li>Everything in Max Plus</li><li>MAX Drive + Multiplayer</li><li>MAX 3D experience</li></ul>
+      <button type="button" data-weekly-pack="dots_199" disabled>Loading…</button>
+    </article>
+  </div>
+  <p class="coin-note" id="coin-weekly-note">Weekly Dots are credited after payment is verified. Weekly auto-debit is not available through the current UPI gateway, so renew each week to receive the next refill.</p>
+  <div class="coin-weekly-status" id="coin-weekly-status" hidden></div>
+</section>
+<section class="coin-section coin-buy-section"><div class="coin-section-heading"><div><p class="coin-eyebrow">ONE-TIME DOT TOP-UPS</p><h1>Buy Dots</h1></div><span class="coin-lock" id="coin-topup-state">Unavailable</span></div>
 <p class="coin-subtitle">Choose a Dots package. Your balance updates after payment is confirmed.</p>
 <div class="coin-packs">
 <article class="coin-pack"><div class="coin-pack-amount">100 <small>Dots</small></div><div class="coin-pack-price">Starter pack</div><button data-pack="starter" disabled>₹10.00</button></article>
@@ -35,4 +72,4 @@
 <div class="coin-message" id="coin-message" role="status" aria-live="polite"></div>
 <section class="coin-signin" id="coin-signin" hidden><p>Sign in with Google to access your Dots wallet.</p><div data-sho-google-button class="sho-google-button"></div></section>
 <footer class="coin-footer">Dots are app credits, not cash or bank balance. Redeem links transfer app-credit claims only.</footer>
-</main><script src="./google-login.js?v=20261224users1" defer></script><script src="./wallet.js?v=20261224dots1" defer></script><script src="./interaction-feedback.js?v=20261130retention1" defer></script></body></html>
+</main><script src="./google-login.js?v=20261224users1" defer></script><script src="./wallet.js?v=20261225weeklydots1" defer></script><script src="./interaction-feedback.js?v=20261130retention1" defer></script></body></html>
