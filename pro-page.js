@@ -182,6 +182,14 @@
                 grid.append(makeInfo("PLAN STATUS",s.expiresAt?"Expiry date unavailable":"Active · no expiry recorded",false));
                 card.append(grid);
               }
+                if(!hasExpired&&expiry&&expiry.getTime()>now){
+                const cancelButton=document.createElement("button");
+                cancelButton.type="button";
+                cancelButton.className="cancel-plan-button";
+                cancelButton.textContent="Cancel plan · Return to base";
+                cancelButton.addEventListener("click",cancelPlan);
+                card.append(cancelButton);
+              }
               currentPlans.append(card);
             });
             if(hasExpired){
@@ -193,12 +201,6 @@
           membershipStatus.classList.add("has-current-plan");
           currentPlans.hidden=false;
           renderActivePlans();
-          const cancelButton=document.createElement("button");
-          cancelButton.type="button";
-          cancelButton.className="cancel-plan-button";
-          cancelButton.textContent="Cancel plan";
-          cancelButton.addEventListener("click",cancelPlan);
-          currentPlans.append(cancelButton);
           if(!live.some(s=>s.expiresAt&&new Date(s.expiresAt).getTime()<=Date.now()))expiryTimer=setInterval(renderActivePlans,30000);
           document.getElementById("pro-page").classList.add("pro-active");
         }else{
