@@ -124,7 +124,7 @@
         }
         const live=d.subscriptions;
         if(live.length){
-          const labels={PRO_7D:"PRO",MAX_30D:"MAX",BUSINESS_PRO:"BUSINESS PRO",BUSINESS_MAX:"BUSINESS MAX",DOTS_109_PRO:"DOTS STARTER",DOTS_124_PRO:"DOTS PLUS",DOTS_159_PRO_PLUS:"DOTS MAX PLUS",DOTS_199_MAX:"DOTS ULTRA"};
+          const labels={PRO_7D:"PRO",MAX_30D:"MAX",BUSINESS_PRO:"BUSINESS PRO",BUSINESS_MAX:"BUSINESS MAX",DOTS_109_PRO:"DOTS STARTER",DOTS_124_PRO:"DOTS PLUS",DOTS_159_PRO_PLUS:"DOTS CREATOR",DOTS_199_MAX:"DOTS ULTRA"};
           const makeInfo=(label,value,emphasis)=>{
             const wrap=document.createElement("div");
             wrap.className="current-plan-info";
