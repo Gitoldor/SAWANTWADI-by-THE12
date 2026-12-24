@@ -71,7 +71,7 @@ if(p.type==="autopay"){
 const r=await fetch(API+"/api/dots/packages/subscriptions/verify",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({...bodyFor(u,sessionToken),subscriptionId:p.subscriptionId}),cache:"no-store"});
 const d=await r.json();
 if(r.ok&&d.status==="active"){localStorage.removeItem(WEEKLY_PENDING);say("Weekly AutoPay is active. Your first Dots refill is in your main balance; each successful weekly charge adds the next refill.");await load();await loadWeeklyPackages();}
-else if(r.ok&&["cancelled","completed","halted"].includes(String(d.status))){localStorage.removeItem(WEEKLY_PENDING);say("Weekly AutoPay setup did not complete. No future refill is scheduled.");await load();}
+else if(r.ok&&["cancelled","completed","halted"].includes(String(d.status))){localStorage.removeItem(WEEKLY_PENDING);say(d.status==="halted"?"The payment provider paused weekly AutoPay. Your already-paid Dots package remains active until its expiry; future refills are paused.":"Weekly AutoPay has ended. Your remaining Dots balance stays yours.");await load();await loadWeeklyPackages();}
 else if(!r.ok)say(d.error||"Weekly AutoPay status is still being confirmed.");
 }else{
 const r=await fetch(API+"/api/dots/packages/verify",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({...bodyFor(u,sessionToken),orderId:p.orderId}),cache:"no-store"});
