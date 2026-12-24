@@ -263,7 +263,7 @@
     const img = document.createElement("img");
     img.className = "photoSwipeImage proShareSlide";
     const planId = window.Sho1re1Pro && window.Sho1re1Pro.getPlanId ? window.Sho1re1Pro.getPlanId() : null;
-    const isMax = ["MAX_30D", "BUSINESS_MAX"].includes(String(planId || "").trim().toUpperCase());
+    const isMax = String(planId || "").trim().toUpperCase().includes("MAX");
     img.src = isMax ? CONFIG.maxImage : CONFIG.proImage;
     img.alt = isMax ? "Sho1re1 MAX" : "Share your Sho1re1 PRO profile";
     img.draggable = false;
