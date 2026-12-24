@@ -113,6 +113,30 @@ async function ensureAppUsersTable() {
     "CHECK ((identity_type = 'guest' AND guest_code IS NOT NULL AND email IS NULL) OR (identity_type = 'google' AND email IS NOT NULL AND guest_code IS NULL))" +
     ")"
   );
+  await queryD1(
+    "CREATE TABLE IF NOT EXISTS app_user_migrations (name TEXT PRIMARY KEY, applied_at INTEGER NOT NULL)"
+  );
+  const migration = await queryD1(
+    "SELECT name FROM app_user_migrations WHERE name = ? LIMIT 1",
+    ["backfill_pro_emails_v1"]
+  );
+  if (!migration[0]?.results?.length) {
+    // Existing PRO/MAX holders already have verified Gmail rows in the pro table.
+    // Carry those identities into the all-users table before assigning new guest codes.
+    const now = Math.floor(Date.now() / 1000);
+    await queryD1(
+      "INSERT OR IGNORE INTO app_users (id,email,guest_code,identity_type,created_at,updated_at,last_seen_at) " +
+      "SELECT lower(hex(randomblob(16))), normalized_email, NULL, 'google', ?, ?, ? FROM (" +
+      "SELECT DISTINCT lower(trim(email)) AS normalized_email FROM pro " +
+      "WHERE email IS NOT NULL AND trim(email) <> ''" +
+      ")",
+      [now, now, now]
+    );
+    await queryD1(
+      "INSERT OR IGNORE INTO app_user_migrations (name,applied_at) VALUES (?,?)",
+      ["backfill_pro_emails_v1", now]
+    );
+  }
 }
 
 async function registerGoogleIdentity(email, guestCode) {
