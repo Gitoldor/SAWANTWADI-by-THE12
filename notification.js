@@ -1496,6 +1496,18 @@ function start(){
       {passive:true}
     );
 
+    // A simple tap on the grab handle must also dismiss the drawer.
+    handle.setAttribute("role","button");
+    handle.setAttribute("tabindex","0");
+    handle.setAttribute("aria-label","Close notifications");
+    handle.addEventListener("click",close);
+    handle.addEventListener("keydown",e=>{
+      if(e.key==="Enter"||e.key===" "){
+        e.preventDefault();
+        close();
+      }
+    });
+
   }
 
 
