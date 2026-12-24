@@ -235,11 +235,15 @@
         let sessionToken=window.Sho1re1Auth&&window.Sho1re1Auth.getSessionToken?window.Sho1re1Auth.getSessionToken():"";
         if(!sessionToken&&window.Sho1re1Auth&&typeof window.Sho1re1Auth.ensureSessionToken==="function")sessionToken=await window.Sho1re1Auth.ensureSessionToken();
         if(!sessionToken)throw new Error("Your saved account session is unavailable. Open the app again and retry.");
-        const purchaseId=window.crypto&&crypto.randomUUID?crypto.randomUUID():("sc"+Date.now().toString(36)+Math.random().toString(36).slice(2,18));
+        let pendingPurchase=null;
+        try{pendingPurchase=JSON.parse(localStorage.getItem("sho1re1_plan_purchase_pending_v1")||"null");}catch(_){}
+        const purchaseId=pendingPurchase&&pendingPurchase.planId===planId&&pendingPurchase.purchaseId?pendingPurchase.purchaseId:(window.crypto&&crypto.randomUUID?crypto.randomUUID():("sc"+Date.now().toString(36)+Math.random().toString(36).slice(2,18)));
+        localStorage.setItem("sho1re1_plan_purchase_pending_v1",JSON.stringify({planId,purchaseId}));
         show("Purchasing with "+cost.toLocaleString()+" S-Coins…");
         const r=await fetch(API+"/api/plans/purchase",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({planId,purchaseId,email:u.email,sub:u.sub,name:u.googleName||u.displayName||u.email.split("@")[0],sessionToken}),cache:"no-store"});
         const d=await r.json();
         if(!r.ok||!d.success)throw new Error(d.error||"Plan purchase could not be completed.");
+        localStorage.removeItem("sho1re1_plan_purchase_pending_v1");
         show("Success. "+(plans[planId]?.name||"Your plan")+" is active. "+Number(d.coinsSpent||cost).toLocaleString()+" S-Coins used.");
         const balanceNode=document.getElementById("pro-coin-balance");
         if(balanceNode)balanceNode.textContent=Number(d.balance||0).toLocaleString()+" SC";
@@ -251,7 +255,7 @@
     document.querySelectorAll("[data-plan]").forEach(b=>b.addEventListener("click",()=>startCheckout(b.dataset.plan)));
     renderAccount();loadSubscription();
     window.addEventListener("storage",()=>{renderAccount();loadSubscription();});
-    window.addEventListener("sho1re1:authchange",()=>{renderAccount();loadSubscription();});
+    window.addEventListener("sho1re1:authchange",()=>{renderAccount();loadSubscription();loadCoinBalance();});
     window.addEventListener("focus",()=>{renderAccount();loadCoinBalance();});
     window.addEventListener("pageshow",loadCoinBalance);
     loadCoinBalance();
