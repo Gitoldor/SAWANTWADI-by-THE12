@@ -26,7 +26,8 @@
     "max-3d-mode.html": ["slate", "#526a83", "#edf2f7", "#d8e1ea", "#354a60", "#f8fafc"],
     "multiplayer-game.html": ["electric", "#5b55c8", "#f0efff", "#dcd9fa", "#3e3992", "#faf9ff"],
     "nofeature.html": ["stone", "#77736b", "#f2f0eb", "#e2dfd7", "#514d46", "#faf9f6"],
-    "y.html": ["mint", "#299b83", "#e9f8f3", "#cdeee3", "#176c59", "#f6fcf9"]
+    "y.html": ["mint", "#299b83", "#e9f8f3", "#cdeee3", "#176c59", "#f6fcf9"],
+    "wallet.html": ["monochrome", "#171719", "#f2f2f3", "#e5e5e7", "#171719", "#fafafa"]
   };
 
   const file = (location.pathname.split("/").pop() || "index.html").toLowerCase();
