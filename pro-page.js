@@ -182,7 +182,7 @@
                 grid.append(makeInfo("PLAN STATUS",s.expiresAt?"Expiry date unavailable":"Active · no expiry recorded",false));
                 card.append(grid);
               }
-                if(!hasExpired&&expiry&&expiry.getTime()>now){
+                if(!hasExpired&&(!expiry||expiry.getTime()>now)){
                 const cancelButton=document.createElement("button");
                 cancelButton.type="button";
                 cancelButton.className="cancel-plan-button";
