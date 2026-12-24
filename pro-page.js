@@ -222,18 +222,17 @@
           return;
         }
       }
-      const u=readUser(),credential=token();
+      const u=readUser();
       if(!u||!u.email||!u.sub){show("Your saved Google profile is unavailable. Sign in to continue.");return;}
-      if(!credential){
-        show("Refreshing your saved Google sign-in…");
-        if(window.Sho1re1Auth&&typeof window.Sho1re1Auth.requestCredential==="function"){
-          window.Sho1re1Auth.requestCredential(()=>startCheckout(planId));
-        }else show("Google sign-in needs refreshing. Please try again.");
-        return;
-      }
-      setBusy(true);show("Creating a secure payment order…");
+      setBusy(true);show("Preparing your saved account…");
       try{
-        const r=await fetch(API+"/api/orders",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({planId,credential})});
+        let sessionToken=window.Sho1re1Auth&&window.Sho1re1Auth.getSessionToken?window.Sho1re1Auth.getSessionToken():"";
+        if(!sessionToken&&window.Sho1re1Auth&&typeof window.Sho1re1Auth.ensureSessionToken==="function"){
+          sessionToken=await window.Sho1re1Auth.ensureSessionToken();
+        }
+        if(!sessionToken)throw new Error("Your saved account session is unavailable. Open the app again and retry.");
+        show("Creating a secure payment order…");
+        const r=await fetch(API+"/api/orders",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({planId,email:u.email,sub:u.sub,name:u.googleName||u.displayName||u.email.split("@")[0],sessionToken})});
         const d=await r.json();
         if(!r.ok||!d.success||!d.order||!d.order.orderId)throw new Error(d.error||"Could not create the payment order.");
         const upiIntent=typeof d.order.upiIntent==="string"?d.order.upiIntent.trim():"";
