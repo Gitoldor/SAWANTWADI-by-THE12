@@ -17,16 +17,13 @@ const PLANS = Object.freeze({
 });
 
 const DOTS_MONTHLY_PACKAGES = Object.freeze({
-  dots_109: { dotsPerWeek: 10, priceEnv: "DOTS_MONTHLY_109_PRICE_PAISE", legacyPriceEnv: "DOTS_WEEKLY_109_PRICE_PAISE" },
-  dots_124: { dotsPerWeek: 20, priceEnv: "DOTS_MONTHLY_124_PRICE_PAISE", legacyPriceEnv: "DOTS_WEEKLY_124_PRICE_PAISE" },
-  dots_159: { dotsPerWeek: 30, priceEnv: "DOTS_MONTHLY_159_PRICE_PAISE", legacyPriceEnv: "DOTS_WEEKLY_159_PRICE_PAISE" },
-  dots_199: { dotsPerWeek: 40, priceEnv: "DOTS_MONTHLY_199_PRICE_PAISE", legacyPriceEnv: "DOTS_WEEKLY_199_PRICE_PAISE" }
+  dots_109: { dotsPerWeek: 10, pricePaise: 10900 },
+  dots_124: { dotsPerWeek: 20, pricePaise: 12400 },
+  dots_159: { dotsPerWeek: 30, pricePaise: 15900 },
+  dots_199: { dotsPerWeek: 40, pricePaise: 19900 }
 });
 function dotsMonthlyPricePaise(packageId) {
-  const pack = DOTS_MONTHLY_PACKAGES[packageId];
-  if (!pack) return 0;
-  const amount = Number(process.env[pack.priceEnv] || process.env[pack.legacyPriceEnv] || 0);
-  return Number.isSafeInteger(amount) && amount >= 100 ? amount : 0;
+  return Number(DOTS_MONTHLY_PACKAGES[packageId]?.pricePaise) || 0;
 }
 
 const GARAGE_CARS = Object.freeze({
@@ -334,7 +331,7 @@ const server = http.createServer(async (req, res) => {
       const weeklyRows = await queryD1("SELECT s.package_id,s.status,s.started_at,s.expires_at,s.next_credit_at,p.dots_per_week FROM dots_weekly_subscriptions s LEFT JOIN dots_weekly_packages p ON p.package_id=s.package_id WHERE s.email=? COLLATE NOCASE LIMIT 1", [identity.email]);
       const weekly = weeklyRows[0] || null;
       const weeklyActive = !!(weekly && ["active","pending","halted","paused"].includes(String(weekly.status)) && Number(weekly.expires_at) > now);
-      return send(res, 200, { success: true, email: identity.email, balance: Number(rows[0]?.balance) || 0, transactions: transactions.map(row => ({ delta: Number(row.delta), kind: row.kind, note: row.note, createdAt: Number(row.created_at) })), weeklyPackage: weekly ? { packageId: weekly.package_id, dotsPerWeek: Number(weekly.dots_per_week)||0, status: String(weekly.status||"expired"), active: weeklyActive, startedAt: Number(weekly.started_at)||0, expiresAt: Number(weekly.expires_at)||0, billingPeriodDays: 30, nextCreditAt: Number(weekly.next_credit_at)||0, billingProvider: "famgateway", autoRenew: false } : null, topupsEnabled: process.env.COIN_TOPUPS_ENABLED === "true" && gatewayConfigured() });
+      return send(res, 200, { success: true, email: identity.email, balance: Number(rows[0]?.balance) || 0, transactions: transactions.map(row => ({ delta: Number(row.delta), kind: row.kind, note: row.note, createdAt: Number(row.created_at) })), weeklyPackage: weekly ? { packageId: weekly.package_id, dotsPerWeek: Number(weekly.dots_per_week)||0, status: String(weekly.status||"expired"), active: weeklyActive, startedAt: Number(weekly.started_at)||0, expiresAt: Number(weekly.expires_at)||0, billingPeriodDays: 30, features: [], nextCreditAt: Number(weekly.next_credit_at)||0, billingProvider: "famgateway", autoRenew: false } : null, topupsEnabled: process.env.COIN_TOPUPS_ENABLED === "true" && gatewayConfigured() });
     }
 
     if (req.method === "POST" && url.pathname === "/api/coins/withdrawals") {
@@ -380,7 +377,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === "GET" && url.pathname === "/api/dots/packages") {
       const rows=await queryD1("SELECT package_id,dots_per_week,price_paise FROM dots_weekly_packages WHERE active=1 ORDER BY price_paise ASC");
-      return send(res,200,{success:true,billing:"monthly-one-time",autoDebitSupported:false,packages:rows.map(row=>({id:row.package_id,dotsPerWeek:Number(row.dots_per_week)||0,priceInr:(Number(row.price_paise)||0)/100,billingPeriodDays:30,available:Number(row.price_paise)>=100&&gatewayConfigured()}))});
+      return send(res,200,{success:true,billing:"monthly-one-time",autoDebitSupported:false,packages:rows.map(row=>({id:row.package_id,dotsPerWeek:Number(row.dots_per_week)||0,priceInr:(Number(row.price_paise)||0)/100,billingPeriodDays:30,features:[],available:Number(row.price_paise)>=100&&gatewayConfigured()}))});
     }
     if (req.method === "POST" && url.pathname === "/api/dots/packages/orders") {
       if(!gatewayConfigured())return send(res,503,{success:false,error:"Payment gateway is not configured."});
