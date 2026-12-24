@@ -256,14 +256,14 @@ const server = http.createServer(async (req, res) => {
         { sql: "UPDATE coin_withdrawals SET status='expired' WHERE email=? COLLATE NOCASE AND status='pending' AND expires_at<=?", params: [identity.email,now] }
       ]);
       const rows = await queryD1("SELECT amount AS balance FROM balance WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
-      const transactions = await queryD1("SELECT delta,kind,note,created_at FROM (SELECT coins AS delta,'topup' AS kind,('S-Coins top-up · ' || pack_id) AS note,CAST(issued_at / 1000 AS INTEGER) AS created_at FROM orders WHERE email=? COLLATE NOCASE AND status='paid' UNION ALL SELECT -coins AS delta,'withdrawal' AS kind,'External redeem link created' AS note,created_at FROM coin_withdrawals WHERE email=? COLLATE NOCASE AND status IN ('pending','claimed','expired') UNION ALL SELECT coins AS delta,'withdrawal_refund' AS kind,'Expired redeem link refunded' AS note,expires_at AS created_at FROM coin_withdrawals WHERE email=? COLLATE NOCASE AND status='expired' UNION ALL SELECT -amount AS delta,'garage' AS kind,('Drive garage · ' || vehicle_id || ' · ' || action) AS note,CAST(issued_at / 1000 AS INTEGER) AS created_at FROM sho1re1_garage_orders WHERE email=? COLLATE NOCASE AND status='paid' UNION ALL SELECT -coins AS delta,'plan' AS kind,('Membership · ' || plan_id) AS note,created_at FROM coin_plan_purchases WHERE email=? COLLATE NOCASE AND status='paid') ORDER BY created_at DESC LIMIT 30", [identity.email, identity.email, identity.email, identity.email, identity.email]);
+      const transactions = await queryD1("SELECT delta,kind,note,created_at FROM (SELECT coins AS delta,'topup' AS kind,('Dots top-up · ' || pack_id) AS note,CAST(issued_at / 1000 AS INTEGER) AS created_at FROM orders WHERE email=? COLLATE NOCASE AND status='paid' UNION ALL SELECT -coins AS delta,'withdrawal' AS kind,'External redeem link created' AS note,created_at FROM coin_withdrawals WHERE email=? COLLATE NOCASE AND status IN ('pending','claimed','expired') UNION ALL SELECT coins AS delta,'withdrawal_refund' AS kind,'Expired redeem link refunded' AS note,expires_at AS created_at FROM coin_withdrawals WHERE email=? COLLATE NOCASE AND status='expired' UNION ALL SELECT -amount AS delta,'garage' AS kind,('Drive garage · ' || vehicle_id || ' · ' || action) AS note,CAST(issued_at / 1000 AS INTEGER) AS created_at FROM sho1re1_garage_orders WHERE email=? COLLATE NOCASE AND status='paid' UNION ALL SELECT -coins AS delta,'plan' AS kind,('Membership · ' || plan_id) AS note,created_at FROM coin_plan_purchases WHERE email=? COLLATE NOCASE AND status='paid') ORDER BY created_at DESC LIMIT 30", [identity.email, identity.email, identity.email, identity.email, identity.email]);
       return send(res, 200, { success: true, email: identity.email, balance: Number(rows[0]?.balance) || 0, transactions: transactions.map(row => ({ delta: Number(row.delta), kind: row.kind, note: row.note, createdAt: Number(row.created_at) })), topupsEnabled: process.env.COIN_TOPUPS_ENABLED === "true" && gatewayConfigured() });
     }
 
     if (req.method === "POST" && url.pathname === "/api/coins/withdrawals") {
       const body = await readBody(req), identity = await verifyGarageIdentity(body);
       const coins = Number(body.coins);
-      if (!Number.isSafeInteger(coins) || coins < 10 || coins > 1000000) return send(res, 400, { success: false, error: "Enter between 10 and 1,000,000 S-Coins." });
+      if (!Number.isSafeInteger(coins) || coins < 10 || coins > 1000000) return send(res, 400, { success: false, error: "Enter between 10 and 1,000,000 Dots." });
       const withdrawalId = crypto.randomUUID(), rawCode = crypto.randomBytes(32).toString("base64url");
       const codeHash = crypto.createHash("sha256").update(rawCode).digest("hex");
       const now = Math.floor(Date.now() / 1000), expiresAt = now + 7 * 86400;
@@ -272,7 +272,7 @@ const server = http.createServer(async (req, res) => {
         { sql: "UPDATE balance SET amount=amount-? WHERE email=? COLLATE NOCASE AND amount>=? AND EXISTS (SELECT 1 FROM coin_withdrawals WHERE withdrawal_id=? AND email=? COLLATE NOCASE)", params: [coins,identity.email,coins,withdrawalId,identity.email] }
       ]);
       const created = await queryD1("SELECT coins FROM coin_withdrawals WHERE withdrawal_id=? AND email=? COLLATE NOCASE LIMIT 1", [withdrawalId,identity.email]);
-      if (!created.length) return send(res, 409, { success: false, error: "Insufficient S-Coin balance." });
+      if (!created.length) return send(res, 409, { success: false, error: "Insufficient Dot balance." });
       return send(res, 200, { success: true, withdrawal: { id: withdrawalId, code: rawCode, coins, email: identity.email, expiresAt, redeemUrl: APP_ORIGIN + "/redeem.html?code=" + encodeURIComponent(rawCode) } });
     }
     if (req.method === "POST" && url.pathname === "/api/coins/withdrawals/claim") {
@@ -296,7 +296,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { success: true, claim: { claimId: confirmed[0].claim_id, email: identity.email, coins: Number(confirmed[0].coins), status: "claimed", claimedAt: now } });
     }
     if (req.method === "POST" && url.pathname === "/api/coins/orders") {
-      if (process.env.COIN_TOPUPS_ENABLED !== "true") return send(res, 403, { success: false, error: "S-Coin top-ups are paused." });
+      if (process.env.COIN_TOPUPS_ENABLED !== "true") return send(res, 403, { success: false, error: "Dot top-ups are paused." });
       if (!gatewayConfigured()) return send(res, 503, { success: false, error: "Payment gateway is not configured." });
       const body = await readBody(req), identity = await verifyGarageIdentity(body);
       const packs = { starter: { coins: 100, amount: 10 }, plus: { coins: 550, amount: 50 }, value: { coins: 1200, amount: 100 } }, pack = packs[String(body.packId || "")];
@@ -355,7 +355,7 @@ const server = http.createServer(async (req, res) => {
       if (!order.length) {
         const wallet = await queryD1("SELECT amount AS balance FROM balance WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
         const balance = Number(wallet[0]?.balance) || 0;
-        return send(res, 409, { success: false, error: balance < amount ? "Not enough S-Coins. You need " + (amount-balance) + " more." : "This vehicle purchase could not be completed. Refresh your garage and try again." });
+        return send(res, 409, { success: false, error: balance < amount ? "Not enough Dots. You need " + (amount-balance) + " more." : "This vehicle purchase could not be completed. Refresh your garage and try again." });
       }
       const wallet = await queryD1("SELECT amount AS balance FROM balance WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
       const owned = await queryD1("SELECT maintenance_until FROM sho1re1_garage_vehicles WHERE email=? COLLATE NOCASE AND vehicle_id=? LIMIT 1", [identity.email,vehicleId]);
@@ -429,7 +429,7 @@ const server = http.createServer(async (req, res) => {
       const purchase = await queryD1("SELECT plan_id,coins,status FROM coin_plan_purchases WHERE purchase_id=? AND email=? COLLATE NOCASE LIMIT 1", [purchaseId,identity.email]);
       if (!purchase.length || purchase[0].status !== "paid") {
         const wallet = await queryD1("SELECT amount AS balance FROM balance WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
-        return send(res, 409, { success: false, error: "Not enough S-Coins. You need " + Math.max(0,plan.coins-(Number(wallet[0]?.balance)||0)) + " more.", requiredCoins: plan.coins, balance: Number(wallet[0]?.balance)||0 });
+        return send(res, 409, { success: false, error: "Not enough Dots. You need " + Math.max(0,plan.coins-(Number(wallet[0]?.balance)||0)) + " more.", requiredCoins: plan.coins, balance: Number(wallet[0]?.balance)||0 });
       }
       const wallet = await queryD1("SELECT amount AS balance FROM balance WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
       const current = await queryD1("SELECT expires_at FROM users WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
@@ -437,7 +437,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === "POST" && url.pathname === "/api/orders") {
-      return send(res, 410, { success: false, error: "Membership plans are purchased with S-Coins only. Add coins to your wallet first." });
+      return send(res, 410, { success: false, error: "Membership plans are purchased with Dots only. Add coins to your wallet first." });
       const body = await readBody(req), identity = await verifyGarageIdentity(body), planId = String(body.planId || ""), plan = PLANS[planId];
       if (!plan) return send(res, 400, { success: false, error: "Unknown plan" });
       await ensureGoogleUser(identity);
@@ -449,7 +449,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { success: true, order: { orderId, planId, baseAmount: plan.amount, payableAmount, checkoutUrl: String(d.checkout_url || ""), qrUrl: String(d.qr_url || ""), upiIntent: String(d.upi_intent || ""), continuationToken, expiresAt: d.expires_at_ist || null } });
     }
     if (req.method === "POST" && url.pathname === "/api/verify") {
-      return send(res, 410, { success: false, error: "Membership plans are purchased with S-Coins only." });
+      return send(res, 410, { success: false, error: "Membership plans are purchased with Dots only." });
       const body = await readBody(req), orderId = String(body.orderId || "");
       if (!orderId || orderId.length > 100) return send(res, 400, { success: false, error: "Order ID required" });
       const data = verifyContinuation(body.continuationToken, orderId), verified = await authoritativeVerify(orderId);
