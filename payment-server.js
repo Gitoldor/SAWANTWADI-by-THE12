@@ -624,27 +624,6 @@ const server = http.createServer(async (req, res) => {
         "WHERE s.email=? COLLATE NOCASE LIMIT 1",
         [email]
       );
-      const weekly = weeklyRows[0];
-      const weeklyStatus = String(weekly?.status || "").toLowerCase();
-      const weeklyExpiry = Number(weekly?.expires_at) || 0;
-      if (weekly && weeklyExpiry > now && ["active","pending","halted","paused"].includes(weeklyStatus)) {
-        const weeklyNames = {
-          dots_109: "DOTS_109_PRO",
-          dots_124: "DOTS_124_PRO",
-          dots_159: "DOTS_159_CREATOR",
-          dots_199: "DOTS_199_MAX"
-        };
-        subscriptions.push({
-          family: "DOTS",
-          planId: weeklyNames[weekly.package_id] || "DOTS_WEEKLY",
-          expiresAt: new Date(weeklyExpiry * 1000).toISOString(),
-          dotsPerWeek: Number(weekly.dots_per_week) || 0,
-          billingPeriodDays: 30,
-          nextCreditAt: Number(weekly.next_credit_at)||0,
-          autoRenew: false,
-          billingProvider: "famgateway"
-        });
-      }
       return send(res, 200, { success: true, email, subscriptions });
     }
     return send(res, 404, { success: false, error: "Not found" });
