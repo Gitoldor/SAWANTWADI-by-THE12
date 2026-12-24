@@ -3,7 +3,7 @@
     "use strict";
     const API = "https://sho1re1-payments.onrender.com";
     const PROFILE_KEY = "sho1re1_google_profile_v1";
-    const PENDING_KEY = "sho1re1_payment_pending_v1";
+    
     const account = document.getElementById("pro-account");
     const message = document.getElementById("pro-message");
     const membershipStatus = document.getElementById("membership-status");
@@ -27,10 +27,9 @@
     const googleButton = document.getElementById("membership-google-button");
     const planSection = document.getElementById("membership-plans");
     const plans = { PRO_7D:{name:"PRO"}, MAX_30D:{name:"MAX"}, BUSINESS_PRO:{name:"BUSINESS PRO"}, BUSINESS_MAX:{name:"BUSINESS MAX"} };
-    let busy = false, verifying = false, verifyTimer = null, authVersion = 0, expiryTimer = null, renderingGoogle = false;
+    let busy = false, authVersion = 0, expiryTimer = null, renderingGoogle = false;
     function readUser(){try{return JSON.parse(localStorage.getItem(PROFILE_KEY)||"null");}catch(_){return null;}}
     function token(){try{return window.Sho1re1Auth&&window.Sho1re1Auth.getCredential();}catch(_){return "";}}
-    function readPending(){try{const p=JSON.parse(localStorage.getItem(PENDING_KEY)||"null");return p&&p.orderId?p:null;}catch(_){return null;}}
     function show(value){message.textContent=value;message.classList.add("show");}
     function renderAccount(){
       const u=readUser();
@@ -58,8 +57,6 @@
       planSection.hidden=!showPlans;
     }
     function setBusy(value){busy=value;document.querySelectorAll("[data-plan]").forEach(b=>b.disabled=value);}
-    function stopPolling(){if(verifyTimer){clearInterval(verifyTimer);verifyTimer=null;}}
-    function beginPolling(){if(!verifyTimer)verifyTimer=setInterval(()=>{if(!document.hidden)verifyPendingOnce();},5000);verifyPendingOnce();}
     async function loadSubscription(){
       const version=++authVersion;
       if(expiryTimer){clearInterval(expiryTimer);expiryTimer=null;}
@@ -210,84 +207,53 @@
     membershipRetry.addEventListener("click",loadSubscription);
     window.addEventListener("sho1re1:credential",()=>{googleRecovery.hidden=true;renderingGoogle=false;});
     window.addEventListener("sho1re1:authchange",()=>{googleRecovery.hidden=true;renderingGoogle=false;});
-    async function startCheckout(planId){
-      if(busy)return;
-      const existing=readPending();
-      if(existing && existing.planId===planId){
-        const resumeUrl=existing.upiIntent||existing.checkoutUrl;
-        if(resumeUrl){
-          show("Your previous payment is still available. Opening it again…");
-          beginPolling();
-          location.href=resumeUrl;
-          return;
-        }
-      }
+    async function loadCoinBalance(){
       const u=readUser();
-      if(!u||!u.email||!u.sub){show("Your saved Google profile is unavailable. Sign in to continue.");return;}
-      setBusy(true);show("Preparing your saved account…");
+      const balanceNode=document.getElementById("pro-coin-balance");
+      if(!balanceNode)return;
+      if(!u||!u.email){balanceNode.textContent="Sign in to view";return;}
       try{
         let sessionToken=window.Sho1re1Auth&&window.Sho1re1Auth.getSessionToken?window.Sho1re1Auth.getSessionToken():"";
-        if(!sessionToken&&window.Sho1re1Auth&&typeof window.Sho1re1Auth.ensureSessionToken==="function"){
-          sessionToken=await window.Sho1re1Auth.ensureSessionToken();
-        }
-        if(!sessionToken)throw new Error("Your saved account session is unavailable. Open the app again and retry.");
-        show("Creating a secure payment order…");
-        const r=await fetch(API+"/api/orders",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({planId,email:u.email,sub:u.sub,name:u.googleName||u.displayName||u.email.split("@")[0],sessionToken})});
+        if(!sessionToken&&window.Sho1re1Auth&&typeof window.Sho1re1Auth.ensureSessionToken==="function")sessionToken=await window.Sho1re1Auth.ensureSessionToken();
+        if(!sessionToken)throw new Error("Session unavailable");
+        const r=await fetch(API+"/api/coins",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({email:u.email,sub:u.sub||"",name:u.googleName||u.displayName||"",sessionToken}),cache:"no-store"});
         const d=await r.json();
-        if(!r.ok||!d.success||!d.order||!d.order.orderId)throw new Error(d.error||"Could not create the payment order.");
-        const upiIntent=typeof d.order.upiIntent==="string"?d.order.upiIntent.trim():"";
-        const checkoutUrl=typeof d.order.checkoutUrl==="string"?d.order.checkoutUrl.trim():"";
-        if(!upiIntent&&!checkoutUrl)throw new Error("FamGateway did not return a UPI intent or checkout link. No payment was started.");
-        localStorage.setItem(PENDING_KEY,JSON.stringify({orderId:d.order.orderId,planId,createdAt:Date.now(),continuationToken:d.order.continuationToken||"",upiIntent:upiIntent||"",checkoutUrl:checkoutUrl||""}));
-        setBusy(false);
-        if(upiIntent){
-          show("UPI app opened. Complete or cancel the payment there, then return here — Sho1re1 will check automatically.");
-          location.href=upiIntent;
-        }else{
-          show("Opening secure FamGateway checkout. Return here after payment and Sho1re1 will check automatically.");
-          location.href=checkoutUrl;
-        }
-      }catch(e){show(e.message||"Payment service is unavailable. Please try again.");setBusy(false);}
+        if(!r.ok||!d.success)throw new Error(d.error||"Wallet unavailable");
+        balanceNode.textContent=Number(d.balance||0).toLocaleString()+" SC";
+      }catch(_){balanceNode.textContent="Unavailable"; }
     }
-    async function verifyPendingOnce(){
-      if(verifying||document.hidden)return;
-      const p=readPending();if(!p)return;
-      verifying=true;
+    async function startCheckout(planId){
+      if(busy)return;
+      const u=readUser();
+      if(!u||!u.email||!u.sub){show("Sign in with Google to purchase a plan using S-Coins.");return;}
+      const costs={PRO_7D:50,MAX_30D:200,BUSINESS_PRO:100,BUSINESS_MAX:300};
+      const cost=costs[planId];
+      if(!cost){show("This membership plan is unavailable.");return;}
+      setBusy(true);
+      show("Checking your S-Coin balance…");
       try{
-        const credential=token();
-        const body={orderId:p.orderId};
-        if(p.continuationToken)body.continuationToken=p.continuationToken;
-        else if(credential)body.credential=credential;
-        else {show("Your payment order is saved. Return in this same browser session to continue checking.");return;}
-        const r=await fetch(API+"/api/verify",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(body),cache:"no-store"});
+        let sessionToken=window.Sho1re1Auth&&window.Sho1re1Auth.getSessionToken?window.Sho1re1Auth.getSessionToken():"";
+        if(!sessionToken&&window.Sho1re1Auth&&typeof window.Sho1re1Auth.ensureSessionToken==="function")sessionToken=await window.Sho1re1Auth.ensureSessionToken();
+        if(!sessionToken)throw new Error("Your saved account session is unavailable. Open the app again and retry.");
+        const purchaseId=window.crypto&&crypto.randomUUID?crypto.randomUUID():("sc"+Date.now().toString(36)+Math.random().toString(36).slice(2,18));
+        show("Purchasing with "+cost.toLocaleString()+" S-Coins…");
+        const r=await fetch(API+"/api/plans/purchase",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({planId,purchaseId,email:u.email,sub:u.sub,name:u.googleName||u.displayName||u.email.split("@")[0],sessionToken}),cache:"no-store"});
         const d=await r.json();
-        if(r.ok&&d.status==="paid"){
-          localStorage.removeItem(PENDING_KEY);stopPolling();setBusy(false);
-          show("Payment verified successfully. "+(plans[p.planId]?.name||"Your plan")+" is now active.");
-        }else if(r.ok&&d.status==="expired"){
-          localStorage.removeItem(PENDING_KEY);stopPolling();setBusy(false);
-          show("This payment link is no longer active. Choose a plan to create a fresh payment link.");
-        }else if(r.ok&&d.status==="pending"){
-          // Pending is neutral: the user may leave and resume payment later.
-          // Do not pressure the user or display a failure-like message.
-        }else if(!r.ok){
-          if(r.status===401||r.status===404){
-            localStorage.removeItem(PENDING_KEY);stopPolling();setBusy(false);
-            show("This older payment session can't be resumed. Choose your plan again to create a fresh payment link.");
-          }else{
-            show(d.error||"We couldn't check the payment just now. Your order is saved; we'll retry automatically.");
-          }
-        }
-      }catch(_){show("Connection interrupted. Your order is saved; Sho1re1 will retry when you return or reconnect.");}
-      finally{verifying=false;}
+        if(!r.ok||!d.success)throw new Error(d.error||"Plan purchase could not be completed.");
+        show("Success. "+(plans[planId]?.name||"Your plan")+" is active. "+Number(d.coinsSpent||cost).toLocaleString()+" S-Coins used.");
+        const balanceNode=document.getElementById("pro-coin-balance");
+        if(balanceNode)balanceNode.textContent=Number(d.balance||0).toLocaleString()+" SC";
+        await loadSubscription();
+        await loadCoinBalance();
+      }catch(e){show(e.message||"S-Coin purchase failed. Please try again.");}
+      finally{setBusy(false);}
     }
     document.querySelectorAll("[data-plan]").forEach(b=>b.addEventListener("click",()=>startCheckout(b.dataset.plan)));
     renderAccount();loadSubscription();
     window.addEventListener("storage",()=>{renderAccount();loadSubscription();});
     window.addEventListener("sho1re1:authchange",()=>{renderAccount();loadSubscription();});
-    window.addEventListener("focus",()=>{renderAccount();beginPolling();});
-    window.addEventListener("pageshow",()=>{if(readPending())beginPolling();});
-    document.addEventListener("visibilitychange",()=>{if(!document.hidden&&readPending())beginPolling();});
-    if(readPending()||new URLSearchParams(location.search).get("payment")==="return")setTimeout(beginPolling,700);
+    window.addEventListener("focus",()=>{renderAccount();loadCoinBalance();});
+    window.addEventListener("pageshow",loadCoinBalance);
+    loadCoinBalance();
   })();
   
