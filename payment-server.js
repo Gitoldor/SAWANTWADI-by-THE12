@@ -194,10 +194,20 @@ async function ensureSchema() {
     await queryD1("CREATE INDEX IF NOT EXISTS dots_package_orders_email_issued ON dots_package_orders(email,issued_at DESC)");
     const legacySubTable = await queryD1("SELECT name FROM sqlite_master WHERE type='table' AND name='dots_weekly_subscriptions' LIMIT 1");
     if (legacySubTable.length) {
-      const legacySubs = await queryD1("SELECT email,package_id,status,started_at,expires_at,last_order_id,next_credit_at FROM dots_weekly_subscriptions");
+      // Older versions of this table did not contain next_credit_at. Detect
+      // the column before reading it so schema upgrades never break wallet reads.
+      const legacySubColumns = await queryD1("PRAGMA table_info(dots_weekly_subscriptions)");
+      const hasLegacyNextCredit = legacySubColumns.some(column => column.name === "next_credit_at");
+      const legacySelect = "SELECT email,package_id,status,started_at,expires_at,last_order_id" +
+        (hasLegacyNextCredit ? ",next_credit_at" : "") +
+        " FROM dots_weekly_subscriptions";
+      const legacySubs = await queryD1(legacySelect);
       for (const sub of legacySubs) {
+        const nextCreditAt = Number(sub.next_credit_at) > 0
+          ? Number(sub.next_credit_at)
+          : Number(sub.started_at) + 604800;
         await queryD1("UPDATE users SET dots_package_id=?,dots_package_started_at=?,dots_package_expires_at=?,dots_last_order_id=?,dots_next_credit_at=?,dots_credit_cycle=MAX(0,CAST((?-?)/604800 AS INTEGER)) WHERE email=? COLLATE NOCASE AND (dots_last_order_id IS NULL OR dots_package_expires_at<?)",
-          [sub.package_id,sub.started_at,sub.expires_at,sub.last_order_id,sub.next_credit_at,sub.next_credit_at,sub.started_at,sub.email,sub.expires_at]);
+          [sub.package_id,sub.started_at,sub.expires_at,sub.last_order_id,nextCreditAt,nextCreditAt,sub.started_at,sub.email,sub.expires_at]);
       }
     }
     const legacyCreditTable = await queryD1("SELECT name FROM sqlite_master WHERE type='table' AND name='dots_monthly_credit_ledger' LIMIT 1");
