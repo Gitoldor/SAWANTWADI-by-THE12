@@ -143,7 +143,9 @@ async function ensureUsersTable() {
       const expiryColumns = ["expires_at", "business_expires_at", "personal_expires_at"].filter(name => columns.has(name));
       const planFallback = columns.has("enabled") ? "CASE WHEN COALESCE(enabled,0)=1 THEN 'PRO_7D' END" : "NULL";
       const planExpr = planColumns.length ? "COALESCE(" + planColumns.join(",") + "," + planFallback + ")" : planFallback;
-      const expiryExpr = expiryColumns.length ? "COALESCE(" + expiryColumns.join(",") + ")" : "NULL";
+      const expiryExpr = expiryColumns.length > 1
+        ? "COALESCE(" + expiryColumns.join(",") + ")"
+        : (expiryColumns[0] || "NULL");
       const enabledExpr = columns.has("enabled") ? "COALESCE(enabled,0)" : "0";
       const createdExpr = columns.has("created_at")
         ? "CASE WHEN CAST(created_at AS INTEGER)>1000000000 THEN CAST(created_at AS INTEGER) ELSE " + now + " END"
