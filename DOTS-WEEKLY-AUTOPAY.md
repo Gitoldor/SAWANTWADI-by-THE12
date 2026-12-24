@@ -15,10 +15,11 @@ Each successful weekly charge credits the package's Dots directly into the exist
 
 The recurring path uses Razorpay Subscriptions with weekly billing and UPI AutoPay. The user authorises the mandate once. The payment API only credits Dots after a signed `subscription.charged` webhook has been validated. Payment IDs are unique so webhook retries cannot credit the same weekly refill twice.
 
-The default mandate length is 52 weekly billing cycles. Set `RAZORPAY_WEEKLY_CYCLES` to a different positive value if required (maximum 520).
+The default mandate length is 520 weekly billing cycles (about 10 years), with a maximum of 520 cycles in this app. Set `RAZORPAY_WEEKLY_CYCLES` to a different positive value if required (maximum 520).
 
 Required Render environment variables for `sho1re1-payments`:
 
+- `DOTS_WEEKLY_AUTOPAY_ENABLED=true` (set this only after the credentials and webhook are configured and tested)
 - `RAZORPAY_KEY_ID`
 - `RAZORPAY_KEY_SECRET`
 - `RAZORPAY_WEBHOOK_SECRET`
