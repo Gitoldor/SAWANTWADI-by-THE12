@@ -2,36 +2,48 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#080808">
-<title>Sho1re1 Studio</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Studio · Sho1re1</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;min-height:100%;background:#080808;color:#fff;font-family:Inter,system-ui,sans-serif}body{overflow:auto}.studio{min-height:100vh;padding:calc(22px + env(safe-area-inset-top)) 20px calc(30px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 80% 0%,#262626 0,transparent 42%),#080808}.top{display:flex;align-items:center;justify-content:space-between}.brand{font-size:11px;font-weight:800;letter-spacing:.24em;color:#aaa}.close{width:42px;height:42px;border:1px solid #ffffff20;border-radius:50%;background:#ffffff10;color:#fff;font-size:25px;line-height:1}.eyebrow{margin:54px 0 10px;color:#a1a1a1;font-size:10px;font-weight:800;letter-spacing:.22em}.heading{font-size:clamp(42px,12vw,68px);line-height:.94;letter-spacing:-.075em;font-weight:900;margin:0}.sub{max-width:290px;color:#999;font-size:13px;line-height:1.6;margin:16px 0 30px}.hero{position:relative;overflow:hidden;min-height:220px;border:1px solid #ffffff20;border-radius:28px;padding:22px;background:linear-gradient(135deg,#292929,#111 65%);box-shadow:0 22px 70px #0009}.hero:after{content:"";position:absolute;width:210px;height:210px;border-radius:50%;right:-65px;top:-55px;border:1px solid #ffffff24;box-shadow:0 0 0 22px #ffffff08,0 0 0 46px #ffffff05}.hero-label{font-size:10px;color:#aaa;letter-spacing:.16em;font-weight:800}.hero-title{position:relative;z-index:1;margin-top:42px;font-size:28px;font-weight:800;letter-spacing:-.05em}.hero-copy{position:relative;z-index:1;margin-top:8px;font-size:12px;color:#aaa}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.tile{min-height:132px;border:1px solid #ffffff18;border-radius:22px;background:#151515;padding:17px}.tile-icon{width:34px;height:34px;border-radius:12px;background:#ffffff12;display:grid;place-items:center;font-size:17px}.tile h3{font-size:14px;margin:20px 0 5px}.tile p{font-size:10px;color:#888;margin:0;line-height:1.5}.section{margin:34px 0 12px;font-size:11px;color:#888;letter-spacing:.18em;font-weight:800}.activity{border:1px solid #ffffff18;border-radius:20px;padding:16px;background:#111}.activity-row{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #ffffff12;font-size:12px}.activity-row:last-child{border:0}.muted{color:#777}.tag{font-size:9px;color:#aaa;border:1px solid #ffffff25;border-radius:99px;padding:5px 8px}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#fff;color:#171717;font-family:Inter,system-ui,sans-serif}
+body{min-height:100vh}
+.studio{width:min(100%,920px);min-height:100vh;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom))}
+.top{height:44px;display:flex;align-items:center;justify-content:space-between}
+.brand{font-size:12px;font-weight:700;letter-spacing:.12em;color:#777}
+.close{width:38px;height:38px;border:0;border-radius:50%;background:#f4f4f4;color:#222;font-size:24px;line-height:1;cursor:pointer}
+.heading{margin:30px 0 5px;font-size:30px;line-height:1.15;font-weight:650;letter-spacing:-.055em}
+.subtitle{margin:0;color:#888;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.section-head{display:flex;align-items:center;justify-content:space-between;margin:30px 0 14px}
+.section-title{font-size:14px;font-weight:650;letter-spacing:-.02em}
+.count{font-size:12px;color:#888}
+.posts-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.post-card{min-width:0;display:block;text-decoration:none;color:inherit}
+.post-image-wrap{position:relative;overflow:hidden;width:100%;aspect-ratio:1/1;border-radius:14px;background:#f3f3f3}
+.post-image{display:block;width:100%;height:100%;object-fit:cover}
+.post-kind{position:absolute;left:9px;top:9px;padding:5px 8px;border-radius:20px;background:#ffffffdf;color:#333;font-size:9px;font-weight:650;letter-spacing:.04em;text-transform:uppercase}
+.post-title{display:block;margin:9px 2px 0;font-size:12px;line-height:1.4;font-weight:550;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.state{grid-column:1/-1;padding:42px 16px;text-align:center;color:#888;font-size:13px;line-height:1.6}
+.state strong{display:block;margin-bottom:5px;color:#333;font-size:14px;font-weight:600}
+@media(min-width:640px){.studio{padding-left:28px;padding-right:28px}.posts-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.post-image-wrap{aspect-ratio:1.18/1}.heading{font-size:36px}}
 </style>
-<script src="./page-theme.js?v=20261207palette3" defer id="the12-page-theme-loader"></script>
+<script src="./google-login.js?v=20261225studio1" defer></script>
+<script src="./studio-page.js?v=20261225studio1" defer></script>
 </head>
 <body>
 <main class="studio">
- <div class="top"><div class="brand">SHO1RE1 / STUDIO</div><button class="close" aria-label="Close Studio">×</button></div>
- <p class="eyebrow">YOUR CREATIVE SPACE</p>
- <h1 class="heading">Make<br>something.</h1>
- <p class="sub">A new space for creating, shaping and sharing things around Sawantwadi.</p>
- <section class="hero"><div class="hero-label">STUDIO OVERVIEW</div><div class="hero-title">Your ideas live here.</div><div class="hero-copy">This is the first Studio preview. More tools are coming.</div></section>
- <div class="grid">
-  <article class="tile"><div class="tile-icon">✳</div><h3>Create</h3><p>Start a new creative project.</p></article>
-  <article class="tile"><div class="tile-icon">▧</div><h3>Your work</h3><p>Keep your projects together.</p></article>
-  <article class="tile"><div class="tile-icon">⌁</div><h3>Discover</h3><p>Find ideas from your community.</p></article>
-  <article class="tile"><div class="tile-icon">↗</div><h3>Publish</h3><p>Share what you make.</p></article>
- </div>
- <div class="section">RECENT ACTIVITY</div>
- <div class="activity"><div class="activity-row"><span>Studio is ready</span><span class="tag">PREVIEW</span></div><div class="activity-row"><span class="muted">Your next creation</span><span class="muted">—</span></div></div>
+ <header class="top"><div class="brand">SHO1RE1 / STUDIO</div><button class="close" type="button" aria-label="Close Studio">×</button></header>
+ <h1 class="heading">Your posts</h1>
+ <p class="subtitle" id="studio-account">Loading your account…</p>
+ <section aria-label="Your posts">
+  <div class="section-head"><span class="section-title">Published</span><span class="count" id="studio-count"></span></div>
+  <div class="posts-grid" id="studio-posts" aria-live="polite"><div class="state">Loading your posts…</div></div>
+ </section>
 </main>
-<script>
-document.querySelector('.close').addEventListener('click',function(){if(window.parent!==window)window.parent.postMessage({type:'sho1re1:close-studio'},location.origin);});
-</script>
-
 <script src="./interaction-feedback.js?v=1" defer></script>
 </body>
 </html>
