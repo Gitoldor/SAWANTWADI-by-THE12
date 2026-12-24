@@ -1,5 +1,8 @@
 (()=>{
 
+if(window.__Sho1re1NotificationUIBooted)return;
+window.__Sho1re1NotificationUIBooted=true;
+
 const API="https://sawantwadi-read-api.onrender.com/notifications",
       START=5000,
       INTERVAL=1000,
@@ -1051,11 +1054,27 @@ function start(){
 
   function refreshPaidSwipeAccess(){
     const pro=window.Sho1re1Pro;
-    if(!pro){paidSwipeAccess=false;return Promise.resolve(false);}
-    return pro.check().then(function(active){paidSwipeAccess=active===true;return paidSwipeAccess;});
+    if(!pro || typeof pro.check!=="function"){
+      paidSwipeAccess=false;
+      return Promise.resolve(false);
+    }
+    try{
+      return Promise.resolve(pro.check()).then(active=>{
+        paidSwipeAccess=active===true;
+        return paidSwipeAccess;
+      }).catch(()=>{
+        paidSwipeAccess=false;
+        return false;
+      });
+    }catch(_){
+      paidSwipeAccess=false;
+      return Promise.resolve(false);
+    }
   }
 
-  if(window.Sho1re1Pro)window.Sho1re1Pro.onChange(function(active){paidSwipeAccess=active===true;});
+  if(window.Sho1re1Pro && typeof window.Sho1re1Pro.onChange==="function"){
+    window.Sho1re1Pro.onChange(active=>{paidSwipeAccess=active===true;});
+  }
   refreshPaidSwipeAccess();
 
 
@@ -1522,6 +1541,7 @@ function start(){
     pullDistance=0;
     drawer.classList.remove("drag");
     drawer.style.transform="";
+    window.dispatchEvent(new Event("sho1re1:notifications-open"));
     data.forEach(item=>seenNotifications.add(notificationKey(item)));
     saveSeenNotifications(seenNotifications);
     if(unreadDot)unreadDot.hidden=true;
