@@ -6,8 +6,8 @@ The wallet provides four weekly packages:
 | --- | ---: | --- |
 | Starter | 109 | PRO PhotoSwipe slide and swipe-to-dismiss notifications |
 | Plus | 124 | Starter features plus location customization |
-| Max Plus | 159 | Plus features plus Marker Studio and Cloud Saves |
-| Ultra | 199 | Max Plus features plus MAX Drive, multiplayer and MAX 3D |
+| Creator | 159 | Plus features plus Marker Studio and Cloud Saves |
+| Ultra | 199 | Creator features plus MAX Drive, multiplayer and MAX 3D |
 
 Each successful weekly charge credits the package's Dots directly into the existing `balance` table. The package features are enabled for the paid seven-day period.
 
