@@ -57,6 +57,30 @@ async function resolveIdentity(body) {
   return verifyAccessCredential(body && body.credential);
 }
 
+
+// A guest code is an identifier, not a password. The signed token is the proof that
+// this browser owns the guest session; clients must never authenticate with the 6 digits alone.
+function createGuestSession(guestCode) {
+  if (!AUTH_SESSION_SECRET || AUTH_SESSION_SECRET.length < 32) throw new Error("Guest session signing is not configured");
+  const payload = Buffer.from(JSON.stringify({ guestCode, typ: "sho1re1-guest-session", exp: Math.floor(Date.now() / 1000) + 30 * 24 * 60 * 60 })).toString("base64url");
+  const signature = crypto.createHmac("sha256", AUTH_SESSION_SECRET).update(payload).digest("base64url");
+  return payload + "." + signature;
+}
+function verifyGuestSession(token) {
+  if (!AUTH_SESSION_SECRET || typeof token !== "string" || token.length > 2000) return null;
+  const parts = token.split(".");
+  if (parts.length !== 2) return null;
+  const expected = crypto.createHmac("sha256", AUTH_SESSION_SECRET).update(parts[0]).digest();
+  let actual;
+  try { actual = Buffer.from(parts[1], "base64url"); } catch (_) { return null; }
+  if (actual.length !== expected.length || !crypto.timingSafeEqual(actual, expected)) return null;
+  try {
+    const payload = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));
+    if (payload.typ !== "sho1re1-guest-session" || !/^\\d{6}$/.test(String(payload.guestCode || "")) || Number(payload.exp) * 1000 <= Date.now()) return null;
+    return { guestCode: String(payload.guestCode), exp: Number(payload.exp) };
+  } catch (_) { return null; }
+}
+
 async function queryD1(sql, params = []) {
   const endpoint = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(CF_ACCOUNT_ID)}/d1/database/${encodeURIComponent(CF_DATABASE_ID)}/query`;
   const upstream = await fetch(endpoint, {
@@ -76,6 +100,73 @@ async function queryD1(sql, params = []) {
   return payload.result || [];
 }
 
+async function ensureAppUsersTable() {
+  await queryD1(
+    "CREATE TABLE IF NOT EXISTS app_users (" +
+    "id TEXT PRIMARY KEY," +
+    "email TEXT COLLATE NOCASE UNIQUE," +
+    "guest_code TEXT UNIQUE," +
+    "identity_type TEXT NOT NULL," +
+    "created_at INTEGER NOT NULL," +
+    "updated_at INTEGER NOT NULL," +
+    "last_seen_at INTEGER NOT NULL," +
+    "CHECK ((identity_type = 'guest' AND guest_code IS NOT NULL AND email IS NULL) OR (identity_type = 'google' AND email IS NOT NULL AND guest_code IS NULL))" +
+    ")"
+  );
+}
+
+async function registerGoogleIdentity(email, guestCode) {
+  const normalizedEmail = String(email || "").trim().toLowerCase();
+  if (!normalizedEmail || normalizedEmail.length > 320) throw new Error("Verified Google email is required");
+  await ensureAppUsersTable();
+  const now = Math.floor(Date.now() / 1000);
+
+  if (/^\\d{6}$/.test(String(guestCode || ""))) {
+    const existingEmail = await queryD1(
+      "SELECT id FROM app_users WHERE email = ? COLLATE NOCASE LIMIT 1",
+      [normalizedEmail]
+    );
+    if (existingEmail[0]?.results?.length) {
+      await queryD1("DELETE FROM app_users WHERE guest_code = ? AND identity_type = 'guest'", [String(guestCode)]);
+    } else {
+      // Upgrade the guest row in place: its six-digit identifier is replaced by the verified Gmail.
+      await queryD1(
+        "UPDATE app_users SET email = ?, guest_code = NULL, identity_type = 'google', updated_at = ?, last_seen_at = ? WHERE guest_code = ? AND identity_type = 'guest'",
+        [normalizedEmail, now, now, String(guestCode)]
+      );
+    }
+  }
+
+  await queryD1(
+    "INSERT OR IGNORE INTO app_users (id,email,guest_code,identity_type,created_at,updated_at,last_seen_at) VALUES (?,?,NULL,'google',?,?,?)",
+    [crypto.randomUUID(), normalizedEmail, now, now, now]
+  );
+  await queryD1(
+    "UPDATE app_users SET identity_type = 'google', updated_at = ?, last_seen_at = ? WHERE email = ? COLLATE NOCASE",
+    [now, now, normalizedEmail]
+  );
+}
+
+const guestCreationWindows = new Map();
+function allowGuestCreation(request) {
+  const forwarded = String(request.headers["x-forwarded-for"] || "");
+  const ip = (forwarded.split(",")[0].trim() || request.socket.remoteAddress || "unknown").slice(0, 100);
+  const now = Date.now();
+  const windowMs = 60 * 60 * 1000;
+  const limit = 30;
+  const entry = guestCreationWindows.get(ip);
+  if (!entry || now - entry.startedAt >= windowMs) {
+    guestCreationWindows.set(ip, { startedAt: now, count: 1 });
+    return true;
+  }
+  if (entry.count >= limit) return false;
+  entry.count += 1;
+  if (guestCreationWindows.size > 5000) {
+    for (const [key, value] of guestCreationWindows) if (now - value.startedAt >= windowMs) guestCreationWindows.delete(key);
+  }
+  return true;
+}
+
 const server = http.createServer(async (req, res) => {
   if (req.method === "OPTIONS") {
     res.writeHead(204, headers);
@@ -90,6 +181,64 @@ const server = http.createServer(async (req, res) => {
 
 
 
+  if (req.method === "POST" && path === "/guest-session") {
+    if (!CF_ACCOUNT_ID || !CF_DATABASE_ID || !CF_API_TOKEN) {
+      return send(res, 503, { success: false, error: "D1 connection is not configured" });
+    }
+    try {
+      let raw = "";
+      for await (const chunk of req) {
+        raw += chunk;
+        if (raw.length > 4000) return send(res, 413, { success: false, error: "Request too large" });
+      }
+      const body = JSON.parse(raw || "{}");
+      await ensureAppUsersTable();
+
+      const previous = verifyGuestSession(body.guestSessionToken);
+      if (previous) {
+        const found = await queryD1(
+          "SELECT id FROM app_users WHERE guest_code = ? AND identity_type = 'guest' LIMIT 1",
+          [previous.guestCode]
+        );
+        if (found[0]?.results?.length) {
+          const now = Math.floor(Date.now() / 1000);
+          await queryD1(
+            "UPDATE app_users SET last_seen_at = ?, updated_at = ? WHERE guest_code = ? AND identity_type = 'guest'",
+            [now, now, previous.guestCode]
+          );
+          const guestSessionToken = createGuestSession(previous.guestCode);
+          const payload = JSON.parse(Buffer.from(guestSessionToken.split(".")[0], "base64url").toString("utf8"));
+          return send(res, 200, { success: true, guestCode: previous.guestCode, guestSessionToken, expiresAt: payload.exp });
+        }
+      }
+
+      if (!allowGuestCreation(req)) {
+        return send(res, 429, { success: false, error: "Too many new guest sessions from this connection. Please try again later." });
+      }
+
+      const now = Math.floor(Date.now() / 1000);
+      for (let attempt = 0; attempt < 20; attempt += 1) {
+        const guestCode = String(crypto.randomInt(0, 1000000)).padStart(6, "0");
+        await queryD1(
+          "INSERT OR IGNORE INTO app_users (id,email,guest_code,identity_type,created_at,updated_at,last_seen_at) VALUES (?,NULL,?,'guest',?,?,?)",
+          [crypto.randomUUID(), guestCode, now, now, now]
+        );
+        const inserted = await queryD1(
+          "SELECT id FROM app_users WHERE guest_code = ? AND identity_type = 'guest' LIMIT 1",
+          [guestCode]
+        );
+        if (inserted[0]?.results?.length) {
+          const guestSessionToken = createGuestSession(guestCode);
+          const payload = JSON.parse(Buffer.from(guestSessionToken.split(".")[0], "base64url").toString("utf8"));
+          return send(res, 201, { success: true, guestCode, guestSessionToken, expiresAt: payload.exp });
+        }
+      }
+      return send(res, 503, { success: false, error: "Could not allocate a guest code. Please retry." });
+    } catch (error) {
+      console.error("Guest session creation failed", error?.message || "Unknown error");
+      return send(res, 503, { success: false, error: "Guest access is temporarily unavailable" });
+    }
+  }
   if (req.method === "POST" && path === "/auth-session") {
     try {
       let raw = "";
@@ -98,11 +247,17 @@ const server = http.createServer(async (req, res) => {
         if (raw.length > 20000) return send(res, 413, { success: false, error: "Request too large" });
       }
       const body = JSON.parse(raw || "{}");
-      const identity = await verifyAccessCredential(body.credential);
-      if (!identity) return send(res, 401, { success: false, error: "Valid Google sign-in required" });
-      const sessionToken = createAppSession(identity.email);
+      // New sign-ins use Google's verified credential. Returning users may re-register
+      // their existing signed app session without another Google prompt.
+      const identity = body.credential
+        ? await verifyAccessCredential(body.credential)
+        : verifyAppSession(body.sessionToken);
+      if (!identity) return send(res, 401, { success: false, error: "Valid Google sign-in or app session required" });
+      const guest = verifyGuestSession(body.guestSessionToken);
+      await registerGoogleIdentity(identity.email, guest && guest.guestCode);
+      const sessionToken = verifyAppSession(body.sessionToken) ? body.sessionToken : createAppSession(identity.email);
       const payload = JSON.parse(Buffer.from(sessionToken.split(".")[0], "base64url").toString("utf8"));
-      return send(res, 200, { success: true, sessionToken, expiresAt: payload.exp });
+      return send(res, 200, { success: true, sessionToken, expiresAt: payload.exp, identityType: "google" });
     } catch (error) {
       console.error("App session creation failed", error?.message || "Unknown error");
       return send(res, 503, { success: false, error: "Persistent sign-in is temporarily unavailable" });
