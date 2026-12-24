@@ -9,6 +9,8 @@
   let requestId = 0;
   let ownedPosts = [];
   let nextIndex = 0;
+  let batchObserver = null;
+  let loadingBatch = false;
 
   function savedUser() {
     try {
@@ -120,30 +122,41 @@
   }
 
   function appendBatch() {
+    if (loadingBatch || nextIndex >= ownedPosts.length) return;
+    loadingBatch = true;
+    if (batchObserver) batchObserver.disconnect();
+    const oldSentinel = root.querySelector(".batch-sentinel");
+    if (oldSentinel) oldSentinel.remove();
+
     const end = Math.min(nextIndex + BATCH_SIZE, ownedPosts.length);
     const fragment = document.createDocumentFragment();
     for (; nextIndex < end; nextIndex++) {
       fragment.appendChild(createCard(ownedPosts[nextIndex]));
     }
-    const oldMore = root.querySelector(".load-more-wrap");
-    if (oldMore) oldMore.remove();
     root.appendChild(fragment);
 
     if (nextIndex < ownedPosts.length) {
-      const wrap = document.createElement("div");
-      wrap.className = "load-more-wrap";
-      const button = document.createElement("button");
-      button.className = "load-more";
-      button.type = "button";
-      button.textContent = "Load more";
-      button.addEventListener("click", function () {
-        button.disabled = true;
-        button.textContent = "Loading…";
-        appendBatch();
-      }, { once: true });
-      wrap.appendChild(button);
-      root.appendChild(wrap);
+      const sentinel = document.createElement("div");
+      sentinel.className = "batch-sentinel";
+      sentinel.setAttribute("aria-hidden", "true");
+      root.appendChild(sentinel);
+      if ("IntersectionObserver" in window) {
+        batchObserver = new IntersectionObserver(entries => {
+          if (entries.some(entry => entry.isIntersecting)) appendBatch();
+        }, { root: null, rootMargin: "500px 0px", threshold: 0 });
+        batchObserver.observe(sentinel);
+      } else {
+        const onScroll = () => {
+          if (sentinel.isConnected && sentinel.getBoundingClientRect().top < window.innerHeight + 500) {
+            window.removeEventListener("scroll", onScroll);
+            appendBatch();
+          }
+        };
+        window.addEventListener("scroll", onScroll, { passive: true });
+        onScroll();
+      }
     }
+    loadingBatch = false;
   }
 
   function render(posts, email) {
@@ -157,6 +170,8 @@
     });
     root.replaceChildren();
     nextIndex = 0;
+    loadingBatch = false;
+    if (batchObserver) batchObserver.disconnect();
     count.textContent = String(ownedPosts.length);
     if (!ownedPosts.length) {
       state("No posts yet", "Posts published with this Google account will appear here.");
@@ -171,6 +186,8 @@
     const thisRequest = ++requestId;
     ownedPosts = [];
     nextIndex = 0;
+    loadingBatch = false;
+    if (batchObserver) batchObserver.disconnect();
     if (!email) {
       account.textContent = "No saved Google account";
       state("Sign in first", "Sign in to Sho1re1 with Google, then reopen Studio.");
