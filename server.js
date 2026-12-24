@@ -508,7 +508,7 @@ const server = http.createServer(async (req, res) => {
       const now = Math.floor(Date.now() / 1000);
       const maxActive = ["MAX_30D", "BUSINESS_MAX"].includes(String(membership.plan || "").trim().toUpperCase()) &&
         Number(membership.enabled) === 1 && Number(membership.expires_at) > now;
-      const dotsResult = await queryD1("SELECT s.package_id,s.expires_at,p.features_json FROM dots_weekly_subscriptions s JOIN dots_weekly_packages p ON p.package_id=s.package_id WHERE s.email=? COLLATE NOCASE AND s.status='active' LIMIT 1", [identity.email]);
+      const dotsResult = await queryD1("SELECT s.package_id,s.expires_at,p.features_json FROM dots_weekly_subscriptions s JOIN dots_weekly_packages p ON p.package_id=s.package_id WHERE s.email=? COLLATE NOCASE AND s.status IN ('active','pending','halted','paused') LIMIT 1", [identity.email]);
       let dotFeatures = [];
       try { const parsed = JSON.parse(dotsResult[0]?.results?.[0]?.features_json || "[]"); if (Array.isArray(parsed)) dotFeatures = parsed; } catch (_) {}
       const cloudSavePass = Number(dotsResult[0]?.results?.[0]?.expires_at) > now && dotFeatures.includes("cloud_saves");
@@ -522,7 +522,7 @@ const server = http.createServer(async (req, res) => {
           "SELECT post_id,created_at FROM max_saved_posts WHERE email = ? COLLATE NOCASE ORDER BY created_at DESC",
           [identity.email]
         );
-        return send(res, 200, { success: true, maxActive: true, plan: String(membership.plan || "MAX_30D").trim().toUpperCase(), saved: result[0]?.results || [] });
+        return send(res, 200, { success: true, maxActive: true, plan: String(membership.plan || (cloudSavePass ? "DOTS_159_PRO_PLUS" : "MAX_30D")).trim().toUpperCase(), saved: result[0]?.results || [] });
       }
 
       const postId = typeof body.postId === "string" ? body.postId.trim() : "";
@@ -584,7 +584,7 @@ const server = http.createServer(async (req, res) => {
       const active = Number(row.enabled) === 1 && Number(expiry) > now;
       const businessActive = active && String(plan || "").startsWith("BUSINESS_");
       const personalActive = active && !businessActive;
-      const dotsResult = await queryD1("SELECT s.expires_at,p.features_json FROM dots_weekly_subscriptions s JOIN dots_weekly_packages p ON p.package_id=s.package_id WHERE s.email=? COLLATE NOCASE AND s.status='active' LIMIT 1", [identity.email]);
+      const dotsResult = await queryD1("SELECT s.expires_at,p.features_json FROM dots_weekly_subscriptions s JOIN dots_weekly_packages p ON p.package_id=s.package_id WHERE s.email=? COLLATE NOCASE AND s.status IN ('active','pending','halted','paused') LIMIT 1", [identity.email]);
       let dotFeatures = [];
       try { const parsed = JSON.parse(dotsResult[0]?.results?.[0]?.features_json || "[]"); if (Array.isArray(parsed)) dotFeatures = parsed; } catch (_) {}
       const dotsLocationAllowed = Number(dotsResult[0]?.results?.[0]?.expires_at) > now && dotFeatures.includes("location_customization");
@@ -628,7 +628,7 @@ const server = http.createServer(async (req, res) => {
       const plan = row.plan || (Number(row.enabled) === 1 ? "PRO_7D" : null);
       const expiry = row.expires_at;
       const membershipActive = Number(row.enabled) === 1 && Number(expiry) > now;
-      const dotResult = await queryD1("SELECT s.package_id,s.expires_at,p.dots_per_week,p.features_json FROM dots_weekly_subscriptions s JOIN dots_weekly_packages p ON p.package_id=s.package_id WHERE s.email=? COLLATE NOCASE AND s.status='active' LIMIT 1", [identity.email]);
+      const dotResult = await queryD1("SELECT s.package_id,s.expires_at,p.dots_per_week,p.features_json FROM dots_weekly_subscriptions s JOIN dots_weekly_packages p ON p.package_id=s.package_id WHERE s.email=? COLLATE NOCASE AND s.status IN ('active','pending','halted','paused') LIMIT 1", [identity.email]);
       const dotRow = dotResult[0]?.results?.[0] || {};
       const dotsActive = Number(dotRow.expires_at) > now;
       let dotFeatures = [];
