@@ -257,5 +257,5 @@ test('MAX PhotoSwipe reveals an identical 3D slide only on upward swipe', () => 
   assert.match(source, /automaticStopIndex = imageElements\.length - 1/);
   assert.match(source, /dy > -48/);
   assert.match(source, /Sho1re1MapSkin\.toggleBlank3D\(\)/);
-  assert.match(source, /\["MAX_30D", "BUSINESS_MAX"\]/);
+  assert.match(source, /planId \|\| ""\)\.trim\(\)\.toUpperCase\(\)\.includes\("MAX"\)/);
 });
