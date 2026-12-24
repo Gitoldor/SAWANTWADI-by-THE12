@@ -766,7 +766,7 @@ const server = http.createServer(async (req, res) => {
         const weeklyNames = {
           dots_109: "DOTS_109_PRO",
           dots_124: "DOTS_124_PRO",
-          dots_159: "DOTS_159_PRO_PLUS",
+          dots_159: "DOTS_159_CREATOR",
           dots_199: "DOTS_199_MAX"
         };
         subscriptions.push({
