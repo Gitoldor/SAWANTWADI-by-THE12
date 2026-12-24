@@ -235,6 +235,14 @@ const server = http.createServer(async (req, res) => {
   if (!databaseConfigured()) return send(res, 503, { success: false, error: "Wallet database is not configured" });
   try {
     await ensureSchema();
+    if (req.method === "POST" && url.pathname === "/api/coins/app-open") {
+      const body = await readBody(req), identity = await verifyGarageIdentity(body);
+      await queryD1("INSERT OR IGNORE INTO balance (email,amount) VALUES (?,100)", [identity.email]);
+      await queryD1("UPDATE balance SET amount=amount+10 WHERE email=? COLLATE NOCASE", [identity.email]);
+      const rows = await queryD1("SELECT amount AS balance FROM balance WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
+      return send(res, 200, { success: true, awarded: true, coinsAwarded: 10, balance: Number(rows[0]?.balance) || 0 });
+    }
+
     if (req.method === "POST" && url.pathname === "/api/coins") {
       const body = await readBody(req), identity = await verifyGarageIdentity(body);
       // Give each Google account its welcome grant exactly once. The unique
