@@ -7,3 +7,27 @@
 
 /* Keep wallet styling monochrome; no green transaction accents. */
 .coin-history-delta.plus{color:#111}
+
+
+/* Weekly Dots package carousel */
+.coin-weekly-section{margin-top:30px}
+.coin-weekly-carousel{display:flex;gap:12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding:2px 2px 12px;padding:4px 2px 14px;margin:0 -2px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.coin-weekly-carousel::-webkit-scrollbar{display:none}
+.coin-weekly-card{position:relative;flex:0 0 min(77vw,270px);min-width:0;display:flex;flex-direction:column;align-items:stretch;scroll-snap-align:start;border:1px solid #e7e7e9;border-radius:23px;background:#f7f7f8;padding:18px 16px 15px;min-height:300px;overflow:hidden}
+.coin-weekly-card-featured{background:#f2f2f3;border-color:#d4d4d8}
+.coin-weekly-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.coin-weekly-label{font-size:9px;font-weight:850;letter-spacing:1.3px;color:#171719}
+.coin-weekly-period{font-size:8px;font-weight:800;letter-spacing:1px;color:#777;background:#e6e6e8;padding:6px 8px;border-radius:99px}
+.coin-weekly-amount{font-size:36px;line-height:1;font-weight:850;letter-spacing:-1.8px;margin-top:23px;color:#111}
+.coin-weekly-amount small{display:block;margin-top:6px;font-size:11px;font-weight:700;letter-spacing:0;color:#777}
+.coin-weekly-copy{margin:14px 0 12px;font-size:11px;line-height:1.45;color:#666}
+.coin-weekly-card ul{list-style:none;padding:0;margin:0 0 18px;display:grid;gap:8px}
+.coin-weekly-card li{position:relative;padding-left:15px;font-size:10px;line-height:1.45;color:#333}
+.coin-weekly-card li:before{content:"";position:absolute;left:0;top:5px;width:5px;height:5px;border-radius:50%;background:#171719}
+.coin-weekly-card button{width:100%;min-height:46px;margin-top:auto;border:0;border-radius:13px;background:#171719!important;color:#fff!important;font:750 12px Inter,sans-serif}
+.coin-weekly-card button:disabled{background:#dedee1!important;color:#555!important;opacity:1}
+.coin-weekly-tag{position:absolute;top:0;right:0;padding:6px 10px;background:#171719;color:#fff;border-radius:0 0 0 12px;font-size:8px;font-weight:850;letter-spacing:1px}
+.coin-weekly-status{margin-top:12px;padding:14px 15px;border-radius:16px;background:#f2f2f3;color:#222;font-size:11px;line-height:1.55}
+.coin-weekly-status[hidden]{display:none!important}
+@media(min-width:600px){.coin-weekly-card{flex-basis:245px}}
+@media(prefers-reduced-motion:reduce){.coin-weekly-carousel{scroll-behavior:auto}}
