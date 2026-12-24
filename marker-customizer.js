@@ -11,7 +11,7 @@
   const places=new Map(),users=new Set();
   let sheet,backdrop,grid,current='places';
   function read(key){try{const v=localStorage.getItem(key);return styles.some(s=>s[0]===v)?v:'orbit';}catch(_){return 'orbit';}}
-  function max(){const p=window.Sho1re1Pro;return !!(p&&p.getCached()===true&&/MAX/i.test(String(p.getPlanId()||'')));}
+  function max(){const p=window.Sho1re1Pro;return !!(p&&p.getCached()===true&&((p.hasFeature&&p.hasFeature('marker_studio'))||/MAX/i.test(String(p.getPlanId()||''))));}
   function cls(type){return 'max-marker-frame-'+(max()?selected[type]:'classic');}
   function ensure(){
     if(sheet)return;
@@ -47,7 +47,7 @@
     sheet.querySelector('.heading').textContent='Your location marker';
     sheet.querySelector('.sub').textContent=allowed?'10 designs · saved on this device':'MAX exclusive · upgrade to customize';
     sheet.querySelector('.kind').textContent='PERSONAL GPS LOCATION ONLY';
-    const lock=sheet.querySelector('.lock');lock.hidden=allowed;lock.textContent='🔒 Marker Studio is a MAX-exclusive feature. Upgrade to MAX to select and save a marker design.';
+    const lock=sheet.querySelector('.lock');lock.hidden=allowed;lock.textContent='🔒 Marker Studio is included in the 159 and 199 weekly Dots packages, and MAX memberships.';
     grid.innerHTML='';
     styles.forEach(s=>{
       const b=document.createElement('button');b.type='button';b.className='option'+(selected[current]===s[0]?' selected':'');b.disabled=!allowed;
