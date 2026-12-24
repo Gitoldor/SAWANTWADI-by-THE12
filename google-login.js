@@ -8,13 +8,17 @@
   const CREDENTIAL_STORAGE_KEY = "sho1re1_google_credential_session_v1";
   const APP_SESSION_KEY = "sho1re1_persistent_session_v1";
   const APP_SESSION_API = "https://sawantwadi-read-api.onrender.com/auth-session";
-  const GUEST_CHOICE_KEY = "sho1re1_guest_explore_v1";
+  const GUEST_SESSION_API = "https://sawantwadi-read-api.onrender.com/guest-session";
+  const GUEST_SESSION_KEY = "sho1re1_guest_session_v1";
   let user = readUser();
   let credential = readSessionCredential();
   let ready = false;
   let pendingCredentialRequest = false;
   const credentialWaiters = new Set();
   let waitingForName = false;
+  let guestSessionPromise = null;
+  let registrationPromise = null;
+  let registeredSessionToken = "";
   const listeners = new Set();
 
   function readUser() {
@@ -53,11 +57,111 @@
       localStorage.setItem(APP_SESSION_KEY, JSON.stringify({ token, exp: Number(exp) }));
     } catch (_) {}
   }
+
+  // A guest receives a six-digit server identity. The signed token proves
+  // that this tab owns it; the six digits alone are never treated as a password.
+  function readGuestSession() {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(GUEST_SESSION_KEY) || "null");
+      if (!saved || !/^\d{6}$/.test(String(saved.guestCode || "")) ||
+          typeof saved.token !== "string" || !saved.token ||
+          Number(saved.exp) * 1000 <= Date.now()) {
+        sessionStorage.removeItem(GUEST_SESSION_KEY);
+        return null;
+      }
+      return saved;
+    } catch (_) { return null; }
+  }
+  function saveGuestSession(result) {
+    try {
+      if (!result || !/^\d{6}$/.test(String(result.guestCode || "")) ||
+          typeof result.guestSessionToken !== "string" || !result.guestSessionToken ||
+          Number(result.expiresAt) * 1000 <= Date.now()) return;
+      sessionStorage.setItem(GUEST_SESSION_KEY, JSON.stringify({
+        guestCode: String(result.guestCode),
+        token: result.guestSessionToken,
+        exp: Number(result.expiresAt)
+      }));
+    } catch (_) {}
+  }
+  function clearGuestSession() {
+    try { sessionStorage.removeItem(GUEST_SESSION_KEY); } catch (_) {}
+  }
+  function ensureGuestSession(force) {
+    if (user && !force) return Promise.resolve(readGuestSession());
+    if (guestSessionPromise) return guestSessionPromise;
+    const saved = readGuestSession();
+    guestSessionPromise = fetch(GUEST_SESSION_API, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({ guestSessionToken: saved ? saved.token : "" }),
+      cache: "no-store"
+    }).then(async response => {
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || result.success !== true ||
+          !/^\d{6}$/.test(String(result.guestCode || "")) ||
+          !result.guestSessionToken || !Number(result.expiresAt)) {
+        throw new Error(result.error || "Could not create a guest session.");
+      }
+      saveGuestSession(result);
+      const guest = readGuestSession();
+      window.dispatchEvent(new CustomEvent("sho1re1:guestchange", {
+        detail: { guestCode: guest && guest.guestCode }
+      }));
+      return guest;
+    }).finally(() => { guestSessionPromise = null; });
+    return guestSessionPromise;
+  }
+
+  // Register an older saved Google session too. If this tab still has a
+  // guest, the server upgrades that guest row to the verified Gmail.
+  function registerGoogleSession(token) {
+    if (!token) return Promise.reject(new Error("A signed app session is required."));
+    if (registeredSessionToken === token) return Promise.resolve(token);
+    if (registrationPromise) return registrationPromise;
+    const expectedEmail = String(user && user.email || "").trim().toLowerCase();
+    const guest = readGuestSession();
+    registrationPromise = fetch(APP_SESSION_API, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({
+        sessionToken: token,
+        guestSessionToken: guest ? guest.token : ""
+      }),
+      cache: "no-store"
+    }).then(async response => {
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || result.success !== true || !result.sessionToken || !Number(result.expiresAt)) {
+        throw new Error(result.error || "Could not register this account.");
+      }
+      const latest = readUser();
+      if (!latest || String(latest.email || "").trim().toLowerCase() !== expectedEmail) {
+        throw new Error("The signed-in account changed.");
+      }
+      saveAppSession(result.sessionToken, result.expiresAt);
+      const currentGuest = readGuestSession();
+      if (guest && currentGuest && currentGuest.token === guest.token) {
+        clearGuestSession();
+        window.dispatchEvent(new CustomEvent("sho1re1:guestchange", { detail: { guestCode: null } }));
+      }
+      registeredSessionToken = result.sessionToken;
+      return readAppSession() || result.sessionToken;
+    }).finally(() => { registrationPromise = null; });
+    return registrationPromise;
+  }
+
   // Create one 30-day signed app session and share the request across every feature.
   let persistentSessionPromise = null;
   function ensureSessionToken() {
     const saved = readAppSession();
-    if (saved) return Promise.resolve(saved);
+    if (saved) {
+      return user
+        ? registerGoogleSession(saved).catch(error => {
+            console.warn("Could not register the saved Sho1re1 account yet.", error);
+            return saved;
+          })
+        : Promise.resolve(saved);
+    }
     if (persistentSessionPromise) return persistentSessionPromise;
 
     const credentialPromise = credential
@@ -74,10 +178,14 @@
       if (!claims || !claims.sub || !claims.email || !current || current.sub !== claims.sub) {
         throw new Error("The saved Google account could not be verified.");
       }
+      const guest = readGuestSession();
       return fetch(APP_SESSION_API, {
         method: "POST",
         headers: { "Content-Type": "application/json", "Accept": "application/json" },
-        body: JSON.stringify({ credential: token }),
+        body: JSON.stringify({
+          credential: token,
+          guestSessionToken: guest ? guest.token : ""
+        }),
         cache: "no-store"
       }).then(async response => {
         const result = await response.json().catch(() => ({}));
@@ -87,6 +195,12 @@
         const latest = readUser();
         if (!latest || latest.sub !== claims.sub) throw new Error("The signed-in account changed.");
         saveAppSession(result.sessionToken, result.expiresAt);
+        registeredSessionToken = result.sessionToken;
+        const currentGuest = readGuestSession();
+        if (guest && currentGuest && currentGuest.token === guest.token) {
+          clearGuestSession();
+          window.dispatchEvent(new CustomEvent("sho1re1:guestchange", { detail: { guestCode: null } }));
+        }
         return readAppSession() || result.sessionToken;
       });
     }).finally(() => { persistentSessionPromise = null; });
@@ -133,13 +247,14 @@
     const data = decodeCredential(credential);
     if (!data || !data.sub) { credential = ""; return; }
     saveSessionCredential(credential, data);
-    try { localStorage.removeItem(GUEST_CHOICE_KEY); } catch (_) {}
     credentialWaiters.forEach(fn => { try { fn(credential); } catch (_) {} });
     credentialWaiters.clear();
     window.dispatchEvent(new CustomEvent("sho1re1:credential", { detail: { email: data.email || "" } }));
     const previous = readUser();
     if (previous && previous.sub !== data.sub) {
       persistentSessionPromise = null;
+      registeredSessionToken = "";
+      registrationPromise = null;
       try {
         localStorage.removeItem(APP_SESSION_KEY);
       } catch (_) {}
@@ -153,7 +268,15 @@
       displayName: returningProfile ? previous.displayName : "",
       signedInAt: Date.now()
     });
-    ensureSessionToken().catch(error => console.warn("Could not restore the persistent Sho1re1 session yet.", error));
+    const guestReady = !previous
+      ? ensureGuestSession(true).catch(error => {
+          console.warn("Guest session could not be prepared before Google sign-in.", error);
+          return null;
+        })
+      : Promise.resolve(readGuestSession());
+    guestReady.then(() => ensureSessionToken()).catch(error =>
+      console.warn("Could not restore the persistent Sho1re1 session yet.", error)
+    );
     closeCredentialRefresh();
     if (!returningProfile) promptName();
     else closeWelcome();
@@ -301,49 +424,6 @@
     });
     setTimeout(() => input.focus(), 80);
   }
-  function showWelcome() {
-    let choseGuest = false;
-    try { choseGuest = localStorage.getItem(GUEST_CHOICE_KEY) === "1"; } catch (_) {}
-    if (user || choseGuest || document.getElementById("sho-login-overlay")) return;
-    const overlay = document.createElement("div");
-    overlay.id = "sho-login-overlay";
-    overlay.className = "sho-auth-overlay";
-    overlay.innerHTML = `
-      <div class="sho-login-video" aria-hidden="true">
-        <iframe
-          src="https://www.youtube-nocookie.com/embed/q7W8Y5oVJI4?autoplay=1&mute=1&controls=0&loop=1&playlist=q7W8Y5oVJI4&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1&fs=0"
-          title="Cinematic coastal background"
-          tabindex="-1"
-          allow="autoplay; encrypted-media; picture-in-picture"
-          referrerpolicy="strict-origin-when-cross-origin">
-        </iframe>
-      </div>
-      <div class="sho-login-shade" aria-hidden="true"></div>
-      <div class="sho-login-orbit" aria-hidden="true"><span></span><i></i></div>
-      <section class="sho-login-content" role="dialog" aria-modal="true" aria-labelledby="sho-login-title">
-        <div class="sho-login-spacer"></div>
-        <div class="sho-login-intro">
-          <p class="sho-login-kicker"><span></span> DISCOVER. CONNECT. BELONG.</p>
-          <h2 id="sho-login-title">Your world.<br><em>In motion.</em></h2>
-          <p class="sho-login-copy">The places, people and moments that make it yours.</p>
-        </div>
-        <div class="sho-login-panel">
-          <div class="sho-login-panel-head">
-            <div><strong>Step into Sho1re1</strong><small>Your place is waiting.</small></div>
-            <div class="sho-login-arrow">↗</div>
-          </div>
-          <div data-sho-google-button class="sho-google-button sho-login-google"></div>
-          <button type="button" class="sho-auth-later sho-login-later">Explore without an account <span>→</span></button>
-        </div>
-        <p class="sho-login-footnote">MADE FOR THE WORLD AROUND YOU</p>
-      </section>`;
-    document.body.appendChild(overlay);
-    renderButton(overlay.querySelector("[data-sho-google-button]"));
-    overlay.querySelector(".sho-auth-later").addEventListener("click", () => {
-      try { localStorage.setItem(GUEST_CHOICE_KEY, "1"); } catch (_) {}
-      closeWelcome();
-    });
-  }
   function signOut() {
     // Disable automatic Google account selection before clearing the local profile.
     if (ready && google.accounts.id.disableAutoSelect) google.accounts.id.disableAutoSelect();
@@ -353,9 +433,14 @@
       sessionStorage.removeItem(CREDENTIAL_STORAGE_KEY);
       localStorage.removeItem(APP_SESSION_KEY);
       localStorage.removeItem("sho1re1_app_session_v1");
-      localStorage.removeItem(GUEST_CHOICE_KEY);
     } catch (_) {}
+    clearGuestSession();
+    registeredSessionToken = "";
+    registrationPromise = null;
     saveUser(null);
+    ensureGuestSession(true).catch(error =>
+      console.warn("Guest session could not be started after sign-out.", error)
+    );
   }
   function setDisplayName(name) {
     const clean = String(name || "").trim().replace(/\s+/g, " ").slice(0, 32);
@@ -365,6 +450,21 @@
   }
   window.Sho1re1Auth = {
     getUser: () => user ? { ...user } : null,
+    getGuest: () => {
+      const guest = readGuestSession();
+      return guest ? { guestCode: guest.guestCode } : null;
+    },
+    getIdentity: () => user && user.email
+      ? { type: "google", email: user.email, sub: user.sub || "" }
+      : (() => {
+          const guest = readGuestSession();
+          return guest ? { type: "guest", guestCode: guest.guestCode } : null;
+        })(),
+    getGuestSessionToken: () => {
+      const guest = readGuestSession();
+      return guest ? guest.token : "";
+    },
+    ensureGuestSession: () => ensureGuestSession(false),
     getCredential: () => {
       if (credential) {
         const data = decodeCredential(credential);
@@ -411,12 +511,16 @@
   };
 
   loadGoogle();
-  // Notify page features after the saved localStorage profile is restored.
-  // Several feature scripts run before this deferred auth script.
+  // Restore the saved Google profile, or quietly create a guest identity.
+  // The app itself is never blocked behind a sign-in screen.
   window.dispatchEvent(new CustomEvent("sho1re1:authchange", { detail: { user } }));
-  const isAccountPage = /(?:^|\/)account\.html$/.test(location.pathname);
-  if (!isAccountPage && !user) {
-    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", showWelcome, { once: true });
-    else showWelcome();
+  if (!user) {
+    ensureGuestSession().catch(error =>
+      console.warn("Guest access could not be initialized yet.", error)
+    );
+  } else if (readAppSession()) {
+    registerGoogleSession(readAppSession()).catch(error =>
+      console.warn("Saved account registration will retry on the next app visit.", error)
+    );
   }
 })();
