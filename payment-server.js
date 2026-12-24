@@ -6,10 +6,6 @@ const CF_ACCOUNT_ID = process.env.CF_ACCOUNT_ID;
 const CF_DATABASE_ID = process.env.CF_DATABASE_ID;
 const CF_API_TOKEN = process.env.CF_API_TOKEN;
 const FAMGATEWAY_API_KEY = process.env.FAMGATEWAY_API_KEY2 || process.env.FAMGATEWAY_API_KEY3 || process.env.FAMGATEWAY_API_KEY;
-const RAZORPAY_KEY_ID = process.env.RAZORPAY_KEY_ID || "";
-const RAZORPAY_KEY_SECRET = process.env.RAZORPAY_KEY_SECRET || "";
-const RAZORPAY_WEBHOOK_SECRET = process.env.RAZORPAY_WEBHOOK_SECRET || "";
-const RAZORPAY_WEEKLY_CYCLES = Math.min(520, Math.max(1, Number(process.env.RAZORPAY_WEEKLY_CYCLES || 520)));
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || "89011073863-98b4vrionc2nvimj6ffec9b99qi6qjdt.apps.googleusercontent.com";
 const APP_ORIGIN = process.env.APP_ORIGIN || "https://sawantwadi-by-the12.pages.dev";
 
@@ -20,16 +16,16 @@ const PLANS = Object.freeze({
   BUSINESS_MAX: { coins: 300, days: 30, label: "BUSINESS MAX" }
 });
 
-const DOTS_WEEKLY_PACKAGES = Object.freeze({
-  dots_109: { dots: 109, priceEnv: "DOTS_WEEKLY_109_PRICE_PAISE", features: ["photoswipe_pro", "notification_swipe"] },
-  dots_124: { dots: 124, priceEnv: "DOTS_WEEKLY_124_PRICE_PAISE", features: ["photoswipe_pro", "notification_swipe", "location_customization"] },
-  dots_159: { dots: 159, priceEnv: "DOTS_WEEKLY_159_PRICE_PAISE", features: ["photoswipe_pro", "notification_swipe", "location_customization", "marker_studio", "cloud_saves"] },
-  dots_199: { dots: 199, priceEnv: "DOTS_WEEKLY_199_PRICE_PAISE", features: ["photoswipe_pro", "notification_swipe", "location_customization", "marker_studio", "cloud_saves", "max_drive", "multiplayer", "max_3d"] }
+const DOTS_MONTHLY_PACKAGES = Object.freeze({
+  dots_109: { dotsPerWeek: 10, priceEnv: "DOTS_MONTHLY_109_PRICE_PAISE", legacyPriceEnv: "DOTS_WEEKLY_109_PRICE_PAISE" },
+  dots_124: { dotsPerWeek: 20, priceEnv: "DOTS_MONTHLY_124_PRICE_PAISE", legacyPriceEnv: "DOTS_WEEKLY_124_PRICE_PAISE" },
+  dots_159: { dotsPerWeek: 30, priceEnv: "DOTS_MONTHLY_159_PRICE_PAISE", legacyPriceEnv: "DOTS_WEEKLY_159_PRICE_PAISE" },
+  dots_199: { dotsPerWeek: 40, priceEnv: "DOTS_MONTHLY_199_PRICE_PAISE", legacyPriceEnv: "DOTS_WEEKLY_199_PRICE_PAISE" }
 });
-function dotsWeeklyPricePaise(packageId) {
-  const pack = DOTS_WEEKLY_PACKAGES[packageId];
+function dotsMonthlyPricePaise(packageId) {
+  const pack = DOTS_MONTHLY_PACKAGES[packageId];
   if (!pack) return 0;
-  const amount = Number(process.env[pack.priceEnv] || 0);
+  const amount = Number(process.env[pack.priceEnv] || process.env[pack.legacyPriceEnv] || 0);
   return Number.isSafeInteger(amount) && amount >= 100 ? amount : 0;
 }
 
@@ -86,35 +82,6 @@ function readRawBody(req, limit = 30000) {
     req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
     req.on("error", reject);
   });
-}
-function razorpayConfigured() {
-  return process.env.DOTS_WEEKLY_AUTOPAY_ENABLED === "true" &&
-    Boolean(RAZORPAY_KEY_ID && RAZORPAY_KEY_SECRET && RAZORPAY_WEBHOOK_SECRET);
-}
-async function razorpayRequest(path, options = {}) {
-  const auth = Buffer.from(RAZORPAY_KEY_ID + ":" + RAZORPAY_KEY_SECRET).toString("base64");
-  const response = await fetch("https://api.razorpay.com/v1" + path, {
-    ...options,
-    headers: {
-      Authorization: "Basic " + auth,
-      Accept: "application/json",
-      "Content-Type": "application/json",
-      ...(options.headers || {})
-    }
-  });
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    console.error("Razorpay API returned HTTP", response.status, payload.error?.code || "");
-    throw Object.assign(new Error(payload.error?.description || "Razorpay request failed"), { status: response.status >= 400 && response.status < 500 ? 400 : 502 });
-  }
-  return payload;
-}
-function validRazorpayWebhook(raw, supplied) {
-  if (!RAZORPAY_WEBHOOK_SECRET || typeof supplied !== "string") return false;
-  const expected = crypto.createHmac("sha256", RAZORPAY_WEBHOOK_SECRET).update(raw).digest();
-  let actual;
-  try { actual = Buffer.from(supplied, "hex"); } catch (_) { return false; }
-  return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
 }
 function databaseConfigured() {
   return Boolean(CF_ACCOUNT_ID && CF_DATABASE_ID && CF_API_TOKEN);
@@ -213,28 +180,20 @@ async function ensureSchema() {
     await queryD1("DROP TABLE IF EXISTS daily_open_claims");
     await queryD1("CREATE TABLE IF NOT EXISTS coin_withdrawals (withdrawal_id TEXT PRIMARY KEY, code_hash TEXT NOT NULL UNIQUE, email TEXT NOT NULL COLLATE NOCASE, coins INTEGER NOT NULL CHECK(coins>0), created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending', claimed_at INTEGER, claim_id TEXT)");
     await queryD1("CREATE INDEX IF NOT EXISTS coin_withdrawals_email_created ON coin_withdrawals(email,created_at DESC)");
-    await queryD1("CREATE TABLE IF NOT EXISTS dots_weekly_packages (package_id TEXT PRIMARY KEY, dots_per_week INTEGER NOT NULL CHECK(dots_per_week>0), price_paise INTEGER NOT NULL DEFAULT 0 CHECK(price_paise>=0), features_json TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1)");
+    await queryD1("CREATE TABLE IF NOT EXISTS dots_weekly_packages (package_id TEXT PRIMARY KEY, dots_per_week INTEGER NOT NULL CHECK(dots_per_week>0), price_paise INTEGER NOT NULL DEFAULT 0 CHECK(price_paise>=0), features_json TEXT NOT NULL DEFAULT '[]', active INTEGER NOT NULL DEFAULT 1)");
     await queryD1("CREATE TABLE IF NOT EXISTS dots_weekly_subscriptions (email TEXT NOT NULL PRIMARY KEY COLLATE NOCASE, package_id TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'active', started_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, last_order_id TEXT NOT NULL, updated_at INTEGER NOT NULL)");
     await queryD1("CREATE TABLE IF NOT EXISTS dots_weekly_orders (order_id TEXT PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE, package_id TEXT NOT NULL, dots INTEGER NOT NULL, amount_paise INTEGER NOT NULL, issued_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending', credited INTEGER NOT NULL DEFAULT 0, utr TEXT UNIQUE)");
     await queryD1("CREATE INDEX IF NOT EXISTS dots_weekly_orders_email_issued ON dots_weekly_orders(email,issued_at DESC)");
-    const weeklyPackageColumns = await queryD1("PRAGMA table_info(dots_weekly_packages)");
-    const weeklyPackageNames = new Set(weeklyPackageColumns.map(column => column.name));
-    if (!weeklyPackageNames.has("razorpay_plan_id")) await queryD1("ALTER TABLE dots_weekly_packages ADD COLUMN razorpay_plan_id TEXT");
-    if (!weeklyPackageNames.has("razorpay_plan_price_paise")) await queryD1("ALTER TABLE dots_weekly_packages ADD COLUMN razorpay_plan_price_paise INTEGER NOT NULL DEFAULT 0");
     const weeklySubscriptionColumns = await queryD1("PRAGMA table_info(dots_weekly_subscriptions)");
     const weeklySubscriptionNames = new Set(weeklySubscriptionColumns.map(column => column.name));
-    if (!weeklySubscriptionNames.has("razorpay_subscription_id")) await queryD1("ALTER TABLE dots_weekly_subscriptions ADD COLUMN razorpay_subscription_id TEXT");
-    if (!weeklySubscriptionNames.has("billing_provider")) await queryD1("ALTER TABLE dots_weekly_subscriptions ADD COLUMN billing_provider TEXT NOT NULL DEFAULT 'famgateway'");
-    if (!weeklySubscriptionNames.has("auto_renew")) await queryD1("ALTER TABLE dots_weekly_subscriptions ADD COLUMN auto_renew INTEGER NOT NULL DEFAULT 0");
-    if (!weeklySubscriptionNames.has("cancel_at_cycle_end")) await queryD1("ALTER TABLE dots_weekly_subscriptions ADD COLUMN cancel_at_cycle_end INTEGER NOT NULL DEFAULT 0");
-    await queryD1("CREATE UNIQUE INDEX IF NOT EXISTS dots_weekly_subscriptions_razorpay_id ON dots_weekly_subscriptions(razorpay_subscription_id) WHERE razorpay_subscription_id IS NOT NULL");
-    await queryD1("CREATE TABLE IF NOT EXISTS dots_weekly_payments (payment_id TEXT PRIMARY KEY, subscription_id TEXT NOT NULL, email TEXT NOT NULL COLLATE NOCASE, package_id TEXT NOT NULL, dots INTEGER NOT NULL, amount_paise INTEGER NOT NULL, created_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'paid', credited INTEGER NOT NULL DEFAULT 0, subscription_applied INTEGER NOT NULL DEFAULT 0)");
-    await queryD1("CREATE INDEX IF NOT EXISTS dots_weekly_payments_email_created ON dots_weekly_payments(email,created_at DESC)");
-    for (const [packageId, pack] of Object.entries(DOTS_WEEKLY_PACKAGES)) {
+    if (!weeklySubscriptionNames.has("next_credit_at")) await queryD1("ALTER TABLE dots_weekly_subscriptions ADD COLUMN next_credit_at INTEGER NOT NULL DEFAULT 0");
+    await queryD1("CREATE TABLE IF NOT EXISTS dots_monthly_credit_ledger (credit_id TEXT PRIMARY KEY, order_id TEXT NOT NULL, cycle_no INTEGER NOT NULL, email TEXT NOT NULL COLLATE NOCASE, dots INTEGER NOT NULL CHECK(dots>0), created_at INTEGER NOT NULL, credited INTEGER NOT NULL DEFAULT 0, UNIQUE(order_id,cycle_no))");
+    await queryD1("CREATE INDEX IF NOT EXISTS dots_monthly_credit_email_created ON dots_monthly_credit_ledger(email,created_at DESC)");
+    for (const [packageId, pack] of Object.entries(DOTS_MONTHLY_PACKAGES)) {
       await queryD1(
-        "INSERT INTO dots_weekly_packages (package_id,dots_per_week,price_paise,features_json,active) VALUES (?,?,?,?,1) " +
-        "ON CONFLICT(package_id) DO UPDATE SET dots_per_week=excluded.dots_per_week,price_paise=excluded.price_paise,features_json=excluded.features_json,active=1",
-        [packageId,pack.dots,dotsWeeklyPricePaise(packageId),JSON.stringify(pack.features)]
+        "INSERT INTO dots_weekly_packages (package_id,dots_per_week,price_paise,features_json,active) VALUES (?,?,?,'[]',1) " +
+        "ON CONFLICT(package_id) DO UPDATE SET dots_per_week=excluded.dots_per_week,price_paise=excluded.price_paise,features_json='[]',active=1",
+        [packageId,pack.dotsPerWeek,dotsMonthlyPricePaise(packageId)]
       );
     }
     await queryD1("DROP TABLE IF EXISTS sho1re1_coin_ledger");
@@ -317,6 +276,32 @@ async function activatePaidOrder(data, verified) {
   return { active: true, planId: data.planId, expiresAt: new Date(expiry * 1000).toISOString() };
 }
 
+async function applyDueMonthlyDots(email = null, now = Math.floor(Date.now()/1000)) {
+  const rows = await queryD1(
+    "SELECT email,package_id,last_order_id,started_at,next_credit_at,expires_at FROM dots_weekly_subscriptions WHERE " +
+    (email ? "email=? COLLATE NOCASE AND " : "") +
+    "status='active' AND expires_at>? AND next_credit_at>0 AND next_credit_at<=? ORDER BY next_credit_at ASC LIMIT 500",
+    email ? [email,now,now] : [now,now]
+  );
+  for (const row of rows) {
+    const dots=Number(DOTS_MONTHLY_PACKAGES[row.package_id]?.dotsPerWeek)||0;
+    if(!dots)continue;
+    let next=Number(row.next_credit_at)||0;
+    let cycle=Math.max(1,Math.floor((next-Number(row.started_at))/604800));
+    while(next<=now&&next<Number(row.expires_at)&&cycle<=4){
+      const creditId=String(row.last_order_id)+":"+cycle;
+      await queryD1Batch([
+        {sql:"INSERT OR IGNORE INTO dots_monthly_credit_ledger (credit_id,order_id,cycle_no,email,dots,created_at,credited) SELECT ?,?,?,?,?,?,0 WHERE EXISTS (SELECT 1 FROM dots_weekly_subscriptions WHERE email=? COLLATE NOCASE AND last_order_id=? AND next_credit_at=? AND expires_at>?)",params:[creditId,row.last_order_id,cycle,row.email,dots,next,row.email,row.last_order_id,next,now]},
+        {sql:"INSERT INTO balance (email,amount) SELECT email,dots FROM dots_monthly_credit_ledger WHERE credit_id=? AND credited=0 ON CONFLICT(email) DO UPDATE SET amount=amount+excluded.amount",params:[creditId]},
+        {sql:"UPDATE dots_monthly_credit_ledger SET credited=1 WHERE credit_id=? AND credited=0",params:[creditId]},
+        {sql:"UPDATE dots_weekly_subscriptions SET next_credit_at=?,updated_at=? WHERE email=? COLLATE NOCASE AND last_order_id=? AND next_credit_at=?",params:[next+604800,now,row.email,row.last_order_id,next]}
+      ]);
+      next+=604800;cycle++;
+    }
+  }
+  await queryD1("UPDATE dots_weekly_subscriptions SET status='expired',updated_at=? WHERE status='active' AND expires_at<=?",[now,now]);
+}
+
 const server = http.createServer(async (req, res) => {
   if (req.method === "OPTIONS") { res.writeHead(204, cors); return res.end(); }
   const url = new URL(req.url || "/", "http://localhost");
@@ -324,42 +309,6 @@ const server = http.createServer(async (req, res) => {
   if (!databaseConfigured()) return send(res, 503, { success: false, error: "Wallet database is not configured" });
   try {
     await ensureSchema();
-    if (req.method === "POST" && url.pathname === "/api/dots/razorpay/webhook") {
-      if (!RAZORPAY_WEBHOOK_SECRET) return send(res,503,{success:false,error:"Razorpay webhook secret is not configured."});
-      const raw=await readRawBody(req),signature=String(req.headers["x-razorpay-signature"]||"");
-      if(!validRazorpayWebhook(raw,signature))return send(res,401,{success:false,error:"Invalid Razorpay webhook signature."});
-      let event;try{event=JSON.parse(raw)}catch(_){return send(res,400,{success:false,error:"Invalid webhook JSON."})}
-      const eventName=String(event.event||""),sub=event.payload?.subscription?.entity||{},payment=event.payload?.payment?.entity||{};
-      const subscriptionId=String(sub.id||"");
-      if(!subscriptionId)return send(res,200,{success:true,ignored:true});
-      const subRows=await queryD1("SELECT email,package_id,razorpay_subscription_id FROM dots_weekly_subscriptions WHERE razorpay_subscription_id=? LIMIT 1",[subscriptionId]);
-      const linked=subRows[0];
-      if(!linked)return send(res,200,{success:true,ignored:true});
-      const now=Math.floor(Date.now()/1000);
-      if(eventName==="subscription.charged"){
-        const paymentId=String(payment.id||""),amountPaise=Number(payment.amount||0);
-        const paymentStatus=String(payment.status||"").toLowerCase();
-        if(!paymentId||paymentStatus!=="captured"||String(payment.currency||"").toUpperCase()!=="INR")return send(res,400,{success:false,error:"Razorpay charge is missing a captured INR payment."});
-        const packageRows=await queryD1("SELECT dots_per_week,price_paise,razorpay_plan_id FROM dots_weekly_packages WHERE package_id=? AND active=1 LIMIT 1",[linked.package_id]);
-        const packageRow=packageRows[0];
-        if(!packageRow||amountPaise!==Number(packageRow.price_paise)||String(sub.plan_id||"")!==String(packageRow.razorpay_plan_id||""))return send(res,409,{success:false,error:"Razorpay weekly charge does not match the registered package."});
-        const dots=Number(packageRow.dots_per_week)||0;
-        await queryD1Batch([
-          {sql:"INSERT OR IGNORE INTO dots_weekly_payments (payment_id,subscription_id,email,package_id,dots,amount_paise,created_at,status,credited,subscription_applied) VALUES (?,?,?,?,?,?,?,'paid',0,0)",params:[paymentId,subscriptionId,linked.email,linked.package_id,dots,amountPaise,Number(payment.created_at)||now]},
-          {sql:"INSERT INTO balance (email,amount) SELECT email,dots FROM dots_weekly_payments WHERE payment_id=? AND credited=0 ON CONFLICT(email) DO UPDATE SET amount=amount+excluded.amount",params:[paymentId]},
-          {sql:"UPDATE dots_weekly_payments SET credited=1 WHERE payment_id=? AND credited=0",params:[paymentId]},
-          {sql:"INSERT INTO dots_weekly_subscriptions (email,package_id,status,started_at,expires_at,last_order_id,updated_at,razorpay_subscription_id,billing_provider,auto_renew,cancel_at_cycle_end) SELECT email,package_id,'active',?,?+604800,payment_id,?,subscription_id,'razorpay',1,0 FROM dots_weekly_payments WHERE payment_id=? AND credited=1 AND subscription_applied=0 AND subscription_id=? ON CONFLICT(email) DO UPDATE SET package_id=excluded.package_id,status='active',started_at=CASE WHEN dots_weekly_subscriptions.expires_at<=excluded.started_at THEN excluded.started_at ELSE dots_weekly_subscriptions.started_at END,expires_at=MAX(dots_weekly_subscriptions.expires_at,excluded.started_at)+604800,last_order_id=excluded.last_order_id,updated_at=excluded.updated_at,razorpay_subscription_id=excluded.razorpay_subscription_id,billing_provider='razorpay',auto_renew=CASE WHEN dots_weekly_subscriptions.cancel_at_cycle_end=1 THEN 0 ELSE 1 END,cancel_at_cycle_end=dots_weekly_subscriptions.cancel_at_cycle_end",params:[now,now,now,paymentId,subscriptionId]},
-          {sql:"UPDATE dots_weekly_payments SET subscription_applied=1 WHERE payment_id=? AND credited=1 AND subscription_applied=0",params:[paymentId]}
-        ]);
-        return send(res,200,{success:true,credited:true});
-      }
-      const stateMap={"subscription.authenticated":"authenticated","subscription.activated":"active","subscription.pending":"pending","subscription.halted":"halted","subscription.paused":"paused","subscription.resumed":"active","subscription.cancelled":"cancelled","subscription.completed":"completed"};
-      if(stateMap[eventName]){
-        await queryD1("UPDATE dots_weekly_subscriptions SET status=?,auto_renew=CASE WHEN ? IN ('cancelled','completed','halted') THEN 0 WHEN ? IN ('active','resumed') AND cancel_at_cycle_end=0 THEN 1 ELSE auto_renew END,updated_at=? WHERE razorpay_subscription_id=?",[stateMap[eventName],stateMap[eventName],stateMap[eventName],now,subscriptionId]);
-      }
-      return send(res,200,{success:true,received:true});
-    }
-
     if (req.method === "POST" && url.pathname === "/api/coins/app-open") {
       const body = await readBody(req), identity = await verifyGarageIdentity(body);
       await queryD1("INSERT OR IGNORE INTO balance (email,amount) VALUES (?,100)", [identity.email]);
@@ -370,6 +319,7 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "POST" && url.pathname === "/api/coins") {
       const body = await readBody(req), identity = await verifyGarageIdentity(body);
+      await applyDueMonthlyDots(identity.email);
       // Give each Google account its welcome grant exactly once. The unique
       // ledger reference makes retries and simultaneous requests safe.
       await queryD1("INSERT OR IGNORE INTO balance (email,amount) VALUES (?,100)", [identity.email]);
@@ -379,13 +329,12 @@ const server = http.createServer(async (req, res) => {
         { sql: "UPDATE coin_withdrawals SET status='expired' WHERE email=? COLLATE NOCASE AND status='pending' AND expires_at<=?", params: [identity.email,now] }
       ]);
       const rows = await queryD1("SELECT amount AS balance FROM balance WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
-      const transactions = await queryD1("SELECT delta,kind,note,created_at FROM (SELECT coins AS delta,'topup' AS kind,('Dots top-up · ' || pack_id) AS note,CAST(issued_at / 1000 AS INTEGER) AS created_at FROM orders WHERE email=? COLLATE NOCASE AND status='paid' UNION ALL SELECT -coins AS delta,'withdrawal' AS kind,'External redeem link created' AS note,created_at FROM coin_withdrawals WHERE email=? COLLATE NOCASE AND status IN ('pending','claimed','expired') UNION ALL SELECT coins AS delta,'withdrawal_refund' AS kind,'Expired redeem link refunded' AS note,expires_at AS created_at FROM coin_withdrawals WHERE email=? COLLATE NOCASE AND status='expired' UNION ALL SELECT -amount AS delta,'garage' AS kind,('Drive garage · ' || vehicle_id || ' · ' || action) AS note,CAST(issued_at / 1000 AS INTEGER) AS created_at FROM sho1re1_garage_orders WHERE email=? COLLATE NOCASE AND status='paid' UNION ALL SELECT -coins AS delta,'plan' AS kind,('Membership · ' || plan_id) AS note,created_at FROM coin_plan_purchases WHERE email=? COLLATE NOCASE AND status='paid' UNION ALL SELECT dots AS delta,'weekly_package' AS kind,('Weekly Dots package · ' || package_id) AS note,CAST(issued_at / 1000 AS INTEGER) AS created_at FROM dots_weekly_orders WHERE email=? COLLATE NOCASE AND status='paid' UNION ALL SELECT dots AS delta,'weekly_autopay' AS kind,('Weekly Dots AutoPay · ' || package_id) AS note,created_at FROM dots_weekly_payments WHERE email=? COLLATE NOCASE AND status='paid' AND credited=1) ORDER BY created_at DESC LIMIT 30", [identity.email, identity.email, identity.email, identity.email, identity.email, identity.email, identity.email]);
-      const weeklyRows = await queryD1("SELECT s.package_id,s.status,s.started_at,s.expires_at,s.billing_provider,s.auto_renew,s.cancel_at_cycle_end,p.dots_per_week,p.features_json FROM dots_weekly_subscriptions s LEFT JOIN dots_weekly_packages p ON p.package_id=s.package_id WHERE s.email=? COLLATE NOCASE LIMIT 1", [identity.email]);
+      const transactions = await queryD1("SELECT delta,kind,note,created_at FROM (SELECT coins AS delta,'topup' AS kind,('Dots top-up · ' || pack_id) AS note,CAST(issued_at / 1000 AS INTEGER) AS created_at FROM orders WHERE email=? COLLATE NOCASE AND status='paid' UNION ALL SELECT -coins AS delta,'withdrawal' AS kind,'External redeem link created' AS note,created_at FROM coin_withdrawals WHERE email=? COLLATE NOCASE AND status IN ('pending','claimed','expired') UNION ALL SELECT coins AS delta,'withdrawal_refund' AS kind,'Expired redeem link refunded' AS note,expires_at AS created_at FROM coin_withdrawals WHERE email=? COLLATE NOCASE AND status='expired' UNION ALL SELECT -amount AS delta,'garage' AS kind,('Drive garage · ' || vehicle_id || ' · ' || action) AS note,CAST(issued_at / 1000 AS INTEGER) AS created_at FROM sho1re1_garage_orders WHERE email=? COLLATE NOCASE AND status='paid' UNION ALL SELECT -coins AS delta,'plan' AS kind,('Membership · ' || plan_id) AS note,created_at FROM coin_plan_purchases WHERE email=? COLLATE NOCASE AND status='paid' UNION ALL SELECT dots AS delta,'monthly_package' AS kind,('Monthly Dots package · ' || package_id) AS note,CAST(issued_at / 1000 AS INTEGER) AS created_at FROM dots_weekly_orders WHERE email=? COLLATE NOCASE AND status='paid' UNION ALL SELECT dots AS delta,'monthly_weekly_credit' AS kind,('Weekly Dots credit · ' || order_id) AS note,created_at FROM dots_monthly_credit_ledger WHERE email=? COLLATE NOCASE AND credited=1) ORDER BY created_at DESC LIMIT 30", [identity.email, identity.email, identity.email, identity.email, identity.email, identity.email, identity.email]);
+      await applyDueMonthlyDots(identity.email,now);
+      const weeklyRows = await queryD1("SELECT s.package_id,s.status,s.started_at,s.expires_at,s.next_credit_at,p.dots_per_week FROM dots_weekly_subscriptions s LEFT JOIN dots_weekly_packages p ON p.package_id=s.package_id WHERE s.email=? COLLATE NOCASE LIMIT 1", [identity.email]);
       const weekly = weeklyRows[0] || null;
       const weeklyActive = !!(weekly && ["active","pending","halted","paused"].includes(String(weekly.status)) && Number(weekly.expires_at) > now);
-      let weeklyFeatures = [];
-      try { const parsed = JSON.parse(weekly?.features_json || "[]"); if (Array.isArray(parsed)) weeklyFeatures = parsed; } catch (_) {}
-      return send(res, 200, { success: true, email: identity.email, balance: Number(rows[0]?.balance) || 0, transactions: transactions.map(row => ({ delta: Number(row.delta), kind: row.kind, note: row.note, createdAt: Number(row.created_at) })), weeklyPackage: weekly ? { packageId: weekly.package_id, dotsPerWeek: Number(weekly.dots_per_week)||0, status: String(weekly.status||"expired"), active: weeklyActive, startedAt: Number(weekly.started_at)||0, expiresAt: Number(weekly.expires_at)||0, features: weeklyFeatures, billingProvider: weekly.billing_provider || "famgateway", autoRenew: Number(weekly.auto_renew)===1, cancelAtCycleEnd: Number(weekly.cancel_at_cycle_end)===1 } : null, topupsEnabled: process.env.COIN_TOPUPS_ENABLED === "true" && gatewayConfigured() });
+      return send(res, 200, { success: true, email: identity.email, balance: Number(rows[0]?.balance) || 0, transactions: transactions.map(row => ({ delta: Number(row.delta), kind: row.kind, note: row.note, createdAt: Number(row.created_at) })), weeklyPackage: weekly ? { packageId: weekly.package_id, dotsPerWeek: Number(weekly.dots_per_week)||0, status: String(weekly.status||"expired"), active: weeklyActive, startedAt: Number(weekly.started_at)||0, expiresAt: Number(weekly.expires_at)||0, billingPeriodDays: 30, nextCreditAt: Number(weekly.next_credit_at)||0, billingProvider: "famgateway", autoRenew: false } : null, topupsEnabled: process.env.COIN_TOPUPS_ENABLED === "true" && gatewayConfigured() });
     }
 
     if (req.method === "POST" && url.pathname === "/api/coins/withdrawals") {
@@ -423,140 +372,55 @@ const server = http.createServer(async (req, res) => {
       }
       return send(res, 200, { success: true, claim: { claimId: confirmed[0].claim_id, email: identity.email, coins: Number(confirmed[0].coins), status: "claimed", claimedAt: now } });
     }
+    if (req.method === "POST" && url.pathname === "/api/dots/packages/credit-due") {
+      const supplied=String(req.headers["x-dots-cron-secret"]||""),expected=String(process.env.DOTS_CREDIT_CRON_SECRET||"");
+      if(!expected||supplied.length!==expected.length||!crypto.timingSafeEqual(Buffer.from(supplied),Buffer.from(expected)))return send(res,401,{success:false,error:"Unauthorized"});
+      await applyDueMonthlyDots();
+      return send(res,200,{success:true,processed:true});
+    }
     if (req.method === "GET" && url.pathname === "/api/dots/packages") {
-      const rows = await queryD1("SELECT package_id,dots_per_week,price_paise,features_json FROM dots_weekly_packages WHERE active=1 ORDER BY dots_per_week ASC");
-      const packages = rows.map(row => {
-        let features = [];
-        try { const parsed = JSON.parse(row.features_json || "[]"); if (Array.isArray(parsed)) features = parsed; } catch (_) {}
-        const pricePaise = Number(row.price_paise) || 0;
-        return { id: row.package_id, dotsPerWeek: Number(row.dots_per_week)||0, priceInr: pricePaise / 100, features, available: pricePaise >= 100 && (razorpayConfigured() || gatewayConfigured()) };
-      });
-      return send(res, 200, { success: true, billing: razorpayConfigured() ? "weekly-upi-autopay" : "weekly-manual-renewal", autoDebitSupported: razorpayConfigured(), packages });
+      const rows=await queryD1("SELECT package_id,dots_per_week,price_paise FROM dots_weekly_packages WHERE active=1 ORDER BY price_paise ASC");
+      return send(res,200,{success:true,billing:"monthly-one-time",autoDebitSupported:false,packages:rows.map(row=>({id:row.package_id,dotsPerWeek:Number(row.dots_per_week)||0,priceInr:(Number(row.price_paise)||0)/100,billingPeriodDays:30,available:Number(row.price_paise)>=100&&gatewayConfigured()}))});
     }
-
-    if (req.method === "POST" && url.pathname === "/api/dots/packages/subscriptions") {
-      if (!razorpayConfigured()) return send(res, 503, { success: false, error: "Weekly AutoPay is not configured yet." });
-      const body = await readBody(req), identity = await verifyGarageIdentity(body);
-      const packageId = String(body.packageId || "").trim().toLowerCase(), pack = DOTS_WEEKLY_PACKAGES[packageId];
-      if (!pack) return send(res, 400, { success: false, error: "Choose a valid weekly Dots package." });
-      const catalogRows = await queryD1("SELECT price_paise,active,razorpay_plan_id,razorpay_plan_price_paise FROM dots_weekly_packages WHERE package_id=? LIMIT 1", [packageId]);
-      const catalog = catalogRows[0], pricePaise = Number(catalog?.price_paise) || 0;
-      if (!catalog || Number(catalog.active)!==1 || pricePaise<100) return send(res, 503, { success: false, error: "This weekly package has no valid price configured yet." });
-      const now = Math.floor(Date.now()/1000);
-      const currentRows = await queryD1("SELECT status,expires_at,razorpay_subscription_id,auto_renew FROM dots_weekly_subscriptions WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
-      const current = currentRows[0];
-      if (current && current.razorpay_subscription_id && !["cancelled","completed","halted"].includes(String(current.status))) {
-        return send(res, 409, { success: false, error: "A weekly AutoPay subscription already exists for this account. Cancel it before choosing another package." });
-      }
-      if (current && String(current.status)==="active" && Number(current.expires_at)>now) {
-        return send(res, 409, { success: false, error: "A weekly Dots package is already active on this account. Choose another package after it expires." });
-      }
-
-      let planId = String(catalog.razorpay_plan_id || "");
-      if (!planId || Number(catalog.razorpay_plan_price_paise)!==pricePaise) {
-        const plan = await razorpayRequest("/plans", {
-          method: "POST",
-          body: JSON.stringify({
-            period: "weekly", interval: 1,
-            item: { name: Number(pack.dots)+" Dots weekly", amount: pricePaise, currency: "INR", description: "Weekly Dots refill and app features" },
-            notes: { package_id: packageId, dots_per_week: String(pack.dots) }
-          })
-        });
-        planId = String(plan.id || "");
-        if (!planId) throw new Error("Razorpay did not return a weekly plan ID.");
-        await queryD1("UPDATE dots_weekly_packages SET razorpay_plan_id=?,razorpay_plan_price_paise=? WHERE package_id=?", [planId,pricePaise,packageId]);
-      }
-
-      const remote = await razorpayRequest("/subscriptions", {
-        method: "POST",
-        body: JSON.stringify({
-          plan_id: planId, customer_notify: 1, quantity: 1,
-          total_count: RAZORPAY_WEEKLY_CYCLES,
-          notes: { email: identity.email, package_id: packageId, app: "THE12 Sawantwadi" }
-        })
-      });
-      const subscriptionId = String(remote.id || ""), shortUrl = String(remote.short_url || "");
-      if (!subscriptionId || !shortUrl) throw new Error("Razorpay did not return the subscription approval link.");
-      await queryD1(
-        "INSERT INTO dots_weekly_subscriptions (email,package_id,status,started_at,expires_at,last_order_id,updated_at,razorpay_subscription_id,billing_provider,auto_renew,cancel_at_cycle_end) " +
-        "VALUES (?,?, 'created', ?, ?, ?, ?, ?, 'razorpay', 1, 0) " +
-        "ON CONFLICT(email) DO UPDATE SET package_id=excluded.package_id,status='created',started_at=excluded.started_at,expires_at=excluded.expires_at,last_order_id=excluded.last_order_id,updated_at=excluded.updated_at,razorpay_subscription_id=excluded.razorpay_subscription_id,billing_provider='razorpay',auto_renew=1,cancel_at_cycle_end=0",
-        [identity.email,packageId,now,now,"sub:"+subscriptionId,now,subscriptionId]
-      );
-      return send(res, 200, { success: true, subscription: { id: subscriptionId, approvalUrl: shortUrl, packageId, dotsPerWeek: pack.dots, weeklyPrice: pricePaise/100, cycles: RAZORPAY_WEEKLY_CYCLES } });
-    }
-
-    if (req.method === "POST" && url.pathname === "/api/dots/packages/subscriptions/verify") {
-      if (!razorpayConfigured()) return send(res, 503, { success: false, error: "Weekly AutoPay is not configured." });
-      const body = await readBody(req), identity = await verifyGarageIdentity(body), subscriptionId = String(body.subscriptionId || "");
-      const rows = await queryD1("SELECT package_id,status,expires_at,razorpay_subscription_id,auto_renew,cancel_at_cycle_end FROM dots_weekly_subscriptions WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
-      const row = rows[0];
-      if (!row || row.razorpay_subscription_id!==subscriptionId) return send(res,404,{success:false,error:"This weekly AutoPay subscription was not found for this account."});
-      const wallet = await queryD1("SELECT amount AS balance FROM balance WHERE email=? COLLATE NOCASE LIMIT 1",[identity.email]);
-      return send(res,200,{success:true,status:Number(row.expires_at)>Math.floor(Date.now()/1000)&&row.status==="active"?"active":row.status,packageId:row.package_id,expiresAt:Number(row.expires_at)||0,balance:Number(wallet[0]?.balance)||0,autoRenew:Number(row.auto_renew)===1,cancelAtCycleEnd:Number(row.cancel_at_cycle_end)===1});
-    }
-
-    if (req.method === "POST" && url.pathname === "/api/dots/packages/cancel") {
-      if (!razorpayConfigured()) return send(res,503,{success:false,error:"Weekly AutoPay is not configured."});
-      const body=await readBody(req),identity=await verifyGarageIdentity(body);
-      const rows=await queryD1("SELECT razorpay_subscription_id,status FROM dots_weekly_subscriptions WHERE email=? COLLATE NOCASE LIMIT 1",[identity.email]),row=rows[0];
-      if(!row||!row.razorpay_subscription_id||["cancelled","completed"].includes(String(row.status)))return send(res,404,{success:false,error:"No active weekly AutoPay subscription was found."});
-      await razorpayRequest("/subscriptions/"+encodeURIComponent(row.razorpay_subscription_id)+"/cancel",{
-        method:"POST",body:JSON.stringify({cancel_at_cycle_end:1})
-      });
-      const now=Math.floor(Date.now()/1000);
-      await queryD1("UPDATE dots_weekly_subscriptions SET auto_renew=0,cancel_at_cycle_end=1,updated_at=? WHERE email=? COLLATE NOCASE",[now,identity.email]);
-      return send(res,200,{success:true,cancelAtCycleEnd:true,message:"Weekly AutoPay is cancelled after the current paid week."});
-    }
-
     if (req.method === "POST" && url.pathname === "/api/dots/packages/orders") {
-      if (!gatewayConfigured()) return send(res, 503, { success: false, error: "Payment gateway is not configured." });
-      const body = await readBody(req), identity = await verifyGarageIdentity(body);
-      const packageId = String(body.packageId || "").trim().toLowerCase();
-      const pack = DOTS_WEEKLY_PACKAGES[packageId];
-      if (!pack) return send(res, 400, { success: false, error: "Choose a valid weekly Dots package." });
-      const catalog = await queryD1("SELECT price_paise,active FROM dots_weekly_packages WHERE package_id=? LIMIT 1", [packageId]);
-      const pricePaise = Number(catalog[0]?.price_paise) || 0;
-      if (!catalog.length || Number(catalog[0].active) !== 1 || pricePaise < 100) {
-        return send(res, 503, { success: false, error: "This weekly package is not priced yet." });
-      }
-      const gateway = await gatewayRequest("/api/create-order", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amount: pricePaise / 100, customer_name: identity.name, customer_email: identity.email, redirect_url: APP_ORIGIN + "/wallet.html?dots=return" })
-      });
-      if (String(gateway.status || "").toLowerCase() !== "success") return send(res, 502, { success: false, error: "FamGateway could not create the weekly Dots payment." });
-      const d = gatewayData(gateway), orderId = String(d.order_id || ""), payableAmount = Number(d.payable_amount || d.amount || 0);
-      if (!orderId || !Number.isFinite(payableAmount) || Math.round(payableAmount * 100) < pricePaise) return send(res, 502, { success: false, error: "FamGateway returned an invalid weekly package order." });
-      const payablePaise = Math.round(payableAmount * 100), issuedAt = Date.now();
-      await queryD1("INSERT INTO dots_weekly_orders (order_id,email,package_id,dots,amount_paise,issued_at,status,credited) VALUES (?,?,?,?,?,?,'pending',0)", [orderId,identity.email,packageId,pack.dots,payablePaise,issuedAt]);
-      return send(res, 200, { success: true, order: { orderId, packageId, dots: pack.dots, amount: payablePaise / 100, checkoutUrl: String(d.checkout_url || ""), upiIntent: String(d.upi_intent || "") } });
+      if(!gatewayConfigured())return send(res,503,{success:false,error:"Payment gateway is not configured."});
+      const body=await readBody(req),identity=await verifyGarageIdentity(body),packageId=String(body.packageId||"").trim().toLowerCase(),pack=DOTS_MONTHLY_PACKAGES[packageId];
+      if(!pack)return send(res,400,{success:false,error:"Choose a valid monthly Dots package."});
+      const catalog=await queryD1("SELECT price_paise,active FROM dots_weekly_packages WHERE package_id=? LIMIT 1",[packageId]),pricePaise=Number(catalog[0]?.price_paise)||0;
+      if(!catalog.length||Number(catalog[0].active)!==1||pricePaise<100)return send(res,503,{success:false,error:"This monthly package is not priced yet."});
+      const now=Math.floor(Date.now()/1000),active=await queryD1("SELECT expires_at FROM dots_weekly_subscriptions WHERE email=? COLLATE NOCASE AND status='active' AND expires_at>? LIMIT 1",[identity.email,now]);
+      if(active.length)return send(res,409,{success:false,error:"A monthly Dots package is already active on this account."});
+      const gateway=await gatewayRequest("/api/create-order",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({amount:pricePaise/100,customer_name:identity.name,customer_email:identity.email,redirect_url:APP_ORIGIN+"/wallet.html?dots=return"})});
+      if(String(gateway.status||"").toLowerCase()!=="success")return send(res,502,{success:false,error:"FamGateway could not create the monthly Dots payment."});
+      const d=gatewayData(gateway),orderId=String(d.order_id||""),payableAmount=Number(d.payable_amount||d.amount||0);
+      if(!orderId||!Number.isFinite(payableAmount)||Math.round(payableAmount*100)!==pricePaise)return send(res,502,{success:false,error:"FamGateway returned an unexpected monthly package amount."});
+      await queryD1("INSERT INTO dots_weekly_orders (order_id,email,package_id,dots,amount_paise,issued_at,status,credited) VALUES (?,?,?,?,?,?,'pending',0)",[orderId,identity.email,packageId,pack.dotsPerWeek,pricePaise,Date.now()]);
+      return send(res,200,{success:true,order:{orderId,packageId,dotsPerWeek:pack.dotsPerWeek,billingPeriodDays:30,amount:pricePaise/100,checkoutUrl:String(d.checkout_url||""),upiIntent:String(d.upi_intent||"")}});
     }
-
     if (req.method === "POST" && url.pathname === "/api/dots/packages/verify") {
-      const body = await readBody(req), identity = await verifyGarageIdentity(body), orderId = String(body.orderId || "");
-      if (!orderId || orderId.length > 100) return send(res, 400, { success: false, error: "Weekly package order ID required." });
-      const rows = await queryD1("SELECT package_id,dots,amount_paise,status,credited FROM dots_weekly_orders WHERE order_id=? AND email=? COLLATE NOCASE LIMIT 1", [orderId,identity.email]);
-      const order = rows[0];
-      if (!order) return send(res, 404, { success: false, error: "This weekly Dots order does not belong to this Google account." });
-      if (order.status !== "paid") {
-        const verified = await authoritativeVerify(orderId);
-        if (!paidStatus(verified)) return send(res, 200, { success: true, status: "pending" });
-        const d = gatewayData(verified), utr = String(d.utr || d.bank_utr || d.transaction_id || "").trim(), paidAmount = Number(d.payable_amount || d.amount || 0);
-        if (!utr || Math.round(paidAmount * 100) !== Number(order.amount_paise)) throw Object.assign(new Error("Weekly package payment is not confirmed for the expected amount."), { status: 409 });
-        const now = Math.floor(Date.now() / 1000);
+      const body=await readBody(req),identity=await verifyGarageIdentity(body),orderId=String(body.orderId||"");
+      if(!orderId||orderId.length>100)return send(res,400,{success:false,error:"Monthly package order ID required."});
+      const rows=await queryD1("SELECT package_id,dots,amount_paise,status,credited FROM dots_weekly_orders WHERE order_id=? AND email=? COLLATE NOCASE LIMIT 1",[orderId,identity.email]),order=rows[0];
+      if(!order)return send(res,404,{success:false,error:"This monthly Dots order does not belong to this Google account."});
+      if(order.status!=="paid"){
+        const verified=await authoritativeVerify(orderId);
+        if(!paidStatus(verified))return send(res,200,{success:true,status:"pending"});
+        const d=gatewayData(verified),utr=String(d.utr||d.bank_utr||d.transaction_id||"").trim(),paidAmount=Number(d.payable_amount||d.amount||0);
+        if(!utr||Math.round(paidAmount*100)!==Number(order.amount_paise))throw Object.assign(new Error("Monthly package payment is not confirmed for the expected amount."),{status:409});
+        const now=Math.floor(Date.now()/1000),expiresAt=now+30*86400,nextCreditAt=now+7*86400;
         await queryD1Batch([
-          { sql: "INSERT INTO balance (email,amount) SELECT email,dots FROM dots_weekly_orders WHERE order_id=? AND email=? COLLATE NOCASE AND status='pending' AND credited=0 ON CONFLICT(email) DO UPDATE SET amount=amount+excluded.amount", params: [orderId,identity.email] },
-          { sql: "UPDATE dots_weekly_orders SET status='paid',credited=1,utr=? WHERE order_id=? AND email=? COLLATE NOCASE AND status='pending' AND credited=0", params: [utr,orderId,identity.email] },
-          { sql: "INSERT INTO dots_weekly_subscriptions (email,package_id,status,started_at,expires_at,last_order_id,updated_at) SELECT email,package_id,'active',?,?+604800,order_id,? FROM dots_weekly_orders WHERE order_id=? AND email=? COLLATE NOCASE AND status='paid' AND credited=1 AND NOT EXISTS (SELECT 1 FROM dots_weekly_subscriptions WHERE email=? COLLATE NOCASE AND last_order_id=?) ON CONFLICT(email) DO UPDATE SET package_id=excluded.package_id,status='active',started_at=CASE WHEN dots_weekly_subscriptions.expires_at<=? THEN excluded.started_at ELSE dots_weekly_subscriptions.started_at END,expires_at=MAX(dots_weekly_subscriptions.expires_at,excluded.started_at)+604800,last_order_id=excluded.last_order_id,updated_at=excluded.updated_at",
-            params: [now,now,now,orderId,identity.email,identity.email,orderId,now] }
+          {sql:"UPDATE dots_weekly_orders SET status='paid',credited=1,utr=? WHERE order_id=? AND email=? COLLATE NOCASE AND status='pending' AND credited=0",params:[utr,orderId,identity.email]},
+          {sql:"INSERT INTO dots_weekly_subscriptions (email,package_id,status,started_at,expires_at,last_order_id,updated_at,next_credit_at) SELECT email,package_id,'active',?,?,order_id,?,? FROM dots_weekly_orders WHERE order_id=? AND email=? COLLATE NOCASE AND status='paid' AND NOT EXISTS (SELECT 1 FROM dots_weekly_subscriptions WHERE email=? COLLATE NOCASE AND last_order_id=order_id) ON CONFLICT(email) DO UPDATE SET package_id=excluded.package_id,status='active',started_at=excluded.started_at,expires_at=excluded.expires_at,last_order_id=excluded.last_order_id,updated_at=excluded.updated_at,next_credit_at=excluded.next_credit_at",params:[now,expiresAt,now,nextCreditAt,orderId,identity.email,identity.email]},
+          {sql:"INSERT OR IGNORE INTO dots_monthly_credit_ledger (credit_id,order_id,cycle_no,email,dots,created_at,credited) SELECT ?,order_id,0,email,dots,?,0 FROM dots_weekly_orders WHERE order_id=? AND email=? COLLATE NOCASE AND status='paid'",params:[orderId+":0",now,orderId,identity.email]},
+          {sql:"INSERT INTO balance (email,amount) SELECT email,dots FROM dots_monthly_credit_ledger WHERE credit_id=? AND credited=0 ON CONFLICT(email) DO UPDATE SET amount=amount+excluded.amount",params:[orderId+":0"]},
+          {sql:"UPDATE dots_monthly_credit_ledger SET credited=1 WHERE credit_id=? AND credited=0",params:[orderId+":0"]}
         ]);
       }
-      const finalOrder = await queryD1("SELECT status,dots,package_id FROM dots_weekly_orders WHERE order_id=? AND email=? COLLATE NOCASE LIMIT 1", [orderId,identity.email]);
-      if (finalOrder[0]?.status !== "paid") return send(res, 409, { success: false, error: "This payment could not be applied. Please contact support with your order ID." });
-      const wallet = await queryD1("SELECT amount AS balance FROM balance WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
-      const subscription = await queryD1("SELECT expires_at FROM dots_weekly_subscriptions WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
-      return send(res, 200, { success: true, status: "paid", repeated: Number(order.credited) === 1, dotsAdded: Number(finalOrder[0].dots), balance: Number(wallet[0]?.balance)||0, packageId: finalOrder[0].package_id, expiresAt: subscription[0]?.expires_at ? new Date(Number(subscription[0].expires_at)*1000).toISOString() : null });
+      await applyDueMonthlyDots(identity.email);
+      const finalOrder=await queryD1("SELECT status,dots,package_id FROM dots_weekly_orders WHERE order_id=? AND email=? COLLATE NOCASE LIMIT 1",[orderId,identity.email]);
+      if(finalOrder[0]?.status!=="paid")return send(res,409,{success:false,error:"This payment could not be applied. Please contact support with your order ID."});
+      const wallet=await queryD1("SELECT amount AS balance FROM balance WHERE email=? COLLATE NOCASE LIMIT 1",[identity.email]),sub=await queryD1("SELECT expires_at,next_credit_at FROM dots_weekly_subscriptions WHERE email=? COLLATE NOCASE LIMIT 1",[identity.email]);
+      return send(res,200,{success:true,status:"paid",repeated:Number(order.credited)===1,dotsAdded:Number(finalOrder[0].dots),dotsPerWeek:Number(DOTS_MONTHLY_PACKAGES[finalOrder[0].package_id]?.dotsPerWeek)||0,balance:Number(wallet[0]?.balance)||0,packageId:finalOrder[0].package_id,expiresAt:sub[0]?.expires_at?new Date(Number(sub[0].expires_at)*1000).toISOString():null,nextCreditAt:Number(sub[0]?.next_credit_at)||0});
     }
 
     if (req.method === "POST" && url.pathname === "/api/coins/orders") {
@@ -753,8 +617,9 @@ const server = http.createServer(async (req, res) => {
       } else if (Number(row.enabled) === 1 && expiry && expiry <= now) {
         await queryD1("UPDATE users SET enabled=0,updated_at=? WHERE email=? COLLATE NOCASE", [now, email]);
       }
+      await applyDueMonthlyDots(email,now);
       const weeklyRows = await queryD1(
-        "SELECT s.package_id,s.status,s.expires_at,s.billing_provider,s.auto_renew,s.cancel_at_cycle_end,p.dots_per_week " +
+        "SELECT s.package_id,s.status,s.expires_at,s.next_credit_at,p.dots_per_week " +
         "FROM dots_weekly_subscriptions s LEFT JOIN dots_weekly_packages p ON p.package_id=s.package_id " +
         "WHERE s.email=? COLLATE NOCASE LIMIT 1",
         [email]
@@ -774,9 +639,10 @@ const server = http.createServer(async (req, res) => {
           planId: weeklyNames[weekly.package_id] || "DOTS_WEEKLY",
           expiresAt: new Date(weeklyExpiry * 1000).toISOString(),
           dotsPerWeek: Number(weekly.dots_per_week) || 0,
-          autoRenew: Number(weekly.auto_renew) === 1,
-          cancelAtCycleEnd: Number(weekly.cancel_at_cycle_end) === 1,
-          billingProvider: weekly.billing_provider || "famgateway"
+          billingPeriodDays: 30,
+          nextCreditAt: Number(weekly.next_credit_at)||0,
+          autoRenew: false,
+          billingProvider: "famgateway"
         });
       }
       return send(res, 200, { success: true, email, subscriptions });
