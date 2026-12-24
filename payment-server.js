@@ -9,7 +9,7 @@ const FAMGATEWAY_API_KEY = process.env.FAMGATEWAY_API_KEY2 || process.env.FAMGAT
 const RAZORPAY_KEY_ID = process.env.RAZORPAY_KEY_ID || "";
 const RAZORPAY_KEY_SECRET = process.env.RAZORPAY_KEY_SECRET || "";
 const RAZORPAY_WEBHOOK_SECRET = process.env.RAZORPAY_WEBHOOK_SECRET || "";
-const RAZORPAY_WEEKLY_CYCLES = Math.min(520, Math.max(1, Number(process.env.RAZORPAY_WEEKLY_CYCLES || 52)));
+const RAZORPAY_WEEKLY_CYCLES = Math.min(520, Math.max(1, Number(process.env.RAZORPAY_WEEKLY_CYCLES || 520)));
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || "89011073863-98b4vrionc2nvimj6ffec9b99qi6qjdt.apps.googleusercontent.com";
 const APP_ORIGIN = process.env.APP_ORIGIN || "https://sawantwadi-by-the12.pages.dev";
 
@@ -384,7 +384,7 @@ const server = http.createServer(async (req, res) => {
       const weeklyActive = !!(weekly && ["active","pending","halted","paused"].includes(String(weekly.status)) && Number(weekly.expires_at) > now);
       let weeklyFeatures = [];
       try { const parsed = JSON.parse(weekly?.features_json || "[]"); if (Array.isArray(parsed)) weeklyFeatures = parsed; } catch (_) {}
-      return send(res, 200, { success: true, email: identity.email, balance: Number(rows[0]?.balance) || 0, transactions: transactions.map(row => ({ delta: Number(row.delta), kind: row.kind, note: row.note, createdAt: Number(row.created_at) })), weeklyPackage: weekly ? { packageId: weekly.package_id, dotsPerWeek: Number(weekly.dots_per_week)||0, status: weeklyActive ? "active" : String(weekly.status||"expired"), startedAt: Number(weekly.started_at)||0, expiresAt: Number(weekly.expires_at)||0, features: weeklyFeatures, billingProvider: weekly.billing_provider || "famgateway", autoRenew: Number(weekly.auto_renew)===1, cancelAtCycleEnd: Number(weekly.cancel_at_cycle_end)===1 } : null, topupsEnabled: process.env.COIN_TOPUPS_ENABLED === "true" && gatewayConfigured() });
+      return send(res, 200, { success: true, email: identity.email, balance: Number(rows[0]?.balance) || 0, transactions: transactions.map(row => ({ delta: Number(row.delta), kind: row.kind, note: row.note, createdAt: Number(row.created_at) })), weeklyPackage: weekly ? { packageId: weekly.package_id, dotsPerWeek: Number(weekly.dots_per_week)||0, status: String(weekly.status||"expired"), active: weeklyActive, startedAt: Number(weekly.started_at)||0, expiresAt: Number(weekly.expires_at)||0, features: weeklyFeatures, billingProvider: weekly.billing_provider || "famgateway", autoRenew: Number(weekly.auto_renew)===1, cancelAtCycleEnd: Number(weekly.cancel_at_cycle_end)===1 } : null, topupsEnabled: process.env.COIN_TOPUPS_ENABLED === "true" && gatewayConfigured() });
     }
 
     if (req.method === "POST" && url.pathname === "/api/coins/withdrawals") {
