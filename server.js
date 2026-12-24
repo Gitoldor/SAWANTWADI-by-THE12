@@ -53,8 +53,11 @@ function verifyAppSession(token) {
 }
 async function resolveIdentity(body) {
   const session = verifyAppSession(body && body.sessionToken);
-  if (session) return session;
-  return verifyAccessCredential(body && body.credential);
+  if (session) return { ...session, identityType: "google" };
+  const guest = verifyGuestSession(body && body.guestSessionToken);
+  if (guest) return { ...guest, identityType: "guest" };
+  const google = await verifyAccessCredential(body && body.credential);
+  return google ? { ...google, identityType: "google" } : null;
 }
 
 
@@ -62,7 +65,7 @@ async function resolveIdentity(body) {
 // this browser owns the guest session; clients must never authenticate with the 6 digits alone.
 function createGuestSession(guestCode) {
   if (!AUTH_SESSION_SECRET || AUTH_SESSION_SECRET.length < 32) throw new Error("Guest session signing is not configured");
-  const payload = Buffer.from(JSON.stringify({ guestCode, typ: "sho1re1-guest-session", exp: Math.floor(Date.now() / 1000) + 30 * 24 * 60 * 60 })).toString("base64url");
+  const payload = Buffer.from(JSON.stringify({ guestCode, typ: "sho1re1-guest-session", exp: Math.floor(Date.now() / 1000) + 365 * 24 * 60 * 60 })).toString("base64url");
   const signature = crypto.createHmac("sha256", AUTH_SESSION_SECRET).update(payload).digest("base64url");
   return payload + "." + signature;
 }
@@ -100,73 +103,105 @@ async function queryD1(sql, params = []) {
   return payload.result || [];
 }
 
-async function ensureAppUsersTable() {
-  await queryD1(
-    "CREATE TABLE IF NOT EXISTS app_users (" +
-    "id TEXT PRIMARY KEY," +
-    "email TEXT COLLATE NOCASE UNIQUE," +
-    "guest_code TEXT UNIQUE," +
-    "identity_type TEXT NOT NULL," +
-    "created_at INTEGER NOT NULL," +
-    "updated_at INTEGER NOT NULL," +
-    "last_seen_at INTEGER NOT NULL," +
-    "CHECK ((identity_type = 'guest' AND guest_code IS NOT NULL AND email IS NULL) OR (identity_type = 'google' AND email IS NOT NULL AND guest_code IS NULL))" +
-    ")"
-  );
-  await queryD1(
-    "CREATE TABLE IF NOT EXISTS app_user_migrations (name TEXT PRIMARY KEY, applied_at INTEGER NOT NULL)"
-  );
-  const migration = await queryD1(
-    "SELECT name FROM app_user_migrations WHERE name = ? LIMIT 1",
-    ["backfill_pro_emails_v1"]
-  );
-  if (!migration[0]?.results?.length) {
-    // Existing PRO/MAX holders already have verified Gmail rows in the pro table.
-    // Carry those identities into the all-users table before assigning new guest codes.
+let usersTablePromise = null;
+async function ensureUsersTable() {
+  if (usersTablePromise) return usersTablePromise;
+  usersTablePromise = (async () => {
+    await queryD1(
+      "CREATE TABLE IF NOT EXISTS users (" +
+      "id TEXT PRIMARY KEY," +
+      "email TEXT COLLATE NOCASE UNIQUE," +
+      "guest_code TEXT UNIQUE," +
+      "identity_type TEXT NOT NULL," +
+      "plan TEXT," +
+      "enabled INTEGER NOT NULL DEFAULT 0," +
+      "created_at INTEGER NOT NULL," +
+      "updated_at INTEGER NOT NULL," +
+      "last_seen_at INTEGER NOT NULL," +
+      "expires_at INTEGER," +
+      "logger TEXT," +
+      "CHECK ((identity_type = 'guest' AND guest_code IS NOT NULL AND email IS NULL) OR (identity_type = 'google' AND email IS NOT NULL AND guest_code IS NULL))" +
+      ")"
+    );
     const now = Math.floor(Date.now() / 1000);
+
+    const oldAppUsers = await queryD1("SELECT name FROM sqlite_master WHERE type='table' AND name='app_users' LIMIT 1");
+    if (oldAppUsers[0]?.results?.length) {
+      await queryD1(
+        "INSERT OR IGNORE INTO users (id,email,guest_code,identity_type,plan,enabled,created_at,updated_at,last_seen_at,expires_at,logger) " +
+        "SELECT id,email,guest_code,identity_type,NULL,0,created_at,updated_at,last_seen_at,NULL,NULL FROM app_users"
+      );
+      await queryD1("DROP TABLE IF EXISTS app_users");
+    }
+
+    const oldPro = await queryD1("SELECT name FROM sqlite_master WHERE type='table' AND name='pro' LIMIT 1");
+    if (oldPro[0]?.results?.length) {
+      const info = await queryD1("PRAGMA table_info(pro)");
+      const columns = new Set((info[0]?.results || []).map(column => column.name));
+      if (!columns.has("email")) throw new Error("The old membership table has no email column");
+      const planColumns = ["plan", "business_plan_id", "personal_plan_id"].filter(name => columns.has(name));
+      const expiryColumns = ["expires_at", "business_expires_at", "personal_expires_at"].filter(name => columns.has(name));
+      const planFallback = columns.has("enabled") ? "CASE WHEN COALESCE(enabled,0)=1 THEN 'PRO_7D' END" : "NULL";
+      const planExpr = planColumns.length ? "COALESCE(" + planColumns.join(",") + "," + planFallback + ")" : planFallback;
+      const expiryExpr = expiryColumns.length ? "COALESCE(" + expiryColumns.join(",") + ")" : "NULL";
+      const enabledExpr = columns.has("enabled") ? "COALESCE(enabled,0)" : "0";
+      const createdExpr = columns.has("created_at")
+        ? "CASE WHEN CAST(created_at AS INTEGER)>1000000000 THEN CAST(created_at AS INTEGER) ELSE " + now + " END"
+        : String(now);
+      const loggerExpr = columns.has("logger") ? "logger" : "NULL";
+      await queryD1(
+        "INSERT INTO users (id,email,guest_code,identity_type,plan,enabled,created_at,updated_at,last_seen_at,expires_at,logger) " +
+        "SELECT lower(hex(randomblob(16))),lower(trim(email)),NULL,'google'," + planExpr + "," + enabledExpr + "," +
+        createdExpr + "," + now + "," + now + "," + expiryExpr + "," + loggerExpr +
+        " FROM pro WHERE email IS NOT NULL AND trim(email)<>'' " +
+        "ON CONFLICT(email) DO UPDATE SET " +
+        "plan=COALESCE(users.plan,excluded.plan)," +
+        "enabled=CASE WHEN users.plan IS NULL THEN excluded.enabled ELSE users.enabled END," +
+        "expires_at=COALESCE(users.expires_at,excluded.expires_at)," +
+        "logger=COALESCE(users.logger,excluded.logger)," +
+        "updated_at=excluded.updated_at," +
+        "last_seen_at=MAX(users.last_seen_at,excluded.last_seen_at)"
+      );
+      await queryD1("DROP TABLE IF EXISTS pro");
+    }
+
+    await queryD1("DROP TABLE IF EXISTS app_user_migrations");
     await queryD1(
-      "INSERT OR IGNORE INTO app_users (id,email,guest_code,identity_type,created_at,updated_at,last_seen_at) " +
-      "SELECT lower(hex(randomblob(16))), normalized_email, NULL, 'google', ?, ?, ? FROM (" +
-      "SELECT DISTINCT lower(trim(email)) AS normalized_email FROM pro " +
-      "WHERE email IS NOT NULL AND trim(email) <> ''" +
-      ")",
-      [now, now, now]
+      "UPDATE users SET plan=COALESCE(plan,'PRO_7D'),expires_at=COALESCE(expires_at,?) " +
+      "WHERE enabled=1 AND plan='PRO_7D' AND expires_at IS NULL",
+      [now + 7 * 86400]
     );
-    await queryD1(
-      "INSERT OR IGNORE INTO app_user_migrations (name,applied_at) VALUES (?,?)",
-      ["backfill_pro_emails_v1", now]
-    );
-  }
+  })().catch(error => { usersTablePromise = null; throw error; });
+  return usersTablePromise;
 }
 
 async function registerGoogleIdentity(email, guestCode) {
   const normalizedEmail = String(email || "").trim().toLowerCase();
   if (!normalizedEmail || normalizedEmail.length > 320) throw new Error("Verified Google email is required");
-  await ensureAppUsersTable();
+  await ensureUsersTable();
   const now = Math.floor(Date.now() / 1000);
 
   if (/^\d{6}$/.test(String(guestCode || ""))) {
     const existingEmail = await queryD1(
-      "SELECT id FROM app_users WHERE email = ? COLLATE NOCASE LIMIT 1",
+      "SELECT id FROM users WHERE email = ? COLLATE NOCASE LIMIT 1",
       [normalizedEmail]
     );
     if (existingEmail[0]?.results?.length) {
-      await queryD1("DELETE FROM app_users WHERE guest_code = ? AND identity_type = 'guest'", [String(guestCode)]);
+      await queryD1("DELETE FROM users WHERE guest_code = ? AND identity_type = 'guest'", [String(guestCode)]);
     } else {
-      // Upgrade the guest row in place: its six-digit identifier is replaced by the verified Gmail.
       await queryD1(
-        "UPDATE app_users SET email = ?, guest_code = NULL, identity_type = 'google', updated_at = ?, last_seen_at = ? WHERE guest_code = ? AND identity_type = 'guest'",
+        "UPDATE users SET email = ?, guest_code = NULL, identity_type = 'google', updated_at = ?, last_seen_at = ? WHERE guest_code = ? AND identity_type = 'guest'",
         [normalizedEmail, now, now, String(guestCode)]
       );
     }
   }
 
   await queryD1(
-    "INSERT OR IGNORE INTO app_users (id,email,guest_code,identity_type,created_at,updated_at,last_seen_at) VALUES (?,?,NULL,'google',?,?,?)",
+    "INSERT OR IGNORE INTO users (id,email,guest_code,identity_type,plan,enabled,created_at,updated_at,last_seen_at,expires_at,logger) VALUES (?, ?, NULL, 'google', NULL, 0, ?, ?, ?, NULL, NULL)",
     [crypto.randomUUID(), normalizedEmail, now, now, now]
   );
   await queryD1(
-    "UPDATE app_users SET identity_type = 'google', updated_at = ?, last_seen_at = ? WHERE email = ? COLLATE NOCASE",
+    "UPDATE users SET identity_type = 'google', updated_at = ?, last_seen_at = ? WHERE email = ? COLLATE NOCASE",
     [now, now, normalizedEmail]
   );
 }
@@ -216,23 +251,23 @@ const server = http.createServer(async (req, res) => {
         if (raw.length > 4000) return send(res, 413, { success: false, error: "Request too large" });
       }
       const body = JSON.parse(raw || "{}");
-      await ensureAppUsersTable();
+      await ensureUsersTable();
 
       const previous = verifyGuestSession(body.guestSessionToken);
       if (previous) {
         const found = await queryD1(
-          "SELECT id FROM app_users WHERE guest_code = ? AND identity_type = 'guest' LIMIT 1",
+          "SELECT id FROM users WHERE guest_code = ? AND identity_type = 'guest' LIMIT 1",
           [previous.guestCode]
         );
         if (found[0]?.results?.length) {
           const now = Math.floor(Date.now() / 1000);
           await queryD1(
-            "UPDATE app_users SET last_seen_at = ?, updated_at = ? WHERE guest_code = ? AND identity_type = 'guest'",
+            "UPDATE users SET last_seen_at = ?, updated_at = ? WHERE guest_code = ? AND identity_type = 'guest'",
             [now, now, previous.guestCode]
           );
           const guestSessionToken = createGuestSession(previous.guestCode);
           const payload = JSON.parse(Buffer.from(guestSessionToken.split(".")[0], "base64url").toString("utf8"));
-          return send(res, 200, { success: true, guestCode: previous.guestCode, guestSessionToken, expiresAt: payload.exp });
+          return send(res, 200, { success: true, reused: true, guestCode: previous.guestCode, guestSessionToken, expiresAt: payload.exp });
         }
       }
 
@@ -244,13 +279,13 @@ const server = http.createServer(async (req, res) => {
       for (let attempt = 0; attempt < 20; attempt += 1) {
         const guestCode = String(crypto.randomInt(0, 1000000)).padStart(6, "0");
         const inserted = await queryD1(
-          "INSERT OR IGNORE INTO app_users (id,email,guest_code,identity_type,created_at,updated_at,last_seen_at) VALUES (?,NULL,?,'guest',?,?,?) RETURNING id",
+          "INSERT OR IGNORE INTO users (id,email,guest_code,identity_type,plan,enabled,created_at,updated_at,last_seen_at,expires_at,logger) VALUES (?,NULL,?,'guest',NULL,0,?,?,?,NULL,NULL) RETURNING id",
           [crypto.randomUUID(), guestCode, now, now, now]
         );
         if (inserted[0]?.results?.length) {
           const guestSessionToken = createGuestSession(guestCode);
           const payload = JSON.parse(Buffer.from(guestSessionToken.split(".")[0], "base64url").toString("utf8"));
-          return send(res, 201, { success: true, guestCode, guestSessionToken, expiresAt: payload.exp });
+          return send(res, 201, { success: true, reused: false, guestCode, guestSessionToken, expiresAt: payload.exp });
         }
       }
       return send(res, 503, { success: false, error: "Could not allocate a guest code. Please retry." });
@@ -454,14 +489,15 @@ const server = http.createServer(async (req, res) => {
       }
       const body = JSON.parse(raw || "{}");
       const identity = await resolveIdentity(body);
-      if (!identity) return send(res, 401, { success: false, error: "Valid sign-in required" });
+      if (!identity || identity.identityType !== "google" || !identity.email) return send(res, 401, { success: false, error: "Valid Google sign-in required" });
+      await ensureUsersTable();
       const requestedEmail = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
       if (requestedEmail && requestedEmail !== identity.email) {
         return send(res, 403, { success: false, error: "Signed-in account mismatch" });
       }
 
       const membershipResult = await queryD1(
-        "SELECT plan,enabled,expires_at FROM pro WHERE email = ? COLLATE NOCASE LIMIT 1",
+        "SELECT plan,enabled,expires_at FROM users WHERE email = ? COLLATE NOCASE LIMIT 1",
         [identity.email]
       );
       const membership = membershipResult[0]?.results?.[0] || {};
@@ -520,22 +556,23 @@ const server = http.createServer(async (req, res) => {
       const body = JSON.parse(raw || "{}");
       const credential = typeof body.credential === "string" ? body.credential : "";
       const identity = await resolveIdentity(body);
-      if (!identity) return send(res, 401, { success: false, allowed: false, error: "Valid sign-in required" });
+      if (!identity || identity.identityType !== "google" || !identity.email) return send(res, 401, { success: false, allowed: false, error: "Valid Google sign-in required" });
+      await ensureUsersTable();
       const requestedEmail = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
       if (requestedEmail && requestedEmail !== identity.email) {
         return send(res, 403, { success: false, allowed: false, error: "Signed-in account mismatch" });
       }
 
-      await queryD1("UPDATE pro SET plan=COALESCE(plan,'PRO_7D'), expires_at=COALESCE(expires_at, ?) WHERE enabled=1 AND (plan IS NULL OR (plan='PRO_7D' AND expires_at IS NULL))", [Math.floor(Date.now() / 1000) + 7 * 86400]);
+      await queryD1("UPDATE users SET plan=COALESCE(plan,'PRO_7D'), expires_at=COALESCE(expires_at, ?) WHERE enabled=1 AND plan='PRO_7D' AND expires_at IS NULL", [Math.floor(Date.now() / 1000) + 7 * 86400]);
       const result = await queryD1(
-        "SELECT * FROM pro WHERE email = ? COLLATE NOCASE LIMIT 1",
+        "SELECT enabled,plan,expires_at FROM users WHERE email = ? COLLATE NOCASE LIMIT 1",
         [identity.email]
       );
       const rows = result[0]?.results || [];
       const row = rows[0] || {};
       const now = Math.floor(Date.now() / 1000);
-      const plan = row.plan || row.business_plan_id || row.personal_plan_id || (Number(row.enabled) === 1 ? "PRO_7D" : null);
-      const expiry = row.expires_at ?? (row.business_plan_id ? row.business_expires_at : row.personal_expires_at);
+      const plan = row.plan || (Number(row.enabled) === 1 ? "PRO_7D" : null);
+      const expiry = row.expires_at;
       const active = Number(row.enabled) === 1 && Number(expiry) > now;
       const businessActive = active && String(plan || "").startsWith("BUSINESS_");
       const personalActive = active && !businessActive;
@@ -559,17 +596,25 @@ const server = http.createServer(async (req, res) => {
       }
       const body = JSON.parse(raw || "{}");
       const identity = await resolveIdentity(body);
-      if (!identity) return send(res, 401, { success: false, active: false, error: "Valid sign-in required" });
-      await queryD1("UPDATE pro SET plan=COALESCE(plan,'PRO_7D'), expires_at=COALESCE(expires_at, ?) WHERE enabled=1 AND (plan IS NULL OR (plan='PRO_7D' AND expires_at IS NULL))", [Math.floor(Date.now() / 1000) + 7 * 86400]);
+      if (!identity) return send(res, 401, { success: false, active: false, error: "Valid app session required" });
+      await ensureUsersTable();
+      if (identity.identityType === "guest") {
+        const guestRow = await queryD1("SELECT id FROM users WHERE guest_code = ? AND identity_type = 'guest' LIMIT 1", [identity.guestCode]);
+        if (!guestRow[0]?.results?.length) return send(res, 401, { success: false, active: false, error: "Guest session no longer exists" });
+        const now = Math.floor(Date.now() / 1000);
+        await queryD1("UPDATE users SET last_seen_at=?,updated_at=? WHERE guest_code=? AND identity_type='guest'", [now, now, identity.guestCode]);
+        return send(res, 200, { success: true, active: false, planId: null, personalActive: false, businessActive: false, identityType: "guest" });
+      }
+      await queryD1("UPDATE users SET plan=COALESCE(plan,'PRO_7D'), expires_at=COALESCE(expires_at, ?) WHERE enabled=1 AND plan='PRO_7D' AND expires_at IS NULL", [Math.floor(Date.now() / 1000) + 7 * 86400]);
       const result = await queryD1(
-        "SELECT enabled,plan,expires_at FROM pro WHERE email = ? COLLATE NOCASE LIMIT 1",
+        "SELECT enabled,plan,expires_at FROM users WHERE email = ? COLLATE NOCASE LIMIT 1",
         [identity.email]
       );
       const rows = result[0]?.results || [];
       const row = rows[0] || {};
       const now = Math.floor(Date.now() / 1000);
-      const plan = row.plan || row.business_plan_id || row.personal_plan_id || (Number(row.enabled) === 1 ? "PRO_7D" : null);
-      const expiry = row.expires_at ?? (row.business_plan_id ? row.business_expires_at : row.personal_expires_at);
+      const plan = row.plan || (Number(row.enabled) === 1 ? "PRO_7D" : null);
+      const expiry = row.expires_at;
       const active = Number(row.enabled) === 1 && Number(expiry) > now;
       const businessActive = active && String(plan || "").startsWith("BUSINESS_");
       const personalActive = active && !businessActive;
