@@ -91,24 +91,40 @@ async function queryD1Batch(statements) {
   return payload.result || [];
 }
 
+async function ensureGoogleUser(identity) {
+  const email = String(identity && identity.email || "").trim().toLowerCase();
+  if (!email || email.length > 320) throw Object.assign(new Error("Verified Google email is required"), { status: 401 });
+  const now = Math.floor(Date.now() / 1000);
+  await queryD1(
+    "INSERT OR IGNORE INTO users (id,email,guest_code,identity_type,plan,enabled,created_at,updated_at,last_seen_at,expires_at,logger) " +
+    "VALUES (?, ?, NULL, 'google', NULL, 0, ?, ?, ?, NULL, NULL)",
+    [crypto.randomUUID(), email, now, now, now]
+  );
+  await queryD1(
+    "UPDATE users SET identity_type='google',updated_at=?,last_seen_at=? WHERE email=? COLLATE NOCASE",
+    [now, now, email]
+  );
+}
+
 let schemaReady;
 async function ensureSchema() {
   if (!schemaReady) schemaReady = (async () => {
-    let columns = await queryD1("PRAGMA table_info(pro)");
-    const present = new Set(columns.map(column => column.name));
-    if (!present.has("plan")) await queryD1("ALTER TABLE pro ADD COLUMN plan TEXT");
-    if (!present.has("expires_at")) await queryD1("ALTER TABLE pro ADD COLUMN expires_at INTEGER");
-    if (!present.has("logger")) await queryD1("ALTER TABLE pro ADD COLUMN logger TEXT");
-    const planSources = ["business_plan_id", "personal_plan_id"].filter(name => present.has(name));
-    const expirySources = ["business_expires_at", "personal_expires_at"].filter(name => present.has(name));
-    const planFallback = planSources.length ? planSources.join(", ") + ", CASE WHEN enabled=1 THEN 'PRO_7D' END" : "CASE WHEN enabled=1 THEN 'PRO_7D' END";
-    const expiryFallback = expirySources.length ? expirySources.join(", ") : "NULL";
-    await queryD1(`UPDATE pro SET plan=COALESCE(plan, ${planFallback}), expires_at=COALESCE(expires_at, ${expiryFallback}) WHERE plan IS NULL OR expires_at IS NULL`);
-    await queryD1("UPDATE pro SET plan=COALESCE(plan,'PRO_7D'), expires_at=COALESCE(expires_at, ?) WHERE enabled=1 AND (plan IS NULL OR (plan='PRO_7D' AND expires_at IS NULL))", [Math.floor(Date.now() / 1000) + 7 * 86400]);
-    const removable = ["google_sub", "personal_plan_id", "personal_expires_at", "personal_last_order_id", "business_plan_id", "business_expires_at", "business_last_order_id"];
-    columns = await queryD1("PRAGMA table_info(pro)");
-    const existing = new Set(columns.map(column => column.name));
-    for (const name of removable) if (existing.has(name)) await queryD1("ALTER TABLE pro DROP COLUMN " + name);
+    await queryD1(
+      "CREATE TABLE IF NOT EXISTS users (" +
+      "id TEXT PRIMARY KEY," +
+      "email TEXT COLLATE NOCASE UNIQUE," +
+      "guest_code TEXT UNIQUE," +
+      "identity_type TEXT NOT NULL," +
+      "plan TEXT," +
+      "enabled INTEGER NOT NULL DEFAULT 0," +
+      "created_at INTEGER NOT NULL," +
+      "updated_at INTEGER NOT NULL," +
+      "last_seen_at INTEGER NOT NULL," +
+      "expires_at INTEGER," +
+      "logger TEXT," +
+      "CHECK ((identity_type = 'guest' AND guest_code IS NOT NULL AND email IS NULL) OR (identity_type = 'google' AND email IS NOT NULL AND guest_code IS NULL))" +
+      ")"
+    );
     await queryD1("DROP TABLE IF EXISTS sho1re1_payment_orders");
     await queryD1("DROP TABLE IF EXISTS sho1re1_auth_sessions");
     await queryD1("CREATE TABLE IF NOT EXISTS sho1re1_garage_vehicles (email TEXT NOT NULL COLLATE NOCASE, vehicle_id TEXT NOT NULL, unlocked_at INTEGER NOT NULL, maintenance_until INTEGER NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY(email,vehicle_id))");
@@ -148,7 +164,11 @@ async function verifyGoogleCredential(token) {
   return { sub: String(identity.sub), email: String(identity.email).trim().toLowerCase(), name: String(identity.name || "Sho1re1 user").slice(0, 80) };
 }
 async function verifyGarageIdentity(body) {
-  if (body && body.credential) return verifyGoogleCredential(body.credential);
+  if (body && body.credential) {
+    const identity = await verifyGoogleCredential(body.credential);
+    await ensureGoogleUser(identity);
+    return identity;
+  }
   const email = String(body && body.email || "").trim().toLowerCase();
   const sessionToken = String(body && body.sessionToken || "");
   if (!email || !sessionToken || sessionToken.length > 12000) throw Object.assign(new Error("Saved Sho1re1 sign-in required"), { status: 401 });
@@ -158,7 +178,9 @@ async function verifyGarageIdentity(body) {
   } catch (_) { throw Object.assign(new Error("Could not validate your saved Sho1re1 session. Check your connection."), { status: 503 }); }
   const result = await response.json().catch(() => ({}));
   if (!response.ok || result.success !== true || (result.email && String(result.email).trim().toLowerCase() !== email)) throw Object.assign(new Error("Your saved Sho1re1 session expired. Please sign in again."), { status: 401 });
-  return { sub: String(body.sub || email), email, name: String(body.name || email.split("@")[0]).slice(0, 80) };
+  const identity = { sub: String(body.sub || email), email, name: String(body.name || email.split("@")[0]).slice(0, 80) };
+  await ensureGoogleUser(identity);
+  return identity;
 }
 function indiaDateKey() {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
@@ -200,15 +222,15 @@ async function activatePaidOrder(data, verified) {
   const d = gatewayData(verified), utr = String(d.utr || d.bank_utr || d.transaction_id || "").trim(), amount = Number(d.payable_amount || d.amount || 0);
   if (!paidStatus(verified) || !utr || amount !== Number(data.payableAmount)) throw Object.assign(new Error("Payment is not confirmed for the expected amount"), { status: 409 });
   const now = Math.floor(Date.now() / 1000), plan = PLANS[data.planId];
-  const rows = await queryD1("SELECT plan,enabled,created_at,expires_at,logger FROM pro WHERE email=? COLLATE NOCASE LIMIT 1", [data.email]);
+  await ensureGoogleUser({ email: data.email });
+  const rows = await queryD1("SELECT plan,enabled,created_at,expires_at,logger FROM users WHERE email=? COLLATE NOCASE LIMIT 1", [data.email]);
   const current = rows[0] || null, orderStamp = String(data.issuedAt);
   if (current && String(current.created_at) === orderStamp) {
     const expiry = Number(current.expires_at) || 0;
     return { active: Number(current.enabled) === 1 && expiry > now, planId: current.plan, expiresAt: expiry ? new Date(expiry * 1000).toISOString() : null };
   }
   const oldExpiry = current && Number(current.enabled) === 1 ? Number(current.expires_at) || 0 : 0, expiry = Math.max(now, oldExpiry) + plan.days * 86400;
-  if (current) await queryD1("UPDATE pro SET plan=?,enabled=1,created_at=?,expires_at=?,logger=? WHERE email=? COLLATE NOCASE", [data.planId, orderStamp, expiry, data.sub, data.email]);
-  else await queryD1("INSERT INTO pro (email,plan,enabled,created_at,expires_at,logger) VALUES (?,?,1,?,?,?) ON CONFLICT(email) DO UPDATE SET plan=excluded.plan,enabled=1,created_at=excluded.created_at,expires_at=excluded.expires_at,logger=excluded.logger", [data.email, data.planId, orderStamp, expiry, data.sub]);
+  await queryD1("UPDATE users SET plan=?,enabled=1,created_at=?,updated_at=?,last_seen_at=?,expires_at=?,logger=? WHERE email=? COLLATE NOCASE", [data.planId, orderStamp, now, now, expiry, data.sub, data.email]);
   return { active: true, planId: data.planId, expiresAt: new Date(expiry * 1000).toISOString() };
 }
 
@@ -399,6 +421,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "POST" && url.pathname === "/api/orders") {
       const body = await readBody(req), identity = await verifyGoogleCredential(body.credential), planId = String(body.planId || ""), plan = PLANS[planId];
       if (!plan) return send(res, 400, { success: false, error: "Unknown plan" });
+      await ensureGoogleUser(identity);
       const gateway = await gatewayRequest("/api/create-order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ amount: plan.amount, customer_name: identity.name, redirect_url: APP_ORIGIN + "/pro.html?payment=return" }) });
       if (String(gateway.status || "").toLowerCase() !== "success") return send(res, 502, { success: false, error: "Gateway could not create the payment order" });
       const d = gatewayData(gateway), orderId = String(d.order_id || ""), payableAmount = Number(d.payable_amount || d.amount || 0);
@@ -419,16 +442,17 @@ const server = http.createServer(async (req, res) => {
       let identity = body.credential ? await verifyGoogleCredential(body.credential) : await verifyGarageIdentity(body);
       const email = String(identity?.email || body.email || "").trim().toLowerCase(), logger = String(identity?.sub || body.logger || "");
       if (!email || !logger || logger.length > 200) throw Object.assign(new Error("Saved Google account details are missing"), { status: 401 });
-      const rows = await queryD1("SELECT plan,enabled,created_at,expires_at,logger FROM pro WHERE email=? COLLATE NOCASE LIMIT 1", [email]), row = rows[0] || null, now = Math.floor(Date.now() / 1000);
+      await ensureGoogleUser(identity || { email });
+      const rows = await queryD1("SELECT plan,enabled,created_at,expires_at,logger FROM users WHERE email=? COLLATE NOCASE LIMIT 1", [email]), row = rows[0] || null, now = Math.floor(Date.now() / 1000);
       if (!row) return send(res, 200, { success: true, email, subscriptions: [] });
       if (row.logger && row.logger !== logger) throw Object.assign(new Error("This membership belongs to a different Google account"), { status: 403 });
       if (!row.logger) {
         if (!identity || identity.email !== email) throw Object.assign(new Error("Sign in once to link this existing membership to your Google account"), { status: 401 });
-        await queryD1("UPDATE pro SET logger=? WHERE email=? COLLATE NOCASE", [logger, email]);
+        await queryD1("UPDATE users SET logger=?,updated_at=?,last_seen_at=? WHERE email=? COLLATE NOCASE", [logger, now, now, email]);
       }
       const expiry = row.expires_at == null ? 0 : Number(row.expires_at);
       if (Number(row.enabled) !== 1) return send(res, 200, { success: true, email, subscriptions: [] });
-      if (expiry && expiry <= now) { await queryD1("UPDATE pro SET enabled=0 WHERE email=? COLLATE NOCASE", [email]); return send(res, 200, { success: true, email, subscriptions: [] }); }
+      if (expiry && expiry <= now) { await queryD1("UPDATE users SET enabled=0,updated_at=? WHERE email=? COLLATE NOCASE", [now, email]); return send(res, 200, { success: true, email, subscriptions: [] }); }
       return send(res, 200, { success: true, email, subscriptions: [{ family: row.plan && row.plan.startsWith("BUSINESS_") ? "BUSINESS" : "PERSONAL", planId: row.plan || "PRO_7D", expiresAt: expiry ? new Date(expiry * 1000).toISOString() : null }] });
     }
     return send(res, 404, { success: false, error: "Not found" });
