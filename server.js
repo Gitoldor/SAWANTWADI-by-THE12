@@ -666,21 +666,71 @@ const server = http.createServer(async (req, res) => {
   }
 
   try {
+    if (path === "/notifications") {
+      await queryD1("DELETE FROM notifications WHERE julianday(createdAt) <= julianday('now', '-24 hours')");
+      const result = await queryD1("SELECT id,image,title,message,link,createdAt FROM notifications ORDER BY createdAt DESC");
+      const notifications = result[0]?.results;
+      if (!Array.isArray(notifications)) return send(res, 502, { success: false, error: "Unexpected D1 response" });
+      return send(res, 200, { success: true, notifications });
+    }
+
+    const schemaResult = await queryD1("PRAGMA table_info(posts)");
+    const postColumns = new Set((schemaResult[0]?.results || []).map(column => column.name));
+    const unifiedPosts = postColumns.has("content_kind") && postColumns.has("expires_at");
+
+    if (unifiedPosts) {
+      const now = Math.floor(Date.now() / 1000);
+      await queryD1("DELETE FROM posts WHERE expires_at IS NOT NULL AND expires_at <= ?", [now]);
+      const columns = "id,title,topic,type,subtype,plan,lat,lng,image,link,plan2,createdOn,email,content_kind,expiry_days,expires_at,post_code";
+
+      if (path === "/posts-by-email") {
+        const requestedUrl = new URL(req.url || "/", "http://localhost");
+        const email = String(requestedUrl.searchParams.get("email") || "").trim().toLowerCase();
+        if (!email || email.length > 320 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+          return send(res, 400, { success: false, error: "Valid email required" });
+        }
+        const result = await queryD1("SELECT " + columns + " FROM posts WHERE email = ? COLLATE NOCASE ORDER BY createdOn DESC", [email]);
+        return send(res, 200, { success: true, posts: result[0]?.results || [], places: result[0]?.results || [] });
+      }
+
+      const result = await queryD1("SELECT " + columns + " FROM posts ORDER BY createdOn DESC, id DESC");
+      const rows = result[0]?.results;
+      if (!Array.isArray(rows)) return send(res, 502, { success: false, error: "Unexpected D1 response" });
+
+      if (path === "/places") {
+        const places = rows.filter(row => row.content_kind === "place").map(row => {
+          const place = { ...row };
+          delete place.content_kind; delete place.expiry_days; delete place.expires_at; delete place.post_code;
+          return place;
+        });
+        return send(res, 200, { success: true, places });
+      }
+
+      const normalize = kind => rows.filter(row => row.content_kind === kind).map(row => {
+        const item = { ...row, sourceId: row.source_id || row.id, contentKind: kind };
+        delete item.content_kind; delete item.expiry_days; delete item.expires_at; delete item.post_code;
+        return item;
+      });
+      return send(res, 200, {
+        success: true,
+        posts: normalize("post"),
+        reels: normalize("reel"),
+        long_forms: normalize("long_form")
+      });
+    }
+
+    // Backward-compatible reads while the one-time D1 migration is pending.
     if (path === "/posts-by-email") {
       const requestedUrl = new URL(req.url || "/", "http://localhost");
       const email = String(requestedUrl.searchParams.get("email") || "").trim().toLowerCase();
-      if (!email || email.length > 320 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      if (!email || email.length > 320 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
         return send(res, 400, { success: false, error: "Valid email required" });
       }
       const result = await queryD1(
         "SELECT id,title,topic,type,subtype,plan,lat,lng,image,link,plan2,createdOn,email FROM places WHERE email = ? COLLATE NOCASE ORDER BY id DESC",
         [email]
       );
-      const rows = result[0]?.results;
-      if (!Array.isArray(rows)) {
-        return send(res, 502, { success: false, error: "Unexpected D1 response" });
-      }
-      return send(res, 200, { success: true, places: rows });
+      return send(res, 200, { success: true, places: result[0]?.results || [] });
     }
 
     if (path === "/media") {
@@ -690,13 +740,11 @@ const server = http.createServer(async (req, res) => {
         queryD1("SELECT " + columns + " FROM reels ORDER BY id DESC"),
         queryD1("SELECT " + columns + " FROM long_forms ORDER BY id DESC")
       ]);
-
       const normalizeMedia = (result, kind) => {
-        const rows = result[0]?.results;
-        if (!Array.isArray(rows)) throw new Error("Unexpected D1 " + kind + " response");
-        return rows.map(row => ({ ...row, sourceId: row.id, id: kind + "-" + row.id, contentKind: kind }));
+        const items = result[0]?.results;
+        if (!Array.isArray(items)) throw new Error("Unexpected D1 " + kind + " response");
+        return items.map(row => ({ ...row, sourceId: row.id, id: kind + "-" + row.id, contentKind: kind }));
       };
-
       return send(res, 200, {
         success: true,
         posts: normalizeMedia(postsResult, "post"),
@@ -704,42 +752,18 @@ const server = http.createServer(async (req, res) => {
         long_forms: normalizeMedia(longFormsResult, "long_form")
       });
     }
-    if (path === "/notifications") {
-      // Preserve the previous 24-hour notification lifetime.
-      await queryD1(
-        "DELETE FROM notifications WHERE julianday(createdAt) <= julianday('now', '-24 hours')"
-      );
-
-      const result = await queryD1(
-        "SELECT id,image,title,message,link,createdAt FROM notifications ORDER BY createdAt DESC"
-      );
-      const notifications = result[0]?.results;
-
-      if (!Array.isArray(notifications)) {
-        console.error("Unexpected D1 notifications response shape");
-        return send(res, 502, { success: false, error: "Unexpected D1 response" });
-      }
-
-      return send(res, 200, { success: true, notifications });
-    }
 
     const result = await queryD1(
       "SELECT id,title,topic,type,subtype,plan,lat,lng,image,link,plan2,createdOn FROM places ORDER BY id DESC"
     );
     const rows = result[0]?.results;
-
-    if (!Array.isArray(rows)) {
-      console.error("Unexpected D1 places response shape");
-      return send(res, 502, { success: false, error: "Unexpected D1 response" });
-    }
-
-    const places = rows.map((row) => {
+    if (!Array.isArray(rows)) return send(res, 502, { success: false, error: "Unexpected D1 response" });
+    const places = rows.map(row => {
       const place = { ...row };
       if (place.plan2 == null) delete place.plan2;
       if (place.createdOn == null) delete place.createdOn;
       return place;
     });
-
     return send(res, 200, { success: true, places });
   } catch (error) {
     console.error("Database request failed", error?.message || "Unknown error");
