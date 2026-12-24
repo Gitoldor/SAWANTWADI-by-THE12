@@ -1,0 +1,167 @@
+(function () {
+  "use strict";
+  const API = "https://sawantwadi-read-api.onrender.com";
+  const root = document.getElementById("studio-posts");
+  const account = document.getElementById("studio-account");
+  const count = document.getElementById("studio-count");
+  let requestId = 0;
+
+  function savedUser() {
+    try {
+      const auth = window.Sho1re1Auth;
+      const user = auth && typeof auth.getUser === "function" ? auth.getUser() : null;
+      if (user && user.email) return user;
+    } catch (_) {}
+    try {
+      const user = JSON.parse(localStorage.getItem("sho1re1_google_profile_v1") || "null");
+      return user && user.email ? user : null;
+    } catch (_) { return null; }
+  }
+
+  function state(title, message) {
+    root.replaceChildren();
+    const box = document.createElement("div");
+    box.className = "state";
+    if (title) {
+      const strong = document.createElement("strong");
+      strong.textContent = title;
+      box.appendChild(strong);
+    }
+    if (message) box.appendChild(document.createTextNode(message));
+    root.appendChild(box);
+    count.textContent = "";
+  }
+
+  function postKind(post) {
+    const kind = String(post.content_kind || post.kind || post.type || "").toLowerCase();
+    if (kind.includes("reel")) return "Reel";
+    if (kind.includes("long")) return "Long form";
+    if (kind.includes("place")) return "Place";
+    return "Post";
+  }
+
+  function safeImage(value) {
+    const raw = String(value || "").trim();
+    if (!raw) return "";
+    try {
+      const url = new URL(raw, location.href);
+      return url.protocol === "https:" || url.protocol === "http:" ? url.href : "";
+    } catch (_) { return ""; }
+  }
+
+  function render(posts, email) {
+    const owned = posts.filter(post =>
+      String(post.email || "").trim().toLowerCase() === email
+    );
+    owned.sort((a, b) => {
+      const da = Date.parse(a.createdOn || a.created_at || 0) || 0;
+      const db = Date.parse(b.createdOn || b.created_at || 0) || 0;
+      return db - da;
+    });
+    root.replaceChildren();
+    count.textContent = String(owned.length);
+    if (!owned.length) {
+      state("No posts yet", "Posts published with this Google account will appear here.");
+      return;
+    }
+    owned.forEach(post => {
+      const card = document.createElement("a");
+      card.className = "post-card";
+      const link = String(post.link || "").trim();
+      let target = "";
+      try {
+        const parsed = new URL(link, location.href);
+        if (parsed.protocol === "https:" || parsed.protocol === "http:") target = parsed.href;
+      } catch (_) {}
+      card.href = target || "#";
+      if (target) {
+        card.target = "_blank";
+        card.rel = "noopener noreferrer";
+      } else {
+        card.setAttribute("aria-disabled", "true");
+        card.addEventListener("click", event => event.preventDefault());
+      }
+
+      const wrap = document.createElement("div");
+      wrap.className = "post-image-wrap";
+      const imageUrl = safeImage(post.image);
+      if (imageUrl) {
+        const image = document.createElement("img");
+        image.className = "post-image";
+        image.loading = "lazy";
+        image.decoding = "async";
+        image.alt = String(post.title || "Post");
+        image.src = imageUrl;
+        wrap.appendChild(image);
+      }
+      const kind = document.createElement("span");
+      kind.className = "post-kind";
+      kind.textContent = postKind(post);
+      wrap.appendChild(kind);
+      const title = document.createElement("span");
+      title.className = "post-title";
+      title.textContent = String(post.title || "Untitled");
+      card.append(wrap, title);
+      root.appendChild(card);
+    });
+  }
+
+  async function load() {
+    const user = savedUser();
+    const email = String(user && user.email || "").trim().toLowerCase();
+    if (!email) {
+      account.textContent = "No saved Google account";
+      state("Sign in first", "Sign in to Sho1re1 with Google, then reopen Studio.");
+      return;
+    }
+    account.textContent = email;
+    const thisRequest = ++requestId;
+    root.replaceChildren();
+    const loading = document.createElement("div");
+    loading.className = "state";
+    loading.textContent = "Loading your posts…";
+    root.appendChild(loading);
+    try {
+      const response = await fetch(API + "/posts-by-email?email=" + encodeURIComponent(email), {
+        method: "GET",
+        headers: { "Accept": "application/json" },
+        cache: "no-store"
+      });
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      const data = await response.json();
+      if (thisRequest !== requestId) return;
+      const rows = Array.isArray(data.posts) ? data.posts : Array.isArray(data.places) ? data.places : [];
+      render(rows, email);
+    } catch (error) {
+      if (thisRequest !== requestId) return;
+      console.warn("Studio posts could not be loaded.", error);
+      state("Couldn't load posts", "Check your connection and try again.");
+    }
+  }
+
+  document.querySelector(".close").addEventListener("click", function () {
+    if (window.parent !== window) window.parent.postMessage({ type: "sho1re1:close-studio" }, location.origin);
+    else if (history.length > 1) history.back();
+    else location.href = "index.html";
+  });
+
+  function start() {
+    if (!window.Sho1re1Auth) {
+      let tries = 0;
+      const timer = setInterval(function () {
+        if (window.Sho1re1Auth || ++tries > 80) {
+          clearInterval(timer);
+          load();
+        }
+      }, 100);
+      return;
+    }
+    load();
+    if (window.Sho1re1Auth.onChange) {
+      window.Sho1re1Auth.onChange(function () { load(); });
+    }
+    window.addEventListener("sho1re1:authchange", load);
+  }
+
+  start();
+})();
