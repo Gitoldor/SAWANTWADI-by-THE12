@@ -339,19 +339,19 @@ const server = http.createServer(async (req, res) => {
       ]);
       await applyDueMonthlyDots(identity.email,now);
       const rows = await queryD1("SELECT amount AS balance FROM balance WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
-      const [topups,withdrawals,refunds,garage,plans,weeklyCredits] = await Promise.all([
+      const [topups,withdrawals,refunds,garage,walletRows] = await Promise.all([
         queryD1("SELECT coins AS delta,'topup' AS kind,('Dots top-up · ' || pack_id) AS note,CAST(issued_at / 1000 AS INTEGER) AS created_at FROM orders WHERE email=? COLLATE NOCASE AND status='paid' ORDER BY issued_at DESC LIMIT 30",[identity.email]),
         queryD1("SELECT -coins AS delta,'withdrawal' AS kind,'External redeem link created' AS note,created_at FROM coin_withdrawals WHERE email=? COLLATE NOCASE AND status IN ('pending','claimed','expired') ORDER BY created_at DESC LIMIT 30",[identity.email]),
         queryD1("SELECT coins AS delta,'withdrawal_refund' AS kind,'Expired redeem link refunded' AS note,expires_at AS created_at FROM coin_withdrawals WHERE email=? COLLATE NOCASE AND status='expired' ORDER BY expires_at DESC LIMIT 30",[identity.email]),
         queryD1("SELECT -amount AS delta,'garage' AS kind,('Drive garage · ' || vehicle_id || ' · ' || action) AS note,CAST(issued_at / 1000 AS INTEGER) AS created_at FROM sho1re1_garage_orders WHERE email=? COLLATE NOCASE AND status='paid' ORDER BY issued_at DESC LIMIT 30",[identity.email]),
         queryD1("SELECT delta,kind,note,created_at FROM wallet_transactions WHERE email=? COLLATE NOCASE AND applied=1 ORDER BY created_at DESC LIMIT 30",[identity.email])
       ]);
-      const transactions = [...topups,...withdrawals,...refunds,...garage,...plans,...weeklyCredits]
+      const transactions = [...topups,...withdrawals,...refunds,...garage,...walletRows]
         .sort((a,b)=>Number(b.created_at)-Number(a.created_at))
         .slice(0,30);
       const weeklyRows = await queryD1("SELECT dots_package_id AS package_id,dots_package_started_at AS started_at,dots_package_expires_at AS expires_at,dots_next_credit_at AS next_credit_at FROM users WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
       const weekly = weeklyRows[0] || null;
-      const weeklyActive = !!(weekly && weekly.package_id && Number(weekly.expires_at) > now);
+      const weeklyActive = !!(weekly && weekly.package_id && Number(weekly.expires_at) > now); if (weekly) weekly.status = weeklyActive ? "active" : "expired";
       return send(res, 200, { success: true, email: identity.email, balance: Number(rows[0]?.balance) || 0, transactions: transactions.map(row => ({ delta: Number(row.delta), kind: row.kind, note: row.note, createdAt: Number(row.created_at) })), weeklyPackage: weekly ? { packageId: weekly.package_id, dotsPerWeek: Number(weekly.dots_per_week)||0, status: String(weekly.status||"expired"), active: weeklyActive, startedAt: Number(weekly.started_at)||0, expiresAt: Number(weekly.expires_at)||0, billingPeriodDays: 30, features: [], nextCreditAt: Number(weekly.next_credit_at)||0, billingProvider: "famgateway", autoRenew: false } : null, topupsEnabled: process.env.COIN_TOPUPS_ENABLED === "true" && gatewayConfigured() });
     }
 
