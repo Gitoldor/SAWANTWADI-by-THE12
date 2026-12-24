@@ -86,10 +86,10 @@
     toast.setAttribute("role", "status");
     const mark = document.createElement("span");
     mark.className = "sho-open-reward-mark";
-    mark.textContent = "S";
+    mark.textContent = "D";
     const copy = document.createElement("span");
     const title = document.createElement("strong");
-    title.textContent = "+10 S-Coins";
+    title.textContent = "+10 Dots";
     const detail = document.createElement("small");
     detail.textContent = remainingToday > 0
       ? "Added directly to your balance";
