@@ -419,7 +419,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === "POST" && url.pathname === "/api/orders") {
-      const body = await readBody(req), identity = await verifyGoogleCredential(body.credential), planId = String(body.planId || ""), plan = PLANS[planId];
+      const body = await readBody(req), identity = await verifyGarageIdentity(body), planId = String(body.planId || ""), plan = PLANS[planId];
       if (!plan) return send(res, 400, { success: false, error: "Unknown plan" });
       await ensureGoogleUser(identity);
       const gateway = await gatewayRequest("/api/create-order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ amount: plan.amount, customer_name: identity.name, redirect_url: APP_ORIGIN + "/pro.html?payment=return" }) });
