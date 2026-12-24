@@ -354,7 +354,7 @@
   function unreadRow(person, item) {
     const row = document.createElement("button");
     row.type = "button";
-    row.className = "post";
+    row.className = "post post--compact" + (item.type === "notification" ? " inbox-notification-row" : "");
     row.dataset.personKey = person.key;
     const avatar = makeAvatar(person.name, item.sharerAvatar || person.avatar,
       "person-avatar post-avatar post-image");
@@ -368,6 +368,7 @@
     const detail = item.type === "message" ? (item.message || "New message") :
       item.type === "location" ? (item.locationTitle || "Shared a location") :
       item.type === "post" ? (item.contentId || "Shared a post") :
+      item.type === "notification" ? (item.message || item.title || item.note || item.contentId || "New notification") :
       shareLabel(item.type);
     preview.textContent = displayKind(item) + " · " + detail;
     copy.append(name, preview);
@@ -378,7 +379,29 @@
     time.textContent = relativeTime(item.lastOpened || item.firstOpened);
     trailing.appendChild(time);
     row.dataset.search = [person.name, detail, displayKind(item)].join(" ");
-    row.append(avatar, copy, trailing);
+    if (item.type === "notification") {
+      const card = document.createElement("span");
+      card.className = "inbox-notification-card";
+      const cardTop = document.createElement("span");
+      cardTop.className = "inbox-notification-card-top";
+      const cardKind = document.createElement("span");
+      cardKind.className = "inbox-notification-card-kind";
+      cardKind.textContent = "Notification";
+      const cardTime = document.createElement("span");
+      cardTime.className = "post-time";
+      cardTime.textContent = relativeTime(item.lastOpened || item.firstOpened);
+      cardTop.append(cardKind, cardTime);
+      const cardTitle = document.createElement("span");
+      cardTitle.className = "inbox-notification-card-title";
+      cardTitle.textContent = item.title || item.message || "New notification";
+      const cardBody = document.createElement("span");
+      cardBody.className = "inbox-notification-card-body";
+      cardBody.textContent = item.note || item.message || item.contentId || "Open to view this notification";
+      card.append(cardTop, cardTitle, cardBody);
+      row.replaceChildren(avatar, card);
+    } else {
+      row.append(avatar, copy, trailing);
+    }
     row.addEventListener("click", () => openConversation(person.name, person.key, row));
     return row;
   }
