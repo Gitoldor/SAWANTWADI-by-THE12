@@ -34,7 +34,7 @@ test('main map bootstrap is deferred without changing dependency order', () => {
   const html = read('index.html');
   const ordered = [
     'app.js?v=20261130lightpass1',
-    './pro-access.js?v=20261130identity1',
+    './pro-access.js?v=20261225weeklydots1',
     'exploreapp.js?v=20261202mediaintegration1',
     './shared-by.js?v=20261221note2',
     'Universal.js?v=20261221note2',
@@ -156,7 +156,7 @@ test('saved collections defer off-screen image decoding and fetching', () => {
 
 test('plan, sharing, and 3D pages defer their ordered scripts', () => {
   const pages = {
-    'pro.html': ['./google-login.js', './pro-page.js?v=20261204defer1'],
+    'pro.html': ['./google-login.js', './pro-page.js?v=20261225weeklydots1'],
     'pro-share.html': ['./google-login.js', './pro-share-page.js?v=20261204defer1'],
     'multiplayer-game.html': [
       'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js',
