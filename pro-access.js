@@ -8,6 +8,8 @@
   let cached = null;
   let cachedPlanId = null;
   let cachedFeatures = [];
+  let cachedExpiresAt = 0;
+  let expiryTimer = null;
   let cachedIdentity = null;
   let checkedAt = 0;
   let pending = null;
@@ -41,12 +43,29 @@
     return user && user.email ? String(user.sub || user.email).trim().toLowerCase() : null;
   }
 
-  function publish(active, planId, identity, features) {
+  function scheduleExpiryCheck() {
+    if (expiryTimer) root.clearTimeout(expiryTimer);
+    expiryTimer = null;
+    if (!cached || !cachedExpiresAt) return;
+    const remaining = cachedExpiresAt - Date.now();
+    if (remaining <= 0) {
+      check(true);
+      return;
+    }
+    expiryTimer = root.setTimeout(function () {
+      if (Date.now() < cachedExpiresAt) scheduleExpiryCheck();
+      else check(true);
+    }, Math.min(remaining + 500, 2147480000));
+  }
+
+  function publish(active, planId, identity, features, expiresAt) {
     cached = active === true;
     cachedPlanId = cached ? (typeof planId === "string" ? planId : null) : null;
     cachedFeatures = cached && Array.isArray(features) ? features.map(String) : [];
+    cachedExpiresAt = cached && expiresAt ? Date.parse(expiresAt) || 0 : 0;
     cachedIdentity = identity || null;
     checkedAt = Date.now();
+    scheduleExpiryCheck();
     listeners.forEach(function (fn) { try { fn(cached); } catch (_) {} });
     try { root.dispatchEvent(new CustomEvent("sho1re1:prochange", { detail: { active: cached } })); } catch (_) {}
     return cached;
@@ -113,7 +132,7 @@
       if (!latestUser || String(latestUser.email || "").trim().toLowerCase() !== requestedEmail || latestIdentity !== requestedIdentity) {
         return publish(false, null, null);
       }
-      return publish(result && result.success === true && result.active === true, result && result.planId, requestIdentityKey, result && result.features);
+      return publish(result && result.success === true && result.active === true, result && result.planId, requestIdentityKey, result && result.features, result && result.expiresAt);
     }).catch(function () {
       return publish(false, null, requestIdentityKey, []);
     }).finally(function () {
