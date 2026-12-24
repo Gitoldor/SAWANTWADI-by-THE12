@@ -41,9 +41,7 @@ body{min-height:100vh}
 .skeleton-image{width:100%;aspect-ratio:1/1}
 .skeleton-line{height:10px;margin:10px 2px 0;width:72%;border-radius:8px}
 .skeleton-line.short{width:42%;margin-top:7px}
-.load-more-wrap{grid-column:1/-1;display:flex;justify-content:center;padding:12px 0 8px}
-.load-more{border:0;border-radius:22px;background:#f3f3f3;color:#333;padding:12px 22px;font:600 12px Inter,system-ui,sans-serif;cursor:pointer}
-.load-more:disabled{opacity:.55}
+.batch-sentinel{grid-column:1/-1;height:1px;width:100%}
 @keyframes studio-shimmer{to{transform:translateX(100%)}}
 @keyframes studio-card-in{to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.post-card,.post-image{animation:none;transition:none;opacity:1}.post-image-wrap.is-loading:after,.skeleton-block:after{animation:none}}
