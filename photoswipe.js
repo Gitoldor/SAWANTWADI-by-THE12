@@ -204,7 +204,8 @@
      ========================================================== */
 
   let current = 0;
-  let automaticStopIndex = Infinity;
+  // Stop autoplay on the last slide available to the current plan.
+  let automaticStopIndex = imageElements.length - 1;
 
   let autoplayTimer = null;
 
@@ -219,10 +220,8 @@
     // MAX autoplay pauses on its special slide, but a deliberate upward
     // gesture must be allowed to advance from that slide to the 3D artwork.
     if (current >= automaticStopIndex && !manual3DEntry) return false;
-    if (current >= imageElements.length - 1) {
-      if (Number.isFinite(automaticStopIndex)) return false;
-      current = 0;
-    } else {
+    if (current >= imageElements.length - 1) return false;
+    else {
       current++;
     }
 
@@ -278,6 +277,8 @@
     }
     track.appendChild(img);
     imageElements.push(img);
+    // PRO and MAX users also stop on their final available artwork.
+    automaticStopIndex = imageElements.length - 1;
 
     if (isMax) {
       img.classList.add("max3DTrigger");
@@ -385,7 +386,7 @@
       window.addEventListener("sho1re1:max3d-exit", returnToNormalMaxSlide);
     }
 
-    if (swipeStarted && wasAtEnd && !Number.isFinite(automaticStopIndex)) scheduleNextSlide(40);
+    if (swipeStarted && wasAtEnd) scheduleNextSlide(40);
   }
 
   function refreshProSlide() {
