@@ -233,6 +233,15 @@ body.conversation-open #inbox-explore-bar,body.composer-open #inbox-explore-bar{
   #peopleList .inbox-group.is-condensed>.post.inbox-group-toggle{min-height:72px}
   #peopleList .inbox-group.is-condensed .inbox-group-icon{width:56px;height:56px;flex-basis:56px}
 }
+
+/* Notification entries are displayed as compact cards inside the green toggle group. */
+#peopleList .inbox-notification-row{min-height:0;padding:10px 12px;align-items:flex-start;background:#fff;gap:10px}
+#peopleList .inbox-notification-row .post-image{width:42px;height:42px;flex-basis:42px;border-radius:15px;margin-top:2px}
+#peopleList .inbox-notification-card{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px;padding:11px 13px;border:1px solid #e8eee9;border-radius:16px;background:#f8fcf8;text-align:left;white-space:normal}
+#peopleList .inbox-notification-card-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#peopleList .inbox-notification-card-kind{font:700 10px Inter,sans-serif;color:#32915a}
+#peopleList .inbox-notification-card-title{font:700 14px/1.35 Inter,sans-serif;color:#242824;overflow-wrap:anywhere}
+#peopleList .inbox-notification-card-body{font:400 12px/1.5 Inter,sans-serif;color:#777;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
