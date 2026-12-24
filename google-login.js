@@ -10,6 +10,7 @@
   const APP_SESSION_API = "https://sawantwadi-read-api.onrender.com/auth-session";
   const GUEST_SESSION_API = "https://sawantwadi-read-api.onrender.com/guest-session";
   const GUEST_SESSION_KEY = "sho1re1_guest_session_v1";
+  const GUEST_SESSION_BACKUP_KEY = "sho1re1_guest_session_backup_v1";
   let user = readUser();
   let credential = readSessionCredential();
   let ready = false;
@@ -61,31 +62,50 @@
   // A guest receives a six-digit server identity. The signed token proves
   // that this tab owns it; the six digits alone are never treated as a password.
   function readGuestSession() {
-    try {
-      const saved = JSON.parse(sessionStorage.getItem(GUEST_SESSION_KEY) || "null");
-      if (!saved || !/^\d{6}$/.test(String(saved.guestCode || "")) ||
-          typeof saved.token !== "string" || !saved.token ||
-          Number(saved.exp) * 1000 <= Date.now()) {
+    let saved = null;
+    try { saved = JSON.parse(sessionStorage.getItem(GUEST_SESSION_KEY) || "null"); } catch (_) {}
+    if (!saved) {
+      try { saved = JSON.parse(localStorage.getItem(GUEST_SESSION_BACKUP_KEY) || "null"); } catch (_) {}
+    }
+    if (!saved || !/^\d{6}$/.test(String(saved.guestCode || "")) ||
+        typeof saved.token !== "string" || !saved.token ||
+        Number(saved.exp) * 1000 <= Date.now()) {
+      try {
         sessionStorage.removeItem(GUEST_SESSION_KEY);
-        return null;
-      }
-      return saved;
-    } catch (_) { return null; }
+        localStorage.removeItem(GUEST_SESSION_BACKUP_KEY);
+      } catch (_) {}
+      return null;
+    }
+    const normalized = {
+      guestCode: String(saved.guestCode),
+      token: saved.token,
+      exp: Number(saved.exp)
+    };
+    try {
+      sessionStorage.setItem(GUEST_SESSION_KEY, JSON.stringify(normalized));
+      localStorage.setItem(GUEST_SESSION_BACKUP_KEY, JSON.stringify(normalized));
+    } catch (_) {}
+    return normalized;
   }
   function saveGuestSession(result) {
     try {
       if (!result || !/^\d{6}$/.test(String(result.guestCode || "")) ||
           typeof result.guestSessionToken !== "string" || !result.guestSessionToken ||
           Number(result.expiresAt) * 1000 <= Date.now()) return;
-      sessionStorage.setItem(GUEST_SESSION_KEY, JSON.stringify({
+      const saved = JSON.stringify({
         guestCode: String(result.guestCode),
         token: result.guestSessionToken,
         exp: Number(result.expiresAt)
-      }));
+      });
+      sessionStorage.setItem(GUEST_SESSION_KEY, saved);
+      localStorage.setItem(GUEST_SESSION_BACKUP_KEY, saved);
     } catch (_) {}
   }
   function clearGuestSession() {
-    try { sessionStorage.removeItem(GUEST_SESSION_KEY); } catch (_) {}
+    try {
+      sessionStorage.removeItem(GUEST_SESSION_KEY);
+      localStorage.removeItem(GUEST_SESSION_BACKUP_KEY);
+    } catch (_) {}
   }
   function ensureGuestSession(force) {
     if (user && !force) return Promise.resolve(readGuestSession());
@@ -268,10 +288,13 @@
       displayName: returningProfile ? previous.displayName : "",
       signedInAt: Date.now()
     });
-    const guestReady = !previous
-      ? ensureGuestSession(true).catch(error => {
-          console.warn("Guest session could not be prepared before Google sign-in.", error);
-          return null;
+    // Reuse an already-created guest identity, including one still being requested
+    // during the first page load. Do not create a throwaway guest just because Google
+    // was selected before the guest request finished.
+    const guestReady = guestSessionPromise
+      ? guestSessionPromise.catch(error => {
+          console.warn("Existing guest session could not be restored before Google sign-in.", error);
+          return readGuestSession();
         })
       : Promise.resolve(readGuestSession());
     guestReady.then(() => ensureSessionToken()).catch(error =>
