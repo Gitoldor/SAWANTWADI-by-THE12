@@ -123,6 +123,8 @@ async function ensureUsersTable() {
       "CHECK ((identity_type = 'guest' AND guest_code IS NOT NULL AND email IS NULL) OR (identity_type = 'google' AND email IS NOT NULL AND guest_code IS NULL))" +
       ")"
     );
+    await queryD1("CREATE TABLE IF NOT EXISTS dots_weekly_packages (package_id TEXT PRIMARY KEY, dots_per_week INTEGER NOT NULL CHECK(dots_per_week>0), price_paise INTEGER NOT NULL DEFAULT 0 CHECK(price_paise>=0), features_json TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1)");
+    await queryD1("CREATE TABLE IF NOT EXISTS dots_weekly_subscriptions (email TEXT NOT NULL PRIMARY KEY COLLATE NOCASE, package_id TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'active', started_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, last_order_id TEXT NOT NULL, updated_at INTEGER NOT NULL)");
     const now = Math.floor(Date.now() / 1000);
 
     const oldAppUsers = await queryD1("SELECT name FROM sqlite_master WHERE type='table' AND name='app_users' LIMIT 1");
@@ -506,8 +508,12 @@ const server = http.createServer(async (req, res) => {
       const now = Math.floor(Date.now() / 1000);
       const maxActive = ["MAX_30D", "BUSINESS_MAX"].includes(String(membership.plan || "").trim().toUpperCase()) &&
         Number(membership.enabled) === 1 && Number(membership.expires_at) > now;
-      if (!maxActive) {
-        return send(res, 403, { success: false, maxActive: false, error: "Active MAX membership required" });
+      const dotsResult = await queryD1("SELECT s.package_id,s.expires_at,p.features_json FROM dots_weekly_subscriptions s JOIN dots_weekly_packages p ON p.package_id=s.package_id WHERE s.email=? COLLATE NOCASE AND s.status='active' LIMIT 1", [identity.email]);
+      let dotFeatures = [];
+      try { const parsed = JSON.parse(dotsResult[0]?.results?.[0]?.features_json || "[]"); if (Array.isArray(parsed)) dotFeatures = parsed; } catch (_) {}
+      const cloudSavePass = Number(dotsResult[0]?.results?.[0]?.expires_at) > now && dotFeatures.includes("cloud_saves");
+      if (!maxActive && !cloudSavePass) {
+        return send(res, 403, { success: false, maxActive: false, error: "An active MAX membership or eligible weekly Dots package is required" });
       }
 
       const action = String(body.action || "list");
@@ -578,7 +584,11 @@ const server = http.createServer(async (req, res) => {
       const active = Number(row.enabled) === 1 && Number(expiry) > now;
       const businessActive = active && String(plan || "").startsWith("BUSINESS_");
       const personalActive = active && !businessActive;
-      return send(res, 200, { success: true, allowed: active, personalActive, businessActive });
+      const dotsResult = await queryD1("SELECT s.expires_at,p.features_json FROM dots_weekly_subscriptions s JOIN dots_weekly_packages p ON p.package_id=s.package_id WHERE s.email=? COLLATE NOCASE AND s.status='active' LIMIT 1", [identity.email]);
+      let dotFeatures = [];
+      try { const parsed = JSON.parse(dotsResult[0]?.results?.[0]?.features_json || "[]"); if (Array.isArray(parsed)) dotFeatures = parsed; } catch (_) {}
+      const dotsLocationAllowed = Number(dotsResult[0]?.results?.[0]?.expires_at) > now && dotFeatures.includes("location_customization");
+      return send(res, 200, { success: true, allowed: active || dotsLocationAllowed, personalActive: personalActive || dotsLocationAllowed, businessActive, dotsPackageActive: dotsLocationAllowed });
     } catch (error) {
       console.error("Location customization access check failed", error?.message || "Unknown error");
       return send(res, 500, { success: false, allowed: false, error: "Unable to verify access" });
@@ -617,10 +627,30 @@ const server = http.createServer(async (req, res) => {
       const now = Math.floor(Date.now() / 1000);
       const plan = row.plan || (Number(row.enabled) === 1 ? "PRO_7D" : null);
       const expiry = row.expires_at;
-      const active = Number(row.enabled) === 1 && Number(expiry) > now;
-      const businessActive = active && String(plan || "").startsWith("BUSINESS_");
+      const membershipActive = Number(row.enabled) === 1 && Number(expiry) > now;
+      const dotResult = await queryD1("SELECT s.package_id,s.expires_at,p.dots_per_week,p.features_json FROM dots_weekly_subscriptions s JOIN dots_weekly_packages p ON p.package_id=s.package_id WHERE s.email=? COLLATE NOCASE AND s.status='active' LIMIT 1", [identity.email]);
+      const dotRow = dotResult[0]?.results?.[0] || {};
+      const dotsActive = Number(dotRow.expires_at) > now;
+      let dotFeatures = [];
+      try { const parsed = JSON.parse(dotRow.features_json || "[]"); if (Array.isArray(parsed)) dotFeatures = parsed; } catch (_) {}
+      const features = new Set();
+      if (membershipActive) {
+        ["photoswipe_pro","notification_swipe","location_customization"].forEach(feature => features.add(feature));
+        if (String(plan || "").includes("MAX")) ["marker_studio","cloud_saves","max_drive","multiplayer","max_3d"].forEach(feature => features.add(feature));
+      }
+      if (dotsActive) dotFeatures.forEach(feature => features.add(feature));
+      const active = membershipActive || dotsActive;
+      const businessActive = membershipActive && String(plan || "").startsWith("BUSINESS_");
       const personalActive = active && !businessActive;
-      return send(res, 200, { success: true, active, planId: active ? (plan || "PRO_7D") : null, expiresAt: expiry ? new Date(Number(expiry) * 1000).toISOString() : null, email: identity.email, personalActive, businessActive });
+      const dotPlanIds = { dots_109: "DOTS_109_PRO", dots_124: "DOTS_124_PRO", dots_159: "DOTS_159_PRO_PLUS", dots_199: "DOTS_199_MAX" };
+      const effectivePlanId = membershipActive && String(plan || "").includes("MAX") ? plan : (dotsActive ? dotPlanIds[dotRow.package_id] : (membershipActive ? (plan || "PRO_7D") : null));
+      const effectiveExpiry = dotsActive && (!membershipActive || effectivePlanId === dotPlanIds[dotRow.package_id]) ? Number(dotRow.expires_at) : Number(expiry || 0);
+      return send(res, 200, {
+        success: true, active, planId: effectivePlanId || null,
+        expiresAt: effectiveExpiry ? new Date(effectiveExpiry * 1000).toISOString() : null,
+        email: identity.email, personalActive, businessActive, features: Array.from(features),
+        dotPackage: dotsActive ? { packageId: dotRow.package_id, dotsPerWeek: Number(dotRow.dots_per_week)||0, expiresAt: new Date(Number(dotRow.expires_at)*1000).toISOString() } : null
+      });
     } catch (error) {
       console.error("PRO badge status check failed", error?.message || "Unknown error");
       return send(res, 500, { success: false, active: false, error: "Unable to check PRO status" });
