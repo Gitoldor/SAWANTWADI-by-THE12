@@ -162,7 +162,7 @@
                 const refillGrid=document.createElement("div");
                 refillGrid.className="current-plan-grid";
                 refillGrid.append(
-                  makeInfo("WEEKLY DOT REFILL",Number(s.dotsPerWeek||0).toLocaleString()+" Dots",true),
+                  makeInfo("WEEKLY DOT CREDIT",Number(s.dotsPerWeek||0).toLocaleString()+" Dots",true),
                   makeInfo("AUTO RENEWAL",s.autoRenew?(s.cancelAtCycleEnd?"Cancelling at period end":"On"):"Off",false)
                 );
                 card.append(refillGrid);
@@ -196,7 +196,7 @@
                 const cancelButton=document.createElement("button");
                 cancelButton.type="button";
                 cancelButton.className="cancel-plan-button";
-                cancelButton.textContent=isDots?"Cancel weekly AutoPay":"Cancel plan · Return to base";
+                cancelButton.textContent=isDots?"Cancel monthly package":"Cancel plan · Return to base";
                 cancelButton.addEventListener("click",()=>cancelPlan(planId));
                 card.append(cancelButton);
               }
@@ -231,11 +231,11 @@
       if(!u||!u.email||!u.sub){show("Sign in with Google to manage your membership.");return;}
       const isDots=String(planId||"").startsWith("DOTS_");
       const confirmation=isDots
-        ?"Cancel weekly Dots AutoPay? No more weekly charges will be made after your current paid week. Your Dots balance will stay yours."
+        ?"Cancel this monthly Dots package? Your package will remain active until its expiry. No further payment is scheduled."
         :"Cancel your current membership? Your account will return to the base plan immediately.";
       if(!window.confirm(confirmation))return;
       setBusy(true);
-      show(isDots?"Cancelling weekly Dots AutoPay…":"Returning your account to the base plan…");
+      show(isDots?"Cancelling monthly Dots package…":"Returning your account to the base plan…");
       try{
         let sessionToken=window.Sho1re1Auth&&window.Sho1re1Auth.getSessionToken?window.Sho1re1Auth.getSessionToken():"";
         if(!sessionToken&&window.Sho1re1Auth&&typeof window.Sho1re1Auth.ensureSessionToken==="function")sessionToken=await window.Sho1re1Auth.ensureSessionToken();
@@ -245,7 +245,7 @@
         const d=await r.json().catch(()=>({}));
         if(!r.ok||!d.success)throw new Error(d.error||"Could not cancel your membership.");
         show(isDots
-          ?"Weekly AutoPay cancelled at the end of this paid week. Your current package stays active until expiry."
+          ?"Monthly Dots package cancelled. Your current package stays active until expiry."
           :"Membership cancelled. Your account is now on the base plan.");
         await loadSubscription();
         await loadCoinBalance();
