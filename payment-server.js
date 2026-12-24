@@ -88,7 +88,8 @@ function readRawBody(req, limit = 30000) {
   });
 }
 function razorpayConfigured() {
-  return Boolean(RAZORPAY_KEY_ID && RAZORPAY_KEY_SECRET && RAZORPAY_WEBHOOK_SECRET);
+  return process.env.DOTS_WEEKLY_AUTOPAY_ENABLED === "true" &&
+    Boolean(RAZORPAY_KEY_ID && RAZORPAY_KEY_SECRET && RAZORPAY_WEBHOOK_SECRET);
 }
 async function razorpayRequest(path, options = {}) {
   const auth = Buffer.from(RAZORPAY_KEY_ID + ":" + RAZORPAY_KEY_SECRET).toString("base64");
@@ -338,7 +339,7 @@ const server = http.createServer(async (req, res) => {
       if(eventName==="subscription.charged"){
         const paymentId=String(payment.id||""),amountPaise=Number(payment.amount||0);
         const paymentStatus=String(payment.status||"").toLowerCase();
-        if(!paymentId||paymentStatus!=="captured")return send(res,400,{success:false,error:"Razorpay charge is missing a captured payment."});
+        if(!paymentId||paymentStatus!=="captured"||String(payment.currency||"").toUpperCase()!=="INR")return send(res,400,{success:false,error:"Razorpay charge is missing a captured INR payment."});
         const packageRows=await queryD1("SELECT dots_per_week,price_paise,razorpay_plan_id FROM dots_weekly_packages WHERE package_id=? AND active=1 LIMIT 1",[linked.package_id]);
         const packageRow=packageRows[0];
         if(!packageRow||amountPaise!==Number(packageRow.price_paise)||String(sub.plan_id||"")!==String(packageRow.razorpay_plan_id||""))return send(res,409,{success:false,error:"Razorpay weekly charge does not match the registered package."});
@@ -354,7 +355,7 @@ const server = http.createServer(async (req, res) => {
       }
       const stateMap={"subscription.authenticated":"authenticated","subscription.activated":"active","subscription.pending":"pending","subscription.halted":"halted","subscription.paused":"paused","subscription.resumed":"active","subscription.cancelled":"cancelled","subscription.completed":"completed"};
       if(stateMap[eventName]){
-        await queryD1("UPDATE dots_weekly_subscriptions SET status=?,auto_renew=CASE WHEN ? IN ('cancelled','completed','halted') THEN 0 ELSE auto_renew END,updated_at=? WHERE razorpay_subscription_id=?",[stateMap[eventName],stateMap[eventName],now,subscriptionId]);
+        await queryD1("UPDATE dots_weekly_subscriptions SET status=?,auto_renew=CASE WHEN ? IN ('cancelled','completed','halted') THEN 0 WHEN ? IN ('active','resumed') AND cancel_at_cycle_end=0 THEN 1 ELSE auto_renew END,updated_at=? WHERE razorpay_subscription_id=?",[stateMap[eventName],stateMap[eventName],stateMap[eventName],now,subscriptionId]);
       }
       return send(res,200,{success:true,received:true});
     }
