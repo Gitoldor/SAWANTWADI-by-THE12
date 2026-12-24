@@ -124,7 +124,7 @@
         }
         const live=d.subscriptions;
         if(live.length){
-          const labels={PRO_7D:"PRO",MAX_30D:"MAX",BUSINESS_PRO:"BUSINESS PRO",BUSINESS_MAX:"BUSINESS MAX"};
+          const labels={PRO_7D:"PRO",MAX_30D:"MAX",BUSINESS_PRO:"BUSINESS PRO",BUSINESS_MAX:"BUSINESS MAX",DOTS_109_PRO:"DOTS STARTER",DOTS_124_PRO:"DOTS PLUS",DOTS_159_PRO_PLUS:"DOTS MAX PLUS",DOTS_199_MAX:"DOTS ULTRA"};
           const makeInfo=(label,value,emphasis)=>{
             const wrap=document.createElement("div");
             wrap.className="current-plan-info";
@@ -157,6 +157,16 @@
               state.textContent="ACTIVE";
               top.append(title,state);
               card.append(top);
+              const isDots=planId.startsWith("DOTS_");
+              if(isDots){
+                const refillGrid=document.createElement("div");
+                refillGrid.className="current-plan-grid";
+                refillGrid.append(
+                  makeInfo("WEEKLY DOT REFILL",Number(s.dotsPerWeek||0).toLocaleString()+" Dots",true),
+                  makeInfo("AUTO RENEWAL",s.autoRenew?(s.cancelAtCycleEnd?"Cancelling at period end":"On"):"Off",false)
+                );
+                card.append(refillGrid);
+              }
 
               const expiry=s.expiresAt?new Date(s.expiresAt):null;
               if(expiry&&!Number.isNaN(expiry.getTime())){
@@ -182,12 +192,12 @@
                 grid.append(makeInfo("PLAN STATUS",s.expiresAt?"Expiry date unavailable":"Active · no expiry recorded",false));
                 card.append(grid);
               }
-                if(!hasExpired&&(!expiry||expiry.getTime()>now)){
+                if(!hasExpired&&(!expiry||expiry.getTime()>now)&&(!isDots||s.autoRenew===true)&&!s.cancelAtCycleEnd){
                 const cancelButton=document.createElement("button");
                 cancelButton.type="button";
                 cancelButton.className="cancel-plan-button";
-                cancelButton.textContent="Cancel plan · Return to base";
-                cancelButton.addEventListener("click",cancelPlan);
+                cancelButton.textContent=isDots?"Cancel weekly AutoPay":"Cancel plan · Return to base";
+                cancelButton.addEventListener("click",()=>cancelPlan(planId));
                 card.append(cancelButton);
               }
               currentPlans.append(card);
@@ -215,21 +225,28 @@
     membershipRetry.addEventListener("click",loadSubscription);
     window.addEventListener("sho1re1:credential",()=>{googleRecovery.hidden=true;renderingGoogle=false;});
     window.addEventListener("sho1re1:authchange",()=>{googleRecovery.hidden=true;renderingGoogle=false;});
-    async function cancelPlan(){
+    async function cancelPlan(planId){
       if(busy)return;
       const u=readUser();
       if(!u||!u.email||!u.sub){show("Sign in with Google to manage your membership.");return;}
-      if(!window.confirm("Cancel your current membership? Your account will return to the base plan immediately."))return;
+      const isDots=String(planId||"").startsWith("DOTS_");
+      const confirmation=isDots
+        ?"Cancel weekly Dots AutoPay? No more weekly charges will be made after your current paid week. Your Dots balance will stay yours."
+        :"Cancel your current membership? Your account will return to the base plan immediately.";
+      if(!window.confirm(confirmation))return;
       setBusy(true);
-      show("Returning your account to the base plan…");
+      show(isDots?"Cancelling weekly Dots AutoPay…":"Returning your account to the base plan…");
       try{
         let sessionToken=window.Sho1re1Auth&&window.Sho1re1Auth.getSessionToken?window.Sho1re1Auth.getSessionToken():"";
         if(!sessionToken&&window.Sho1re1Auth&&typeof window.Sho1re1Auth.ensureSessionToken==="function")sessionToken=await window.Sho1re1Auth.ensureSessionToken();
         if(!sessionToken)throw new Error("Your saved account session is unavailable. Open the app again and retry.");
-        const r=await fetch(API+"/api/plans/cancel",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({email:u.email,sub:u.sub,name:u.googleName||u.displayName||u.email.split("@")[0],sessionToken}),cache:"no-store"});
+        const endpoint=isDots?"/api/dots/packages/cancel":"/api/plans/cancel";
+        const r=await fetch(API+endpoint,{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({email:u.email,sub:u.sub,name:u.googleName||u.displayName||u.email.split("@")[0],sessionToken}),cache:"no-store"});
         const d=await r.json().catch(()=>({}));
         if(!r.ok||!d.success)throw new Error(d.error||"Could not cancel your membership.");
-        show("Membership cancelled. Your account is now on the base plan.");
+        show(isDots
+          ?"Weekly AutoPay cancelled at the end of this paid week. Your current package stays active until expiry."
+          :"Membership cancelled. Your account is now on the base plan.");
         await loadSubscription();
         await loadCoinBalance();
       }catch(e){show(e.message||"Could not cancel your membership. Please try again.");}
@@ -247,7 +264,7 @@
         const r=await fetch(API+"/api/coins",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({email:u.email,sub:u.sub||"",name:u.googleName||u.displayName||"",sessionToken}),cache:"no-store"});
         const d=await r.json();
         if(!r.ok||!d.success)throw new Error(d.error||"Wallet unavailable");
-        balanceNode.textContent=Number(d.balance||0).toLocaleString()+" SC";
+        balanceNode.textContent=Number(d.balance||0).toLocaleString()+" Dots";
       }catch(_){balanceNode.textContent="Unavailable"; }
     }
     async function startCheckout(planId){
@@ -274,7 +291,7 @@
         localStorage.removeItem("sho1re1_plan_purchase_pending_v1");
         show("Success. "+(plans[planId]?.name||"Your plan")+" is active. "+Number(d.coinsSpent||cost).toLocaleString()+" Dots used.");
         const balanceNode=document.getElementById("pro-coin-balance");
-        if(balanceNode)balanceNode.textContent=Number(d.balance||0).toLocaleString()+" SC";
+        if(balanceNode)balanceNode.textContent=Number(d.balance||0).toLocaleString()+" Dots";
         await loadSubscription();
         await loadCoinBalance();
       }catch(e){show(e.message||"Dot purchase failed. Please try again.");}
