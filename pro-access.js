@@ -7,6 +7,7 @@
   const CACHE_MS = 10000;
   let cached = null;
   let cachedPlanId = null;
+  let cachedFeatures = [];
   let cachedIdentity = null;
   let checkedAt = 0;
   let pending = null;
@@ -40,9 +41,10 @@
     return user && user.email ? String(user.sub || user.email).trim().toLowerCase() : null;
   }
 
-  function publish(active, planId, identity) {
+  function publish(active, planId, identity, features) {
     cached = active === true;
     cachedPlanId = cached ? (typeof planId === "string" ? planId : null) : null;
+    cachedFeatures = cached && Array.isArray(features) ? features.map(String) : [];
     cachedIdentity = identity || null;
     checkedAt = Date.now();
     listeners.forEach(function (fn) { try { fn(cached); } catch (_) {} });
@@ -111,9 +113,9 @@
       if (!latestUser || String(latestUser.email || "").trim().toLowerCase() !== requestedEmail || latestIdentity !== requestedIdentity) {
         return publish(false, null, null);
       }
-      return publish(result && result.success === true && result.active === true, result && result.planId, requestIdentityKey);
+      return publish(result && result.success === true && result.active === true, result && result.planId, requestIdentityKey, result && result.features);
     }).catch(function () {
-      return publish(false, null, requestIdentityKey);
+      return publish(false, null, requestIdentityKey, []);
     }).finally(function () {
       if (pendingIdentity === requestIdentityKey) {
         pending = null;
@@ -138,7 +140,9 @@
     refresh: function () { return check(true); },
     onChange: onChange,
     getCached: function () { return cached === true && cachedIdentity === currentIdentity(); },
-    getPlanId: function () { return cachedIdentity === currentIdentity() ? cachedPlanId : null; }
+    getPlanId: function () { return cachedIdentity === currentIdentity() ? cachedPlanId : null; },
+    hasFeature: function (feature) { return cached === true && cachedIdentity === currentIdentity() && cachedFeatures.includes(String(feature)); },
+    getFeatures: function () { return cached === true && cachedIdentity === currentIdentity() ? cachedFeatures.slice() : []; }
   };
 
   // All feature modules receive the same result when identity or credentials change.
