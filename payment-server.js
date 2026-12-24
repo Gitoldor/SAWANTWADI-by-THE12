@@ -10,10 +10,10 @@ const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || "89011073863-98b4vrionc
 const APP_ORIGIN = process.env.APP_ORIGIN || "https://sawantwadi-by-the12.pages.dev";
 
 const PLANS = Object.freeze({
-  PRO_7D:       { amount: 5,  days: 7,  label: "PRO" },
-  MAX_30D:      { amount: 20, days: 30, label: "MAX" },
-  BUSINESS_PRO: { amount: 10, days: 7,  label: "BUSINESS PRO" },
-  BUSINESS_MAX: { amount: 30, days: 30, label: "BUSINESS MAX" }
+  PRO_7D:       { coins: 50,  days: 7,  label: "PRO" },
+  MAX_30D:      { coins: 200, days: 30, label: "MAX" },
+  BUSINESS_PRO: { coins: 100, days: 7,  label: "BUSINESS PRO" },
+  BUSINESS_MAX: { coins: 300, days: 30, label: "BUSINESS MAX" }
 });
 
 const GARAGE_CARS = Object.freeze({
@@ -145,6 +145,8 @@ async function ensureSchema() {
     const legacyOrders = await queryD1("SELECT name FROM sqlite_master WHERE type='table' AND name='sho1re1_coin_orders' LIMIT 1");
     if (legacyOrders.length) await queryD1("INSERT OR IGNORE INTO orders (order_id,email,pack_id,coins,amount,issued_at,status,credited) SELECT order_id,email,pack_id,coins,amount,issued_at,status,CASE WHEN status='paid' THEN 1 ELSE 0 END FROM sho1re1_coin_orders");
     await queryD1("CREATE INDEX IF NOT EXISTS orders_email_issued ON orders(email,issued_at DESC)");
+    await queryD1("CREATE TABLE IF NOT EXISTS coin_plan_purchases (purchase_id TEXT PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE, plan_id TEXT NOT NULL, coins INTEGER NOT NULL, days INTEGER NOT NULL, created_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending')");
+    await queryD1("CREATE INDEX IF NOT EXISTS coin_plan_purchases_email_created ON coin_plan_purchases(email,created_at DESC)");
     await queryD1("DROP TABLE IF EXISTS daily_open_claims");
     await queryD1("CREATE TABLE IF NOT EXISTS coin_withdrawals (withdrawal_id TEXT PRIMARY KEY, code_hash TEXT NOT NULL UNIQUE, email TEXT NOT NULL COLLATE NOCASE, coins INTEGER NOT NULL CHECK(coins>0), created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending', claimed_at INTEGER, claim_id TEXT)");
     await queryD1("CREATE INDEX IF NOT EXISTS coin_withdrawals_email_created ON coin_withdrawals(email,created_at DESC)");
@@ -254,7 +256,7 @@ const server = http.createServer(async (req, res) => {
         { sql: "UPDATE coin_withdrawals SET status='expired' WHERE email=? COLLATE NOCASE AND status='pending' AND expires_at<=?", params: [identity.email,now] }
       ]);
       const rows = await queryD1("SELECT amount AS balance FROM balance WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
-      const transactions = await queryD1("SELECT delta,kind,note,created_at FROM (SELECT coins AS delta,'topup' AS kind,('S-Coins top-up · ' || pack_id) AS note,CAST(issued_at / 1000 AS INTEGER) AS created_at FROM orders WHERE email=? COLLATE NOCASE AND status='paid' UNION ALL SELECT -coins AS delta,'withdrawal' AS kind,'External redeem link created' AS note,created_at FROM coin_withdrawals WHERE email=? COLLATE NOCASE AND status IN ('pending','claimed','expired') UNION ALL SELECT coins AS delta,'withdrawal_refund' AS kind,'Expired redeem link refunded' AS note,expires_at AS created_at FROM coin_withdrawals WHERE email=? COLLATE NOCASE AND status='expired' UNION ALL SELECT -amount AS delta,'garage' AS kind,('Drive garage · ' || vehicle_id || ' · ' || action) AS note,CAST(issued_at / 1000 AS INTEGER) AS created_at FROM sho1re1_garage_orders WHERE email=? COLLATE NOCASE AND status='paid') ORDER BY created_at DESC LIMIT 30", [identity.email, identity.email, identity.email, identity.email]);
+      const transactions = await queryD1("SELECT delta,kind,note,created_at FROM (SELECT coins AS delta,'topup' AS kind,('S-Coins top-up · ' || pack_id) AS note,CAST(issued_at / 1000 AS INTEGER) AS created_at FROM orders WHERE email=? COLLATE NOCASE AND status='paid' UNION ALL SELECT -coins AS delta,'withdrawal' AS kind,'External redeem link created' AS note,created_at FROM coin_withdrawals WHERE email=? COLLATE NOCASE AND status IN ('pending','claimed','expired') UNION ALL SELECT coins AS delta,'withdrawal_refund' AS kind,'Expired redeem link refunded' AS note,expires_at AS created_at FROM coin_withdrawals WHERE email=? COLLATE NOCASE AND status='expired' UNION ALL SELECT -amount AS delta,'garage' AS kind,('Drive garage · ' || vehicle_id || ' · ' || action) AS note,CAST(issued_at / 1000 AS INTEGER) AS created_at FROM sho1re1_garage_orders WHERE email=? COLLATE NOCASE AND status='paid' UNION ALL SELECT -coins AS delta,'plan' AS kind,('Membership · ' || plan_id) AS note,created_at FROM coin_plan_purchases WHERE email=? COLLATE NOCASE AND status='paid') ORDER BY created_at DESC LIMIT 30", [identity.email, identity.email, identity.email, identity.email, identity.email]);
       return send(res, 200, { success: true, email: identity.email, balance: Number(rows[0]?.balance) || 0, transactions: transactions.map(row => ({ delta: Number(row.delta), kind: row.kind, note: row.note, createdAt: Number(row.created_at) })), topupsEnabled: process.env.COIN_TOPUPS_ENABLED === "true" && gatewayConfigured() });
     }
 
@@ -404,7 +406,38 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { success: true, status: "paid", vehicleId: data.vehicleId, maintenanceUntil: until });
     }
 
+    if (req.method === "POST" && url.pathname === "/api/plans/purchase") {
+      const body = await readBody(req), identity = await verifyGarageIdentity(body);
+      const planId = String(body.planId || ""), plan = PLANS[planId];
+      const purchaseId = String(body.purchaseId || "");
+      if (!plan) return send(res, 400, { success: false, error: "Choose a valid membership plan." });
+      if (!/^[A-Za-z0-9_-]{16,80}$/.test(purchaseId)) return send(res, 400, { success: false, error: "A valid purchase reference is required." });
+      await ensureGoogleUser(identity);
+      const previous = await queryD1("SELECT plan_id,coins,status FROM coin_plan_purchases WHERE purchase_id=? AND email=? COLLATE NOCASE LIMIT 1", [purchaseId,identity.email]);
+      if (previous[0]?.status === "paid") {
+        const wallet = await queryD1("SELECT amount AS balance FROM balance WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
+        const current = await queryD1("SELECT expires_at FROM users WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
+        return send(res, 200, { success: true, repeated: true, planId: previous[0].plan_id, coinsSpent: Number(previous[0].coins), balance: Number(wallet[0]?.balance)||0, expiresAt: current[0]?.expires_at ? new Date(Number(current[0].expires_at)*1000).toISOString() : null });
+      }
+      const now = Math.floor(Date.now()/1000);
+      await queryD1Batch([
+        { sql: "INSERT OR IGNORE INTO coin_plan_purchases (purchase_id,email,plan_id,coins,days,created_at,status) SELECT ?,?,?,?,?,?,'pending' WHERE EXISTS (SELECT 1 FROM balance WHERE email=? COLLATE NOCASE AND amount>=?)", params: [purchaseId,identity.email,planId,plan.coins,plan.days,now,identity.email,plan.coins] },
+        { sql: "UPDATE balance SET amount=amount-(SELECT coins FROM coin_plan_purchases WHERE purchase_id=? AND email=? COLLATE NOCASE AND status='pending') WHERE email=? COLLATE NOCASE AND amount>=(SELECT coins FROM coin_plan_purchases WHERE purchase_id=? AND email=? COLLATE NOCASE AND status='pending') AND EXISTS (SELECT 1 FROM coin_plan_purchases WHERE purchase_id=? AND email=? COLLATE NOCASE AND status='pending')", params: [purchaseId,identity.email,identity.email,purchaseId,identity.email,purchaseId,identity.email] },
+        { sql: "UPDATE coin_plan_purchases SET status='paid' WHERE purchase_id=? AND email=? COLLATE NOCASE AND status='pending'", params: [purchaseId,identity.email] },
+        { sql: "UPDATE users SET plan=?,enabled=1,updated_at=?,last_seen_at=?,expires_at=MAX(?,COALESCE(expires_at,0))+?,logger=? WHERE email=? COLLATE NOCASE AND EXISTS (SELECT 1 FROM coin_plan_purchases WHERE purchase_id=? AND email=? COLLATE NOCASE AND status='paid')", params: [planId,now,now,now,plan.days*86400,identity.sub,identity.email,purchaseId,identity.email] }
+      ]);
+      const purchase = await queryD1("SELECT plan_id,coins,status FROM coin_plan_purchases WHERE purchase_id=? AND email=? COLLATE NOCASE LIMIT 1", [purchaseId,identity.email]);
+      if (!purchase.length || purchase[0].status !== "paid") {
+        const wallet = await queryD1("SELECT amount AS balance FROM balance WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
+        return send(res, 409, { success: false, error: "Not enough S-Coins. You need " + Math.max(0,plan.coins-(Number(wallet[0]?.balance)||0)) + " more.", requiredCoins: plan.coins, balance: Number(wallet[0]?.balance)||0 });
+      }
+      const wallet = await queryD1("SELECT amount AS balance FROM balance WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
+      const current = await queryD1("SELECT expires_at FROM users WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
+      return send(res, 200, { success: true, planId, coinsSpent: plan.coins, balance: Number(wallet[0]?.balance)||0, expiresAt: current[0]?.expires_at ? new Date(Number(current[0].expires_at)*1000).toISOString() : null });
+    }
+
     if (req.method === "POST" && url.pathname === "/api/orders") {
+      return send(res, 410, { success: false, error: "Membership plans are purchased with S-Coins only. Add coins to your wallet first." });
       const body = await readBody(req), identity = await verifyGarageIdentity(body), planId = String(body.planId || ""), plan = PLANS[planId];
       if (!plan) return send(res, 400, { success: false, error: "Unknown plan" });
       await ensureGoogleUser(identity);
