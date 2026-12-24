@@ -1419,6 +1419,9 @@ function start(){
     `;
 
 
+    // Tapping anywhere inside the open drawer dismisses it.
+    drawer.addEventListener("click",close,{once:true});
+
     /* =========================
        DATE
     ========================= */
