@@ -605,7 +605,7 @@ const server = http.createServer(async (req, res) => {
         if (!guestRow[0]?.results?.length) return send(res, 401, { success: false, active: false, error: "Guest session no longer exists" });
         const now = Math.floor(Date.now() / 1000);
         await queryD1("UPDATE users SET last_seen_at=?,updated_at=? WHERE guest_code=? AND identity_type='guest'", [now, now, identity.guestCode]);
-        return send(res, 200, { success: true, active: false, planId: null, personalActive: false, businessActive: false, identityType: "guest" });
+        return send(res, 200, { success: true, active: false, planId: null, expiresAt: null, email: null, personalActive: false, businessActive: false, identityType: "guest" });
       }
       await queryD1("UPDATE users SET plan=COALESCE(plan,'PRO_7D'), expires_at=COALESCE(expires_at, ?) WHERE enabled=1 AND plan='PRO_7D' AND expires_at IS NULL", [Math.floor(Date.now() / 1000) + 7 * 86400]);
       const result = await queryD1(
@@ -620,7 +620,7 @@ const server = http.createServer(async (req, res) => {
       const active = Number(row.enabled) === 1 && Number(expiry) > now;
       const businessActive = active && String(plan || "").startsWith("BUSINESS_");
       const personalActive = active && !businessActive;
-      return send(res, 200, { success: true, active, planId: active ? (plan || "PRO_7D") : null, personalActive, businessActive });
+      return send(res, 200, { success: true, active, planId: active ? (plan || "PRO_7D") : null, expiresAt: expiry ? new Date(Number(expiry) * 1000).toISOString() : null, email: identity.email, personalActive, businessActive });
     } catch (error) {
       console.error("PRO badge status check failed", error?.message || "Unknown error");
       return send(res, 500, { success: false, active: false, error: "Unable to check PRO status" });
