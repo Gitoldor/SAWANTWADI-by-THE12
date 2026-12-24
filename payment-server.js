@@ -449,6 +449,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { success: true, order: { orderId, planId, baseAmount: plan.amount, payableAmount, checkoutUrl: String(d.checkout_url || ""), qrUrl: String(d.qr_url || ""), upiIntent: String(d.upi_intent || ""), continuationToken, expiresAt: d.expires_at_ist || null } });
     }
     if (req.method === "POST" && url.pathname === "/api/verify") {
+      return send(res, 410, { success: false, error: "Membership plans are purchased with S-Coins only." });
       const body = await readBody(req), orderId = String(body.orderId || "");
       if (!orderId || orderId.length > 100) return send(res, 400, { success: false, error: "Order ID required" });
       const data = verifyContinuation(body.continuationToken, orderId), verified = await authoritativeVerify(orderId);
