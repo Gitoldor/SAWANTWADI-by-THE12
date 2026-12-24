@@ -1,10 +1,14 @@
 (function () {
   "use strict";
   const API = "https://sawantwadi-read-api.onrender.com";
+  const BATCH_SIZE = 8;
+  const SKELETON_COUNT = 6;
   const root = document.getElementById("studio-posts");
   const account = document.getElementById("studio-account");
   const count = document.getElementById("studio-count");
   let requestId = 0;
+  let ownedPosts = [];
+  let nextIndex = 0;
 
   function savedUser() {
     try {
@@ -32,15 +36,31 @@
     count.textContent = "";
   }
 
+  function showSkeletons() {
+    root.replaceChildren();
+    for (let i = 0; i < SKELETON_COUNT; i++) {
+      const card = document.createElement("div");
+      card.className = "skeleton-card";
+      const image = document.createElement("div");
+      image.className = "skeleton-block skeleton-image";
+      const line = document.createElement("div");
+      line.className = "skeleton-block skeleton-line";
+      const shortLine = document.createElement("div");
+      shortLine.className = "skeleton-block skeleton-line short";
+      card.append(image, line, shortLine);
+      root.appendChild(card);
+    }
+  }
+
   function postKind(post) {
-    const kind = String(post.content_kind || post.kind || post.type || "").toLowerCase();
+    const kind = String(post.content_kind || post.contentKind || post.kind || post.type || "").toLowerCase();
     if (kind.includes("reel")) return "Reel";
     if (kind.includes("long")) return "Long form";
     if (kind.includes("place")) return "Place";
     return "Post";
   }
 
-  function safeImage(value) {
+  function safeUrl(value) {
     const raw = String(value || "").trim();
     if (!raw) return "";
     try {
@@ -49,78 +69,115 @@
     } catch (_) { return ""; }
   }
 
+  function createCard(post) {
+    const card = document.createElement("a");
+    card.className = "post-card";
+    const target = safeUrl(post.link);
+    card.href = target || "#";
+    if (target) {
+      card.target = "_blank";
+      card.rel = "noopener noreferrer";
+    } else {
+      card.setAttribute("aria-disabled", "true");
+      card.addEventListener("click", event => event.preventDefault());
+    }
+
+    const wrap = document.createElement("div");
+    wrap.className = "post-image-wrap";
+    const imageUrl = safeUrl(post.image);
+    if (imageUrl) {
+      wrap.classList.add("is-loading");
+      const image = document.createElement("img");
+      image.className = "post-image";
+      image.loading = "lazy";
+      image.decoding = "async";
+      image.alt = String(post.title || "Post");
+      image.onload = function () {
+        image.classList.add("is-ready");
+        wrap.classList.remove("is-loading");
+      };
+      image.onerror = function () {
+        image.remove();
+        wrap.classList.remove("is-loading");
+      };
+      image.src = imageUrl;
+      if (image.complete && image.naturalWidth) {
+        image.classList.add("is-ready");
+        wrap.classList.remove("is-loading");
+      }
+      wrap.appendChild(image);
+    }
+    const kind = document.createElement("span");
+    kind.className = "post-kind";
+    kind.textContent = postKind(post);
+    wrap.appendChild(kind);
+
+    const title = document.createElement("span");
+    title.className = "post-title";
+    title.textContent = String(post.title || "Untitled");
+    card.append(wrap, title);
+    return card;
+  }
+
+  function appendBatch() {
+    const end = Math.min(nextIndex + BATCH_SIZE, ownedPosts.length);
+    const fragment = document.createDocumentFragment();
+    for (; nextIndex < end; nextIndex++) {
+      fragment.appendChild(createCard(ownedPosts[nextIndex]));
+    }
+    const oldMore = root.querySelector(".load-more-wrap");
+    if (oldMore) oldMore.remove();
+    root.appendChild(fragment);
+
+    if (nextIndex < ownedPosts.length) {
+      const wrap = document.createElement("div");
+      wrap.className = "load-more-wrap";
+      const button = document.createElement("button");
+      button.className = "load-more";
+      button.type = "button";
+      button.textContent = "Load more";
+      button.addEventListener("click", function () {
+        button.disabled = true;
+        button.textContent = "Loading…";
+        appendBatch();
+      }, { once: true });
+      wrap.appendChild(button);
+      root.appendChild(wrap);
+    }
+  }
+
   function render(posts, email) {
-    const owned = posts.filter(post =>
+    ownedPosts = posts.filter(post =>
       String(post.email || "").trim().toLowerCase() === email
     );
-    owned.sort((a, b) => {
+    ownedPosts.sort((a, b) => {
       const da = Date.parse(a.createdOn || a.created_at || 0) || 0;
       const db = Date.parse(b.createdOn || b.created_at || 0) || 0;
       return db - da;
     });
     root.replaceChildren();
-    count.textContent = String(owned.length);
-    if (!owned.length) {
+    nextIndex = 0;
+    count.textContent = String(ownedPosts.length);
+    if (!ownedPosts.length) {
       state("No posts yet", "Posts published with this Google account will appear here.");
       return;
     }
-    owned.forEach(post => {
-      const card = document.createElement("a");
-      card.className = "post-card";
-      const link = String(post.link || "").trim();
-      let target = "";
-      try {
-        const parsed = new URL(link, location.href);
-        if (parsed.protocol === "https:" || parsed.protocol === "http:") target = parsed.href;
-      } catch (_) {}
-      card.href = target || "#";
-      if (target) {
-        card.target = "_blank";
-        card.rel = "noopener noreferrer";
-      } else {
-        card.setAttribute("aria-disabled", "true");
-        card.addEventListener("click", event => event.preventDefault());
-      }
-
-      const wrap = document.createElement("div");
-      wrap.className = "post-image-wrap";
-      const imageUrl = safeImage(post.image);
-      if (imageUrl) {
-        const image = document.createElement("img");
-        image.className = "post-image";
-        image.loading = "lazy";
-        image.decoding = "async";
-        image.alt = String(post.title || "Post");
-        image.src = imageUrl;
-        wrap.appendChild(image);
-      }
-      const kind = document.createElement("span");
-      kind.className = "post-kind";
-      kind.textContent = postKind(post);
-      wrap.appendChild(kind);
-      const title = document.createElement("span");
-      title.className = "post-title";
-      title.textContent = String(post.title || "Untitled");
-      card.append(wrap, title);
-      root.appendChild(card);
-    });
+    appendBatch();
   }
 
   async function load() {
     const user = savedUser();
     const email = String(user && user.email || "").trim().toLowerCase();
+    const thisRequest = ++requestId;
+    ownedPosts = [];
+    nextIndex = 0;
     if (!email) {
       account.textContent = "No saved Google account";
       state("Sign in first", "Sign in to Sho1re1 with Google, then reopen Studio.");
       return;
     }
     account.textContent = email;
-    const thisRequest = ++requestId;
-    root.replaceChildren();
-    const loading = document.createElement("div");
-    loading.className = "state";
-    loading.textContent = "Loading your posts…";
-    root.appendChild(loading);
+    showSkeletons();
     try {
       const response = await fetch(API + "/posts-by-email?email=" + encodeURIComponent(email), {
         method: "GET",
@@ -157,9 +214,7 @@
       return;
     }
     load();
-    if (window.Sho1re1Auth.onChange) {
-      window.Sho1re1Auth.onChange(function () { load(); });
-    }
+    if (window.Sho1re1Auth.onChange) window.Sho1re1Auth.onChange(load);
     window.addEventListener("sho1re1:authchange", load);
   }
 
