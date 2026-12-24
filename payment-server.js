@@ -618,12 +618,6 @@ const server = http.createServer(async (req, res) => {
         await queryD1("UPDATE users SET enabled=0,updated_at=? WHERE email=? COLLATE NOCASE", [now, email]);
       }
       await applyDueMonthlyDots(email,now);
-      const weeklyRows = await queryD1(
-        "SELECT s.package_id,s.status,s.expires_at,s.next_credit_at,p.dots_per_week " +
-        "FROM dots_weekly_subscriptions s LEFT JOIN dots_weekly_packages p ON p.package_id=s.package_id " +
-        "WHERE s.email=? COLLATE NOCASE LIMIT 1",
-        [email]
-      );
       return send(res, 200, { success: true, email, subscriptions });
     }
     return send(res, 404, { success: false, error: "Not found" });
