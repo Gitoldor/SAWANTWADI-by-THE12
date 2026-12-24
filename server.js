@@ -76,7 +76,7 @@ function verifyGuestSession(token) {
   if (actual.length !== expected.length || !crypto.timingSafeEqual(actual, expected)) return null;
   try {
     const payload = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));
-    if (payload.typ !== "sho1re1-guest-session" || !/^\\d{6}$/.test(String(payload.guestCode || "")) || Number(payload.exp) * 1000 <= Date.now()) return null;
+    if (payload.typ !== "sho1re1-guest-session" || !/^\d{6}$/.test(String(payload.guestCode || "")) || Number(payload.exp) * 1000 <= Date.now()) return null;
     return { guestCode: String(payload.guestCode), exp: Number(payload.exp) };
   } catch (_) { return null; }
 }
@@ -121,7 +121,7 @@ async function registerGoogleIdentity(email, guestCode) {
   await ensureAppUsersTable();
   const now = Math.floor(Date.now() / 1000);
 
-  if (/^\\d{6}$/.test(String(guestCode || ""))) {
+  if (/^\d{6}$/.test(String(guestCode || ""))) {
     const existingEmail = await queryD1(
       "SELECT id FROM app_users WHERE email = ? COLLATE NOCASE LIMIT 1",
       [normalizedEmail]
@@ -219,13 +219,9 @@ const server = http.createServer(async (req, res) => {
       const now = Math.floor(Date.now() / 1000);
       for (let attempt = 0; attempt < 20; attempt += 1) {
         const guestCode = String(crypto.randomInt(0, 1000000)).padStart(6, "0");
-        await queryD1(
-          "INSERT OR IGNORE INTO app_users (id,email,guest_code,identity_type,created_at,updated_at,last_seen_at) VALUES (?,NULL,?,'guest',?,?,?)",
-          [crypto.randomUUID(), guestCode, now, now, now]
-        );
         const inserted = await queryD1(
-          "SELECT id FROM app_users WHERE guest_code = ? AND identity_type = 'guest' LIMIT 1",
-          [guestCode]
+          "INSERT OR IGNORE INTO app_users (id,email,guest_code,identity_type,created_at,updated_at,last_seen_at) VALUES (?,NULL,?,'guest',?,?,?) RETURNING id",
+          [crypto.randomUUID(), guestCode, now, now, now]
         );
         if (inserted[0]?.results?.length) {
           const guestSessionToken = createGuestSession(guestCode);
