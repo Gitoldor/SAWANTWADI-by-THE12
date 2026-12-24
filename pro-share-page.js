@@ -29,6 +29,10 @@
           MAX_30D: "MAX",
           BUSINESS_PRO: "BUSINESS PRO",
           BUSINESS_MAX: "BUSINESS MAX",
+          DOTS_109_PRO: "DOTS STARTER",
+          DOTS_124_PRO: "DOTS PLUS",
+          DOTS_159_PRO_PLUS: "DOTS MAX PLUS",
+          DOTS_199_MAX: "DOTS ULTRA",
         };
         const tier = tierNames[profile.planId] || "PRO";
         $("tierTitle").textContent = tier;
