@@ -8,7 +8,8 @@ if(!hasAccess&&!setupPending){box.hidden=true;copy.textContent="";if(cancel)canc
 const date=expiry?new Date(expiry*1000).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"}):"awaiting first payment";
 const name=String(item.packageId||"").replace("dots_","").toUpperCase();
 box.hidden=false;
-if(setupPending)copy.textContent="Weekly AutoPay setup: "+name+". Approve the mandate in your UPI app. Dots will be added to your main balance after the first successful weekly charge.";
+if(status==="authenticated")copy.textContent="Your weekly AutoPay mandate is approved. Waiting for the first successful weekly charge before adding Dots to your main balance.";
+else if(setupPending)copy.textContent="Weekly AutoPay setup: "+name+". Approve the mandate in your UPI app. Dots will be added to your main balance after the first successful weekly charge.";
 else if(item.cancelAtCycleEnd)copy.textContent="Weekly AutoPay cancellation is scheduled. Your "+Number(item.dotsPerWeek||0).toLocaleString()+" Dots package stays active until "+date+". No further weekly charges are planned.";
 else if(status==="halted"||status==="pending")copy.textContent="Your "+name+" package is active until "+date+". The payment provider needs a successful renewal to continue refills.";
 else copy.textContent="Active weekly package: "+name+" · "+Number(item.dotsPerWeek||0).toLocaleString()+" Dots after each successful weekly charge. Access until "+date+"."+(item.autoRenew?" Weekly AutoPay is ON.":"");
