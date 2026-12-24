@@ -223,8 +223,6 @@ async function ensureSchema() {
         ["plan:"+purchase.purchase_id,purchase.email,"membership",-Number(purchase.coins),"Membership · "+purchase.plan_id,Number(purchase.created_at)]);
     }
     await queryD1("DROP TABLE IF EXISTS dots_monthly_credit_ledger");
-    await queryD1("DROP TABLE IF EXISTS dots_weekly_subscriptions");
-    await queryD1("DROP TABLE IF EXISTS dots_weekly_packages");
     await queryD1("DROP TABLE IF EXISTS coin_plan_purchases");
     await queryD1("DROP TABLE IF EXISTS sho1re1_coin_ledger");
     await queryD1("DROP TABLE IF EXISTS sho1re1_coin_orders");
