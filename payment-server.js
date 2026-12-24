@@ -457,6 +457,14 @@ const server = http.createServer(async (req, res) => {
       const activation = await activatePaidOrder(data, verified);
       return send(res, 200, { success: true, status: "paid", activation });
     }
+    if (req.method === "POST" && url.pathname === "/api/plans/cancel") {
+      const body = await readBody(req), identity = await verifyGarageIdentity(body);
+      const now = Math.floor(Date.now()/1000);
+      const rows = await queryD1("SELECT plan,enabled FROM users WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
+      if (!rows.length) return send(res, 404, { success: false, error: "Your account was not found." });
+      await queryD1("UPDATE users SET plan=NULL,enabled=0,expires_at=NULL,updated_at=?,last_seen_at=? WHERE email=? COLLATE NOCASE", [now,now,identity.email]);
+      return send(res, 200, { success: true, plan: "BASE", cancelled: true });
+    }
     if (req.method === "POST" && url.pathname === "/api/subscription") {
       const body = await readBody(req);
       let identity = body.credential ? await verifyGoogleCredential(body.credential) : await verifyGarageIdentity(body);
