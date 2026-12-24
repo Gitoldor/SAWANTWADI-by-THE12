@@ -522,7 +522,7 @@ const server = http.createServer(async (req, res) => {
           "SELECT post_id,created_at FROM max_saved_posts WHERE email = ? COLLATE NOCASE ORDER BY created_at DESC",
           [identity.email]
         );
-        return send(res, 200, { success: true, maxActive: true, plan: String(membership.plan || (cloudSavePass ? "DOTS_159_PRO_PLUS" : "MAX_30D")).trim().toUpperCase(), saved: result[0]?.results || [] });
+        return send(res, 200, { success: true, maxActive: true, plan: String(membership.plan || (cloudSavePass ? "DOTS_159_CREATOR" : "MAX_30D")).trim().toUpperCase(), saved: result[0]?.results || [] });
       }
 
       const postId = typeof body.postId === "string" ? body.postId.trim() : "";
@@ -642,7 +642,7 @@ const server = http.createServer(async (req, res) => {
       const active = membershipActive || dotsActive;
       const businessActive = membershipActive && String(plan || "").startsWith("BUSINESS_");
       const personalActive = active && !businessActive;
-      const dotPlanIds = { dots_109: "DOTS_109_PRO", dots_124: "DOTS_124_PRO", dots_159: "DOTS_159_PRO_PLUS", dots_199: "DOTS_199_MAX" };
+      const dotPlanIds = { dots_109: "DOTS_109_PRO", dots_124: "DOTS_124_PRO", dots_159: "DOTS_159_CREATOR", dots_199: "DOTS_199_MAX" };
       const effectivePlanId = membershipActive && String(plan || "").includes("MAX") ? plan : (dotsActive ? dotPlanIds[dotRow.package_id] : (membershipActive ? (plan || "PRO_7D") : null));
       const effectiveExpiry = dotsActive && (!membershipActive || effectivePlanId === dotPlanIds[dotRow.package_id]) ? Number(dotRow.expires_at) : Number(expiry || 0);
       return send(res, 200, {
