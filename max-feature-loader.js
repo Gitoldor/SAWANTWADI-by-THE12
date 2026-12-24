@@ -60,7 +60,7 @@
     if (window.Sho1re1MarkerCustomizer) return Promise.resolve(true);
     if (markerCustomizerPromise) return markerCustomizerPromise;
 
-    markerCustomizerPromise = addScript('./marker-customizer.js?v=20261204maxlazy1')
+    markerCustomizerPromise = addScript('./marker-customizer.js?v=20261225weeklydots1')
       .then(() => {
         if (window.Sho1re1MyLocation && window.Sho1re1MyLocation.refreshMarker) {
           window.Sho1re1MyLocation.refreshMarker();
