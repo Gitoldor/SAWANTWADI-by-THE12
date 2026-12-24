@@ -27,6 +27,12 @@
     return loading;
   }
 
+  // notification.js exposes its opener only after the async data load.
+  // Listen for the actual open event so sharing is initialized reliably.
+  document.addEventListener('sho1re1:notifications-open', () => {
+    loadNotificationShare().catch(() => {});
+  });
+
   const openNotifications = window.Sho1re1OpenNotifications;
   if (typeof openNotifications === 'function') {
     window.Sho1re1OpenNotifications = function (...args) {
