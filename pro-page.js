@@ -253,12 +253,12 @@
     async function startCheckout(planId){
       if(busy)return;
       const u=readUser();
-      if(!u||!u.email||!u.sub){show("Sign in with Google to purchase a plan using S-Coins.");return;}
+      if(!u||!u.email||!u.sub){show("Sign in with Google to purchase a plan using Dots.");return;}
       const costs={PRO_7D:50,MAX_30D:200,BUSINESS_PRO:100,BUSINESS_MAX:300};
       const cost=costs[planId];
       if(!cost){show("This membership plan is unavailable.");return;}
       setBusy(true);
-      show("Checking your S-Coin balance…");
+      show("Checking your Dot balance…");
       try{
         let sessionToken=window.Sho1re1Auth&&window.Sho1re1Auth.getSessionToken?window.Sho1re1Auth.getSessionToken():"";
         if(!sessionToken&&window.Sho1re1Auth&&typeof window.Sho1re1Auth.ensureSessionToken==="function")sessionToken=await window.Sho1re1Auth.ensureSessionToken();
@@ -267,17 +267,17 @@
         try{pendingPurchase=JSON.parse(localStorage.getItem("sho1re1_plan_purchase_pending_v1")||"null");}catch(_){}
         const purchaseId=pendingPurchase&&pendingPurchase.planId===planId&&pendingPurchase.purchaseId?pendingPurchase.purchaseId:(window.crypto&&crypto.randomUUID?crypto.randomUUID():("sc"+Date.now().toString(36)+Math.random().toString(36).slice(2,18)));
         localStorage.setItem("sho1re1_plan_purchase_pending_v1",JSON.stringify({planId,purchaseId}));
-        show("Purchasing with "+cost.toLocaleString()+" S-Coins…");
+        show("Purchasing with "+cost.toLocaleString()+" Dots…");
         const r=await fetch(API+"/api/plans/purchase",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({planId,purchaseId,email:u.email,sub:u.sub,name:u.googleName||u.displayName||u.email.split("@")[0],sessionToken}),cache:"no-store"});
         const d=await r.json();
         if(!r.ok||!d.success)throw new Error(d.error||"Plan purchase could not be completed.");
         localStorage.removeItem("sho1re1_plan_purchase_pending_v1");
-        show("Success. "+(plans[planId]?.name||"Your plan")+" is active. "+Number(d.coinsSpent||cost).toLocaleString()+" S-Coins used.");
+        show("Success. "+(plans[planId]?.name||"Your plan")+" is active. "+Number(d.coinsSpent||cost).toLocaleString()+" Dots used.");
         const balanceNode=document.getElementById("pro-coin-balance");
         if(balanceNode)balanceNode.textContent=Number(d.balance||0).toLocaleString()+" SC";
         await loadSubscription();
         await loadCoinBalance();
-      }catch(e){show(e.message||"S-Coin purchase failed. Please try again.");}
+      }catch(e){show(e.message||"Dot purchase failed. Please try again.");}
       finally{setBusy(false);}
     }
     document.querySelectorAll("[data-plan]").forEach(b=>b.addEventListener("click",()=>startCheckout(b.dataset.plan)));
