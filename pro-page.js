@@ -87,19 +87,44 @@
           if(!fallbackCredential)throw sessionError;
         }
         const credential=token();
-        const r=await fetch(API+"/api/subscription",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({email:u.email,logger:u.sub,sub:u.sub,sessionToken:sessionToken||undefined,credential:credential||undefined}),cache:"no-store"});
-        const d=await r.json();
+        const requestBody={email:u.email,logger:u.sub,sub:u.sub,sessionToken:sessionToken||undefined,credential:credential||undefined};
+        let r=await fetch(API+"/api/subscription",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(requestBody),cache:"no-store"});
+        let d=await r.json().catch(()=>({}));
         if(version!==authVersion)return;
-        if(!r.ok&&(r.status===401||r.status===403)){
-          membershipView("Google sign-in needs refreshing","Your saved profile is still here, but Google needs to issue a fresh secure credential. Tap the button below once.",false,false);
-          googleRecovery.hidden=false;
-          if(!renderingGoogle&&window.Sho1re1Auth&&typeof window.Sho1re1Auth.renderButton==="function"){
-            renderingGoogle=true;
-            window.Sho1re1Auth.renderButton(googleButton);
+
+        // The payment service may still be rolling out the users-table update.
+        // Read the same membership directly from the main app API as a safe fallback.
+        if(!r.ok||!d.success||!Array.isArray(d.subscriptions)){
+          const fallback=await fetch("https://sawantwadi-read-api.onrender.com/pro-status",{
+            method:"POST",
+            headers:{"Content-Type":"application/json","Accept":"application/json"},
+            body:JSON.stringify(requestBody),
+            cache:"no-store"
+          });
+          const status=await fallback.json().catch(()=>({}));
+          if(fallback.ok&&status.success===true){
+            d={
+              success:true,
+              email:status.email||u.email,
+              subscriptions:status.active?[{
+                family:status.businessActive?"BUSINESS":"PERSONAL",
+                planId:status.planId||"PRO_7D",
+                expiresAt:status.expiresAt||null
+              }]:[]
+            };
+            r=fallback;
+          }else if((r.status===401||r.status===403||fallback.status===401||fallback.status===403)){
+            membershipView("Google sign-in needs refreshing","Your saved profile is still here, but Google needs to issue a fresh secure credential. Tap the button below once.",false,false);
+            googleRecovery.hidden=false;
+            if(!renderingGoogle&&window.Sho1re1Auth&&typeof window.Sho1re1Auth.renderButton==="function"){
+              renderingGoogle=true;
+              window.Sho1re1Auth.renderButton(googleButton);
+            }
+            return;
+          }else{
+            throw new Error(status.error||d.error||"Could not read your membership from the database.");
           }
-          return;
         }
-        if(!r.ok||!d.success||!Array.isArray(d.subscriptions))throw new Error(d.error||"Could not read your membership from the database.");
         const live=d.subscriptions;
         if(live.length){
           const labels={PRO_7D:"PRO",MAX_30D:"MAX",BUSINESS_PRO:"BUSINESS PRO",BUSINESS_MAX:"BUSINESS MAX"};
