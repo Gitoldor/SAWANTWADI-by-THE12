@@ -233,14 +233,13 @@
 
 
 
-            <!-- STUDIO — PAID ACCOUNTS ONLY -->
+            <!-- STUDIO — AVAILABLE ON BASE PLAN -->
 
             <a href="${config.tabs.studio.url}"
             target="_top"
             class="nav-tile tile-studio"
             id="sho1re1StudioTab"
-            aria-label="Open Studio"
-            style="display:none">
+            aria-label="Open Studio">
 
               <div class="tile-icon">
 
@@ -1422,36 +1421,8 @@
   }, 1000);
 
 
-  /* =========================================
-     PAID-ONLY STUDIO TAB
-     menu.html runs in an iframe, so read the
-     signed-in profile from the same-origin parent.
-  ========================================= */
+  /* Studio is a base feature; no membership check is required. */
 
-(function showPaidStudioTab(){
-    const tab = document.getElementById("sho1re1StudioTab");
-    if (!tab) return;
-
-    function paint(paid){
-      tab.style.display = paid ? "flex" : "none";
-      tab.setAttribute("aria-hidden", paid ? "false" : "true");
-    }
-
-    function refresh(){
-      const pro = window.parent && window.parent.Sho1re1Pro;
-      if (!pro) { paint(false); return; }
-      pro.check().then(paint);
-    }
-
-    const pro = window.parent && window.parent.Sho1re1Pro;
-    if (pro) pro.onChange(paint);
-    refresh();
-    try {
-      window.parent.addEventListener("sho1re1:authchange", refresh);
-      window.parent.addEventListener("sho1re1:credential", refresh);
-      window.parent.addEventListener("storage", refresh);
-    } catch (_) {}
-  })();
 
 
   /* =========================================
