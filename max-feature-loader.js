@@ -7,10 +7,14 @@
   let loaded = false;
   let markerCustomizerPromise = null;
 
+  function hasFeature(name) {
+    const access = window.Sho1re1Pro;
+    return !!(access && access.getCached() === true && access.hasFeature && access.hasFeature(name));
+  }
   function isMax() {
     const access = window.Sho1re1Pro;
     const plan = String(access && access.getPlanId ? access.getPlanId() || '' : '').trim().toUpperCase();
-    return !!(access && access.getCached() === true && plan.includes('MAX'));
+    return !!(access && access.getCached() === true && (plan.includes('MAX') || hasFeature('max_drive')));
   }
 
   function addScript(src) {
@@ -52,7 +56,7 @@
   }
 
   function ensureMarkerCustomizer() {
-    if (!isMax()) return Promise.resolve(false);
+    if (!isMax() && !hasFeature('marker_studio')) return Promise.resolve(false);
     if (window.Sho1re1MarkerCustomizer) return Promise.resolve(true);
     if (markerCustomizerPromise) return markerCustomizerPromise;
 
@@ -161,6 +165,8 @@
 
 
   async function sync() {
+    // Marker Studio is also included in the 159-Dot weekly package.
+    if (hasFeature('marker_studio')) await ensureMarkerCustomizer();
     if (!isMax()) {
       if (window.Sho1re1Multiplayer && window.Sho1re1Multiplayer.setAccess) window.Sho1re1Multiplayer.setAccess(false);
       if (window.Sho1re1Drive && window.Sho1re1Drive.stop) window.Sho1re1Drive.stop();
