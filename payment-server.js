@@ -187,8 +187,11 @@ async function ensureSchema() {
     await queryD1("DROP TABLE IF EXISTS daily_open_claims");
     await queryD1("CREATE TABLE IF NOT EXISTS coin_withdrawals (withdrawal_id TEXT PRIMARY KEY, code_hash TEXT NOT NULL UNIQUE, email TEXT NOT NULL COLLATE NOCASE, coins INTEGER NOT NULL CHECK(coins>0), created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending', claimed_at INTEGER, claim_id TEXT)");
     await queryD1("CREATE INDEX IF NOT EXISTS coin_withdrawals_email_created ON coin_withdrawals(email,created_at DESC)");
-    await queryD1("CREATE TABLE IF NOT EXISTS dots_weekly_orders (order_id TEXT PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE, package_id TEXT NOT NULL, dots INTEGER NOT NULL, amount_paise INTEGER NOT NULL, issued_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending', credited INTEGER NOT NULL DEFAULT 0, utr TEXT UNIQUE)");
-    await queryD1("CREATE INDEX IF NOT EXISTS dots_weekly_orders_email_issued ON dots_weekly_orders(email,issued_at DESC)");
+    await queryD1("CREATE TABLE IF NOT EXISTS dots_package_orders (order_id TEXT PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE, package_id TEXT NOT NULL, dots INTEGER NOT NULL, amount_paise INTEGER NOT NULL, issued_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending', credited INTEGER NOT NULL DEFAULT 0, utr TEXT UNIQUE)");
+    const oldPackageOrders = await queryD1("SELECT name FROM sqlite_master WHERE type='table' AND name='dots_weekly_orders' LIMIT 1");
+    if (oldPackageOrders.length) await queryD1("INSERT OR IGNORE INTO dots_package_orders (order_id,email,package_id,dots,amount_paise,issued_at,status,credited,utr) SELECT order_id,email,package_id,dots,amount_paise,issued_at,status,credited,utr FROM dots_weekly_orders");
+    await queryD1("DROP TABLE IF EXISTS dots_weekly_orders");
+    await queryD1("CREATE INDEX IF NOT EXISTS dots_package_orders_email_issued ON dots_package_orders(email,issued_at DESC)");
     const legacySubTable = await queryD1("SELECT name FROM sqlite_master WHERE type='table' AND name='dots_weekly_subscriptions' LIMIT 1");
     if (legacySubTable.length) {
       const legacySubs = await queryD1("SELECT email,package_id,status,started_at,expires_at,last_order_id,next_credit_at FROM dots_weekly_subscriptions");
@@ -420,13 +423,13 @@ const server = http.createServer(async (req, res) => {
       if(String(gateway.status||"").toLowerCase()!=="success")return send(res,502,{success:false,error:"FamGateway could not create the monthly Dots payment."});
       const d=gatewayData(gateway),orderId=String(d.order_id||""),payableAmount=Number(d.payable_amount||d.amount||0);
       if(!orderId||!Number.isFinite(payableAmount)||Math.round(payableAmount*100)!==pricePaise)return send(res,502,{success:false,error:"FamGateway returned an unexpected monthly package amount."});
-      await queryD1("INSERT INTO dots_weekly_orders (order_id,email,package_id,dots,amount_paise,issued_at,status,credited) VALUES (?,?,?,?,?,?,'pending',0)",[orderId,identity.email,packageId,pack.dotsPerWeek,pricePaise,Date.now()]);
+      await queryD1("INSERT INTO dots_package_orders (order_id,email,package_id,dots,amount_paise,issued_at,status,credited) VALUES (?,?,?,?,?,?,'pending',0)",[orderId,identity.email,packageId,pack.dotsPerWeek,pricePaise,Date.now()]);
       return send(res,200,{success:true,order:{orderId,packageId,dotsPerWeek:pack.dotsPerWeek,billingPeriodDays:30,amount:pricePaise/100,checkoutUrl:String(d.checkout_url||""),upiIntent:String(d.upi_intent||"")}});
     }
     if (req.method === "POST" && url.pathname === "/api/dots/packages/verify") {
       const body=await readBody(req),identity=await verifyGarageIdentity(body),orderId=String(body.orderId||"");
       if(!orderId||orderId.length>100)return send(res,400,{success:false,error:"Monthly package order ID required."});
-      const rows=await queryD1("SELECT package_id,dots,amount_paise,status,credited FROM dots_weekly_orders WHERE order_id=? AND email=? COLLATE NOCASE LIMIT 1",[orderId,identity.email]),order=rows[0];
+      const rows=await queryD1("SELECT package_id,dots,amount_paise,status,credited FROM dots_package_orders WHERE order_id=? AND email=? COLLATE NOCASE LIMIT 1",[orderId,identity.email]),order=rows[0];
       if(!order)return send(res,404,{success:false,error:"This monthly Dots order does not belong to this Google account."});
       if(order.status!=="paid"){
         const verified=await authoritativeVerify(orderId);
@@ -435,15 +438,15 @@ const server = http.createServer(async (req, res) => {
         if(!utr||Math.round(paidAmount*100)!==Number(order.amount_paise))throw Object.assign(new Error("Monthly package payment is not confirmed for the expected amount."),{status:409});
         const now=Math.floor(Date.now()/1000),expiresAt=now+30*86400,nextCreditAt=now+7*86400;
         await queryD1Batch([
-          {sql:"UPDATE dots_weekly_orders SET status='paid',credited=1,utr=? WHERE order_id=? AND email=? COLLATE NOCASE AND status='pending' AND credited=0",params:[utr,orderId,identity.email]},
-          {sql:"UPDATE users SET dots_package_id=(SELECT package_id FROM dots_weekly_orders WHERE order_id=? AND email=? COLLATE NOCASE),dots_package_started_at=?,dots_package_expires_at=?,dots_last_order_id=?,dots_next_credit_at=?,dots_credit_cycle=1,updated_at=? WHERE email=? COLLATE NOCASE AND EXISTS (SELECT 1 FROM dots_weekly_orders WHERE order_id=? AND email=? COLLATE NOCASE AND status='paid')",params:[orderId,identity.email,now,expiresAt,orderId,nextCreditAt,now,identity.email,orderId,identity.email]},
-          {sql:"INSERT OR IGNORE INTO wallet_transactions (transaction_id,email,kind,delta,note,created_at,applied) SELECT ?,email,'package_credit',dots,'Monthly Dots package first credit',?,0 FROM dots_weekly_orders WHERE order_id=? AND email=? COLLATE NOCASE AND status='paid'",params:["dots:"+orderId+":0",now,orderId,identity.email]},
+          {sql:"UPDATE dots_package_orders SET status='paid',credited=1,utr=? WHERE order_id=? AND email=? COLLATE NOCASE AND status='pending' AND credited=0",params:[utr,orderId,identity.email]},
+          {sql:"UPDATE users SET dots_package_id=(SELECT package_id FROM dots_package_orders WHERE order_id=? AND email=? COLLATE NOCASE),dots_package_started_at=?,dots_package_expires_at=?,dots_last_order_id=?,dots_next_credit_at=?,dots_credit_cycle=1,updated_at=? WHERE email=? COLLATE NOCASE AND EXISTS (SELECT 1 FROM dots_package_orders WHERE order_id=? AND email=? COLLATE NOCASE AND status='paid')",params:[orderId,identity.email,now,expiresAt,orderId,nextCreditAt,now,identity.email,orderId,identity.email]},
+          {sql:"INSERT OR IGNORE INTO wallet_transactions (transaction_id,email,kind,delta,note,created_at,applied) SELECT ?,email,'package_credit',dots,'Monthly Dots package first credit',?,0 FROM dots_package_orders WHERE order_id=? AND email=? COLLATE NOCASE AND status='paid'",params:["dots:"+orderId+":0",now,orderId,identity.email]},
           {sql:"UPDATE balance SET amount=amount+(SELECT delta FROM wallet_transactions WHERE transaction_id=? AND applied=0) WHERE email=? COLLATE NOCASE AND EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND applied=0)",params:["dots:"+orderId+":0",identity.email,"dots:"+orderId+":0"]},
           {sql:"UPDATE wallet_transactions SET applied=1 WHERE transaction_id=? AND applied=0",params:["dots:"+orderId+":0"]}
         ]);
       }
       await applyDueMonthlyDots(identity.email);
-      const finalOrder=await queryD1("SELECT status,dots,package_id FROM dots_weekly_orders WHERE order_id=? AND email=? COLLATE NOCASE LIMIT 1",[orderId,identity.email]);
+      const finalOrder=await queryD1("SELECT status,dots,package_id FROM dots_package_orders WHERE order_id=? AND email=? COLLATE NOCASE LIMIT 1",[orderId,identity.email]);
       if(finalOrder[0]?.status!=="paid")return send(res,409,{success:false,error:"This payment could not be applied. Please contact support with your order ID."});
       const wallet=await queryD1("SELECT amount AS balance FROM balance WHERE email=? COLLATE NOCASE LIMIT 1",[identity.email]),sub=await queryD1("SELECT dots_package_expires_at AS expires_at,dots_next_credit_at AS next_credit_at FROM users WHERE email=? COLLATE NOCASE LIMIT 1",[identity.email]);
       return send(res,200,{success:true,status:"paid",repeated:Number(order.credited)===1,dotsAdded:Number(finalOrder[0].dots),dotsPerWeek:Number(DOTS_MONTHLY_PACKAGES[finalOrder[0].package_id]?.dotsPerWeek)||0,balance:Number(wallet[0]?.balance)||0,packageId:finalOrder[0].package_id,expiresAt:sub[0]?.expires_at?new Date(Number(sub[0].expires_at)*1000).toISOString():null,nextCreditAt:Number(sub[0]?.next_credit_at)||0});
