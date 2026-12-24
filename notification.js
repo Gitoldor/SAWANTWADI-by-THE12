@@ -1061,6 +1061,8 @@ function start(){
 
   let opened=false,
       sy=0,
+      sx=0,
+      pullDistance=0,
       pulling=false,
       dismissed=false,
       notificationSwipeStart=null;
@@ -1496,18 +1498,6 @@ function start(){
       {passive:true}
     );
 
-    // A simple tap on the grab handle must also dismiss the drawer.
-    handle.setAttribute("role","button");
-    handle.setAttribute("tabindex","0");
-    handle.setAttribute("aria-label","Close notifications");
-    handle.addEventListener("click",close);
-    handle.addEventListener("keydown",e=>{
-      if(e.key==="Enter"||e.key===" "){
-        e.preventDefault();
-        close();
-      }
-    });
-
   }
 
 
@@ -1612,25 +1602,14 @@ function start(){
 
     e=>{
 
-      const t=
-        e.touches[0];
+      const t=e.touches[0];
 
-
-      if(
-
-        !opened
-
-        &&
-
-        t.clientY<90
-
-      ){
-
-        sy=
-          t.clientY;
-
+      // Only track a deliberate pull starting at the top edge.
+      if(!opened && t.clientY<90){
+        sy=t.clientY;
+        sx=t.clientX;
+        pullDistance=0;
         pulling=true;
-
       }
 
     },
@@ -1646,44 +1625,37 @@ function start(){
 
     e=>{
 
-      if(!pulling)return;
+      if(!pulling || !e.touches.length)return;
 
+      const t=e.touches[0];
+      const dy=t.clientY-sy;
+      const dx=t.clientX-sx;
+      if(dy<0 || Math.abs(dx)>Math.max(18,dy*.7))return;
 
-      const dy=
-        e.touches[0].clientY-
-        sy;
+      pullDistance=dy;
+      if(dy<80)return;
 
-
-      if(dy<=0)return;
-
-
-      const h=
-        drawer.offsetHeight;
-
-
-      const p=
-        Math.min(dy,h)/h;
-
-
-      drawer.classList.add(
-        "drag"
-      );
-
-
-      drawer.style.transform=
-
-        `translateY(${-h+h*p}px)
-         scale(${.97+p*.03})`;
-
-
-      back.style.opacity=
-        p*.6;
+      const h=drawer.offsetHeight;
+      const p=Math.min(dy,h)/h;
+      drawer.classList.add("drag");
+      drawer.style.transform="translateY("+(-h+h*p)+"px) scale("+(.97+p*.03)+")";
+      back.style.opacity=p*.6;
 
     },
 
     {passive:true}
 
   );
+
+
+  document.addEventListener("touchcancel",()=>{
+    if(!pulling)return;
+    pulling=false;
+    pullDistance=0;
+    drawer.classList.remove("drag");
+    drawer.style.transform="";
+    back.style.opacity=0;
+  },{passive:true});
 
 
   document.addEventListener(
@@ -1696,36 +1668,16 @@ function start(){
 
 
       pulling=false;
-
-
-      drawer.classList.remove(
-        "drag"
-      );
-
-
-      const top=
-        drawer
-          .getBoundingClientRect()
-          .top;
-
-
+      drawer.classList.remove("drag");
+      const top=drawer.getBoundingClientRect().top;
       drawer.style.transform="";
 
-
-      if(
-        top>
-        -drawer.offsetHeight*.55
-      ){
-
+      if(pullDistance>=100 && top>-drawer.offsetHeight*.55){
         open();
-
-      }
-
-      else{
-
+      }else{
         back.style.opacity=0;
-
       }
+      pullDistance=0;
 
     }
 
