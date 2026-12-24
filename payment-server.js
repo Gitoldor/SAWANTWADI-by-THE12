@@ -184,23 +184,31 @@ async function ensureSchema() {
     const legacyOrders = await queryD1("SELECT name FROM sqlite_master WHERE type='table' AND name='sho1re1_coin_orders' LIMIT 1");
     if (legacyOrders.length) await queryD1("INSERT OR IGNORE INTO orders (order_id,email,pack_id,coins,amount,issued_at,status,credited) SELECT order_id,email,pack_id,coins,amount,issued_at,status,CASE WHEN status='paid' THEN 1 ELSE 0 END FROM sho1re1_coin_orders");
     await queryD1("CREATE INDEX IF NOT EXISTS orders_email_issued ON orders(email,issued_at DESC)");
-    await queryD1("CREATE TABLE IF NOT EXISTS coin_plan_purchases (purchase_id TEXT PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE, plan_id TEXT NOT NULL, coins INTEGER NOT NULL, days INTEGER NOT NULL, created_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending')");
     await queryD1("DROP TABLE IF EXISTS daily_open_claims");
     await queryD1("CREATE TABLE IF NOT EXISTS coin_withdrawals (withdrawal_id TEXT PRIMARY KEY, code_hash TEXT NOT NULL UNIQUE, email TEXT NOT NULL COLLATE NOCASE, coins INTEGER NOT NULL CHECK(coins>0), created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending', claimed_at INTEGER, claim_id TEXT)");
     await queryD1("CREATE INDEX IF NOT EXISTS coin_withdrawals_email_created ON coin_withdrawals(email,created_at DESC)");
     await queryD1("CREATE TABLE IF NOT EXISTS dots_weekly_orders (order_id TEXT PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE, package_id TEXT NOT NULL, dots INTEGER NOT NULL, amount_paise INTEGER NOT NULL, issued_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending', credited INTEGER NOT NULL DEFAULT 0, utr TEXT UNIQUE)");
     await queryD1("CREATE INDEX IF NOT EXISTS dots_weekly_orders_email_issued ON dots_weekly_orders(email,issued_at DESC)");
-    const legacySubs = await queryD1("SELECT email,package_id,status,started_at,expires_at,last_order_id,next_credit_at FROM dots_weekly_subscriptions");
-    for (const sub of legacySubs) {
-      await queryD1("UPDATE users SET dots_package_id=?,dots_package_started_at=?,dots_package_expires_at=?,dots_last_order_id=?,dots_next_credit_at=?,dots_credit_cycle=MAX(0,CAST((?-?)/604800 AS INTEGER)) WHERE email=? COLLATE NOCASE AND (dots_last_order_id IS NULL OR dots_package_expires_at<?)",
-        [sub.package_id,sub.started_at,sub.expires_at,sub.last_order_id,sub.next_credit_at,sub.next_credit_at,sub.started_at,sub.email,sub.expires_at]);
+    const legacySubTable = await queryD1("SELECT name FROM sqlite_master WHERE type='table' AND name='dots_weekly_subscriptions' LIMIT 1");
+    if (legacySubTable.length) {
+      const legacySubs = await queryD1("SELECT email,package_id,status,started_at,expires_at,last_order_id,next_credit_at FROM dots_weekly_subscriptions");
+      for (const sub of legacySubs) {
+        await queryD1("UPDATE users SET dots_package_id=?,dots_package_started_at=?,dots_package_expires_at=?,dots_last_order_id=?,dots_next_credit_at=?,dots_credit_cycle=MAX(0,CAST((?-?)/604800 AS INTEGER)) WHERE email=? COLLATE NOCASE AND (dots_last_order_id IS NULL OR dots_package_expires_at<?)",
+          [sub.package_id,sub.started_at,sub.expires_at,sub.last_order_id,sub.next_credit_at,sub.next_credit_at,sub.started_at,sub.email,sub.expires_at]);
+      }
     }
-    const oldCredits = await queryD1("SELECT credit_id,email,dots,created_at,order_id,cycle_no FROM dots_monthly_credit_ledger WHERE credited=1");
-    for (const credit of oldCredits) await queryD1("INSERT OR IGNORE INTO wallet_transactions (transaction_id,email,kind,delta,note,created_at,applied) VALUES (?,?,?,?,?,?,1)",
-      ["dots:"+credit.order_id+":"+credit.cycle_no,credit.email,"package_credit",Number(credit.dots),"Weekly Dots package credit",Number(credit.created_at)]);
-    const oldPlans = await queryD1("SELECT purchase_id,email,plan_id,coins,created_at FROM coin_plan_purchases WHERE status='paid'");
-    for (const purchase of oldPlans) await queryD1("INSERT OR IGNORE INTO wallet_transactions (transaction_id,email,kind,delta,note,created_at,applied) VALUES (?,?,?,?,?,?,1)",
-      ["plan:"+purchase.purchase_id,purchase.email,"membership",-Number(purchase.coins),"Membership · "+purchase.plan_id,Number(purchase.created_at)]);
+    const legacyCreditTable = await queryD1("SELECT name FROM sqlite_master WHERE type='table' AND name='dots_monthly_credit_ledger' LIMIT 1");
+    if (legacyCreditTable.length) {
+      const oldCredits = await queryD1("SELECT credit_id,email,dots,created_at,order_id,cycle_no FROM dots_monthly_credit_ledger WHERE credited=1");
+      for (const credit of oldCredits) await queryD1("INSERT OR IGNORE INTO wallet_transactions (transaction_id,email,kind,delta,note,created_at,applied) VALUES (?,?,?,?,?,?,1)",
+        ["dots:"+credit.order_id+":"+credit.cycle_no,credit.email,"package_credit",Number(credit.dots),"Weekly Dots package credit",Number(credit.created_at)]);
+    }
+    const legacyPlanTable = await queryD1("SELECT name FROM sqlite_master WHERE type='table' AND name='coin_plan_purchases' LIMIT 1");
+    if (legacyPlanTable.length) {
+      const oldPlans = await queryD1("SELECT purchase_id,email,plan_id,coins,created_at FROM coin_plan_purchases WHERE status='paid'");
+      for (const purchase of oldPlans) await queryD1("INSERT OR IGNORE INTO wallet_transactions (transaction_id,email,kind,delta,note,created_at,applied) VALUES (?,?,?,?,?,?,1)",
+        ["plan:"+purchase.purchase_id,purchase.email,"membership",-Number(purchase.coins),"Membership · "+purchase.plan_id,Number(purchase.created_at)]);
+    }
     await queryD1("DROP TABLE IF EXISTS dots_monthly_credit_ledger");
     await queryD1("DROP TABLE IF EXISTS dots_weekly_subscriptions");
     await queryD1("DROP TABLE IF EXISTS dots_weekly_packages");
@@ -352,7 +360,7 @@ const server = http.createServer(async (req, res) => {
       const weeklyRows = await queryD1("SELECT dots_package_id AS package_id,dots_package_started_at AS started_at,dots_package_expires_at AS expires_at,dots_next_credit_at AS next_credit_at FROM users WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
       const weekly = weeklyRows[0] || null;
       const weeklyActive = !!(weekly && weekly.package_id && Number(weekly.expires_at) > now); if (weekly) weekly.status = weeklyActive ? "active" : "expired";
-      return send(res, 200, { success: true, email: identity.email, balance: Number(rows[0]?.balance) || 0, transactions: transactions.map(row => ({ delta: Number(row.delta), kind: row.kind, note: row.note, createdAt: Number(row.created_at) })), weeklyPackage: weekly ? { packageId: weekly.package_id, dotsPerWeek: Number(weekly.dots_per_week)||0, status: String(weekly.status||"expired"), active: weeklyActive, startedAt: Number(weekly.started_at)||0, expiresAt: Number(weekly.expires_at)||0, billingPeriodDays: 30, features: [], nextCreditAt: Number(weekly.next_credit_at)||0, billingProvider: "famgateway", autoRenew: false } : null, topupsEnabled: process.env.COIN_TOPUPS_ENABLED === "true" && gatewayConfigured() });
+      return send(res, 200, { success: true, email: identity.email, balance: Number(rows[0]?.balance) || 0, transactions: transactions.map(row => ({ delta: Number(row.delta), kind: row.kind, note: row.note, createdAt: Number(row.created_at) })), weeklyPackage: weekly ? { packageId: weekly.package_id, dotsPerWeek: Number(DOTS_MONTHLY_PACKAGES[weekly.package_id]?.dotsPerWeek)||0, status: String(weekly.status||"expired"), active: weeklyActive, startedAt: Number(weekly.started_at)||0, expiresAt: Number(weekly.expires_at)||0, billingPeriodDays: 30, features: [], nextCreditAt: Number(weekly.next_credit_at)||0, billingProvider: "famgateway", autoRenew: false } : null, topupsEnabled: process.env.COIN_TOPUPS_ENABLED === "true" && gatewayConfigured() });
     }
 
     if (req.method === "POST" && url.pathname === "/api/coins/withdrawals") {
