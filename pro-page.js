@@ -56,7 +56,7 @@
       membershipRetry.hidden=!retry;
       planSection.hidden=!showPlans;
     }
-    function setBusy(value){busy=value;document.querySelectorAll("[data-plan]").forEach(b=>b.disabled=value);}
+    function setBusy(value){busy=value;document.querySelectorAll("[data-plan],.cancel-plan-button").forEach(b=>b.disabled=value);}
     async function loadSubscription(){
       const version=++authVersion;
       if(expiryTimer){clearInterval(expiryTimer);expiryTimer=null;}
@@ -193,6 +193,12 @@
           membershipStatus.classList.add("has-current-plan");
           currentPlans.hidden=false;
           renderActivePlans();
+          const cancelButton=document.createElement("button");
+          cancelButton.type="button";
+          cancelButton.className="cancel-plan-button";
+          cancelButton.textContent="Cancel plan";
+          cancelButton.addEventListener("click",cancelPlan);
+          currentPlans.append(cancelButton);
           if(!live.some(s=>s.expiresAt&&new Date(s.expiresAt).getTime()<=Date.now()))expiryTimer=setInterval(renderActivePlans,30000);
           document.getElementById("pro-page").classList.add("pro-active");
         }else{
@@ -207,6 +213,26 @@
     membershipRetry.addEventListener("click",loadSubscription);
     window.addEventListener("sho1re1:credential",()=>{googleRecovery.hidden=true;renderingGoogle=false;});
     window.addEventListener("sho1re1:authchange",()=>{googleRecovery.hidden=true;renderingGoogle=false;});
+    async function cancelPlan(){
+      if(busy)return;
+      const u=readUser();
+      if(!u||!u.email||!u.sub){show("Sign in with Google to manage your membership.");return;}
+      if(!window.confirm("Cancel your current membership? Your account will return to the base plan immediately."))return;
+      setBusy(true);
+      show("Returning your account to the base plan…");
+      try{
+        let sessionToken=window.Sho1re1Auth&&window.Sho1re1Auth.getSessionToken?window.Sho1re1Auth.getSessionToken():"";
+        if(!sessionToken&&window.Sho1re1Auth&&typeof window.Sho1re1Auth.ensureSessionToken==="function")sessionToken=await window.Sho1re1Auth.ensureSessionToken();
+        if(!sessionToken)throw new Error("Your saved account session is unavailable. Open the app again and retry.");
+        const r=await fetch(API+"/api/plans/cancel",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({email:u.email,sub:u.sub,name:u.googleName||u.displayName||u.email.split("@")[0],sessionToken}),cache:"no-store"});
+        const d=await r.json().catch(()=>({}));
+        if(!r.ok||!d.success)throw new Error(d.error||"Could not cancel your membership.");
+        show("Membership cancelled. Your account is now on the base plan.");
+        await loadSubscription();
+        await loadCoinBalance();
+      }catch(e){show(e.message||"Could not cancel your membership. Please try again.");}
+      finally{setBusy(false);}
+    }
     async function loadCoinBalance(){
       const u=readUser();
       const balanceNode=document.getElementById("pro-coin-balance");
