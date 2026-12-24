@@ -184,6 +184,7 @@ async function ensureSchema() {
     const weeklySubscriptionColumns = await queryD1("PRAGMA table_info(dots_weekly_subscriptions)");
     const weeklySubscriptionNames = new Set(weeklySubscriptionColumns.map(column => column.name));
     if (!weeklySubscriptionNames.has("next_credit_at")) await queryD1("ALTER TABLE dots_weekly_subscriptions ADD COLUMN next_credit_at INTEGER NOT NULL DEFAULT 0");
+    await queryD1("UPDATE dots_weekly_subscriptions SET status='expired',updated_at=CAST(strftime('%s','now') AS INTEGER) WHERE next_credit_at=0 AND status='active'");
     await queryD1("CREATE TABLE IF NOT EXISTS dots_monthly_credit_ledger (credit_id TEXT PRIMARY KEY, order_id TEXT NOT NULL, cycle_no INTEGER NOT NULL, email TEXT NOT NULL COLLATE NOCASE, dots INTEGER NOT NULL CHECK(dots>0), created_at INTEGER NOT NULL, credited INTEGER NOT NULL DEFAULT 0, UNIQUE(order_id,cycle_no))");
     await queryD1("CREATE INDEX IF NOT EXISTS dots_monthly_credit_email_created ON dots_monthly_credit_ledger(email,created_at DESC)");
     for (const [packageId, pack] of Object.entries(DOTS_MONTHLY_PACKAGES)) {
