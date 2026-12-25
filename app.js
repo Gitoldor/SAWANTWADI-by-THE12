@@ -147,7 +147,7 @@ function Sho1re1FetchMedia() {
       .concat(Array.isArray(payload.posts) ? payload.posts : [])
       .concat(Array.isArray(payload.reels) ? payload.reels : [])
       .concat(Array.isArray(payload.long_forms) ? payload.long_forms : []);
-    Sho1re1WriteSnapshot("sho1re1_d1_media_cache_v1", "sho1re1_d1_media_cache_time_v1", items);
+    Sho1re1WriteSnapshot("sho1re1_d1_media_cache_v2", "sho1re1_d1_media_cache_time_v2", items);
     return items;
   });
 }
@@ -171,7 +171,7 @@ function Sho1re1LoadResource(snapshot, request, label) {
 }
 
 function Sho1re1LoadMedia() {
-  var snapshot = Sho1re1ReadSnapshot("sho1re1_d1_media_cache_v1", "sho1re1_d1_media_cache_time_v1");
+  var snapshot = Sho1re1ReadSnapshot("sho1re1_d1_media_cache_v2", "sho1re1_d1_media_cache_time_v2");
   return Sho1re1LoadResource(snapshot, Sho1re1FetchMedia, "media").then(function(result) {
     window.Sho1re1MediaItems = Sho1re1RandomShuffle(result.items.slice());
     window.Sho1re1MediaOffline = result.stale;
@@ -223,8 +223,8 @@ var sho1re1PlacesSnapshot = Sho1re1ReadSnapshot(
   "sho1re1_d1_places_cache_time_v1"
 );
 var sho1re1MediaSnapshot = Sho1re1ReadSnapshot(
-  "sho1re1_d1_media_cache_v1",
-  "sho1re1_d1_media_cache_time_v1"
+  "sho1re1_d1_media_cache_v2",
+  "sho1re1_d1_media_cache_time_v2"
 );
 
 window.Sho1re1DataReady = Promise.all([
