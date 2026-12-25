@@ -506,7 +506,7 @@ const server = http.createServer(async (req, res) => {
       );
       const membership = membershipResult[0]?.results?.[0] || {};
       const now = Math.floor(Date.now() / 1000);
-      const maxActive = ["MAX_30D", "BUSINESS_MAX"].includes(String(membership.plan || "").trim().toUpperCase()) &&
+      const maxActive = ["MAX_30D", "BUSINESS_MAX", "BUSINESS_30D"].includes(String(membership.plan || "").trim().toUpperCase()) &&
         Number(membership.enabled) === 1 && Number(membership.expires_at) > now;
       const dotsResult = await queryD1("SELECT s.package_id,s.expires_at,p.features_json FROM dots_weekly_subscriptions s JOIN dots_weekly_packages p ON p.package_id=s.package_id WHERE s.email=? COLLATE NOCASE AND s.status IN ('active','pending','halted','paused') LIMIT 1", [identity.email]);
       let dotFeatures = [];
@@ -636,14 +636,14 @@ const server = http.createServer(async (req, res) => {
       const features = new Set();
       if (membershipActive) {
         ["photoswipe_pro","notification_swipe","location_customization"].forEach(feature => features.add(feature));
-        if (String(plan || "").includes("MAX")) ["marker_studio","cloud_saves","max_drive","multiplayer","max_3d"].forEach(feature => features.add(feature));
+        if (String(plan || "").includes("MAX") || String(plan || "").trim().toUpperCase() === "BUSINESS_30D") ["marker_studio","cloud_saves","max_drive","multiplayer","max_3d"].forEach(feature => features.add(feature));
       }
       if (dotsActive) dotFeatures.forEach(feature => features.add(feature));
       const active = membershipActive || dotsActive;
       const businessActive = membershipActive && String(plan || "").startsWith("BUSINESS_");
       const personalActive = active && !businessActive;
       const dotPlanIds = { dots_109: "DOTS_109_PRO", dots_124: "DOTS_124_PRO", dots_159: "DOTS_159_CREATOR", dots_199: "DOTS_199_MAX" };
-      const effectivePlanId = membershipActive && String(plan || "").includes("MAX") ? plan : (dotsActive ? dotPlanIds[dotRow.package_id] : (membershipActive ? (plan || "PRO_7D") : null));
+      const effectivePlanId = membershipActive && (String(plan || "").includes("MAX") || String(plan || "").trim().toUpperCase() === "BUSINESS_30D") ? plan : (dotsActive ? dotPlanIds[dotRow.package_id] : (membershipActive ? (plan || "PRO_7D") : null));
       const effectiveExpiry = dotsActive && (!membershipActive || effectivePlanId === dotPlanIds[dotRow.package_id]) ? Number(dotRow.expires_at) : Number(expiry || 0);
       return send(res, 200, {
         success: true, active, planId: effectivePlanId || null,
