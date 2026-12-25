@@ -701,12 +701,20 @@ const server = http.createServer(async (req, res) => {
       const now=Math.floor(Date.now()/1000);
       const createdOn=new Date(now*1000).toISOString();
       const id=contentKind+"-"+crypto.randomUUID();
-      const subtype=mediaUrl.hostname.toLowerCase().includes("basepic")?"basepic":"youtube";
+      const isBasepic=mediaUrl.hostname.toLowerCase().includes("basepic");
+      const subtype=isBasepic?"basepic":"youtube";
+      let imageUrl=isBasepic?mediaUrl.href:null;
+      if(!isBasepic) {
+        const segments=mediaUrl.pathname.split("/").filter(Boolean);
+        const videoId=mediaUrl.hostname.toLowerCase().includes("youtu.be")?segments[0]:
+          (mediaUrl.searchParams.get("v")||((segments[0]==="shorts"||segments[0]==="embed")?segments[1]:""));
+        if(/^[A-Za-z0-9_-]{6,20}$/.test(videoId||"")) imageUrl="https://img.youtube.com/vi/"+videoId+"/hqdefault.jpg";
+      }
       await queryD1(
         "INSERT INTO posts (id,content_kind,title,topic,type,subtype,plan,lat,lng,image,link,plan2,createdOn,email,expiry_days,expires_at,source_table,source_id,post_code,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-        [id,contentKind,title,"Entertainment",contentKind,subtype,"FREE",null,null,null,mediaUrl.href,"30D",createdOn,identity.email,30,now+30*86400,"studio",id,null,now,now]
+        [id,contentKind,title,"Entertainment",contentKind,subtype,"FREE",null,null,imageUrl,mediaUrl.href,"30D",createdOn,identity.email,30,now+30*86400,"studio",id,null,now,now]
       );
-      return send(res,201,{success:true,post:{id,content_kind:contentKind,title,link:mediaUrl.href,createdOn,email:identity.email}});
+      return send(res,201,{success:true,post:{id,content_kind:contentKind,title,image:imageUrl,link:mediaUrl.href,createdOn,email:identity.email}});
     } catch(error) {
       console.error("Studio publish failed",error?.message||"Unknown error");
       return send(res,500,{success:false,error:"Unable to publish this post"});
