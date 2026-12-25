@@ -295,8 +295,53 @@
   const productSection=document.getElementById("studio-product-section"),productPaywall=document.getElementById("studio-product-paywall"),productFields=document.getElementById("studio-product-fields"),productUnlock=document.getElementById("studio-product-unlock"),productTitleInput=document.getElementById("studio-product-title"),productImageInput=document.getElementById("studio-product-image"),productLinkInput=document.getElementById("studio-product-link"),productRemove=document.getElementById("studio-product-remove");
   let pendingPublishId="";
   let productFeatureReady=false;
+  let businessPlanReady=false;
+  let businessPlanActive=false;
+  const placeOption=kindSelect.querySelector('option[value="place"]');
+  const placePlanNote=document.getElementById("studio-place-plan-note");
+
+  function updatePlacePlanOption(){
+    const allowed=businessPlanReady&&businessPlanActive;
+    if(placeOption){
+      placeOption.disabled=!allowed;
+      placeOption.textContent=allowed?"Place":"Place · Business plan";
+    }
+    if(placePlanNote)placePlanNote.hidden=allowed;
+    if(!allowed&&kindSelect.value==="place"){
+      kindSelect.value="post";
+      publishStatus.textContent=businessPlanReady?"Adding a place requires an active Business plan.":"Checking your Business plan…";
+    }
+  }
+
+  async function refreshBusinessPlanAccess(){
+    businessPlanReady=false;
+    businessPlanActive=false;
+    updatePlacePlanOption();
+    const auth=window.Sho1re1Auth;
+    try{
+      if(!auth||typeof auth.ensureSessionToken!=="function")throw new Error("Sign in required");
+      const sessionToken=await auth.ensureSessionToken();
+      if(!sessionToken)throw new Error("Sign in required");
+      const response=await fetch(API+"/pro-status",{
+        method:"POST",
+        headers:{"Content-Type":"application/json","Accept":"application/json"},
+        body:JSON.stringify({sessionToken}),
+        cache:"no-store"
+      });
+      const info=await response.json().catch(()=>({}));
+      if(!response.ok||info.success!==true)throw new Error(info.error||"Plan check failed");
+      businessPlanActive=info.businessActive===true;
+    }catch(_){
+      businessPlanActive=false;
+    }finally{
+      businessPlanReady=true;
+      updatePlacePlanOption();
+      updatePublisherFields();
+    }
+  }
 
   function updatePublisherFields(){
+    updatePlacePlanOption();
     const isPlace=kindSelect.value==="place";
     placeFields.hidden=!isPlace;
     productSection.hidden=isPlace||!productFeatureReady;
@@ -326,6 +371,10 @@
       return;
     }
     const contentKind=kindSelect.value;
+    if(contentKind==="place"&&(!businessPlanReady||!businessPlanActive)){
+      publishStatus.textContent="Adding a place requires an active Business plan.";
+      return;
+    }
     const title=document.getElementById("studio-title").value.trim();
     const topic=topicInput.value.trim();
     const link=safeUrl(linkInput.value);
@@ -411,13 +460,15 @@
         if (window.Sho1re1Auth || ++tries > 80) {
           clearInterval(timer);
           load();
+          refreshBusinessPlanAccess();
         }
       }, 100);
       return;
     }
     load();
-    if (window.Sho1re1Auth.onChange) window.Sho1re1Auth.onChange(load);
-    window.addEventListener("sho1re1:authchange", load);
+    refreshBusinessPlanAccess();
+    if (window.Sho1re1Auth.onChange) window.Sho1re1Auth.onChange(function(){load();refreshBusinessPlanAccess();});
+    window.addEventListener("sho1re1:authchange", function(){load();refreshBusinessPlanAccess();});
   }
 
   start();
