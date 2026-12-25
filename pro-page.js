@@ -26,7 +26,7 @@
     const googleRecovery = document.getElementById("membership-google-recovery");
     const googleButton = document.getElementById("membership-google-button");
     const planSection = document.getElementById("membership-plans");
-    const plans = { PRO_7D:{name:"PRO"}, MAX_30D:{name:"MAX"}, BUSINESS_PRO:{name:"BUSINESS PRO"}, BUSINESS_MAX:{name:"BUSINESS MAX"} };
+    const plans = { PRO_7D:{name:"PRO"}, MAX_30D:{name:"MAX"}, BUSINESS_30D:{name:"BUSINESS"} };
     let busy = false, authVersion = 0, expiryTimer = null, renderingGoogle = false;
     function readUser(){try{return JSON.parse(localStorage.getItem(PROFILE_KEY)||"null");}catch(_){return null;}}
     function token(){try{return window.Sho1re1Auth&&window.Sho1re1Auth.getCredential();}catch(_){return "";}}
@@ -124,7 +124,7 @@
         }
         const live=d.subscriptions;
         if(live.length){
-          const labels={PRO_7D:"PRO",MAX_30D:"MAX",BUSINESS_PRO:"BUSINESS PRO",BUSINESS_MAX:"BUSINESS MAX",DOTS_109_PRO:"DOTS STARTER",DOTS_124_PRO:"DOTS PLUS",DOTS_159_CREATOR:"DOTS CREATOR",DOTS_199_MAX:"DOTS ULTRA"};
+          const labels={PRO_7D:"PRO",MAX_30D:"MAX",BUSINESS_30D:"BUSINESS",BUSINESS_PRO:"BUSINESS",BUSINESS_MAX:"BUSINESS",DOTS_109_PRO:"DOTS STARTER",DOTS_124_PRO:"DOTS PLUS",DOTS_159_CREATOR:"DOTS CREATOR",DOTS_199_MAX:"DOTS ULTRA"};
           const makeInfo=(label,value,emphasis)=>{
             const wrap=document.createElement("div");
             wrap.className="current-plan-info";
@@ -272,7 +272,7 @@
       if(busy)return;
       const u=readUser();
       if(!u||!u.email||!u.sub){show("Sign in with Google to purchase a plan using Dots.");return;}
-      const costs={PRO_7D:50,MAX_30D:200,BUSINESS_PRO:100,BUSINESS_MAX:300};
+      const costs={PRO_7D:50,MAX_30D:200,BUSINESS_30D:300};
       const cost=costs[planId];
       if(!cost){show("This membership plan is unavailable.");return;}
       setBusy(true);
