@@ -27,8 +27,8 @@
         const tierNames = {
           PRO_7D: "PRO",
           MAX_30D: "MAX",
-          BUSINESS_PRO: "BUSINESS PRO",
-          BUSINESS_MAX: "BUSINESS MAX",
+          BUSINESS_PRO: "BUSINESS",
+          BUSINESS_MAX: "BUSINESS",
           DOTS_109_PRO: "DOTS STARTER",
           DOTS_124_PRO: "DOTS PLUS",
           DOTS_159_CREATOR: "DOTS MAX PLUS",
