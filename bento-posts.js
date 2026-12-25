@@ -163,45 +163,41 @@
 
   function sharePost(item) {
     const id = savedItemId(item);
-    if (!id) return;
+    if (!id) return Promise.resolve(false);
     const shareLink = new URL("./index.html", window.location.href);
     shareLink.searchParams.set("post", id);
-    const owner = window.parent && window.parent !== window
-      ? window.parent
-      : window;
+    const owner = window.parent && window.parent !== window ? window.parent : window;
     const helper = owner.Sho1re1SharedBy || window.Sho1re1SharedBy;
     const sharedBy = helper && typeof helper.getName === "function" ? helper.getName() : "";
     const avatar = helper && typeof helper.getPicture === "function" ? helper.getPicture() : "";
     if (sharedBy) shareLink.searchParams.set("by", sharedBy);
     if (sharedBy && avatar) shareLink.searchParams.set("byAvatar", avatar);
-    const note = sharedBy && helper && typeof helper.getMessage === "function"
-      ? helper.getMessage()
-      : "";
-    if (note === null) return;
+    const note = sharedBy && helper && typeof helper.getMessage === "function" ? helper.getMessage() : "";
+    if (note === null) return Promise.resolve(false);
     if (note) shareLink.searchParams.set("note", note);
     const url = shareLink.toString();
     const title = String(item && (item.title || item.name) || "Shared post");
-
     if (navigator.share) {
-      navigator.share({ title: title, text: "Check out this post", url: url })
-        .catch(function (error) {
-          if (error && error.name === "AbortError") return;
-          copyShareLink(url);
-        });
-      return;
+      return navigator.share({ title, text: "Check out this post", url }).then(
+        () => true,
+        error => {
+          if (error && error.name === "AbortError") return false;
+          return copyShareLink(url);
+        }
+      );
     }
-    copyShareLink(url);
+    return copyShareLink(url);
   }
 
   function copyShareLink(url) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(url).then(
-        function () { showActionToast("Link copied!"); },
-        function () { window.prompt("Copy this post link:", url); }
+      return navigator.clipboard.writeText(url).then(
+        () => { showActionToast("Link copied!"); return true; },
+        () => { window.prompt("Copy this post link:", url); return false; }
       );
-    } else {
-      window.prompt("Copy this post link:", url);
     }
+    window.prompt("Copy this post link:", url);
+    return Promise.resolve(false);
   }
 
   function showActionToast(message) {
@@ -652,8 +648,12 @@
     shareButton.addEventListener("click", function (event) {
       event.preventDefault();
       event.stopPropagation();
-      if(window.Sho1re1PostAnalytics)window.Sho1re1PostAnalytics.track(id,"share").then(data=>{if(statsNode)statsNode.textContent=Number(data.views||0).toLocaleString()+" views · "+Number(data.likes||0).toLocaleString()+" likes · "+Number(data.shares||0).toLocaleString()+" shares";}).catch(()=>{});
-      sharePost(item);
+      sharePost(item).then(success=>{
+        if(!success||!window.Sho1re1PostAnalytics)return;
+        window.Sho1re1PostAnalytics.track(id,"share").then(data=>{
+          if(statsNode)statsNode.textContent=Number(data.views||0).toLocaleString()+" views · "+Number(data.likes||0).toLocaleString()+" likes · "+Number(data.shares||0).toLocaleString()+" shares";
+        }).catch(()=>{});
+      }).catch(()=>{});
     });
     actions.append(likeButton, saveButton, shareButton);
 
