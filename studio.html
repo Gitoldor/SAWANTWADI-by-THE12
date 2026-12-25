@@ -62,7 +62,8 @@ body{min-height:100vh}
 .section-title{font-size:13px;font-weight:650;letter-spacing:-.02em}.section-note{color:#999;font-size:10px}
 .kind-select{height:48px!important;padding:0 14px!important;border:1px solid #e7e7e7!important;border-radius:13px!important;background:#fafafa!important;font-size:13px!important;font-weight:600!important}
 .field{display:grid;gap:8px;min-width:0}.field-label{display:flex;align-items:center;justify-content:space-between;color:#555;font-size:11px;font-weight:600}.field-help{color:#999;font-size:10px;font-weight:400}
-.content-fields,#studio-place-fields{display:grid;gap:14px}#studio-place-fields[hidden]{display:none}
+.content-fields,#studio-place-fields{display:grid;gap:14px}#studio-place-fields[hidden],#studio-product-fields[hidden],#studio-product-paywall[hidden]{display:none}
+.product-paywall{display:grid;gap:11px;padding:15px;border:1px solid #ececec;border-radius:14px;background:#fafafa}.product-paywall p{margin:0;color:#777;font-size:11px;line-height:1.55}.product-unlock{height:44px!important;border:0!important;border-radius:12px!important;background:#171717!important;color:#fff!important;font-size:12px!important;font-weight:650!important}.product-fields{display:grid;gap:12px}.product-charge-note{margin:0;color:#888;font-size:10px;line-height:1.5}
 .publisher input,.publisher select{width:100%;height:48px;padding:0 14px;border:1px solid #e8e8e8;border-radius:12px;background:#fff;color:#222;font-size:13px;outline:none;transition:border-color .16s,box-shadow .16s}
 .publisher input::placeholder{color:#b0b0b0}.publisher input:focus,.publisher select:focus{border-color:#a8a8a8;box-shadow:0 0 0 3px #00000008}
 .location-picker{display:grid;gap:10px}.location-intro p{margin:0;color:#888;font-size:11px;line-height:1.5}
@@ -97,6 +98,10 @@ body{min-height:100vh}
     <label class="field"><span class="field-label">Cover image URL</span><input id="studio-image" type="url" inputmode="url" placeholder="Paste an HTTPS image URL"></label>
    </div>
   </div></div>
+  <div class="form-section" id="studio-product-section"><div class="section-heading"><span class="section-title">Add a product</span><span class="section-note">10 DOTS</span></div>
+   <div class="product-paywall" id="studio-product-paywall"><p>Attach one clickable product to this Post, Reel or Long-form video. Add a small title, photo and page link. Normal publishing stays free.</p><button class="product-unlock" id="studio-product-unlock" type="button">Add a product · 10 Dots</button></div>
+   <div class="product-fields" id="studio-product-fields" hidden><label class="field"><span class="field-label">Product title <span class="field-help">Short and clear</span></span><input id="studio-product-title" type="text" maxlength="100" placeholder="e.g. Handmade Konkani masala"></label><label class="field"><span class="field-label">Product photo URL</span><input id="studio-product-image" type="url" inputmode="url" placeholder="https://…"></label><label class="field"><span class="field-label">Product page link</span><input id="studio-product-link" type="url" inputmode="url" placeholder="https://…"></label><p class="product-charge-note">10 Dots are deducted only when this content is successfully published with the product attached.</p><button class="location-action" id="studio-product-remove" type="button">Remove product</button></div>
+  </div>
   <div class="form-section"><div class="section-heading"><span class="section-title">Add a location</span><span class="section-note">03 / OPTIONAL</span></div><div class="location-picker">
    <div class="location-intro"><p>Pin the place on the map so nearby people can find your post.</p></div>
    <div id="studio-location-map" class="location-map" role="application" aria-label="Choose a location on the map"></div><p class="location-hint">Tap to drop a pin · Drag the pin to fine-tune its position.</p>
