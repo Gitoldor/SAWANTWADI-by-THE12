@@ -117,7 +117,15 @@
     const title = document.createElement("span");
     title.className = "post-title";
     title.textContent = String(post.title || "Untitled");
-    card.append(wrap, title);
+    const analytics=document.createElement("span");
+    analytics.className="post-analytics-summary";
+    analytics.textContent=Number(post.views||0).toLocaleString()+" views · "+Number(post.likes||0).toLocaleString()+" likes · "+Number(post.shares||0).toLocaleString()+" shares";
+    card.append(wrap, title, analytics);
+    if(window.Sho1re1PostAnalytics){
+      window.Sho1re1PostAnalytics.observe(card,String(post.id||""),data=>{
+        analytics.textContent=Number(data.views||0).toLocaleString()+" views · "+Number(data.likes||0).toLocaleString()+" likes · "+Number(data.shares||0).toLocaleString()+" shares";
+      });
+    }
     return card;
   }
 
