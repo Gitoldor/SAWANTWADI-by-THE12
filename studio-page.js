@@ -145,6 +145,9 @@
     }
 
     const wrap = document.createElement("div");
+    const kindValue = String(post.content_kind || post.contentKind || post.kind || post.type || "").toLowerCase();
+    const ratioClass = kindValue.includes("reel") ? "post-card--reel" : kindValue.includes("long") ? "post-card--long-form" : kindValue.includes("place") ? "post-card--place" : "post-card--post";
+    card.classList.add(ratioClass);
     wrap.className = "post-image-wrap";
     const imageUrl = safeUrl(post.image);
     if (imageUrl) {
