@@ -292,10 +292,14 @@
   const placeSubtypeInput=document.getElementById("studio-place-subtype");
   const imageInput=document.getElementById("studio-image");
   const linkInput=document.getElementById("studio-link");
+  const productSection=document.getElementById("studio-product-section"),productPaywall=document.getElementById("studio-product-paywall"),productFields=document.getElementById("studio-product-fields"),productUnlock=document.getElementById("studio-product-unlock"),productTitleInput=document.getElementById("studio-product-title"),productImageInput=document.getElementById("studio-product-image"),productLinkInput=document.getElementById("studio-product-link"),productRemove=document.getElementById("studio-product-remove");
+  let pendingPublishId="";
 
   function updatePublisherFields(){
     const isPlace=kindSelect.value==="place";
     placeFields.hidden=!isPlace;
+    productSection.hidden=isPlace;
+    if(isPlace){productPaywall.hidden=false;productFields.hidden=true;productTitleInput.value="";productImageInput.value="";productLinkInput.value="";}
     linkInput.placeholder=isPlace?"Google Maps or website link":"YouTube or Basepic link";
     imageInput.required=isPlace;
     placeTypeInput.required=isPlace;
@@ -305,6 +309,8 @@
     if(isPlace && !topicInput.value.trim()) topicInput.placeholder="Topic (e.g. Nature, Shopping, Heritage)";
   }
   kindSelect.addEventListener("change",updatePublisherFields);
+  productUnlock.addEventListener("click",function(){productPaywall.hidden=true;productFields.hidden=false;productTitleInput.focus();});
+  productRemove.addEventListener("click",function(){productTitleInput.value="";productImageInput.value="";productLinkInput.value="";productFields.hidden=true;productPaywall.hidden=false;});
   updatePublisherFields();
 
   if (publishForm) publishForm.addEventListener("submit", async function (event) {
@@ -324,6 +330,11 @@
     const lat=latText===""?null:Number(latText);
     const lng=lngText===""?null:Number(lngText);
     const image=contentKind==="place"?safeUrl(imageInput.value):null;
+    const productTitle=contentKind!=="place"?productTitleInput.value.trim():"";
+    const productImage=contentKind!=="place"?safeUrl(productImageInput.value):"";
+    const productLink=contentKind!=="place"?safeUrl(productLinkInput.value):"";
+    const hasAnyProduct=!!(productTitle||productImageInput.value.trim()||productLinkInput.value.trim());
+    const hasProduct=!!(productTitle&&productImage&&productLink);
     const type=placeTypeInput.value.trim();
     const subtype=placeSubtypeInput.value.trim();
     if(!title || !topic || !link) {
@@ -334,6 +345,8 @@
       publishStatus.textContent="Add the place type, subtype and image URL.";
       return;
     }
+    if(hasAnyProduct&&!hasProduct){publishStatus.textContent="Complete the product title, photo URL and page link, or remove the product.";return;}
+    if(hasProduct&&contentKind==="place"){publishStatus.textContent="Product attachments are available on Posts, Reels and Long-form videos.";return;}
     if((lat===null)!==(lng===null) || (contentKind==="place" && (lat===null||lng===null)) ||
        (lat!==null && (!Number.isFinite(lat)||lat < -90||lat > 90)) ||
        (lng!==null && (!Number.isFinite(lng)||lng < -180||lng > 180))) {
@@ -345,16 +358,19 @@
     try {
       const sessionToken=await auth.ensureSessionToken();
       if(!sessionToken) throw new Error("Your Google session needs refreshing. Sign in again.");
+      if(!pendingPublishId)pendingPublishId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():("studio-"+Date.now()+"-"+Math.random().toString(36).slice(2));
       const response=await fetch(API+"/studio/publish",{
         method:"POST",
         headers:{"Content-Type":"application/json","Accept":"application/json"},
-        body:JSON.stringify({sessionToken,contentKind,title,topic,link,lat,lng,image,type,subtype}),
+        body:JSON.stringify({sessionToken,requestId:pendingPublishId,contentKind,title,topic,link,lat,lng,image,type,subtype,productTitle:hasProduct?productTitle:null,productImage:hasProduct?productImage:null,productLink:hasProduct?productLink:null}),
         cache:"no-store"
       });
       const result=await response.json().catch(()=>({}));
       if(!response.ok || result.success!==true) throw new Error(result.error||"Could not publish this item.");
       publishForm.reset();
+      pendingPublishId="";
       clearMapLocation();
+      productPaywall.hidden=false;productFields.hidden=true;
       updatePublisherFields();
       publishStatus.textContent="Published successfully.";
       await load();
