@@ -687,6 +687,9 @@ const server = http.createServer(async (req, res) => {
       const contentKind=String(body.contentKind||"").trim().toLowerCase();
       const title=String(body.title||"").trim().slice(0,180);
       const link=String(body.link||"").trim();
+      const lat=body.lat===null||body.lat===undefined||body.lat===""?null:Number(body.lat);
+      const lng=body.lng===null||body.lng===undefined||body.lng===""?null:Number(body.lng);
+      if((lat===null)!==(lng===null) || (lat!==null && (!Number.isFinite(lat)||lat < -90||lat > 90)) || (lng!==null && (!Number.isFinite(lng)||lng < -180||lng > 180))) return send(res,400,{success:false,error:"Enter valid latitude and longitude coordinates"});
       if(!["reel","long_form"].includes(contentKind)) return send(res,400,{success:false,error:"Choose Reel or Long-form"});
       if(!title) return send(res,400,{success:false,error:"A title is required"});
       if(link.length>2048) return send(res,400,{success:false,error:"Media link is too long"});
@@ -713,7 +716,7 @@ const server = http.createServer(async (req, res) => {
       }
       await queryD1(
         "INSERT INTO posts (id,content_kind,title,topic,type,subtype,plan,lat,lng,image,link,plan2,createdOn,email,expiry_days,expires_at,source_table,source_id,post_code,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-        [id,contentKind,title,"Entertainment",postType,subtype,"FREE",null,null,imageUrl,mediaUrl.href,"30D",createdOn,identity.email,30,now+30*86400,"studio",id,null,now,now]
+        [id,contentKind,title,"Entertainment",postType,subtype,"FREE",lat,lng,imageUrl,mediaUrl.href,"30D",createdOn,identity.email,30,now+30*86400,"studio",id,null,now,now]
       );
       return send(res,201,{success:true,post:{id,content_kind:contentKind,title,image:imageUrl,link:mediaUrl.href,createdOn,email:identity.email}});
     } catch(error) {
