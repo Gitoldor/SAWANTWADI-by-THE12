@@ -64,7 +64,7 @@
     .plan-group-heading{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 1px}
     .plan-group-heading h2{font-size:15px;letter-spacing:-.3px;margin:0;font-weight:800}
     .plan-group-heading span{font-size:10px;color:#999;font-weight:600}
-    .plan-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .plan-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.business-plan-grid{grid-template-columns:minmax(0,1fr)}
     .plan{min-width:0;position:relative;border:1px solid #e8e8eb;border-radius:18px;padding:15px 13px 13px;background:#fff;display:flex;flex-direction:column;align-items:flex-start;min-height:190px;transition:border-color .18s ease,transform .18s ease}
     .plan:active{transform:scale(.985)}
     .plan h3{font-size:14px;margin:0 0 5px;font-weight:850;letter-spacing:-.2px}
@@ -76,8 +76,8 @@
     .choose{border:0;border-radius:12px;background:#171719;color:#fff;min-height:41px;padding:0 8px;font:750 11px Inter,sans-serif;cursor:pointer;transition:background .18s ease,transform .18s ease}
     .choose:active{transform:scale(.98)}
     .plan[data-card="MAX_30D"]{border-color:#f0dfcc}
-    .plan[data-card="MAX_30D"] .choose,.plan[data-card="BUSINESS_MAX"] .choose{background:#df821e}
-    .plan[data-card="BUSINESS_MAX"]{border-color:#f0dfcc}
+    .plan[data-card="MAX_30D"] .choose,
+    
     .message{display:none;margin-top:17px;padding:13px 14px;border-radius:14px;background:#f0f0f2;color:#555;font-size:12px;line-height:1.6}
     .message.show{display:block}
     .note{font-size:11px;line-height:1.65;color:#999;margin:18px 2px 0}
@@ -131,9 +131,8 @@
       </div>
       <div class="plan-group">
         <div class="plan-group-heading"><h2>Business</h2><span>For business profiles</span></div>
-        <div class="plan-grid">
-          <article class="plan" data-card="BUSINESS_PRO"><h3>BUSINESS PRO</h3><span class="plan-description">Business membership</span><div class="price-line"><span class="price">100</span><span class="duration">Dots</span></div><button class="choose" type="button" data-plan="BUSINESS_PRO">Get PRO · 7 days</button></article>
-          <article class="plan" data-card="BUSINESS_MAX"><h3>BUSINESS MAX</h3><span class="plan-description">Extended business access</span><div class="price-line"><span class="price">300</span><span class="duration">Dots</span></div><button class="choose" type="button" data-plan="BUSINESS_MAX">Get MAX · 30 days</button></article>
+        <div class="plan-grid business-plan-grid">
+          <article class="plan" data-card="BUSINESS_30D"><h3>BUSINESS</h3><span class="plan-description">Business membership · 30 days</span><div class="price-line"><span class="price">300</span><span class="duration">Dots</span></div><button class="choose" type="button" data-plan="BUSINESS_30D">Get Business · 30 days</button></article>
         </div>
       </div>
     </section>
