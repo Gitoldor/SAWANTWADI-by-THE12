@@ -20,7 +20,10 @@ CREATE TABLE posts_unified (
   source_id TEXT,
   post_code TEXT,
   created_at INTEGER NOT NULL,
-  updated_at INTEGER NOT NULL
+  updated_at INTEGER NOT NULL,
+  product_title TEXT,
+  product_image TEXT,
+  product_link TEXT
 );
 CREATE TABLE IF NOT EXISTS post_payment_records (
   order_id TEXT PRIMARY KEY,
@@ -41,7 +44,7 @@ SELECT 'post-'||id,'post',title,topic,type,subtype,plan,lat,lng,image,link,
   cast(strftime('%s',coalesce(createdOn,strftime('%Y-%m-%dT%H:%M:%fZ','now'))) AS INTEGER)+
     (CASE WHEN upper(coalesce(plan2,''))='7D' THEN 7 WHEN upper(coalesce(plan2,''))='14D' THEN 14 ELSE 30 END)*86400,
   'posts',cast(id AS TEXT),postCode,
-  cast(strftime('%s',coalesce(createdOn,strftime('%Y-%m-%dT%H:%M:%fZ','now'))) AS INTEGER),cast(strftime('%s','now') AS INTEGER)
+  cast(strftime('%s',coalesce(createdOn,strftime('%Y-%m-%dT%H:%M:%fZ','now'))) AS INTEGER),cast(strftime('%s','now') AS INTEGER),NULL,NULL,NULL
 FROM posts;
 
 INSERT INTO posts_unified
@@ -53,7 +56,7 @@ SELECT 'reel-'||id,'reel',title,topic,type,subtype,plan,lat,lng,image,link,
   cast(strftime('%s',coalesce(createdOn,strftime('%Y-%m-%dT%H:%M:%fZ','now'))) AS INTEGER)+
     (CASE WHEN upper(coalesce(plan2,''))='7D' THEN 7 WHEN upper(coalesce(plan2,''))='14D' THEN 14 ELSE 30 END)*86400,
   'reels',cast(id AS TEXT),postCode,
-  cast(strftime('%s',coalesce(createdOn,strftime('%Y-%m-%dT%H:%M:%fZ','now'))) AS INTEGER),cast(strftime('%s','now') AS INTEGER)
+  cast(strftime('%s',coalesce(createdOn,strftime('%Y-%m-%dT%H:%M:%fZ','now'))) AS INTEGER),cast(strftime('%s','now') AS INTEGER),NULL,NULL,NULL
 FROM reels;
 
 INSERT INTO posts_unified
@@ -65,7 +68,7 @@ SELECT 'long_form-'||id,'long_form',title,topic,type,subtype,plan,lat,lng,image,
   cast(strftime('%s',coalesce(createdOn,strftime('%Y-%m-%dT%H:%M:%fZ','now'))) AS INTEGER)+
     (CASE WHEN upper(coalesce(plan2,''))='7D' THEN 7 WHEN upper(coalesce(plan2,''))='14D' THEN 14 ELSE 30 END)*86400,
   'long_forms',cast(id AS TEXT),postCode,
-  cast(strftime('%s',coalesce(createdOn,strftime('%Y-%m-%dT%H:%M:%fZ','now'))) AS INTEGER),cast(strftime('%s','now') AS INTEGER)
+  cast(strftime('%s',coalesce(createdOn,strftime('%Y-%m-%dT%H:%M:%fZ','now'))) AS INTEGER),cast(strftime('%s','now') AS INTEGER),NULL,NULL,NULL
 FROM long_forms;
 
 INSERT INTO posts_unified
@@ -77,7 +80,7 @@ SELECT 'place-'||id,'place',title,topic,type,subtype,plan,lat,lng,image,link,
   cast(strftime('%s',coalesce(createdOn,strftime('%Y-%m-%dT%H:%M:%fZ','now'))) AS INTEGER)+
     (CASE WHEN upper(coalesce(plan2,''))='7D' THEN 7 WHEN upper(coalesce(plan2,''))='14D' THEN 14 ELSE 30 END)*86400,
   'places',cast(id AS TEXT),postCode,
-  cast(strftime('%s',coalesce(createdOn,strftime('%Y-%m-%dT%H:%M:%fZ','now'))) AS INTEGER),cast(strftime('%s','now') AS INTEGER)
+  cast(strftime('%s',coalesce(createdOn,strftime('%Y-%m-%dT%H:%M:%fZ','now'))) AS INTEGER),cast(strftime('%s','now') AS INTEGER),NULL,NULL,NULL
 FROM places;
 
 -- Payment metadata is stored separately and is never part of posts.
