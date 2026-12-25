@@ -674,6 +674,45 @@ const server = http.createServer(async (req, res) => {
 
 
 
+
+  // Studio publishing: the owner email always comes from a verified server identity.
+  if (req.method === "POST" && path === "/studio/publish") {
+    if (!CF_ACCOUNT_ID || !CF_DATABASE_ID || !CF_API_TOKEN) return send(res,503,{success:false,error:"D1 connection is not configured"});
+    try {
+      let raw="";
+      for await (const chunk of req) { raw+=chunk; if(raw.length>12000) return send(res,413,{success:false,error:"Request too large"}); }
+      const body=JSON.parse(raw||"{}");
+      const identity=await resolveIdentity(body);
+      if(!identity || identity.identityType!=="google" || !identity.email) return send(res,401,{success:false,error:"Sign in with Google to publish"});
+      const contentKind=String(body.contentKind||"").trim().toLowerCase();
+      const title=String(body.title||"").trim().slice(0,180);
+      const link=String(body.link||"").trim();
+      if(!["reel","long_form"].includes(contentKind)) return send(res,400,{success:false,error:"Choose Reel or Long-form"});
+      if(!title) return send(res,400,{success:false,error:"A title is required"});
+      if(link.length>2048) return send(res,400,{success:false,error:"Media link is too long"});
+      let mediaUrl;
+      try { mediaUrl=new URL(link); } catch (_) { return send(res,400,{success:false,error:"Enter a valid YouTube or Basepic link"}); }
+      if(mediaUrl.protocol!=="https:" || !mediaUrl.hostname || !/^(?:www\.)?(?:youtube\.com|youtu\.be|m\.youtube\.com|basepic\.com|i\.basepic\.com)$/i.test(mediaUrl.hostname)) {
+        return send(res,400,{success:false,error:"Use a YouTube or Basepic HTTPS link"});
+      }
+      const info=await queryD1("PRAGMA table_info(posts)");
+      const columns=new Set((info[0]?.results||[]).map(column=>column.name));
+      if(!columns.has("content_kind") || !columns.has("expires_at") || !columns.has("email")) return send(res,409,{success:false,error:"Unified posts storage is not ready"});
+      const now=Math.floor(Date.now()/1000);
+      const createdOn=new Date(now*1000).toISOString();
+      const id=contentKind+"-"+crypto.randomUUID();
+      const subtype=mediaUrl.hostname.toLowerCase().includes("basepic")?"basepic":"youtube";
+      await queryD1(
+        "INSERT INTO posts (id,content_kind,title,topic,type,subtype,plan,lat,lng,image,link,plan2,createdOn,email,expiry_days,expires_at,source_table,source_id,post_code,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        [id,contentKind,title,"Entertainment",contentKind,subtype,"FREE",null,null,null,mediaUrl.href,"30D",createdOn,identity.email,30,now+30*86400,"studio",id,null,now,now]
+      );
+      return send(res,201,{success:true,post:{id,content_kind:contentKind,title,link:mediaUrl.href,createdOn,email:identity.email}});
+    } catch(error) {
+      console.error("Studio publish failed",error?.message||"Unknown error");
+      return send(res,500,{success:false,error:"Unable to publish this post"});
+    }
+  }
+
   if (req.method === "POST" && path === "/post-analytics") {
     if (!CF_ACCOUNT_ID || !CF_DATABASE_ID || !CF_API_TOKEN) return send(res,503,{success:false,error:"D1 connection is not configured"});
     try {
