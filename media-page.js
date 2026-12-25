@@ -342,7 +342,7 @@
                 </svg>
 
               </button>
-                <div class="media-analytics-actions"><button type="button" class="post-like-btn" aria-label="Like post">♡</button><button type="button" class="post-share-btn" aria-label="Share post">↗</button></div>
+                <div class="media-analytics-actions"><button type="button" class="post-like-btn" aria-label="Like post">♡</button></div>
                 <div class="media-analytics-counts">${Number(item.views||0).toLocaleString()} views · ${Number(item.likes||0).toLocaleString()} likes · ${Number(item.shares||0).toLocaleString()} shares</div>
             </div>
 
@@ -372,7 +372,7 @@
 
 
           card.addEventListener('click',e=>{
-              if(e.target.closest('.save-btn,.post-like-btn,.post-share-btn')){
+              if(e.target.closest('.save-btn,.post-like-btn')){
                 return;
               }
 
@@ -535,10 +535,10 @@
 
 
               shortCard.addEventListener('click',e=>{
-                if(e.target.closest('.post-like-btn,.post-share-btn'))return;
+                if(e.target.closest('.post-like-btn'))return;
                 logInteraction(item.id,'click');
               });
-              const like=shortCard.querySelector('.post-like-btn');const share=shortCard.querySelector('.post-share-btn');const counts=shortCard.querySelector('.media-analytics-counts');
+              const like=shortCard.querySelector('.post-like-btn');const counts=shortCard.querySelector('.media-analytics-counts');
               like.addEventListener('click',async e=>{e.preventDefault();e.stopPropagation();like.disabled=true;try{const d=await window.Sho1re1PostAnalytics.track(item.sourceId||item.id,like.classList.contains('is-liked')?'unlike':'like');like.classList.toggle('is-liked',!!Number(d.liked));counts.textContent=Number(d.views||0).toLocaleString()+' views · '+Number(d.likes||0).toLocaleString()+' likes · '+Number(d.shares||0).toLocaleString()+' shares';}catch(_){}finally{like.disabled=false;}});
               share.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();window.Sho1re1PostAnalytics.track(item.sourceId||item.id,'share').then(d=>{counts.textContent=Number(d.views||0).toLocaleString()+' views · '+Number(d.likes||0).toLocaleString()+' likes · '+Number(d.shares||0).toLocaleString()+' shares';}).catch(()=>{});const url=item.href||item.url;if(navigator.share)navigator.share({title:item.title||'Shared post',url}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(url).catch(()=>{});});
 
