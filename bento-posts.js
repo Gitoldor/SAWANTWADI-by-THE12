@@ -552,7 +552,7 @@
     const id = savedItemId(item);
     // Analytics must use the canonical database post ID, not a display/save ID
     // that may be prefixed for legacy media feeds.
-    const analyticsId = String(item && (item.analyticsPostId || item.sourceId || item.id) || id || "").trim();
+    const analyticsId = String(item && (item.analyticsPostId || item.id) || id || "").trim();
     const card = document.createElement("article");
     card.className = "sho-bento-post sho-bento-post--" + kind;
     card.tabIndex = link ? 0 : -1;
