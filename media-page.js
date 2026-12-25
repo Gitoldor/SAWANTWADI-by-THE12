@@ -309,7 +309,7 @@
 
 
           card.setAttribute('data-id',item.id);
-          card.setAttribute('data-analytics-id',String(item.sourceId||item.id));
+          card.setAttribute('data-analytics-id',String(item.id));
 
 
           const isSaved =
@@ -439,8 +439,8 @@
           const like=card.querySelector('.post-like-btn');
           const share=card.querySelector('.post-share-btn');
           const counts=card.querySelector('.media-analytics-counts');
-          if(like)like.addEventListener('click',async e=>{e.preventDefault();e.stopPropagation();like.disabled=true;try{const d=await window.Sho1re1PostAnalytics.track(item.sourceId||item.id,like.classList.contains('is-liked')?'unlike':'like');like.classList.toggle('is-liked',!!Number(d.liked));if(counts)counts.textContent=Number(d.views||0).toLocaleString()+' views · '+Number(d.likes||0).toLocaleString()+' likes · '+Number(d.shares||0).toLocaleString()+' shares';}catch(_){}finally{like.disabled=false;}});
-          if(share)share.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const url=item.href||item.url;const completed=navigator.share?navigator.share({title:item.title||'Shared post',url}).then(()=>true,err=>err&&err.name==='AbortError'?false:(navigator.clipboard&&navigator.clipboard.writeText? navigator.clipboard.writeText(url).then(()=>true,()=>false):false)):(navigator.clipboard&&navigator.clipboard.writeText? navigator.clipboard.writeText(url).then(()=>true,()=>false):Promise.resolve(false));completed.then(ok=>{if(!ok||!window.Sho1re1PostAnalytics)return;window.Sho1re1PostAnalytics.track(item.sourceId||item.id,'share').then(d=>{if(counts)counts.textContent=Number(d.views||0).toLocaleString()+' views · '+Number(d.likes||0).toLocaleString()+' likes · '+Number(d.shares||0).toLocaleString()+' shares';}).catch(()=>{});}).catch(()=>{});});
+          if(like)like.addEventListener('click',async e=>{e.preventDefault();e.stopPropagation();like.disabled=true;try{const d=await window.Sho1re1PostAnalytics.track(item.id,like.classList.contains('is-liked')?'unlike':'like');like.classList.toggle('is-liked',!!Number(d.liked));if(counts)counts.textContent=Number(d.views||0).toLocaleString()+' views · '+Number(d.likes||0).toLocaleString()+' likes · '+Number(d.shares||0).toLocaleString()+' shares';}catch(_){}finally{like.disabled=false;}});
+          if(share)share.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const url=item.href||item.url;const completed=navigator.share?navigator.share({title:item.title||'Shared post',url}).then(()=>true,err=>err&&err.name==='AbortError'?false:(navigator.clipboard&&navigator.clipboard.writeText? navigator.clipboard.writeText(url).then(()=>true,()=>false):false)):(navigator.clipboard&&navigator.clipboard.writeText? navigator.clipboard.writeText(url).then(()=>true,()=>false):Promise.resolve(false));completed.then(ok=>{if(!ok||!window.Sho1re1PostAnalytics)return;window.Sho1re1PostAnalytics.track(item.id,'share').then(d=>{if(counts)counts.textContent=Number(d.views||0).toLocaleString()+' views · '+Number(d.likes||0).toLocaleString()+' likes · '+Number(d.shares||0).toLocaleString()+' shares';}).catch(()=>{});}).catch(()=>{});});
           return card;
 
         }
@@ -524,7 +524,7 @@
 
 
               shortCard.setAttribute('data-id',item.id);
-              shortCard.setAttribute('data-analytics-id',String(item.sourceId||item.id));
+              shortCard.setAttribute('data-analytics-id',String(item.id));
 
 
               shortCard.style.backgroundImage =
@@ -539,8 +539,8 @@
                 logInteraction(item.id,'click');
               });
               const like=shortCard.querySelector('.post-like-btn');const counts=shortCard.querySelector('.media-analytics-counts');
-              like.addEventListener('click',async e=>{e.preventDefault();e.stopPropagation();like.disabled=true;try{const d=await window.Sho1re1PostAnalytics.track(item.sourceId||item.id,like.classList.contains('is-liked')?'unlike':'like');like.classList.toggle('is-liked',!!Number(d.liked));counts.textContent=Number(d.views||0).toLocaleString()+' views · '+Number(d.likes||0).toLocaleString()+' likes · '+Number(d.shares||0).toLocaleString()+' shares';}catch(_){}finally{like.disabled=false;}});
-              share.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const url=item.href||item.url;const completed=navigator.share?navigator.share({title:item.title||'Shared post',url}).then(()=>true,err=>err&&err.name==='AbortError'?false:(navigator.clipboard&&navigator.clipboard.writeText? navigator.clipboard.writeText(url).then(()=>true,()=>false):false)):(navigator.clipboard&&navigator.clipboard.writeText? navigator.clipboard.writeText(url).then(()=>true,()=>false):Promise.resolve(false));completed.then(ok=>{if(!ok||!window.Sho1re1PostAnalytics)return;window.Sho1re1PostAnalytics.track(item.sourceId||item.id,'share').then(d=>{counts.textContent=Number(d.views||0).toLocaleString()+' views · '+Number(d.likes||0).toLocaleString()+' likes · '+Number(d.shares||0).toLocaleString()+' shares';}).catch(()=>{});}).catch(()=>{});});
+              like.addEventListener('click',async e=>{e.preventDefault();e.stopPropagation();like.disabled=true;try{const d=await window.Sho1re1PostAnalytics.track(item.id,like.classList.contains('is-liked')?'unlike':'like');like.classList.toggle('is-liked',!!Number(d.liked));counts.textContent=Number(d.views||0).toLocaleString()+' views · '+Number(d.likes||0).toLocaleString()+' likes · '+Number(d.shares||0).toLocaleString()+' shares';}catch(_){}finally{like.disabled=false;}});
+              share.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const url=item.href||item.url;const completed=navigator.share?navigator.share({title:item.title||'Shared post',url}).then(()=>true,err=>err&&err.name==='AbortError'?false:(navigator.clipboard&&navigator.clipboard.writeText? navigator.clipboard.writeText(url).then(()=>true,()=>false):false)):(navigator.clipboard&&navigator.clipboard.writeText? navigator.clipboard.writeText(url).then(()=>true,()=>false):Promise.resolve(false));completed.then(ok=>{if(!ok||!window.Sho1re1PostAnalytics)return;window.Sho1re1PostAnalytics.track(item.id,'share').then(d=>{counts.textContent=Number(d.views||0).toLocaleString()+' views · '+Number(d.likes||0).toLocaleString()+' likes · '+Number(d.shares||0).toLocaleString()+' shares';}).catch(()=>{});}).catch(()=>{});});
 
 
               grid.appendChild(
