@@ -63,7 +63,7 @@ body{min-height:100vh}
 .kind-select{height:48px!important;padding:0 14px!important;border:1px solid #e7e7e7!important;border-radius:13px!important;background:#fafafa!important;font-size:13px!important;font-weight:600!important}
 .field{display:grid;gap:8px;min-width:0}.field-label{display:flex;align-items:center;justify-content:space-between;color:#555;font-size:11px;font-weight:600}.field-help{color:#999;font-size:10px;font-weight:400}
 .content-fields,#studio-place-fields{display:grid;gap:14px}#studio-place-fields[hidden],#studio-product-fields[hidden],#studio-product-paywall[hidden]{display:none}
-.product-paywall{display:grid;gap:11px;padding:15px;border:1px solid #ececec;border-radius:14px;background:#fafafa}.product-paywall p{margin:0;color:#777;font-size:11px;line-height:1.55}.product-unlock{height:44px!important;border:0!important;border-radius:12px!important;background:#171717!important;color:#fff!important;font-size:12px!important;font-weight:650!important}.product-fields{display:grid;gap:12px}.product-charge-note{margin:0;color:#888;font-size:10px;line-height:1.5}
+.place-plan-note{margin:8px 2px 0;color:#888;font-size:10px;line-height:1.5}.place-plan-note[hidden]{display:none}.product-paywall{display:grid;gap:11px;padding:15px;border:1px solid #ececec;border-radius:14px;background:#fafafa}.product-paywall p{margin:0;color:#777;font-size:11px;line-height:1.55}.product-unlock{height:44px!important;border:0!important;border-radius:12px!important;background:#171717!important;color:#fff!important;font-size:12px!important;font-weight:650!important}.product-fields{display:grid;gap:12px}.product-charge-note{margin:0;color:#888;font-size:10px;line-height:1.5}
 .publisher input,.publisher select{width:100%;height:48px;padding:0 14px;border:1px solid #e8e8e8;border-radius:12px;background:#fff;color:#222;font-size:13px;outline:none;transition:border-color .16s,box-shadow .16s}
 .publisher input::placeholder{color:#b0b0b0}.publisher input:focus,.publisher select:focus{border-color:#a8a8a8;box-shadow:0 0 0 3px #00000008}
 .location-picker{display:grid;gap:10px}.location-intro p{margin:0;color:#888;font-size:11px;line-height:1.5}
@@ -80,14 +80,14 @@ body{min-height:100vh}
 </style>
 <script src="./google-login.js?v=20261225studio1" defer></script>
 <script src="./post-analytics.js?v=20261225analytics2" defer></script>
-<script src="./studio-page.js?v=20261226product2" defer></script>
+<script src="./studio-page.js?v=20261226businessplace1" defer></script>
 </head>
 <body>
 <main class="studio">
  <header class="top"><div class="brand">SAWANTWADI <span style="color:#c2c2c2">/</span> STUDIO</div><button class="close" type="button" aria-label="Close Studio">×</button></header>
  <section class="intro"><p class="eyebrow">Your creative space</p><h1 class="heading">Share something<br>with Sawantwadi.</h1><p class="subtitle">Publish a post, reel, video or a place for the local community to discover.</p><div class="account-line"><span class="account-dot"></span><span id="studio-account">Loading your account…</span></div></section>
  <section class="publisher" aria-label="Create a post"><form id="studio-publish-form">
-  <div class="form-section"><div class="section-heading"><span class="section-title">What are you sharing?</span><span class="section-note">01 / FORMAT</span></div><select class="kind-select" id="studio-kind" aria-label="Post type"><option value="post">Post</option><option value="reel">Reel</option><option value="long_form">Long-form video</option><option value="place">Place</option></select></div>
+  <div class="form-section"><div class="section-heading"><span class="section-title">What are you sharing?</span><span class="section-note">01 / FORMAT</span></div><select class="kind-select" id="studio-kind" aria-label="Post type"><option value="post">Post</option><option value="reel">Reel</option><option value="long_form">Long-form video</option><option value="place" disabled>Place · Business plan</option></select><p class="place-plan-note" id="studio-place-plan-note">Adding Places is available only with an active Business plan.</p></div>
   <div class="form-section"><div class="section-heading"><span class="section-title">Tell your story</span><span class="section-note">02 / DETAILS</span></div><div class="content-fields">
    <label class="field"><span class="field-label">Title <span class="field-help">Keep it clear and specific</span></span><input id="studio-title" type="text" maxlength="180" placeholder="Give your post a title" required></label>
    <label class="field"><span class="field-label">Topic <span class="field-help">Helps people discover it</span></span><input id="studio-topic" type="text" maxlength="100" placeholder="e.g. Food, Nature, Local updates" required></label>
