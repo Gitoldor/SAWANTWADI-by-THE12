@@ -294,11 +294,12 @@
   const linkInput=document.getElementById("studio-link");
   const productSection=document.getElementById("studio-product-section"),productPaywall=document.getElementById("studio-product-paywall"),productFields=document.getElementById("studio-product-fields"),productUnlock=document.getElementById("studio-product-unlock"),productTitleInput=document.getElementById("studio-product-title"),productImageInput=document.getElementById("studio-product-image"),productLinkInput=document.getElementById("studio-product-link"),productRemove=document.getElementById("studio-product-remove");
   let pendingPublishId="";
+  let productFeatureReady=false;
 
   function updatePublisherFields(){
     const isPlace=kindSelect.value==="place";
     placeFields.hidden=!isPlace;
-    productSection.hidden=isPlace;
+    productSection.hidden=isPlace||!productFeatureReady;
     if(isPlace){productPaywall.hidden=false;productFields.hidden=true;productTitleInput.value="";productImageInput.value="";productLinkInput.value="";}
     linkInput.placeholder=isPlace?"Google Maps or website link":"YouTube or Basepic link";
     imageInput.required=isPlace;
@@ -312,6 +313,9 @@
   productUnlock.addEventListener("click",function(){productPaywall.hidden=true;productFields.hidden=false;productTitleInput.focus();});
   productRemove.addEventListener("click",function(){productTitleInput.value="";productImageInput.value="";productLinkInput.value="";productFields.hidden=true;productPaywall.hidden=false;});
   updatePublisherFields();
+  fetch(API+"/health",{cache:"no-store",headers:{"Accept":"application/json"}}).then(function(response){return response.ok?response.json():null;}).then(function(info){
+    if(info&&info.features&&info.features.productAttachments===true){productFeatureReady=true;updatePublisherFields();}
+  }).catch(function(){});
 
   if (publishForm) publishForm.addEventListener("submit", async function (event) {
     event.preventDefault();
