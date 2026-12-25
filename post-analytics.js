@@ -47,64 +47,102 @@
     }catch(_){}
     return send(Object.assign({postId:String(postId),visitorId,action,eventId:eventId()},auth));
   }
-  function observe(element,postId,onCounts){
-    if(!element||!postId)return null;
-    let recorded=false;
-    let observer=null;
-    let frame=0;
-    function recordIfVisible(){
-      if(recorded||!element.isConnected||root.document.visibilityState==="hidden")return;
-      const rect=element.getBoundingClientRect();
-      const vh=root.innerHeight||root.document.documentElement.clientHeight||0;
-      const vw=root.innerWidth||root.document.documentElement.clientWidth||0;
-      const visibleHeight=Math.max(0,Math.min(rect.bottom,vh)-Math.max(rect.top,0));
-      const visibleWidth=Math.max(0,Math.min(rect.right,vw)-Math.max(rect.left,0));
-      // If embedded, also ensure the iframe itself is actually on screen
-      // in the top-level page, not merely inside its own viewport.
-      let frameVisible=true;
+  const activeViewChecks=new Set();
+  let viewCheckTimer=null;
+  let viewCheckFrame=0;
+  function checkVisibleViews(){
+    if(root.document.visibilityState==="hidden")return;
+    activeViewChecks.forEach(function(entry){
+      if(entry.recorded||!entry.element.isConnected)return;
+      const rect=entry.element.getBoundingClientRect();
+      if(!rect.width||!rect.height)return;
+      let bounds={left:0,top:0,right:root.innerWidth||root.document.documentElement.clientWidth,bottom:root.innerHeight||root.document.documentElement.clientHeight};
+      // Respect clipping from scrollable/hidden ancestors inside the card feed.
+      let node=entry.element.parentElement;
+      while(node&&node!==root.document.documentElement){
+        const style=root.getComputedStyle(node);
+        if(/hidden|clip|auto|scroll/.test(style.overflow+style.overflowX+style.overflowY)){
+          const clip=node.getBoundingClientRect();
+          bounds.left=Math.max(bounds.left,clip.left);
+          bounds.top=Math.max(bounds.top,clip.top);
+          bounds.right=Math.min(bounds.right,clip.right);
+          bounds.bottom=Math.min(bounds.bottom,clip.bottom);
+        }
+        node=node.parentElement;
+      }
+      let card={left:rect.left,top:rect.top,right:rect.right,bottom:rect.bottom};
+      // Convert the card rectangle into the parent page's coordinates too.
+      // This prevents counting a card that is inside an iframe but clipped
+      // outside the actual visible Explore area.
       try{
         const frameElement=root.frameElement;
         if(frameElement&&owner!==root){
           const fr=frameElement.getBoundingClientRect();
-          const ph=owner.innerHeight||owner.document.documentElement.clientHeight||0;
-          const pw=owner.innerWidth||owner.document.documentElement.clientWidth||0;
-          frameVisible=fr.bottom>0&&fr.top<ph&&fr.right>0&&fr.left<pw;
+          const ph=owner.innerHeight||owner.document.documentElement.clientHeight;
+          const pw=owner.innerWidth||owner.document.documentElement.clientWidth;
+          card={left:fr.left+rect.left,top:fr.top+rect.top,right:fr.left+rect.right,bottom:fr.top+rect.bottom};
+          bounds={left:Math.max(0,fr.left),top:Math.max(0,fr.top),right:Math.min(pw,fr.right),bottom:Math.min(ph,fr.bottom)};
+          let parentNode=frameElement.parentElement;
+          while(parentNode&&parentNode!==owner.document.documentElement){
+            const ps=owner.getComputedStyle(parentNode);
+            if(/hidden|clip|auto|scroll/.test(ps.overflow+ps.overflowX+ps.overflowY)){
+              const pr=parentNode.getBoundingClientRect();
+              bounds.left=Math.max(bounds.left,pr.left);
+              bounds.top=Math.max(bounds.top,pr.top);
+              bounds.right=Math.min(bounds.right,pr.right);
+              bounds.bottom=Math.min(bounds.bottom,pr.bottom);
+            }
+            parentNode=parentNode.parentElement;
+          }
         }
       }catch(_){}
-      if(frameVisible&&visibleWidth>0&&visibleHeight>=Math.min(80,rect.height*.2)){
-        recorded=true;
-        track(postId,"view").then(data=>{if(data&&onCounts)onCounts(data);}).catch(error=>{
-          console.warn("Post view analytics failed",{postId,error:error&&error.message});
+      const visibleWidth=Math.max(0,Math.min(card.right,bounds.right)-Math.max(card.left,bounds.left));
+      const visibleHeight=Math.max(0,Math.min(card.bottom,bounds.bottom)-Math.max(card.top,bounds.top));
+      if(visibleWidth>=Math.min(40,rect.width*.2)&&visibleHeight>=Math.min(80,rect.height*.2)){
+        entry.recorded=true;
+        activeViewChecks.delete(entry);
+        track(entry.postId,"view").then(data=>{
+          if(data&&entry.onCounts)entry.onCounts(data);
+        }).catch(error=>{
+          console.warn("Post view analytics failed",{postId:entry.postId,error:error&&error.message});
         });
       }
+    });
+    if(!activeViewChecks.size&&viewCheckTimer){
+      root.clearInterval(viewCheckTimer);
+      viewCheckTimer=null;
     }
-    function scheduleCheck(){
-      if(frame)return;
-      frame=root.requestAnimationFrame(function(){frame=0;recordIfVisible();});
-    }
-    if("IntersectionObserver" in root){
-      observer=new root.IntersectionObserver(entries=>{
-        entries.forEach(entry=>{
-          if(entry.target===element&&entry.isIntersecting)recordIfVisible();
-        });
-      },{threshold:0,rootMargin:"0px"});
-      observer.observe(element);
-    }
-    root.addEventListener("scroll",scheduleCheck,{passive:true});
-    root.addEventListener("resize",scheduleCheck,{passive:true});
-    root.addEventListener("pageshow",scheduleCheck);
-    try{
-      if(owner!==root)owner.addEventListener("scroll",scheduleCheck,{passive:true,capture:true});
-    }catch(_){}
-    scheduleCheck();
+  }
+  function scheduleViewCheck(){
+    if(viewCheckFrame)return;
+    viewCheckFrame=root.requestAnimationFrame(function(){
+      viewCheckFrame=0;
+      checkVisibleViews();
+    });
+  }
+  function observe(element,postId,onCounts){
+    if(!element||!postId)return null;
+    const entry={element,postId:String(postId),onCounts,recorded:false};
+    activeViewChecks.add(entry);
+    if(!viewCheckTimer)viewCheckTimer=root.setInterval(checkVisibleViews,700);
+    root.addEventListener("scroll",scheduleViewCheck,{passive:true,capture:true});
+    root.addEventListener("resize",scheduleViewCheck,{passive:true});
+    root.addEventListener("pageshow",scheduleViewCheck);
+    root.document.addEventListener("visibilitychange",scheduleViewCheck);
+    try{if(owner!==root)owner.addEventListener("scroll",scheduleViewCheck,{passive:true,capture:true});}catch(_){}
+    scheduleViewCheck();
     return {
       disconnect:function(){
-        if(observer)observer.disconnect();
-        root.removeEventListener("scroll",scheduleCheck);
-        root.removeEventListener("resize",scheduleCheck);
-        root.removeEventListener("pageshow",scheduleCheck);
-        try{if(owner!==root)owner.removeEventListener("scroll",scheduleCheck,true);}catch(_){}
-        if(frame)root.cancelAnimationFrame(frame);
+        activeViewChecks.delete(entry);
+        if(!activeViewChecks.size&&viewCheckTimer){
+          root.clearInterval(viewCheckTimer);
+          viewCheckTimer=null;
+        }
+        root.removeEventListener("scroll",scheduleViewCheck,true);
+        root.removeEventListener("resize",scheduleViewCheck);
+        root.removeEventListener("pageshow",scheduleViewCheck);
+        root.document.removeEventListener("visibilitychange",scheduleViewCheck);
+        try{if(owner!==root)owner.removeEventListener("scroll",scheduleViewCheck,true);}catch(_){}
       }
     };
   }
