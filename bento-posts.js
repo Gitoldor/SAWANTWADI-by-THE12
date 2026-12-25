@@ -779,9 +779,11 @@
       return;
     }
 
+    // Disconnect observers from the previous feed BEFORE creating the
+    // next cards. makeCard() registers fresh observers, which must stay alive.
+    viewObservers.splice(0).forEach(observer=>observer.disconnect());
     const fragment = document.createDocumentFragment();
     randomized.forEach((item, index) => fragment.appendChild(makeCard(item, index)));
-    viewObservers.splice(0).forEach(observer=>observer.disconnect());
     list.replaceChildren(fragment);
     moveCardActionBars();
     applySearch(activeQuery);
