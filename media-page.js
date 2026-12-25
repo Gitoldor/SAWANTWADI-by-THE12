@@ -567,48 +567,6 @@
 
         /*
         ========================================================
-        VIEW TRACKING
-        ========================================================
-        */
-
-        const viewObserver =
-          new IntersectionObserver(
-            (entries) => {
-
-              entries.forEach(
-                entry => {
-
-                  if (
-                    entry.isIntersecting
-                  ) {
-
-                    const id =
-                      entry.target
-                        .getAttribute(
-                          'data-id'
-                        );
-
-
-                    if (id) {
-                      logInteraction(id,'view');
-                      const analyticsId=entry.target.getAttribute('data-analytics-id')||id;
-                      if(window.Sho1re1PostAnalytics)window.Sho1re1PostAnalytics.track(analyticsId,'view').then(d=>{const counts=entry.target.querySelector('.media-analytics-counts');if(counts)counts.textContent=Number(d.views||0).toLocaleString()+' views · '+Number(d.likes||0).toLocaleString()+' likes · '+Number(d.shares||0).toLocaleString()+' shares';}).catch(()=>{});
-                    }
-
-                  }
-
-                }
-              );
-
-            },
-            {
-              threshold: 0.5
-            }
-          );
-
-
-        /*
-        ========================================================
         INFINITE FEED
         ========================================================
         */
@@ -657,9 +615,7 @@
               );
 
 
-              viewObserver.observe(
-                node
-              );
+              
 
             }
 
@@ -741,9 +697,8 @@
                   );
 
 
-                  viewObserver.observe(
-                    node
-                  );
+                  // view counts are reserved for the Explore cards carousel
+                  
 
                 }
               );
