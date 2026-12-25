@@ -262,7 +262,7 @@ const server = http.createServer(async (req, res) => {
   const path = new URL(req.url || "/", "http://localhost").pathname;
 
   if (req.method === "GET" && path === "/health") {
-    return send(res, 200, { success: true, service: "sawantwadi-render-read-api" });
+    return send(res, 200, { success: true, service: "sawantwadi-render-read-api", features: { productAttachments: true } });
   }
 
 
