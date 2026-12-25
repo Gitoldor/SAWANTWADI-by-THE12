@@ -841,13 +841,41 @@ function renderMapAndCarousel() {
     subtypeNode.className = 'card-sub';
     subtypeNode.textContent = String(place.subtype || '');
     overlay.append(titleNode, typeNode, subtypeNode);
+    const analyticsId=String(place.sourceId||place.id||"");
+    let analyticsStats=null;
+    if(window.Sho1re1PostAnalytics&&analyticsId){
+      const analyticsActions=document.createElement('div');
+      analyticsActions.className='sho1re1-card-analytics';
+      const likeButton=document.createElement('button');
+      likeButton.type='button';likeButton.className='card-like-btn';likeButton.setAttribute('aria-label','Like post');
+      likeButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5.1-8.8 11-8.8 11s-8.8-5.9-8.8-11A4.8 4.8 0 0 1 12 6.4a4.8 4.8 0 0 1 8.8 2.4Z"/></svg>';
+      likeButton.addEventListener('click',async e=>{
+        e.preventDefault();e.stopPropagation();likeButton.disabled=true;
+        try{const d=await window.Sho1re1PostAnalytics.track(analyticsId,likeButton.classList.contains('is-liked')?'unlike':'like');likeButton.classList.toggle('is-liked',!!Number(d.liked));likeButton.setAttribute('aria-label',(Number(d.liked)?'Unlike':'Like')+' post · '+Number(d.likes||0));if(analyticsStats)analyticsStats.textContent=Number(d.views||0).toLocaleString()+' views · '+Number(d.likes||0).toLocaleString()+' likes · '+Number(d.shares||0).toLocaleString()+' shares';}catch(_){ }finally{likeButton.disabled=false;}
+      });
+      const shareButton=document.createElement('button');
+      shareButton.type='button';shareButton.className='card-share-btn';shareButton.setAttribute('aria-label','Share post');
+      shareButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>';
+      shareButton.addEventListener('click',e=>{
+        e.preventDefault();e.stopPropagation();
+        window.Sho1re1PostAnalytics.track(analyticsId,'share').then(d=>{if(analyticsStats)analyticsStats.textContent=Number(d.views||0).toLocaleString()+' views · '+Number(d.likes||0).toLocaleString()+' likes · '+Number(d.shares||0).toLocaleString()+' shares';}).catch(()=>{});
+        const url=new URL('./index.html',location.href);url.searchParams.set('post',analyticsId);
+        if(navigator.share)navigator.share({title:place.title||'Shared post',url:url.toString()}).catch(()=>{});
+        else if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(url.toString()).catch(()=>{});
+      });
+      analyticsStats=document.createElement('span');analyticsStats.className='card-analytics-counts';
+      analyticsStats.textContent=Number(place.views||0).toLocaleString()+' views · '+Number(place.likes||0).toLocaleString()+' likes · '+Number(place.shares||0).toLocaleString()+' shares';
+      analyticsActions.append(likeButton,shareButton,analyticsStats);
+      overlay.appendChild(analyticsActions);
+      window.Sho1re1PostAnalytics.observe(card,analyticsId,d=>{analyticsStats.textContent=Number(d.views||0).toLocaleString()+' views · '+Number(d.likes||0).toLocaleString()+' likes · '+Number(d.shares||0).toLocaleString()+' shares';});
+    }
     card.append(saveButton, image, overlay);
 
     setupCardSave(saveButton, place);
 
     // A single click selects/focuses every card just like a place card.
     card.onclick = (e) => {
-      if (e.target.closest('.card-save-btn')) return;
+      if (e.target.closest('.card-save-btn,.card-like-btn,.card-share-btn')) return;
       setActive(idx);
 
       if (place.contentKind) {
@@ -882,7 +910,7 @@ function renderMapAndCarousel() {
     // Media opens only on a deliberate double click.
     if (place.contentKind) {
       card.ondblclick = (e) => {
-        if (e.target.closest('.card-save-btn')) return;
+        if (e.target.closest('.card-save-btn,.card-like-btn,.card-share-btn')) return;
         e.preventDefault();
         e.stopPropagation();
         openPlaceLink(place);
