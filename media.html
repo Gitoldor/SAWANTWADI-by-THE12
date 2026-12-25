@@ -351,6 +351,12 @@
       color: var(--bg-color);
     }
 
+    .media-analytics-actions{position:absolute;left:12px;bottom:12px;display:flex;gap:8px;z-index:8}
+    .media-analytics-actions button{width:32px;height:32px;border:0;border-radius:50%;background:rgba(0,0,0,.62);color:#fff;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-size:18px;line-height:1;cursor:pointer}
+    .media-analytics-actions button.is-liked{background:#fff;color:#bd315d}
+    .media-analytics-counts{position:absolute;left:12px;right:12px;bottom:52px;color:#fff;font-size:10px;font-weight:650;text-shadow:0 1px 5px #000;pointer-events:none}
+    .short-card .media-analytics-actions{bottom:12px}
+    .short-card .media-analytics-counts{bottom:50px}
     .video-meta {
       display: flex;
       gap: 10px;
