@@ -146,6 +146,7 @@ let selectedFilter = 'All';
 let searchQuery = '';
 
 let cardRefs = [];
+let carouselAnalyticsObservers = [];
 let markerMap = new Map();
 let activeIndex = -1;
 
@@ -782,6 +783,12 @@ function sho1re1EscapeAttribute(value) {
 }
 
 function renderMapAndCarousel() {
+  // Release view observers before replacing carousel cards. Marker cards never
+  // receive observers; analytics views belong only to visible carousel cards.
+  carouselAnalyticsObservers.forEach(observer => {
+    try { observer.disconnect(); } catch (_) {}
+  });
+  carouselAnalyticsObservers = [];
   // Release any selected media player before its card host is discarded.
   if (window.Sho1re1StopYouTubePreview) window.Sho1re1StopYouTubePreview();
   carousel.replaceChildren();
@@ -841,7 +848,7 @@ function renderMapAndCarousel() {
     subtypeNode.className = 'card-sub';
     subtypeNode.textContent = String(place.subtype || '');
     overlay.append(titleNode, typeNode, subtypeNode);
-    const analyticsId=String(place.id||"");
+    const analyticsId=String(place.analyticsPostId||place.sourceId||place.id||"");
     let analyticsStats=null;
     if(window.Sho1re1PostAnalytics&&analyticsId){
       const analyticsActions=document.createElement('div');
@@ -947,6 +954,24 @@ function renderMapAndCarousel() {
   });
 
   carousel.appendChild(cardFragment);
+
+  // Count a view only after a post card is actually visible in the Explore
+  // carousel. Do not observe Leaflet markers or marker popups.
+  if (window.Sho1re1PostAnalytics && typeof window.Sho1re1PostAnalytics.observe === 'function') {
+    cardRefs.forEach((card, index) => {
+      const place = activePlaces[index];
+      const postId = String(place && (place.analyticsPostId || place.sourceId || place.id) || '');
+      if (!postId) return;
+      const stats = card.querySelector('.card-analytics-counts');
+      const observer = window.Sho1re1PostAnalytics.observe(card, postId, data => {
+        if (stats) stats.textContent = Number(data.views || 0).toLocaleString() + ' views · ' +
+          Number(data.likes || 0).toLocaleString() + ' likes · ' +
+          Number(data.shares || 0).toLocaleString() + ' shares';
+      });
+      if (observer) carouselAnalyticsObservers.push(observer);
+    });
+  }
+
   if (markersToAdd.length) clusterLayer.addLayers(markersToAdd);
 
   // Activate first card only after its markers have entered the cluster layer.
