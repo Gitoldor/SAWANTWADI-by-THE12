@@ -104,7 +104,15 @@
         track(entry.postId,"view").then(data=>{
           if(data&&entry.onCounts)entry.onCounts(data);
         }).catch(error=>{
-          console.warn("Post view analytics failed",{postId:entry.postId,error:error&&error.message});
+          entry.attempts+=1;
+          console.warn("Post view analytics failed",{postId:entry.postId,attempt:entry.attempts,error:error&&error.message});
+          // A temporary API/cold-start failure must not permanently consume
+          // this card's one view opportunity.
+          if(entry.attempts<3&&entry.element.isConnected){
+            entry.recorded=false;
+            activeViewChecks.add(entry);
+            if(!viewCheckTimer)viewCheckTimer=root.setInterval(checkVisibleViews,700);
+          }
         });
       }
     });
@@ -122,7 +130,7 @@
   }
   function observe(element,postId,onCounts){
     if(!element||!postId)return null;
-    const entry={element,postId:String(postId),onCounts,recorded:false};
+    const entry={element,postId:String(postId),onCounts,recorded:false,attempts:0};
     activeViewChecks.add(entry);
     if(!viewCheckTimer)viewCheckTimer=root.setInterval(checkVisibleViews,700);
     root.addEventListener("scroll",scheduleViewCheck,{passive:true,capture:true});
