@@ -9,6 +9,9 @@
   const publishForm = document.getElementById("studio-publish-form");
   const publishButton = document.getElementById("studio-publish");
   const publishStatus = document.getElementById("studio-publish-status");
+  const latitudeInput = document.getElementById("studio-lat");
+  const longitudeInput = document.getElementById("studio-lng");
+  const locationButton = document.getElementById("studio-get-location");
   let requestId = 0;
   let ownedPosts = [];
   let nextIndex = 0;
@@ -236,8 +239,16 @@
     const contentKind=document.getElementById("studio-kind").value;
     const title=document.getElementById("studio-title").value.trim();
     const link=safeUrl(document.getElementById("studio-link").value);
+    const latText=latitudeInput.value.trim();
+    const lngText=longitudeInput.value.trim();
+    const lat=latText===""?null:Number(latText);
+    const lng=lngText===""?null:Number(lngText);
     if(!title || !link) {
       publishStatus.textContent="Add a title and a valid media link.";
+      return;
+    }
+    if((lat===null)!==(lng===null) || (lat!==null && (!Number.isFinite(lat)||lat < -90||lat > 90)) || (lng!==null && (!Number.isFinite(lng)||lng < -180||lng > 180))) {
+      publishStatus.textContent="Enter both valid coordinates, or leave both empty.";
       return;
     }
     publishButton.disabled=true;
@@ -248,7 +259,7 @@
       const response=await fetch(API+"/studio/publish",{
         method:"POST",
         headers:{"Content-Type":"application/json","Accept":"application/json"},
-        body:JSON.stringify({sessionToken,contentKind,title,link}),
+        body:JSON.stringify({sessionToken,contentKind,title,link,lat,lng}),
         cache:"no-store"
       });
       const result=await response.json().catch(()=>({}));
@@ -261,6 +272,24 @@
     } finally {
       publishButton.disabled=false;
     }
+  });
+
+  if (locationButton) locationButton.addEventListener("click", function () {
+    if (!navigator.geolocation) {
+      publishStatus.textContent="Location is not available on this device.";
+      return;
+    }
+    locationButton.disabled=true;
+    publishStatus.textContent="Getting your location…";
+    navigator.geolocation.getCurrentPosition(function (position) {
+      latitudeInput.value=Number(position.coords.latitude.toFixed(7));
+      longitudeInput.value=Number(position.coords.longitude.toFixed(7));
+      publishStatus.textContent="Location added.";
+      locationButton.disabled=false;
+    }, function () {
+      publishStatus.textContent="Could not get location. Allow location access or enter coordinates manually.";
+      locationButton.disabled=false;
+    }, {enableHighAccuracy:true,timeout:12000,maximumAge:60000});
   });
 
   function start() {
