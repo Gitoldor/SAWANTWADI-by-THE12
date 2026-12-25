@@ -1,5 +1,6 @@
 import http from "node:http";
 import crypto from "node:crypto";
+import { hasActiveBusinessPlan } from "./business-plan-access.js";
 
 const PORT = Number(process.env.PORT || 10000);
 const CF_ACCOUNT_ID = process.env.CF_ACCOUNT_ID;
@@ -712,6 +713,14 @@ const server = http.createServer(async (req, res) => {
       const lat=body.lat===null||body.lat===undefined||body.lat===""?null:Number(body.lat);
       const lng=body.lng===null||body.lng===undefined||body.lng===""?null:Number(body.lng);
       const isPlace=contentKind==="place";
+      if(isPlace){
+        await ensureUsersTable();
+        const membershipResult=await queryD1("SELECT plan,enabled,expires_at FROM users WHERE email=? COLLATE NOCASE LIMIT 1",[identity.email]);
+        const membership=membershipResult[0]?.results?.[0]||null;
+        if(!hasActiveBusinessPlan(membership)){
+          return send(res,403,{success:false,error:"Adding places requires an active Business plan"});
+        }
+      }
       if(!["post","reel","long_form","place"].includes(contentKind)) return send(res,400,{success:false,error:"Choose Post, Reel, Long-form or Place"});
       if(!title || !topic) return send(res,400,{success:false,error:"A title and topic are required"});
       if((lat===null)!==(lng===null) || (isPlace && (lat===null||lng===null)) ||
