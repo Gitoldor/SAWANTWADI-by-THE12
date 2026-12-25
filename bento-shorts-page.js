@@ -1582,6 +1582,13 @@
       `;
 
 
+      if(item&&item.product_title&&item.product_image&&item.product_link){
+        const productButton=document.createElement("button");
+        productButton.type="button";productButton.className="action-btn product-shop-btn";productButton.setAttribute("aria-label","View attached product");productButton.title="View product";
+        productButton.innerHTML='<div class="action-icon-wrapper"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 7h12l1 14H5L6 7Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></div><span>Product</span>';
+        productButton.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();if(window.Sho1re1OpenProductPopup)window.Sho1re1OpenProductPopup({title:item.product_title,image:item.product_image,link:item.product_link});});
+        actions.appendChild(productButton);
+      }
       slide.appendChild(
         actions
       );
