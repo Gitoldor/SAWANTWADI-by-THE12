@@ -17,6 +17,7 @@
   const savedItemsById = new Map();
   let savedDbPromise = null;
   let parentRequestCounter = 0;
+  const viewObservers = [];
 
   function savedItemId(item) {
     const raw = item && (item.id ?? item.post_id ?? item.postId ?? item._id ?? item.link ?? item.title);
@@ -617,6 +618,30 @@
       }
     });
 
+
+    const likeButton = makeActionButton(
+      "sho-bento-post-action sho-bento-post-like",
+      "Like post",
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5.1-8.8 11-8.8 11s-8.8-5.9-8.8-11A4.8 4.8 0 0 1 12 6.4a4.8 4.8 0 0 1 8.8 2.4Z"/></svg>'
+    );
+    const initialLikes = Number(item && (item.likes ?? item.like_count) || 0);
+    likeButton.setAttribute("aria-label", "Like post · " + initialLikes);
+    likeButton.title = initialLikes.toLocaleString() + " likes";
+    likeButton.dataset.count=String(initialLikes);
+    likeButton.addEventListener("click", async function(event){
+      event.preventDefault(); event.stopPropagation();
+      if(!window.Sho1re1PostAnalytics)return;
+      likeButton.disabled=true;
+      try{
+        const data=await window.Sho1re1PostAnalytics.track(id,likeButton.classList.contains("is-liked")?"unlike":"like");
+        likeButton.classList.toggle("is-liked",!!Number(data.liked));
+        likeButton.setAttribute("aria-label",(Number(data.liked)?"Unlike":"Like")+" post · "+Number(data.likes||0));
+        likeButton.title=Number(data.likes||0).toLocaleString()+" likes";
+        likeButton.dataset.count=String(data.likes||0);
+      }catch(error){showActionToast("Couldn't update like");}
+      finally{likeButton.disabled=false;}
+    });
+
     const shareButton = makeActionButton(
       "sho-bento-post-action sho-bento-post-share",
       "Share post",
@@ -626,9 +651,10 @@
     shareButton.addEventListener("click", function (event) {
       event.preventDefault();
       event.stopPropagation();
+      if(window.Sho1re1PostAnalytics)window.Sho1re1PostAnalytics.track(id,"share").catch(()=>{});
       sharePost(item);
     });
-    actions.append(saveButton, shareButton);
+    actions.append(likeButton, saveButton, shareButton);
 
     const captionRow = document.createElement("div");
     captionRow.className = "sho-bento-post-caption-row";
@@ -641,6 +667,17 @@
     card.append(media, captionRow);
     card.dataset.bentoIndex = String(index);
     card.dataset.postId = id;
+    const analytics=window.Sho1re1PostAnalytics;
+    if(analytics&&id){
+      const stats=document.createElement("span");
+      stats.className="sho-bento-post-stats";
+      stats.textContent=Number(item.views||item.view_count||0).toLocaleString()+" views · "+initialLikes.toLocaleString()+" likes · "+Number(item.shares||item.share_count||0).toLocaleString()+" shares";
+      captionRow.appendChild(stats);
+      const observer=analytics.observe(card,id,data=>{
+        stats.textContent=Number(data.views||0).toLocaleString()+" views · "+Number(data.likes||0).toLocaleString()+" likes · "+Number(data.shares||0).toLocaleString()+" shares";
+      });
+      if(observer)viewObservers.push(observer);
+    }
     return card;
   }
 
@@ -695,6 +732,7 @@
 
     const fragment = document.createDocumentFragment();
     randomized.forEach((item, index) => fragment.appendChild(makeCard(item, index)));
+    viewObservers.splice(0).forEach(observer=>observer.disconnect());
     list.replaceChildren(fragment);
     moveCardActionBars();
     applySearch(activeQuery);
