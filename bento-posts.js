@@ -648,12 +648,24 @@
     shareButton.addEventListener("click", function (event) {
       event.preventDefault();
       event.stopPropagation();
-      sharePost(item).then(success=>{
-        if(!success||!window.Sho1re1PostAnalytics)return;
-        window.Sho1re1PostAnalytics.track(id,"share").then(data=>{
+      sharePost(item).then(async success=>{
+        if(!success)return;
+        const analytics=window.Sho1re1PostAnalytics;
+        if(!analytics||typeof analytics.track!=="function"){
+          showActionToast("Share sent, but analytics did not load");
+          return;
+        }
+        try{
+          const data=await analytics.track(id,"share");
           if(statsNode)statsNode.textContent=Number(data.views||0).toLocaleString()+" views · "+Number(data.likes||0).toLocaleString()+" likes · "+Number(data.shares||0).toLocaleString()+" shares";
-        }).catch(()=>{});
-      }).catch(()=>{});
+        }catch(error){
+          console.error("Post share analytics failed", {postId:id,error:error&&error.message});
+          showActionToast("Shared, but share count couldn't update");
+        }
+      }).catch(error=>{
+        console.error("Post share action failed",error);
+        showActionToast("Couldn't share this post");
+      });
     });
     actions.append(likeButton, saveButton, shareButton);
 
