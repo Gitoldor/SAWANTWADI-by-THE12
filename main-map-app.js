@@ -848,7 +848,7 @@ function renderMapAndCarousel() {
     subtypeNode.className = 'card-sub';
     subtypeNode.textContent = String(place.subtype || '');
     overlay.append(titleNode, typeNode, subtypeNode);
-    const analyticsId=String(place.analyticsPostId||place.sourceId||place.id||"");
+    const analyticsId=String(place.analyticsPostId||place.id||"");
     let analyticsStats=null;
     if(window.Sho1re1PostAnalytics&&analyticsId){
       const analyticsActions=document.createElement('div');
@@ -960,7 +960,7 @@ function renderMapAndCarousel() {
   if (window.Sho1re1PostAnalytics && typeof window.Sho1re1PostAnalytics.observe === 'function') {
     cardRefs.forEach((card, index) => {
       const place = activePlaces[index];
-      const postId = String(place && (place.analyticsPostId || place.sourceId || place.id) || '');
+      const postId = String(place && (place.analyticsPostId || place.id) || '');
       if (!postId) return;
       const stats = card.querySelector('.card-analytics-counts');
       const observer = window.Sho1re1PostAnalytics.observe(card, postId, data => {
