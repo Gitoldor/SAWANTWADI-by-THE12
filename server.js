@@ -103,6 +103,14 @@ async function queryD1(sql, params = []) {
   return payload.result || [];
 }
 
+async function queryD1Batch(statements) {
+  const endpoint = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(CF_ACCOUNT_ID)}/d1/database/${encodeURIComponent(CF_DATABASE_ID)}/query`;
+  const upstream = await fetch(endpoint, { method: "POST", headers: { "Authorization": `Bearer ${CF_API_TOKEN}`, "Content-Type": "application/json" }, body: JSON.stringify({ batch: statements }) });
+  const payload = await upstream.json();
+  if (!upstream.ok || payload.success !== true) { console.error("Cloudflare D1 batch failed", { status: upstream.status, errors: payload.errors || [] }); throw new Error("D1 batch failed"); }
+  return payload.result || [];
+}
+
 let postAnalyticsSchemaPromise=null;
 async function ensurePostAnalyticsSchema(){
   if(postAnalyticsSchemaPromise)return postAnalyticsSchemaPromise;
@@ -688,6 +696,17 @@ const server = http.createServer(async (req, res) => {
       const title=String(body.title||"").trim().slice(0,180);
       const topic=String(body.topic||"").trim().slice(0,100);
       const link=String(body.link||"").trim();
+      const productTitle=String(body.productTitle||"").trim().slice(0,100);
+      const productImageRaw=String(body.productImage||"").trim();
+      const productLinkRaw=String(body.productLink||"").trim();
+      const hasAnyProduct=!!(productTitle||productImageRaw||productLinkRaw);
+      let productImage=null,productLink=null;
+      if(hasAnyProduct){
+        if(!["post","reel","long_form"].includes(contentKind))return send(res,400,{success:false,error:"Products can only be attached to Posts, Reels and Long-form videos"});
+        if(!productTitle||!productImageRaw||!productLinkRaw)return send(res,400,{success:false,error:"Complete the product title, photo and page link"});
+        try{const parsed=new URL(productImageRaw);if(parsed.protocol!=="https:"||!parsed.hostname)throw new Error();productImage=parsed.href;}catch(_){return send(res,400,{success:false,error:"Use a valid HTTPS product photo URL"});}
+        try{const parsed=new URL(productLinkRaw);if(parsed.protocol!=="https:"||!parsed.hostname)throw new Error();productLink=parsed.href;}catch(_){return send(res,400,{success:false,error:"Use a valid HTTPS product page link"});}
+      }
       const placeType=String(body.type||"").trim().slice(0,80);
       const placeSubtype=String(body.subtype||"").trim().slice(0,120);
       const lat=body.lat===null||body.lat===undefined||body.lat===""?null:Number(body.lat);
@@ -704,7 +723,8 @@ const server = http.createServer(async (req, res) => {
       if(mediaUrl.protocol!=="https:" || !mediaUrl.hostname) return send(res,400,{success:false,error:"Use an HTTPS link"});
       const now=Math.floor(Date.now()/1000);
       const createdOn=new Date(now*1000).toISOString();
-      const id=contentKind+"-"+crypto.randomUUID();
+      const requestId=String(body.requestId||"");
+      const id=contentKind+"-"+(/^[A-Za-z0-9_-]{8,80}$/.test(requestId)?requestId:crypto.randomUUID());
       let imageUrl=null, postType="", subtype="";
       if(isPlace) {
         if(!placeType || !placeSubtype) return send(res,400,{success:false,error:"Place type and subtype are required"});
@@ -732,13 +752,25 @@ const server = http.createServer(async (req, res) => {
       }
       const info=await queryD1("PRAGMA table_info(posts)");
       const columns=new Set((info[0]?.results||[]).map(column=>column.name));
-      const required=["id","content_kind","title","topic","type","subtype","plan","lat","lng","image","link","plan2","createdOn","email","expiry_days","expires_at","source_table","source_id","post_code","created_at","updated_at"];
+      const required=["id","content_kind","title","topic","type","subtype","plan","lat","lng","image","link","plan2","createdOn","email","expiry_days","expires_at","source_table","source_id","post_code","created_at","updated_at","product_title","product_image","product_link"];
       if(required.some(column=>!columns.has(column))) return send(res,409,{success:false,error:"Unified posts storage is missing required columns"});
-      await queryD1(
-        "INSERT INTO posts (id,content_kind,title,topic,type,subtype,plan,lat,lng,image,link,plan2,createdOn,email,expiry_days,expires_at,source_table,source_id,post_code,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-        [id,contentKind,title,topic,postType,subtype,"FREE",lat,lng,imageUrl,mediaUrl.href,"30D",createdOn,identity.email,30,now+30*86400,isPlace?"places":"studio",id,null,now,now]
-      );
-      return send(res,201,{success:true,post:{id,content_kind:contentKind,title,topic,type:postType,subtype,image:imageUrl,link:mediaUrl.href,lat,lng,createdOn,email:identity.email}});
+      const productTransactionId="product-attach:"+id;
+      const insertSql="INSERT OR IGNORE INTO posts (id,content_kind,title,topic,type,subtype,plan,lat,lng,image,link,plan2,createdOn,email,expiry_days,expires_at,source_table,source_id,post_code,created_at,updated_at,product_title,product_image,product_link) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE ?=0 OR EXISTS (SELECT 1 FROM balance WHERE email=? COLLATE NOCASE AND amount>=10)";
+      const statements=[];
+      if(hasAnyProduct)statements.push({sql:"INSERT OR IGNORE INTO balance (email,amount) VALUES (?,100)",params:[identity.email]});
+      statements.push({sql:insertSql,params:[id,contentKind,title,topic,postType,subtype,"FREE",lat,lng,imageUrl,mediaUrl.href,"30D",createdOn,identity.email,30,now+30*86400,isPlace?"places":"studio",id,null,now,now,productTitle||null,productImage,productLink,hasAnyProduct?1:0,identity.email]});
+      if(hasAnyProduct){
+        statements.push({sql:"UPDATE balance SET amount=amount-10 WHERE email=? COLLATE NOCASE AND amount>=10 AND EXISTS (SELECT 1 FROM posts WHERE id=? AND email=? COLLATE NOCASE AND product_title IS NOT NULL) AND NOT EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=?)",params:[identity.email,id,identity.email,productTransactionId]});
+        statements.push({sql:"INSERT OR IGNORE INTO wallet_transactions (transaction_id,email,kind,delta,note,created_at,applied) SELECT ?,?,'product_attachment',-10,?, ?,1 WHERE EXISTS (SELECT 1 FROM posts WHERE id=? AND email=? COLLATE NOCASE AND product_title IS NOT NULL) AND NOT EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=?)",params:[productTransactionId,identity.email,"Product attachment · "+title,now,id,identity.email,productTransactionId]});
+      }
+      await queryD1Batch(statements);
+      const saved=await queryD1("SELECT id,content_kind,title,topic,type,subtype,image,link,lat,lng,createdOn,email,product_title,product_image,product_link FROM posts WHERE id=? AND email=? COLLATE NOCASE LIMIT 1",[id,identity.email]);
+      if(!saved.length){
+        const wallet=hasAnyProduct?await queryD1("SELECT amount FROM balance WHERE email=? COLLATE NOCASE LIMIT 1",[identity.email]):[];
+        if(hasAnyProduct)return send(res,402,{success:false,error:"You need at least 10 Dots to attach a product.",balance:Number(wallet[0]?.amount)||0});
+        return send(res,409,{success:false,error:"This publish request could not be saved. Please retry."});
+      }
+      return send(res,201,{success:true,chargedDots:hasAnyProduct?10:0,post:saved[0]});
     } catch(error) {
       console.error("Studio publish failed",error?.message||"Unknown error");
       return send(res,500,{success:false,error:"Unable to publish this item"});
@@ -805,7 +837,7 @@ const server = http.createServer(async (req, res) => {
       await ensurePostAnalyticsSchema();
       const now = Math.floor(Date.now() / 1000);
       await queryD1("DELETE FROM posts WHERE expires_at IS NOT NULL AND expires_at <= ?", [now]);
-      const columns = "id,title,topic,type,subtype,plan,lat,lng,image,link,plan2,createdOn,email,content_kind,expiry_days,expires_at,post_code,COALESCE(views,0) AS views,COALESCE(likes,0) AS likes,COALESCE(shares,0) AS shares";
+      const columns = "id,title,topic,type,subtype,plan,lat,lng,image,link,plan2,createdOn,email,content_kind,expiry_days,expires_at,post_code,COALESCE(views,0) AS views,COALESCE(likes,0) AS likes,COALESCE(shares,0) AS shares,product_title,product_image,product_link";
 
       if (path === "/posts-by-email") {
         const requestedUrl = new URL(req.url || "/", "http://localhost");
