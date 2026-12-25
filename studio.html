@@ -18,7 +18,7 @@ body{min-height:100vh}
 .close{width:38px;height:38px;border:0;border-radius:50%;background:#f4f4f4;color:#222;font-size:24px;line-height:1;cursor:pointer}
 .heading{margin:30px 0 5px;font-size:30px;line-height:1.15;font-weight:650;letter-spacing:-.055em}
 .subtitle{margin:0;color:#888;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
-.section-head{display:flex;align-items:center;justify-content:space-between;margin:30px 0 14px}
+.publisher{margin-top:24px;padding:16px;border:1px solid #eee;border-radius:16px;background:#fff}.publisher form{display:grid;grid-template-columns:1fr;gap:10px}.publisher input,.publisher select{width:100%;height:44px;padding:0 12px;border:1px solid #e9e9e9;border-radius:11px;background:#fff;color:#222;font:inherit;font-size:13px;outline:none}.publisher button{height:44px;border:0;border-radius:11px;background:#171717;color:#fff;font:600 13px Inter,system-ui,sans-serif}.publisher button:disabled{opacity:.5}.publisher #studio-publish-status{margin:0;min-height:16px;color:#777;font-size:11px}.section-head{display:flex;align-items:center;justify-content:space-between;margin:30px 0 14px}
 .section-title{font-size:14px;font-weight:650;letter-spacing:-.02em}
 .count{font-size:12px;color:#888}
 .posts-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -55,6 +55,16 @@ body{min-height:100vh}
  <header class="top"><div class="brand">SHO1RE1 / STUDIO</div><button class="close" type="button" aria-label="Close Studio">×</button></header>
  <h1 class="heading">Your posts</h1>
  <p class="subtitle" id="studio-account">Loading your account…</p>
+ <section class="publisher" aria-label="Publish a post">
+  <div class="section-head"><span class="section-title">Create</span></div>
+  <form id="studio-publish-form">
+   <select id="studio-kind" aria-label="Post type"><option value="reel">Reel</option><option value="long_form">Long-form</option></select>
+   <input id="studio-title" type="text" maxlength="180" placeholder="Add a title" required>
+   <input id="studio-link" type="url" inputmode="url" placeholder="YouTube or Basepic link" required>
+   <button id="studio-publish" type="submit">Publish</button>
+   <p id="studio-publish-status" role="status" aria-live="polite"></p>
+  </form>
+ </section>
  <section aria-label="Your posts">
   <div class="section-head"><span class="section-title">Published</span><span class="count" id="studio-count"></span></div>
   <div class="posts-grid" id="studio-posts" aria-live="polite"><div class="state">Loading your posts…</div></div>
