@@ -566,6 +566,7 @@
 
     const actions = document.createElement("span");
     actions.className = "sho-bento-post-actions";
+    let statsNode = null;
     const saveButton = makeActionButton(
       "sho-bento-post-action sho-bento-post-save",
       "Save post",
@@ -651,7 +652,7 @@
     shareButton.addEventListener("click", function (event) {
       event.preventDefault();
       event.stopPropagation();
-      if(window.Sho1re1PostAnalytics)window.Sho1re1PostAnalytics.track(id,"share").catch(()=>{});
+      if(window.Sho1re1PostAnalytics)window.Sho1re1PostAnalytics.track(id,"share").then(data=>{if(statsNode)statsNode.textContent=Number(data.views||0).toLocaleString()+" views · "+Number(data.likes||0).toLocaleString()+" likes · "+Number(data.shares||0).toLocaleString()+" shares";}).catch(()=>{});
       sharePost(item);
     });
     actions.append(likeButton, saveButton, shareButton);
@@ -669,12 +670,12 @@
     card.dataset.postId = id;
     const analytics=window.Sho1re1PostAnalytics;
     if(analytics&&id){
-      const stats=document.createElement("span");
-      stats.className="sho-bento-post-stats";
-      stats.textContent=Number(item.views||item.view_count||0).toLocaleString()+" views · "+initialLikes.toLocaleString()+" likes · "+Number(item.shares||item.share_count||0).toLocaleString()+" shares";
-      captionRow.appendChild(stats);
+      statsNode=document.createElement("span");
+      statsNode.className="sho-bento-post-stats";
+      statsNode.textContent=Number(item.views||item.view_count||0).toLocaleString()+" views · "+initialLikes.toLocaleString()+" likes · "+Number(item.shares||item.share_count||0).toLocaleString()+" shares";
+      captionRow.appendChild(statsNode);
       const observer=analytics.observe(card,id,data=>{
-        stats.textContent=Number(data.views||0).toLocaleString()+" views · "+Number(data.likes||0).toLocaleString()+" likes · "+Number(data.shares||0).toLocaleString()+" shares";
+        statsNode.textContent=Number(data.views||0).toLocaleString()+" views · "+Number(data.likes||0).toLocaleString()+" likes · "+Number(data.shares||0).toLocaleString()+" shares";
       });
       if(observer)viewObservers.push(observer);
     }
