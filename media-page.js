@@ -652,14 +652,7 @@
               );
 
 
-              gridNode
-                .querySelectorAll(
-                  '.short-card'
-                )
-                .forEach(
-                  sc =>
-                    viewObserver.observe(sc)
-                );
+              // Media cards do not contribute to post view counts.
 
             }
 
