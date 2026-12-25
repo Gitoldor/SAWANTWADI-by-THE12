@@ -12,6 +12,53 @@
   const latitudeInput = document.getElementById("studio-lat");
   const longitudeInput = document.getElementById("studio-lng");
   const locationButton = document.getElementById("studio-get-location");
+  const mapElement = document.getElementById("studio-location-map");
+  let locationMap = null;
+  let locationMarker = null;
+
+  function setMapLocation(lat, lng) {
+    latitudeInput.value = Number(lat.toFixed(7));
+    longitudeInput.value = Number(lng.toFixed(7));
+    if (locationMap && window.L) {
+      const point = [lat, lng];
+      if (!locationMarker) {
+        locationMarker = L.marker(point, { draggable: true }).addTo(locationMap);
+        locationMarker.on("dragend", function () {
+          const moved = locationMarker.getLatLng();
+          latitudeInput.value = Number(moved.lat.toFixed(7));
+          longitudeInput.value = Number(moved.lng.toFixed(7));
+        });
+      } else {
+        locationMarker.setLatLng(point);
+      }
+    }
+  }
+
+  function initializeLocationMap() {
+    if (!mapElement || !window.L || locationMap) return;
+    locationMap = L.map(mapElement, { zoomControl: true, scrollWheelZoom: false })
+      .setView([16.0, 73.75], 13);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "&copy; OpenStreetMap"
+    }).addTo(locationMap);
+    locationMap.on("click", function (event) {
+      setMapLocation(event.latlng.lat, event.latlng.lng);
+    });
+  }
+
+  [latitudeInput, longitudeInput].forEach(function (input) {
+    input.addEventListener("change", function () {
+      const lat = Number(latitudeInput.value);
+      const lng = Number(longitudeInput.value);
+      if (latitudeInput.value.trim() && longitudeInput.value.trim() &&
+          Number.isFinite(lat) && Number.isFinite(lng) &&
+          lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+        setMapLocation(lat, lng);
+        if (locationMap) locationMap.panTo([lat, lng]);
+      }
+    });
+  });
   let requestId = 0;
   let ownedPosts = [];
   let nextIndex = 0;
@@ -315,8 +362,8 @@
     locationButton.disabled=true;
     publishStatus.textContent="Getting your location…";
     navigator.geolocation.getCurrentPosition(function (position) {
-      latitudeInput.value=Number(position.coords.latitude.toFixed(7));
-      longitudeInput.value=Number(position.coords.longitude.toFixed(7));
+      setMapLocation(position.coords.latitude, position.coords.longitude);
+      if (locationMap) locationMap.setView([position.coords.latitude, position.coords.longitude], 16);
       publishStatus.textContent="Location added.";
       locationButton.disabled=false;
     }, function () {
@@ -326,6 +373,7 @@
   });
 
   function start() {
+    initializeLocationMap();
     if (!window.Sho1re1Auth) {
       let tries = 0;
       const timer = setInterval(function () {
