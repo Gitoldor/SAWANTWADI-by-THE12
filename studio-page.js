@@ -34,6 +34,13 @@
     }
   }
 
+  function clearMapLocation() {
+    if (locationMarker && locationMap) locationMap.removeLayer(locationMarker);
+    locationMarker = null;
+    latitudeInput.value = "";
+    longitudeInput.value = "";
+  }
+
   function initializeLocationMap() {
     if (!mapElement || !window.L || locationMap) return;
     locationMap = L.map(mapElement, { zoomControl: true, scrollWheelZoom: false })
@@ -344,6 +351,7 @@
       const result=await response.json().catch(()=>({}));
       if(!response.ok || result.success!==true) throw new Error(result.error||"Could not publish this item.");
       publishForm.reset();
+      clearMapLocation();
       updatePublisherFields();
       publishStatus.textContent="Published successfully.";
       await load();
