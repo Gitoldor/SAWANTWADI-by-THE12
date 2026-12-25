@@ -261,7 +261,7 @@
         let sessionToken=window.Sho1re1Auth&&window.Sho1re1Auth.getSessionToken?window.Sho1re1Auth.getSessionToken():"";
         if(!sessionToken&&window.Sho1re1Auth&&typeof window.Sho1re1Auth.ensureSessionToken==="function")sessionToken=await window.Sho1re1Auth.ensureSessionToken();
         if(!sessionToken)throw new Error("Session unavailable");
-        const r=await fetch(API+"/api/coins",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({email:u.email,sub:u.sub||"",name:u.googleName||u.displayName||"",sessionToken}),cache:"no-store"});
+        const r=await fetch(API+"/api/coins",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({email:u.email,sub:u.sub||"",name:u.googleName||u.displayName||"",sessionToken,credential:(window.Sho1re1Auth&&window.Sho1re1Auth.getCredential?window.Sho1re1Auth.getCredential():"")||undefined}),cache:"no-store"});
         const d=await r.json();
         if(!r.ok||!d.success)throw new Error(d.error||"Wallet unavailable");
         balanceNode.textContent=Number(d.balance||0).toLocaleString()+" Dots";
