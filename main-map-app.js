@@ -863,12 +863,14 @@ function renderMapAndCarousel() {
       const shareButton=document.createElement('button');
       shareButton.type='button';shareButton.className='card-share-btn';shareButton.setAttribute('aria-label','Share post');
       shareButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>';
-      shareButton.addEventListener('click',e=>{
-        e.preventDefault();e.stopPropagation();
-        // Count the tap immediately; sharing may be dismissed or unsupported.
-        window.Sho1re1PostAnalytics.track(analyticsId,'share').then(d=>{
+      shareButton.addEventListener('click',async e=>{
+        e.preventDefault();e.stopPropagation();shareButton.disabled=true;
+        try{
+          const d=await window.Sho1re1PostAnalytics.track(analyticsId,'share');
           if(analyticsStats)analyticsStats.textContent=Number(d.views||0).toLocaleString()+' views · '+Number(d.likes||0).toLocaleString()+' likes · '+Number(d.shares||0).toLocaleString()+' shares';
-        }).catch(error=>console.error('Explore post share analytics failed',{postId:analyticsId,error:error&&error.message}));
+        }catch(error){
+          console.error('Explore post share analytics failed',{postId:analyticsId,error:error&&error.message});
+        }finally{shareButton.disabled=false;}
         const shareUrl=place.link||place.url||window.location.href;
         try{
           if(navigator.share)navigator.share({title:title||'Sawantwadi post',url:shareUrl}).catch(()=>{});
@@ -886,7 +888,7 @@ function renderMapAndCarousel() {
 
     // A single click selects/focuses every card just like a place card.
     card.onclick = (e) => {
-      if (e.target.closest('.card-save-btn,.card-like-btn')) return;
+      if (e.target.closest('.card-save-btn,.card-like-btn,.card-share-btn')) return;
       setActive(idx);
 
       if (place.contentKind) {
