@@ -714,8 +714,9 @@ const server = http.createServer(async (req, res) => {
         postType=placeType;
         subtype=placeSubtype;
       } else {
-        const isBasepic=/^(?:www\\.)?(?:basepic\\.com|i\\.basepic\\.com)$/i.test(mediaUrl.hostname);
-        const isYoutube=/^(?:www\\.)?(?:youtube\\.com|youtu\\.be|m\\.youtube\\.com)$/i.test(mediaUrl.hostname);
+        const host=mediaUrl.hostname.toLowerCase().replace(/^www\\./,"");
+        const isBasepic=host==="basepic.com"||host==="i.basepic.com";
+        const isYoutube=host==="youtube.com"||host==="youtu.be"||host==="m.youtube.com";
         if(!isBasepic && !isYoutube) return send(res,400,{success:false,error:"Use a YouTube or Basepic HTTPS link"});
         if(contentKind!=="post" && !isYoutube && !isBasepic) return send(res,400,{success:false,error:"Use a YouTube or Basepic HTTPS link"});
         postType=isBasepic?(contentKind==="post"?"basepic":contentKind):"youtube";
