@@ -682,8 +682,10 @@ const server = http.createServer(async (req, res) => {
       const body=JSON.parse(raw||"{}");
       const postId=String(body.postId||"").trim();
       const visitorId=String(body.visitorId||"").trim();
+      const identity=await resolveIdentity(body);
+      const likeVisitorId=identity?(identity.identityType==="google"?"google:"+identity.email:"guest:"+identity.guestCode):visitorId;
       const action=String(body.action||"").toLowerCase();
-      if(!postId||postId.length>180||!visitorId||visitorId.length>100||!["view","share","like","unlike","counts"].includes(action)) return send(res,400,{success:false,error:"Valid post, visitor and action are required"});
+      if(!postId||postId.length>180||!visitorId||visitorId.length>100||!likeVisitorId||likeVisitorId.length>340||!["view","share","like","unlike","counts"].includes(action)) return send(res,400,{success:false,error:"Valid post, visitor and action are required"});
       await ensurePostAnalyticsSchema();
       const exists=await queryD1("SELECT id FROM posts WHERE id=? LIMIT 1",[postId]);
       if(!exists[0]?.results?.length) return send(res,404,{success:false,error:"Post not found"});
@@ -693,13 +695,13 @@ const server = http.createServer(async (req, res) => {
         const event=await queryD1("INSERT OR IGNORE INTO post_analytics_events (event_id,post_id,event_type,visitor_id,created_at) VALUES (?,?,?,?,?) RETURNING event_id",[eventId,postId,action,visitorId,Math.floor(Date.now()/1000)]);
         if(event[0]?.results?.length) await queryD1("UPDATE posts SET "+(action==="view"?"views":"shares")+"=COALESCE("+(action==="view"?"views":"shares")+",0)+1 WHERE id=?",[postId]);
       } else if(action==="like"){
-        await queryD1("INSERT OR IGNORE INTO post_likes (post_id,visitor_id,created_at) VALUES (?,?,?)",[postId,visitorId,Math.floor(Date.now()/1000)]);
+        await queryD1("INSERT OR IGNORE INTO post_likes (post_id,visitor_id,created_at) VALUES (?,?,?)",[postId,likeVisitorId,Math.floor(Date.now()/1000)]);
         await queryD1("UPDATE posts SET likes=(SELECT COUNT(*) FROM post_likes WHERE post_id=?) WHERE id=?",[postId,postId]);
       } else if(action==="unlike"){
-        await queryD1("DELETE FROM post_likes WHERE post_id=? AND visitor_id=?",[postId,visitorId]);
+        await queryD1("DELETE FROM post_likes WHERE post_id=? AND visitor_id=?",[postId,likeVisitorId]);
         await queryD1("UPDATE posts SET likes=(SELECT COUNT(*) FROM post_likes WHERE post_id=?) WHERE id=?",[postId,postId]);
       }
-      const result=await queryD1("SELECT COALESCE(views,0) AS views,COALESCE(likes,0) AS likes,COALESCE(shares,0) AS shares,(SELECT 1 FROM post_likes WHERE post_id=? AND visitor_id=? LIMIT 1) AS liked FROM posts WHERE id=? LIMIT 1",[postId,visitorId,postId]);
+      const result=await queryD1("SELECT COALESCE(views,0) AS views,COALESCE(likes,0) AS likes,COALESCE(shares,0) AS shares,(SELECT 1 FROM post_likes WHERE post_id=? AND visitor_id=? LIMIT 1) AS liked FROM posts WHERE id=? LIMIT 1",[postId,likeVisitorId,postId]);
       return send(res,200,{success:true,postId,...(result[0]?.results?.[0]||{views:0,likes:0,shares:0,liked:0})});
     } catch(error) {
       console.error("Post analytics write failed",error?.message||"Unknown error");
