@@ -6,6 +6,9 @@
   const root = document.getElementById("studio-posts");
   const account = document.getElementById("studio-account");
   const count = document.getElementById("studio-count");
+  const publishForm = document.getElementById("studio-publish-form");
+  const publishButton = document.getElementById("studio-publish");
+  const publishStatus = document.getElementById("studio-publish-status");
   let requestId = 0;
   let ownedPosts = [];
   let nextIndex = 0;
@@ -220,6 +223,44 @@
     if (window.parent !== window) window.parent.postMessage({ type: "sho1re1:close-studio" }, location.origin);
     else if (history.length > 1) history.back();
     else location.href = "index.html";
+  });
+
+  if (publishForm) publishForm.addEventListener("submit", async function (event) {
+    event.preventDefault();
+    const auth=window.Sho1re1Auth;
+    const user=savedUser();
+    if(!auth || !user || !user.email) {
+      publishStatus.textContent="Sign in with Google before publishing.";
+      return;
+    }
+    const contentKind=document.getElementById("studio-kind").value;
+    const title=document.getElementById("studio-title").value.trim();
+    const link=safeUrl(document.getElementById("studio-link").value);
+    if(!title || !link) {
+      publishStatus.textContent="Add a title and a valid media link.";
+      return;
+    }
+    publishButton.disabled=true;
+    publishStatus.textContent="Publishing…";
+    try {
+      const sessionToken=await auth.ensureSessionToken();
+      if(!sessionToken) throw new Error("Your Google session needs refreshing. Sign in again.");
+      const response=await fetch(API+"/studio/publish",{
+        method:"POST",
+        headers:{"Content-Type":"application/json","Accept":"application/json"},
+        body:JSON.stringify({sessionToken,contentKind,title,link}),
+        cache:"no-store"
+      });
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok || result.success!==true) throw new Error(result.error||"Could not publish this post.");
+      publishForm.reset();
+      publishStatus.textContent="Published successfully.";
+      await load();
+    } catch(error) {
+      publishStatus.textContent=error.message||"Could not publish. Try again.";
+    } finally {
+      publishButton.disabled=false;
+    }
   });
 
   function start() {
