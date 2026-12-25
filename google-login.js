@@ -170,60 +170,65 @@
     return registrationPromise;
   }
 
-  // Create one 30-day signed app session and share the request across every feature.
+  // Keep the saved app session healthy. If the server no longer accepts an
+  // older token, recover it with a fresh Google credential instead of looping
+  // on the same rejected token forever.
   let persistentSessionPromise = null;
-  function ensureSessionToken() {
-    const saved = readAppSession();
-    if (saved) {
-      return user
-        ? registerGoogleSession(saved).catch(error => {
-            console.warn("Could not register the saved Sho1re1 account yet.", error);
-            return saved;
-          })
-        : Promise.resolve(saved);
+  function createSessionFromCredential(token) {
+    const claims = decodeCredential(token);
+    const current = readUser();
+    if (!claims || !claims.sub || !claims.email || !current || current.sub !== claims.sub) {
+      throw new Error("The saved Google account could not be verified.");
     }
-    if (persistentSessionPromise) return persistentSessionPromise;
-
-    const credentialPromise = credential
-      ? Promise.resolve(credential)
-      : new Promise(resolve => {
-          if (!user) return resolve("");
-          requestCredential(value => resolve(value || ""));
-        });
-
-    persistentSessionPromise = credentialPromise.then(token => {
-      if (!token) throw new Error("Google sign-in is required to restore this session.");
-      const claims = decodeCredential(token);
-      const current = readUser();
-      if (!claims || !claims.sub || !claims.email || !current || current.sub !== claims.sub) {
-        throw new Error("The saved Google account could not be verified.");
+    const guest = readGuestSession();
+    return fetch(APP_SESSION_API, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({
+        credential: token,
+        guestSessionToken: guest ? guest.token : ""
+      }),
+      cache: "no-store"
+    }).then(async response => {
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || result.success !== true || !result.sessionToken || !Number(result.expiresAt)) {
+        throw new Error(result.error || "Could not create a persistent app session.");
       }
-      const guest = readGuestSession();
-      return fetch(APP_SESSION_API, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "Accept": "application/json" },
-        body: JSON.stringify({
-          credential: token,
-          guestSessionToken: guest ? guest.token : ""
-        }),
-        cache: "no-store"
-      }).then(async response => {
-        const result = await response.json().catch(() => ({}));
-        if (!response.ok || result.success !== true || !result.sessionToken || !Number(result.expiresAt)) {
-          throw new Error(result.error || "Could not create a persistent app session.");
-        }
-        const latest = readUser();
-        if (!latest || latest.sub !== claims.sub) throw new Error("The signed-in account changed.");
-        saveAppSession(result.sessionToken, result.expiresAt);
-        registeredSessionToken = result.sessionToken;
-        const currentGuest = readGuestSession();
-        if (guest && currentGuest && currentGuest.token === guest.token) {
-          clearGuestSession();
-          window.dispatchEvent(new CustomEvent("sho1re1:guestchange", { detail: { guestCode: null } }));
-        }
-        return readAppSession() || result.sessionToken;
-      });
-    }).finally(() => { persistentSessionPromise = null; });
+      const latest = readUser();
+      if (!latest || latest.sub !== claims.sub) throw new Error("The signed-in account changed.");
+      saveAppSession(result.sessionToken, result.expiresAt);
+      registeredSessionToken = result.sessionToken;
+      const currentGuest = readGuestSession();
+      if (guest && currentGuest && currentGuest.token === guest.token) {
+        clearGuestSession();
+        window.dispatchEvent(new CustomEvent("sho1re1:guestchange", { detail: { guestCode: null } }));
+      }
+      return readAppSession() || result.sessionToken;
+    });
+  }
+  function getFreshGoogleCredential() {
+    const current = credential && decodeCredential(credential);
+    if (current && Number(current.exp) * 1000 > Date.now()) return Promise.resolve(credential);
+    return new Promise(resolve => requestCredential(value => resolve(value || "")));
+  }
+  function ensureSessionToken() {
+    if (persistentSessionPromise) return persistentSessionPromise;
+    const saved = readAppSession();
+    if (saved && !user) return Promise.resolve(saved);
+    const recover = () => getFreshGoogleCredential().then(token => {
+      if (!token) throw new Error("Google sign-in is required to restore this session.");
+      return createSessionFromCredential(token);
+    });
+    if (saved && user) {
+      persistentSessionPromise = registerGoogleSession(saved).catch(error => {
+        console.warn("The saved Sho1re1 session was rejected; refreshing it securely.", error);
+        try { localStorage.removeItem(APP_SESSION_KEY); } catch (_) {}
+        registeredSessionToken = "";
+        return recover();
+      }).finally(() => { persistentSessionPromise = null; });
+      return persistentSessionPromise;
+    }
+    persistentSessionPromise = recover().finally(() => { persistentSessionPromise = null; });
     return persistentSessionPromise;
   }
 
