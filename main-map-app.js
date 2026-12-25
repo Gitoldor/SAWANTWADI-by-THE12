@@ -848,6 +848,8 @@ function renderMapAndCarousel() {
     subtypeNode.className = 'card-sub';
     subtypeNode.textContent = String(place.subtype || '');
     overlay.append(titleNode, typeNode, subtypeNode);
+    const hasProduct=!!(place.product_title&&place.product_image&&place.product_link);
+    if(hasProduct){const productButton=document.createElement('button');productButton.type='button';productButton.className='sho1re1-product-button';productButton.setAttribute('aria-label','View attached product');productButton.title='View product';productButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h12l1 14H5L6 7Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';productButton.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();if(window.Sho1re1OpenProductPopup)window.Sho1re1OpenProductPopup({title:place.product_title,image:place.product_image,link:place.product_link});});card.appendChild(productButton);}
     const analyticsId=String(place.analyticsPostId||place.id||"");
     let analyticsStats=null;
     if(window.Sho1re1PostAnalytics&&analyticsId){
@@ -927,8 +929,9 @@ function renderMapAndCarousel() {
       const markerImage = imageUrl
         ? '<img src="' + sho1re1EscapeAttribute(imageUrl) + '" loading="lazy" decoding="async" fetchpriority="low" alt="">'
         : '';
+      const markerProductButton=hasProduct?'<button type="button" class="sho1re1-product-marker-button" aria-label="View attached product" title="View product" data-product-title="'+sho1re1EscapeAttribute(place.product_title)+'" data-product-image="'+sho1re1EscapeAttribute(place.product_image)+'" data-product-link="'+sho1re1EscapeAttribute(place.product_link)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h12l1 14H5L6 7Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>':'';
       const customIcon = L.divIcon({
-        html: '<div class="custom-marker ' + markerMediaClass + '">' + markerImage + '</div>',
+        html: '<div class="custom-marker ' + markerMediaClass + '">' + markerImage + markerProductButton + '</div>',
         className: '',
         iconSize: [markerWidth, markerHeight],
         iconAnchor: [markerWidth / 2, markerHeight / 2]
@@ -939,8 +942,10 @@ function renderMapAndCarousel() {
         { icon: customIcon, place: place }
       );
 
+      marker.on('add',function(){const markerElement=marker.getElement(),button=markerElement&&markerElement.querySelector('.sho1re1-product-marker-button');if(button&&!button.dataset.bound){button.dataset.bound='1';button.addEventListener('click',function(event){event.preventDefault();event.stopPropagation();if(window.Sho1re1OpenProductPopup)window.Sho1re1OpenProductPopup({title:button.dataset.productTitle,image:button.dataset.productImage,link:button.dataset.productLink});});if(L.DomEvent)L.DomEvent.disableClickPropagation(button);}});
       marker.on('click', (e) => {
         if (L.DomEvent) L.DomEvent.stopPropagation(e);
+        if(e.originalEvent&&e.originalEvent.target&&e.originalEvent.target.closest('.sho1re1-product-marker-button'))return;
         setActive(idx);
         if (place.contentKind) return;
         if (!document.body.classList.contains('sho-map-only')) {
