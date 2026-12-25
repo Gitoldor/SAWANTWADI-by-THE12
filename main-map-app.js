@@ -841,7 +841,7 @@ function renderMapAndCarousel() {
     subtypeNode.className = 'card-sub';
     subtypeNode.textContent = String(place.subtype || '');
     overlay.append(titleNode, typeNode, subtypeNode);
-    const analyticsId=String(place.sourceId||place.id||"");
+    const analyticsId=String(place.id||"");
     let analyticsStats=null;
     if(window.Sho1re1PostAnalytics&&analyticsId){
       const analyticsActions=document.createElement('div');
