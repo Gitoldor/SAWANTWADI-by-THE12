@@ -177,24 +177,52 @@
     if (note) shareLink.searchParams.set("note", note);
     const url = shareLink.toString();
     const title = String(item && (item.title || item.name) || "Shared post");
-    if (navigator.share) {
-      return navigator.share({ title, text: "Check out this post", url }).then(
-        () => true,
-        error => {
-          if (error && error.name === "AbortError") return false;
-          return copyShareLink(url);
-        }
-      );
+    const shareNavigator = owner.navigator || window.navigator;
+    if (typeof shareNavigator.share === "function") {
+      // Call immediately from the click handler so the browser's user
+      // activation is still valid, even when this page is embedded.
+      try {
+        return shareNavigator.share.call(shareNavigator, {
+          title,
+          text: "Check out this post",
+          url
+        }).then(
+          () => true,
+          error => {
+            if (error && error.name === "AbortError") return false;
+            return copyShareLink(url, owner);
+          }
+        );
+      } catch (error) {
+        if (error && error.name === "AbortError") return Promise.resolve(false);
+        return copyShareLink(url, owner);
+      }
     }
-    return copyShareLink(url);
+    return copyShareLink(url, owner);
   }
 
-  function copyShareLink(url) {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      return navigator.clipboard.writeText(url).then(
-        () => { showActionToast("Link copied!"); return true; },
-        () => { window.prompt("Copy this post link:", url); return false; }
-      );
+  function copyShareLink(url, owner) {
+    const candidates = [];
+    if (owner && owner.navigator && owner.navigator.clipboard) {
+      candidates.push(owner.navigator.clipboard);
+    }
+    if (window.navigator && window.navigator.clipboard &&
+        (!candidates.length || candidates[0] !== window.navigator.clipboard)) {
+      candidates.push(window.navigator.clipboard);
+    }
+    const clipboard = candidates.find(function (candidate) {
+      return candidate && typeof candidate.writeText === "function";
+    });
+    if (clipboard) {
+      try {
+        return clipboard.writeText.call(clipboard, url).then(
+          () => { showActionToast("Link copied!"); return true; },
+          () => { window.prompt("Copy this post link:", url); return false; }
+        );
+      } catch (_) {
+        window.prompt("Copy this post link:", url);
+        return Promise.resolve(false);
+      }
     }
     window.prompt("Copy this post link:", url);
     return Promise.resolve(false);
