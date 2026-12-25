@@ -550,6 +550,9 @@
     ));
     const link = safeUrl(item && item.link);
     const id = savedItemId(item);
+    // Analytics must use the canonical database post ID, not a display/save ID
+    // that may be prefixed for legacy media feeds.
+    const analyticsId = String(item && (item.analyticsPostId || item.sourceId || item.id) || id || "").trim();
     const card = document.createElement("article");
     card.className = "sho-bento-post sho-bento-post--" + kind;
     card.tabIndex = link ? 0 : -1;
@@ -658,7 +661,7 @@
       if(!window.Sho1re1PostAnalytics){showActionToast("Analytics did not load");return;}
       likeButton.disabled=true;
       try{
-        const data=await window.Sho1re1PostAnalytics.track(id,likeButton.classList.contains("is-liked")?"unlike":"like");
+        const data=await window.Sho1re1PostAnalytics.track(analyticsId,likeButton.classList.contains("is-liked")?"unlike":"like");
         likeButton.classList.toggle("is-liked",!!Number(data.liked));
         likeButton.setAttribute("aria-label",(Number(data.liked)?"Unlike":"Like")+" post · "+Number(data.likes||0));
         likeButton.title=Number(data.likes||0).toLocaleString()+" likes";
@@ -683,7 +686,7 @@
       // completed or dismissed.
       const analytics=window.Sho1re1PostAnalytics;
       if(analytics&&typeof analytics.track==="function"){
-        analytics.track(id,"share").then(data=>{
+        analytics.track(analyticsId,"share").then(data=>{
           if(statsNode)statsNode.textContent=Number(data.views||0).toLocaleString()+" views · "+Number(data.likes||0).toLocaleString()+" likes · "+Number(data.shares||0).toLocaleString()+" shares";
         }).catch(error=>{
           console.error("Post share click analytics failed", {postId:id,error:error&&error.message});
@@ -722,7 +725,7 @@
       statsNode.className="sho-bento-post-stats";
       statsNode.textContent=Number(item.views||item.view_count||0).toLocaleString()+" views · "+initialLikes.toLocaleString()+" likes · "+Number(item.shares||item.share_count||0).toLocaleString()+" shares";
       captionRow.appendChild(statsNode);
-      const observer=analytics.observe(card,id,data=>{
+      const observer=analytics.observe(card,analyticsId,data=>{
         statsNode.textContent=Number(data.views||0).toLocaleString()+" views · "+Number(data.likes||0).toLocaleString()+" likes · "+Number(data.shares||0).toLocaleString()+" shares";
       });
       if(observer)viewObservers.push(observer);
