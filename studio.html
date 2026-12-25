@@ -48,7 +48,7 @@ body{min-height:100vh}
 </style>
 <script src="./google-login.js?v=20261225studio1" defer></script>
 <script src="./post-analytics.js?v=20261225analytics2" defer></script>
-<script src="./studio-page.js?v=20261226studio-location1" defer></script>
+<script src="./studio-page.js?v=20261226studio-post-place1" defer></script>
 </head>
 <body>
 <main class="studio">
@@ -58,9 +58,15 @@ body{min-height:100vh}
  <section class="publisher" aria-label="Publish a post">
   <div class="section-head"><span class="section-title">Create</span></div>
   <form id="studio-publish-form">
-   <select id="studio-kind" aria-label="Post type"><option value="reel">Reel</option><option value="long_form">Long-form</option></select>
+   <select id="studio-kind" aria-label="Post type"><option value="post">Post</option><option value="reel">Reel</option><option value="long_form">Long-form</option><option value="place">Place</option></select>
    <input id="studio-title" type="text" maxlength="180" placeholder="Add a title" required>
+   <input id="studio-topic" type="text" maxlength="100" placeholder="Topic (e.g. Sawantwadi)" required>
    <input id="studio-link" type="url" inputmode="url" placeholder="YouTube or Basepic link" required>
+   <div id="studio-place-fields" hidden>
+    <input id="studio-place-type" type="text" maxlength="80" placeholder="Type (e.g. Landmark)">
+    <input id="studio-place-subtype" type="text" maxlength="120" placeholder="Subtype (e.g. Lake)">
+    <input id="studio-image" type="url" inputmode="url" placeholder="Place image URL (HTTPS)">
+   </div>
    <div class="location-fields">
     <label for="studio-lat">Latitude<input id="studio-lat" type="number" step="any" min="-90" max="90" inputmode="decimal" placeholder="e.g. 16.00"></label>
     <label for="studio-lng">Longitude<input id="studio-lng" type="number" step="any" min="-180" max="180" inputmode="decimal" placeholder="e.g. 73.75"></label>
