@@ -103,6 +103,21 @@ async function queryD1(sql, params = []) {
   return payload.result || [];
 }
 
+let postAnalyticsSchemaPromise=null;
+async function ensurePostAnalyticsSchema(){
+  if(postAnalyticsSchemaPromise)return postAnalyticsSchemaPromise;
+  postAnalyticsSchemaPromise=(async()=>{
+    const info=await queryD1("PRAGMA table_info(posts)");
+    const columns=new Set((info[0]?.results||[]).map(column=>column.name));
+    for(const name of ["views","likes","shares"]) if(!columns.has(name)) await queryD1("ALTER TABLE posts ADD COLUMN "+name+" INTEGER NOT NULL DEFAULT 0");
+    await queryD1("CREATE TABLE IF NOT EXISTS post_analytics_events (event_id TEXT PRIMARY KEY,post_id TEXT NOT NULL,event_type TEXT NOT NULL,visitor_id TEXT NOT NULL,created_at INTEGER NOT NULL)");
+    await queryD1("CREATE INDEX IF NOT EXISTS idx_post_analytics_post ON post_analytics_events(post_id,event_type)");
+    await queryD1("CREATE TABLE IF NOT EXISTS post_likes (post_id TEXT NOT NULL,visitor_id TEXT NOT NULL,created_at INTEGER NOT NULL,PRIMARY KEY(post_id,visitor_id))");
+    await queryD1("CREATE INDEX IF NOT EXISTS idx_post_likes_post ON post_likes(post_id)");
+  })().catch(error=>{postAnalyticsSchemaPromise=null;throw error;});
+  return postAnalyticsSchemaPromise;
+}
+
 let usersTablePromise = null;
 async function ensureUsersTable() {
   if (usersTablePromise) return usersTablePromise;
@@ -657,20 +672,7 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
-let postAnalyticsSchemaPromise=null;
-async function ensurePostAnalyticsSchema(){
-  if(postAnalyticsSchemaPromise)return postAnalyticsSchemaPromise;
-  postAnalyticsSchemaPromise=(async()=>{
-    const info=await queryD1("PRAGMA table_info(posts)");
-    const columns=new Set((info[0]?.results||[]).map(column=>column.name));
-    for(const name of ["views","likes","shares"]) if(!columns.has(name)) await queryD1("ALTER TABLE posts ADD COLUMN "+name+" INTEGER NOT NULL DEFAULT 0");
-    await queryD1("CREATE TABLE IF NOT EXISTS post_analytics_events (event_id TEXT PRIMARY KEY,post_id TEXT NOT NULL,event_type TEXT NOT NULL,visitor_id TEXT NOT NULL,created_at INTEGER NOT NULL)");
-    await queryD1("CREATE INDEX IF NOT EXISTS idx_post_analytics_post ON post_analytics_events(post_id,event_type)");
-    await queryD1("CREATE TABLE IF NOT EXISTS post_likes (post_id TEXT NOT NULL,visitor_id TEXT NOT NULL,created_at INTEGER NOT NULL,PRIMARY KEY(post_id,visitor_id))");
-    await queryD1("CREATE INDEX IF NOT EXISTS idx_post_likes_post ON post_likes(post_id)");
-  })().catch(error=>{postAnalyticsSchemaPromise=null;throw error;});
-  return postAnalyticsSchemaPromise;
-}
+
 
   if (req.method === "POST" && path === "/post-analytics") {
     if (!CF_ACCOUNT_ID || !CF_DATABASE_ID || !CF_API_TOKEN) return send(res,503,{success:false,error:"D1 connection is not configured"});
