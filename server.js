@@ -702,7 +702,8 @@ const server = http.createServer(async (req, res) => {
       const createdOn=new Date(now*1000).toISOString();
       const id=contentKind+"-"+crypto.randomUUID();
       const isBasepic=mediaUrl.hostname.toLowerCase().includes("basepic");
-      const subtype=isBasepic?"basepic":"youtube";
+      const postType=isBasepic?contentKind:"youtube";
+      const subtype=isBasepic?"basepic":(contentKind==="reel"?"youtube_short":"long_form");
       let imageUrl=isBasepic?mediaUrl.href:null;
       if(!isBasepic) {
         const segments=mediaUrl.pathname.split("/").filter(Boolean);
@@ -712,7 +713,7 @@ const server = http.createServer(async (req, res) => {
       }
       await queryD1(
         "INSERT INTO posts (id,content_kind,title,topic,type,subtype,plan,lat,lng,image,link,plan2,createdOn,email,expiry_days,expires_at,source_table,source_id,post_code,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-        [id,contentKind,title,"Entertainment",contentKind,subtype,"FREE",null,null,imageUrl,mediaUrl.href,"30D",createdOn,identity.email,30,now+30*86400,"studio",id,null,now,now]
+        [id,contentKind,title,"Entertainment",postType,subtype,"FREE",null,null,imageUrl,mediaUrl.href,"30D",createdOn,identity.email,30,now+30*86400,"studio",id,null,now,now]
       );
       return send(res,201,{success:true,post:{id,content_kind:contentKind,title,image:imageUrl,link:mediaUrl.href,createdOn,email:identity.email}});
     } catch(error) {
