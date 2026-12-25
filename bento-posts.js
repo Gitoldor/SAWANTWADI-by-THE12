@@ -655,7 +655,7 @@
     likeButton.dataset.count=String(initialLikes);
     likeButton.addEventListener("click", async function(event){
       event.preventDefault(); event.stopPropagation();
-      if(!window.Sho1re1PostAnalytics)return;
+      if(!window.Sho1re1PostAnalytics){showActionToast("Analytics did not load");return;}
       likeButton.disabled=true;
       try{
         const data=await window.Sho1re1PostAnalytics.track(id,likeButton.classList.contains("is-liked")?"unlike":"like");
@@ -663,6 +663,7 @@
         likeButton.setAttribute("aria-label",(Number(data.liked)?"Unlike":"Like")+" post · "+Number(data.likes||0));
         likeButton.title=Number(data.likes||0).toLocaleString()+" likes";
         likeButton.dataset.count=String(data.likes||0);
+        if(statsNode)statsNode.textContent=Number(data.views||0).toLocaleString()+" views · "+Number(data.likes||0).toLocaleString()+" likes · "+Number(data.shares||0).toLocaleString()+" shares";
       }catch(error){showActionToast("Couldn't update like");}
       finally{likeButton.disabled=false;}
     });
