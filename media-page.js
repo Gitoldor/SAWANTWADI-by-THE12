@@ -308,10 +308,8 @@
             'video-card';
 
 
-          card.setAttribute(
-            'data-id',
-            item.id
-          );
+          card.setAttribute('data-id',item.id);
+          card.setAttribute('data-analytics-id',String(item.sourceId||item.id));
 
 
           const isSaved =
@@ -344,9 +342,10 @@
                 </svg>
 
               </button>
-
+                <div class="media-analytics-actions"><button type="button" class="post-like-btn" aria-label="Like post">♡</button><button type="button" class="post-share-btn" aria-label="Share post">↗</button></div>
+              </div>
+              <div class="media-analytics-counts">${Number(item.views||0).toLocaleString()} views · ${Number(item.likes||0).toLocaleString()} likes · ${Number(item.shares||0).toLocaleString()} shares</div>
             </div>
-
 
             <div class="video-meta">
 
@@ -373,13 +372,8 @@
           `;
 
 
-          card.addEventListener(
-            'click',
-            (e) => {
-
-              if (
-                e.target.closest('.save-btn')
-              ) {
+          card.addEventListener('click',e=>{
+              if(e.target.closest('.save-btn,.post-like-btn,.post-share-btn')){
                 return;
               }
 
@@ -443,8 +437,11 @@
 
             }
           );
-
-
+          const like=card.querySelector('.post-like-btn');
+          const share=card.querySelector('.post-share-btn');
+          const counts=card.querySelector('.media-analytics-counts');
+          if(like)like.addEventListener('click',async e=>{e.preventDefault();e.stopPropagation();like.disabled=true;try{const d=await window.Sho1re1PostAnalytics.track(item.sourceId||item.id,like.classList.contains('is-liked')?'unlike':'like');like.classList.toggle('is-liked',!!Number(d.liked));if(counts)counts.textContent=Number(d.views||0).toLocaleString()+' views · '+Number(d.likes||0).toLocaleString()+' likes · '+Number(d.shares||0).toLocaleString()+' shares';}catch(_){}finally{like.disabled=false;}});
+          if(share)share.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();window.Sho1re1PostAnalytics.track(item.sourceId||item.id,'share').then(d=>{if(counts)counts.textContent=Number(d.views||0).toLocaleString()+' views · '+Number(d.likes||0).toLocaleString()+' likes · '+Number(d.shares||0).toLocaleString()+' shares';}).catch(()=>{});const url=item.href||item.url;if(navigator.share)navigator.share({title:item.title||'Shared post',url}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(url).catch(()=>{});});
           return card;
 
         }
@@ -527,31 +524,24 @@
                 'short-card';
 
 
-              shortCard.setAttribute(
-                'data-id',
-                item.id
-              );
+              shortCard.setAttribute('data-id',item.id);
+              shortCard.setAttribute('data-analytics-id',String(item.sourceId||item.id));
 
 
               shortCard.style.backgroundImage =
                 `url('${getThumbnailFromUrl(item.url, item.thumbnail)}')`;
 
 
-              shortCard.innerHTML =
-                `<div class="card-bottom">${item.title}</div>`;
+              shortCard.innerHTML = `<div class="card-bottom">${item.title}</div><div class="media-analytics-actions"><button type="button" class="post-like-btn" aria-label="Like post">♡</button><button type="button" class="post-share-btn" aria-label="Share post">↗</button></div><div class="media-analytics-counts">${Number(item.views||0).toLocaleString()} views · ${Number(item.likes||0).toLocaleString()} likes · ${Number(item.shares||0).toLocaleString()} shares</div>`;
 
 
-              shortCard.addEventListener(
-                'click',
-                () => {
-
-                  logInteraction(
-                    item.id,
-                    'click'
-                  );
-
-                }
-              );
+              shortCard.addEventListener('click',e=>{
+                if(e.target.closest('.post-like-btn,.post-share-btn'))return;
+                logInteraction(item.id,'click');
+              });
+              const like=shortCard.querySelector('.post-like-btn');const share=shortCard.querySelector('.post-share-btn');const counts=shortCard.querySelector('.media-analytics-counts');
+              like.addEventListener('click',async e=>{e.preventDefault();e.stopPropagation();like.disabled=true;try{const d=await window.Sho1re1PostAnalytics.track(item.sourceId||item.id,like.classList.contains('is-liked')?'unlike':'like');like.classList.toggle('is-liked',!!Number(d.liked));counts.textContent=Number(d.views||0).toLocaleString()+' views · '+Number(d.likes||0).toLocaleString()+' likes · '+Number(d.shares||0).toLocaleString()+' shares';}catch(_){}finally{like.disabled=false;}});
+              share.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();window.Sho1re1PostAnalytics.track(item.sourceId||item.id,'share').then(d=>{counts.textContent=Number(d.views||0).toLocaleString()+' views · '+Number(d.likes||0).toLocaleString()+' likes · '+Number(d.shares||0).toLocaleString()+' shares';}).catch(()=>{});const url=item.href||item.url;if(navigator.share)navigator.share({title:item.title||'Shared post',url}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(url).catch(()=>{});});
 
 
               grid.appendChild(
@@ -601,12 +591,9 @@
 
 
                     if (id) {
-
-                      logInteraction(
-                        id,
-                        'view'
-                      );
-
+                      logInteraction(id,'view');
+                      const analyticsId=entry.target.getAttribute('data-analytics-id')||id;
+                      if(window.Sho1re1PostAnalytics)window.Sho1re1PostAnalytics.track(analyticsId,'view').then(d=>{const counts=entry.target.querySelector('.media-analytics-counts');if(counts)counts.textContent=Number(d.views||0).toLocaleString()+' views · '+Number(d.likes||0).toLocaleString()+' likes · '+Number(d.shares||0).toLocaleString()+' shares';}).catch(()=>{});
                     }
 
                   }
