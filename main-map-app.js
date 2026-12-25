@@ -860,9 +860,24 @@ function renderMapAndCarousel() {
         e.preventDefault();e.stopPropagation();likeButton.disabled=true;
         try{const d=await window.Sho1re1PostAnalytics.track(analyticsId,likeButton.classList.contains('is-liked')?'unlike':'like');likeButton.classList.toggle('is-liked',!!Number(d.liked));likeButton.setAttribute('aria-label',(Number(d.liked)?'Unlike':'Like')+' post · '+Number(d.likes||0));if(analyticsStats)analyticsStats.textContent=Number(d.views||0).toLocaleString()+' views · '+Number(d.likes||0).toLocaleString()+' likes · '+Number(d.shares||0).toLocaleString()+' shares';}catch(_){ }finally{likeButton.disabled=false;}
       });
+      const shareButton=document.createElement('button');
+      shareButton.type='button';shareButton.className='card-share-btn';shareButton.setAttribute('aria-label','Share post');
+      shareButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>';
+      shareButton.addEventListener('click',e=>{
+        e.preventDefault();e.stopPropagation();
+        // Count the tap immediately; sharing may be dismissed or unsupported.
+        window.Sho1re1PostAnalytics.track(analyticsId,'share').then(d=>{
+          if(analyticsStats)analyticsStats.textContent=Number(d.views||0).toLocaleString()+' views · '+Number(d.likes||0).toLocaleString()+' likes · '+Number(d.shares||0).toLocaleString()+' shares';
+        }).catch(error=>console.error('Explore post share analytics failed',{postId:analyticsId,error:error&&error.message}));
+        const shareUrl=place.link||place.url||window.location.href;
+        try{
+          if(navigator.share)navigator.share({title:title||'Sawantwadi post',url:shareUrl}).catch(()=>{});
+          else if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(shareUrl).catch(()=>{});
+        }catch(error){console.error('Explore post share action failed',error);}
+      });
       analyticsStats=document.createElement('span');analyticsStats.className='card-analytics-counts';
       analyticsStats.textContent=Number(place.views||0).toLocaleString()+' views · '+Number(place.likes||0).toLocaleString()+' likes · '+Number(place.shares||0).toLocaleString()+' shares';
-      analyticsActions.append(likeButton,analyticsStats);
+      analyticsActions.append(likeButton,shareButton,analyticsStats);
       overlay.appendChild(analyticsActions);
     }
     card.append(saveButton, image, overlay);
