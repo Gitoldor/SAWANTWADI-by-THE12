@@ -72,7 +72,7 @@ body{min-height:100vh}
 .publish-footer{position:sticky;bottom:0;z-index:5;margin:2px -20px 0;padding:14px 20px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#ffffffd9,#fff 24%);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 .publisher #studio-publish{width:100%;height:50px;border:0;border-radius:13px;background:#171717;color:#fff;font-size:13px;font-weight:650;box-shadow:0 4px 12px #00000012;cursor:pointer}
 .publisher #studio-publish:disabled{opacity:.48;cursor:wait}.publisher #studio-publish-status{margin:7px 0 0;min-height:14px;color:#777;font-size:10px;text-align:center}
-.published-section{margin-top:27px}.posts-grid{gap:13px}.post-image-wrap{border-radius:13px}.post-title{font-size:12px}
+.published-section{margin-top:27px}.posts-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.post-image-wrap{aspect-ratio:1/1;border-radius:10px}.post-card--reel .post-image-wrap{aspect-ratio:9/16}.post-card--long-form .post-image-wrap{aspect-ratio:16/9}.post-card--post .post-image-wrap,.post-card--place .post-image-wrap{aspect-ratio:1/1}.post-title{font-size:11px;margin:7px 1px 0}.post-analytics-summary{font-size:9px;margin-left:1px;margin-right:1px}
 @media(min-width:640px){.studio{padding-left:28px;padding-right:28px}.intro{padding-top:38px}.heading{font-size:42px}.posts-grid{gap:18px}.post-image-wrap{aspect-ratio:1.18/1}.publish-footer{margin-left:-28px;margin-right:-28px;padding-left:28px;padding-right:28px}}
 @media(max-width:380px){.studio{padding-left:15px;padding-right:15px}.heading{font-size:31px}.location-map{height:185px}.publish-footer{margin-left:-15px;margin-right:-15px;padding-left:15px;padding-right:15px}}
 
