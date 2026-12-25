@@ -228,6 +228,28 @@
     else location.href = "index.html";
   });
 
+  const kindSelect=document.getElementById("studio-kind");
+  const topicInput=document.getElementById("studio-topic");
+  const placeFields=document.getElementById("studio-place-fields");
+  const placeTypeInput=document.getElementById("studio-place-type");
+  const placeSubtypeInput=document.getElementById("studio-place-subtype");
+  const imageInput=document.getElementById("studio-image");
+  const linkInput=document.getElementById("studio-link");
+
+  function updatePublisherFields(){
+    const isPlace=kindSelect.value==="place";
+    placeFields.hidden=!isPlace;
+    linkInput.placeholder=isPlace?"Google Maps or website link":"YouTube or Basepic link";
+    imageInput.required=isPlace;
+    placeTypeInput.required=isPlace;
+    placeSubtypeInput.required=isPlace;
+    latitudeInput.required=isPlace;
+    longitudeInput.required=isPlace;
+    if(isPlace && !topicInput.value.trim()) topicInput.placeholder="Topic (e.g. Nature, Shopping, Heritage)";
+  }
+  kindSelect.addEventListener("change",updatePublisherFields);
+  updatePublisherFields();
+
   if (publishForm) publishForm.addEventListener("submit", async function (event) {
     event.preventDefault();
     const auth=window.Sho1re1Auth;
@@ -236,19 +258,29 @@
       publishStatus.textContent="Sign in with Google before publishing.";
       return;
     }
-    const contentKind=document.getElementById("studio-kind").value;
+    const contentKind=kindSelect.value;
     const title=document.getElementById("studio-title").value.trim();
-    const link=safeUrl(document.getElementById("studio-link").value);
+    const topic=topicInput.value.trim();
+    const link=safeUrl(linkInput.value);
     const latText=latitudeInput.value.trim();
     const lngText=longitudeInput.value.trim();
     const lat=latText===""?null:Number(latText);
     const lng=lngText===""?null:Number(lngText);
-    if(!title || !link) {
-      publishStatus.textContent="Add a title and a valid media link.";
+    const image=contentKind==="place"?safeUrl(imageInput.value):null;
+    const type=placeTypeInput.value.trim();
+    const subtype=placeSubtypeInput.value.trim();
+    if(!title || !topic || !link) {
+      publishStatus.textContent="Add a title, topic and valid link.";
       return;
     }
-    if((lat===null)!==(lng===null) || (lat!==null && (!Number.isFinite(lat)||lat < -90||lat > 90)) || (lng!==null && (!Number.isFinite(lng)||lng < -180||lng > 180))) {
-      publishStatus.textContent="Enter both valid coordinates, or leave both empty.";
+    if(contentKind==="place" && (!image || !type || !subtype)) {
+      publishStatus.textContent="Add the place type, subtype and image URL.";
+      return;
+    }
+    if((lat===null)!==(lng===null) || (contentKind==="place" && (lat===null||lng===null)) ||
+       (lat!==null && (!Number.isFinite(lat)||lat < -90||lat > 90)) ||
+       (lng!==null && (!Number.isFinite(lng)||lng < -180||lng > 180))) {
+      publishStatus.textContent=contentKind==="place"?"A place needs valid latitude and longitude.":"Enter both valid coordinates, or leave both empty.";
       return;
     }
     publishButton.disabled=true;
@@ -259,12 +291,13 @@
       const response=await fetch(API+"/studio/publish",{
         method:"POST",
         headers:{"Content-Type":"application/json","Accept":"application/json"},
-        body:JSON.stringify({sessionToken,contentKind,title,link,lat,lng}),
+        body:JSON.stringify({sessionToken,contentKind,title,topic,link,lat,lng,image,type,subtype}),
         cache:"no-store"
       });
       const result=await response.json().catch(()=>({}));
-      if(!response.ok || result.success!==true) throw new Error(result.error||"Could not publish this post.");
+      if(!response.ok || result.success!==true) throw new Error(result.error||"Could not publish this item.");
       publishForm.reset();
+      updatePublisherFields();
       publishStatus.textContent="Published successfully.";
       await load();
     } catch(error) {
