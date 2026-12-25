@@ -12,8 +12,7 @@ const APP_ORIGIN = process.env.APP_ORIGIN || "https://sawantwadi-by-the12.pages.
 const PLANS = Object.freeze({
   PRO_7D:       { coins: 50,  days: 7,  label: "PRO" },
   MAX_30D:      { coins: 200, days: 30, label: "MAX" },
-  BUSINESS_PRO: { coins: 100, days: 7,  label: "BUSINESS PRO" },
-  BUSINESS_MAX: { coins: 300, days: 30, label: "BUSINESS MAX" }
+  BUSINESS_30D: { coins: 300, days: 30, label: "BUSINESS" }
 });
 
 const DOTS_MONTHLY_PACKAGES = Object.freeze({
