@@ -354,7 +354,7 @@
       return;
     }
     publishButton.disabled=true;
-    publishStatus.textContent="Publishing…";
+    publishStatus.textContent=hasProduct?"Publishing · 10 Dots will be charged…":"Publishing…";
     try {
       const sessionToken=await auth.ensureSessionToken();
       if(!sessionToken) throw new Error("Your Google session needs refreshing. Sign in again.");
@@ -372,7 +372,7 @@
       clearMapLocation();
       productPaywall.hidden=false;productFields.hidden=true;
       updatePublisherFields();
-      publishStatus.textContent="Published successfully.";
+      publishStatus.textContent=hasProduct?"Published successfully · 10 Dots spent.":"Published successfully.";
       await load();
     } catch(error) {
       publishStatus.textContent=error.message||"Could not publish. Try again.";
