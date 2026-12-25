@@ -675,53 +675,71 @@ const server = http.createServer(async (req, res) => {
 
 
 
-  // Studio publishing: the owner email always comes from a verified server identity.
+  // Studio publishing: all content is written to the unified posts table.
   if (req.method === "POST" && path === "/studio/publish") {
     if (!CF_ACCOUNT_ID || !CF_DATABASE_ID || !CF_API_TOKEN) return send(res,503,{success:false,error:"D1 connection is not configured"});
     try {
       let raw="";
-      for await (const chunk of req) { raw+=chunk; if(raw.length>12000) return send(res,413,{success:false,error:"Request too large"}); }
+      for await (const chunk of req) { raw+=chunk; if(raw.length>16000) return send(res,413,{success:false,error:"Request too large"}); }
       const body=JSON.parse(raw||"{}");
       const identity=await resolveIdentity(body);
       if(!identity || identity.identityType!=="google" || !identity.email) return send(res,401,{success:false,error:"Sign in with Google to publish"});
       const contentKind=String(body.contentKind||"").trim().toLowerCase();
       const title=String(body.title||"").trim().slice(0,180);
+      const topic=String(body.topic||"").trim().slice(0,100);
       const link=String(body.link||"").trim();
+      const placeType=String(body.type||"").trim().slice(0,80);
+      const placeSubtype=String(body.subtype||"").trim().slice(0,120);
       const lat=body.lat===null||body.lat===undefined||body.lat===""?null:Number(body.lat);
       const lng=body.lng===null||body.lng===undefined||body.lng===""?null:Number(body.lng);
-      if((lat===null)!==(lng===null) || (lat!==null && (!Number.isFinite(lat)||lat < -90||lat > 90)) || (lng!==null && (!Number.isFinite(lng)||lng < -180||lng > 180))) return send(res,400,{success:false,error:"Enter valid latitude and longitude coordinates"});
-      if(!["reel","long_form"].includes(contentKind)) return send(res,400,{success:false,error:"Choose Reel or Long-form"});
-      if(!title) return send(res,400,{success:false,error:"A title is required"});
-      if(link.length>2048) return send(res,400,{success:false,error:"Media link is too long"});
+      const isPlace=contentKind==="place";
+      if(!["post","reel","long_form","place"].includes(contentKind)) return send(res,400,{success:false,error:"Choose Post, Reel, Long-form or Place"});
+      if(!title || !topic) return send(res,400,{success:false,error:"A title and topic are required"});
+      if((lat===null)!==(lng===null) || (isPlace && (lat===null||lng===null)) ||
+         (lat!==null && (!Number.isFinite(lat)||lat < -90||lat > 90)) ||
+         (lng!==null && (!Number.isFinite(lng)||lng < -180||lng > 180))) return send(res,400,{success:false,error:isPlace?"A place needs valid latitude and longitude":"Enter valid latitude and longitude coordinates"});
+      if(link.length>2048) return send(res,400,{success:false,error:"Link is too long"});
       let mediaUrl;
-      try { mediaUrl=new URL(link); } catch (_) { return send(res,400,{success:false,error:"Enter a valid YouTube or Basepic link"}); }
-      if(mediaUrl.protocol!=="https:" || !mediaUrl.hostname || !/^(?:www\.)?(?:youtube\.com|youtu\.be|m\.youtube\.com|basepic\.com|i\.basepic\.com)$/i.test(mediaUrl.hostname)) {
-        return send(res,400,{success:false,error:"Use a YouTube or Basepic HTTPS link"});
-      }
-      const info=await queryD1("PRAGMA table_info(posts)");
-      const columns=new Set((info[0]?.results||[]).map(column=>column.name));
-      if(!columns.has("content_kind") || !columns.has("expires_at") || !columns.has("email")) return send(res,409,{success:false,error:"Unified posts storage is not ready"});
+      try { mediaUrl=new URL(link); } catch (_) { return send(res,400,{success:false,error:"Enter a valid HTTPS link"}); }
+      if(mediaUrl.protocol!=="https:" || !mediaUrl.hostname) return send(res,400,{success:false,error:"Use an HTTPS link"});
       const now=Math.floor(Date.now()/1000);
       const createdOn=new Date(now*1000).toISOString();
       const id=contentKind+"-"+crypto.randomUUID();
-      const isBasepic=mediaUrl.hostname.toLowerCase().includes("basepic");
-      const postType=isBasepic?contentKind:"youtube";
-      const subtype=isBasepic?"basepic":(contentKind==="reel"?"youtube_short":"long_form");
-      let imageUrl=isBasepic?mediaUrl.href:null;
-      if(!isBasepic) {
-        const segments=mediaUrl.pathname.split("/").filter(Boolean);
-        const videoId=mediaUrl.hostname.toLowerCase().includes("youtu.be")?segments[0]:
-          (mediaUrl.searchParams.get("v")||((segments[0]==="shorts"||segments[0]==="embed")?segments[1]:""));
-        if(/^[A-Za-z0-9_-]{6,20}$/.test(videoId||"")) imageUrl="https://img.youtube.com/vi/"+videoId+"/hqdefault.jpg";
+      let imageUrl=null, postType="", subtype="";
+      if(isPlace) {
+        if(!placeType || !placeSubtype) return send(res,400,{success:false,error:"Place type and subtype are required"});
+        const rawImage=String(body.image||"").trim();
+        try { const parsedImage=new URL(rawImage); if(parsedImage.protocol!=="https:" || !parsedImage.hostname) throw new Error(); imageUrl=parsedImage.href; }
+        catch (_) { return send(res,400,{success:false,error:"Enter a valid HTTPS place image URL"}); }
+        postType=placeType;
+        subtype=placeSubtype;
+      } else {
+        const isBasepic=/^(?:www\\.)?(?:basepic\\.com|i\\.basepic\\.com)$/i.test(mediaUrl.hostname);
+        const isYoutube=/^(?:www\\.)?(?:youtube\\.com|youtu\\.be|m\\.youtube\\.com)$/i.test(mediaUrl.hostname);
+        if(!isBasepic && !isYoutube) return send(res,400,{success:false,error:"Use a YouTube or Basepic HTTPS link"});
+        if(contentKind!=="post" && !isYoutube && !isBasepic) return send(res,400,{success:false,error:"Use a YouTube or Basepic HTTPS link"});
+        postType=isBasepic?(contentKind==="post"?"basepic":contentKind):"youtube";
+        subtype=isBasepic?(contentKind==="post"?"image_post":"basepic"):(contentKind==="post"?"video_post":(contentKind==="reel"?"youtube_short":"long_form"));
+        if(isBasepic) imageUrl=mediaUrl.href;
+        else {
+          const segments=mediaUrl.pathname.split("/").filter(Boolean);
+          const videoId=mediaUrl.hostname.toLowerCase().includes("youtu.be")?segments[0]:
+            (mediaUrl.searchParams.get("v")||((segments[0]==="shorts"||segments[0]==="embed")?segments[1]:""));
+          if(/^[A-Za-z0-9_-]{6,20}$/.test(videoId||"")) imageUrl="https://img.youtube.com/vi/"+videoId+"/hqdefault.jpg";
+        }
       }
+      const info=await queryD1("PRAGMA table_info(posts)");
+      const columns=new Set((info[0]?.results||[]).map(column=>column.name));
+      const required=["id","content_kind","title","topic","type","subtype","plan","lat","lng","image","link","plan2","createdOn","email","expiry_days","expires_at","source_table","source_id","post_code","created_at","updated_at"];
+      if(required.some(column=>!columns.has(column))) return send(res,409,{success:false,error:"Unified posts storage is missing required columns"});
       await queryD1(
         "INSERT INTO posts (id,content_kind,title,topic,type,subtype,plan,lat,lng,image,link,plan2,createdOn,email,expiry_days,expires_at,source_table,source_id,post_code,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-        [id,contentKind,title,"Entertainment",postType,subtype,"FREE",lat,lng,imageUrl,mediaUrl.href,"30D",createdOn,identity.email,30,now+30*86400,"studio",id,null,now,now]
+        [id,contentKind,title,topic,postType,subtype,"FREE",lat,lng,imageUrl,mediaUrl.href,"30D",createdOn,identity.email,30,now+30*86400,isPlace?"places":"studio",id,null,now,now]
       );
-      return send(res,201,{success:true,post:{id,content_kind:contentKind,title,image:imageUrl,link:mediaUrl.href,createdOn,email:identity.email}});
+      return send(res,201,{success:true,post:{id,content_kind:contentKind,title,topic,type:postType,subtype,image:imageUrl,link:mediaUrl.href,lat,lng,createdOn,email:identity.email}});
     } catch(error) {
       console.error("Studio publish failed",error?.message||"Unknown error");
-      return send(res,500,{success:false,error:"Unable to publish this post"});
+      return send(res,500,{success:false,error:"Unable to publish this item"});
     }
   }
 
