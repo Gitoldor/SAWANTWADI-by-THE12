@@ -343,8 +343,7 @@
 
               </button>
                 <div class="media-analytics-actions"><button type="button" class="post-like-btn" aria-label="Like post">♡</button><button type="button" class="post-share-btn" aria-label="Share post">↗</button></div>
-              </div>
-              <div class="media-analytics-counts">${Number(item.views||0).toLocaleString()} views · ${Number(item.likes||0).toLocaleString()} likes · ${Number(item.shares||0).toLocaleString()} shares</div>
+                <div class="media-analytics-counts">${Number(item.views||0).toLocaleString()} views · ${Number(item.likes||0).toLocaleString()} likes · ${Number(item.shares||0).toLocaleString()} shares</div>
             </div>
 
             <div class="video-meta">
