@@ -10,7 +10,14 @@
   function eventId(){return crypto.randomUUID?crypto.randomUUID():("e"+Date.now().toString(36)+Math.random().toString(36).slice(2));}
   async function track(postId,action){
     if(!postId)return null;
-    const response=await fetch(API+"/post-analytics",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({postId:String(postId),visitorId,action,eventId:eventId()}),cache:"no-store"});
+    let auth={};
+    try{
+      const api=root.Sho1re1Auth;
+      if(api&&typeof api.getSessionToken==="function")auth.sessionToken=api.getSessionToken()||"";
+      if(api&&typeof api.getCredential==="function")auth.credential=api.getCredential()||"";
+      if(api&&typeof api.getGuestSessionToken==="function")auth.guestSessionToken=api.getGuestSessionToken()||"";
+    }catch(_){}
+    const response=await fetch(API+"/post-analytics",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(Object.assign({postId:String(postId),visitorId,action,eventId:eventId()},auth)),cache:"no-store"});
     const data=await response.json().catch(()=>({}));
     if(!response.ok||!data.success)throw new Error(data.error||"Analytics update failed");
     return data;
