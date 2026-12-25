@@ -685,11 +685,31 @@
 
             event.stopPropagation();
 
-            sharePost(
-              getPostForCard(
-                card
-              )
-            );
+            const post = getPostForCard(card);
+            const analyticsId = post && (post.analyticsPostId || getPostId(post));
+            const analytics = window.Sho1re1PostAnalytics;
+            if (analyticsId && analytics && typeof analytics.track === "function") {
+              analytics.track(analyticsId, "share").then(function (data) {
+                const stats = card.querySelector(
+                  ".card-analytics-counts, .media-analytics-counts, .post-analytics-summary, .sho-bento-post-stats"
+                );
+                if (stats) {
+                  stats.textContent =
+                    Number(data.views || 0).toLocaleString() + " views · " +
+                    Number(data.likes || 0).toLocaleString() + " likes · " +
+                    Number(data.shares || 0).toLocaleString() + " shares";
+                }
+              }).catch(function (error) {
+                console.error("Post share click analytics failed", {
+                  postId: analyticsId,
+                  error: error && error.message
+                });
+                showToast("Share count couldn't update");
+              });
+            } else {
+              console.warn("Post share analytics unavailable", { postId: analyticsId || null });
+            }
+            sharePost(post);
 
           }
         );
