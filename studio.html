@@ -8,6 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%;background:#fff;color:#171717;font-family:Inter,system-ui,sans-serif}
@@ -18,7 +20,7 @@ body{min-height:100vh}
 .close{width:38px;height:38px;border:0;border-radius:50%;background:#f4f4f4;color:#222;font-size:24px;line-height:1;cursor:pointer}
 .heading{margin:30px 0 5px;font-size:30px;line-height:1.15;font-weight:650;letter-spacing:-.055em}
 .subtitle{margin:0;color:#888;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
-.publisher{margin-top:24px;padding:16px;border:1px solid #eee;border-radius:16px;background:#fff}.publisher form{display:grid;grid-template-columns:1fr;gap:10px}.publisher input,.publisher select{width:100%;height:44px;padding:0 12px;border:1px solid #e9e9e9;border-radius:11px;background:#fff;color:#222;font:inherit;font-size:13px;outline:none}.publisher button{height:44px;border:0;border-radius:11px;background:#171717;color:#fff;font:600 13px Inter,system-ui,sans-serif}.publisher button:disabled{opacity:.5}.location-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}.location-fields label{display:grid;gap:5px;color:#777;font-size:11px}.location-fields input{min-width:0}.location-action{height:38px!important;background:#f2f2f2!important;color:#222!important;font-weight:550!important}.publisher #studio-publish-status{margin:0;min-height:16px;color:#777;font-size:11px}.section-head{display:flex;align-items:center;justify-content:space-between;margin:30px 0 14px}
+.publisher{margin-top:24px;padding:16px;border:1px solid #eee;border-radius:16px;background:#fff}.publisher form{display:grid;grid-template-columns:1fr;gap:10px}.publisher input,.publisher select{width:100%;height:44px;padding:0 12px;border:1px solid #e9e9e9;border-radius:11px;background:#fff;color:#222;font:inherit;font-size:13px;outline:none}.publisher button{height:44px;border:0;border-radius:11px;background:#171717;color:#fff;font:600 13px Inter,system-ui,sans-serif}.publisher button:disabled{opacity:.5}.location-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}.location-fields label{display:grid;gap:5px;color:#777;font-size:11px}.location-fields input{min-width:0}.location-action{height:38px!important;background:#f2f2f2!important;color:#222!important;font-weight:550!important}.location-picker{display:grid;gap:8px}.location-map{width:100%;height:190px;border-radius:13px;overflow:hidden;background:#f1f1f1;border:1px solid #e9e9e9;z-index:0}.location-hint{margin:0;color:#888;font-size:11px;line-height:1.4}.location-fields{margin-top:2px}.publisher #studio-publish-status{margin:0;min-height:16px;color:#777;font-size:11px}.section-head{display:flex;align-items:center;justify-content:space-between;margin:30px 0 14px}
 .section-title{font-size:14px;font-weight:650;letter-spacing:-.02em}
 .count{font-size:12px;color:#888}
 .posts-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -48,7 +50,7 @@ body{min-height:100vh}
 </style>
 <script src="./google-login.js?v=20261225studio1" defer></script>
 <script src="./post-analytics.js?v=20261225analytics2" defer></script>
-<script src="./studio-page.js?v=20261226studio-post-place1" defer></script>
+<script src="./studio-page.js?v=20261226studio-map-picker1" defer></script>
 </head>
 <body>
 <main class="studio">
@@ -67,11 +69,15 @@ body{min-height:100vh}
     <input id="studio-place-subtype" type="text" maxlength="120" placeholder="Subtype (e.g. Lake)">
     <input id="studio-image" type="url" inputmode="url" placeholder="Place image URL (HTTPS)">
    </div>
-   <div class="location-fields">
-    <label for="studio-lat">Latitude<input id="studio-lat" type="number" step="any" min="-90" max="90" inputmode="decimal" placeholder="e.g. 16.00"></label>
-    <label for="studio-lng">Longitude<input id="studio-lng" type="number" step="any" min="-180" max="180" inputmode="decimal" placeholder="e.g. 73.75"></label>
+   <div class="location-picker">
+    <p class="location-hint">Tap anywhere on the map to place the location marker. You can drag it to adjust.</p>
+    <div id="studio-location-map" class="location-map" role="application" aria-label="Choose a location on the map"></div>
+    <div class="location-fields">
+     <label for="studio-lat">Latitude<input id="studio-lat" type="number" step="any" min="-90" max="90" inputmode="decimal" placeholder="Latitude"></label>
+     <label for="studio-lng">Longitude<input id="studio-lng" type="number" step="any" min="-180" max="180" inputmode="decimal" placeholder="Longitude"></label>
+    </div>
+    <button class="location-action" id="studio-get-location" type="button">Use my current location</button>
    </div>
-   <button class="location-action" id="studio-get-location" type="button">Use my current location</button>
    <button id="studio-publish" type="submit">Publish</button>
    <p id="studio-publish-status" role="status" aria-live="polite"></p>
   </form>
