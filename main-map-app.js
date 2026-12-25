@@ -860,26 +860,9 @@ function renderMapAndCarousel() {
         e.preventDefault();e.stopPropagation();likeButton.disabled=true;
         try{const d=await window.Sho1re1PostAnalytics.track(analyticsId,likeButton.classList.contains('is-liked')?'unlike':'like');likeButton.classList.toggle('is-liked',!!Number(d.liked));likeButton.setAttribute('aria-label',(Number(d.liked)?'Unlike':'Like')+' post · '+Number(d.likes||0));if(analyticsStats)analyticsStats.textContent=Number(d.views||0).toLocaleString()+' views · '+Number(d.likes||0).toLocaleString()+' likes · '+Number(d.shares||0).toLocaleString()+' shares';}catch(_){ }finally{likeButton.disabled=false;}
       });
-      const shareButton=document.createElement('button');
-      shareButton.type='button';shareButton.className='card-share-btn';shareButton.setAttribute('aria-label','Share post');
-      shareButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>';
-      shareButton.addEventListener('click',async e=>{
-        e.preventDefault();e.stopPropagation();shareButton.disabled=true;
-        try{
-          const d=await window.Sho1re1PostAnalytics.track(analyticsId,'share');
-          if(analyticsStats)analyticsStats.textContent=Number(d.views||0).toLocaleString()+' views · '+Number(d.likes||0).toLocaleString()+' likes · '+Number(d.shares||0).toLocaleString()+' shares';
-        }catch(error){
-          console.error('Explore post share analytics failed',{postId:analyticsId,error:error&&error.message});
-        }finally{shareButton.disabled=false;}
-        const shareUrl=place.link||place.url||window.location.href;
-        try{
-          if(navigator.share)navigator.share({title:title||'Sawantwadi post',url:shareUrl}).catch(()=>{});
-          else if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(shareUrl).catch(()=>{});
-        }catch(error){console.error('Explore post share action failed',error);}
-      });
       analyticsStats=document.createElement('span');analyticsStats.className='card-analytics-counts';
       analyticsStats.textContent=Number(place.views||0).toLocaleString()+' views · '+Number(place.likes||0).toLocaleString()+' likes · '+Number(place.shares||0).toLocaleString()+' shares';
-      analyticsActions.append(likeButton,shareButton,analyticsStats);
+      analyticsActions.append(likeButton,analyticsStats);
       overlay.appendChild(analyticsActions);
     }
     card.append(saveButton, image, overlay);
@@ -888,7 +871,7 @@ function renderMapAndCarousel() {
 
     // A single click selects/focuses every card just like a place card.
     card.onclick = (e) => {
-      if (e.target.closest('.card-save-btn,.card-like-btn,.card-share-btn')) return;
+      if (e.target.closest('.card-save-btn,.card-like-btn')) return;
       setActive(idx);
 
       if (place.contentKind) {
@@ -923,7 +906,7 @@ function renderMapAndCarousel() {
     // Media opens only on a deliberate double click.
     if (place.contentKind) {
       card.ondblclick = (e) => {
-        if (e.target.closest('.card-save-btn,.card-like-btn,.card-share-btn')) return;
+        if (e.target.closest('.card-save-btn,.card-like-btn')) return;
         e.preventDefault();
         e.stopPropagation();
         openPlaceLink(place);
