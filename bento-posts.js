@@ -676,24 +676,31 @@
     shareButton.addEventListener("click", function (event) {
       event.preventDefault();
       event.stopPropagation();
-      sharePost(item).then(async success=>{
-        if(!success)return;
-        const analytics=window.Sho1re1PostAnalytics;
-        if(!analytics||typeof analytics.track!=="function"){
-          showActionToast("Share sent, but analytics did not load");
-          return;
-        }
-        try{
-          const data=await analytics.track(id,"share");
+
+      // Share analytics are click-based: count the tap on this existing
+      // card button, regardless of whether the system share sheet is later
+      // completed or dismissed.
+      const analytics=window.Sho1re1PostAnalytics;
+      if(analytics&&typeof analytics.track==="function"){
+        analytics.track(id,"share").then(data=>{
           if(statsNode)statsNode.textContent=Number(data.views||0).toLocaleString()+" views · "+Number(data.likes||0).toLocaleString()+" likes · "+Number(data.shares||0).toLocaleString()+" shares";
-        }catch(error){
-          console.error("Post share analytics failed", {postId:id,error:error&&error.message});
-          showActionToast("Shared, but share count couldn't update");
-        }
-      }).catch(error=>{
+        }).catch(error=>{
+          console.error("Post share click analytics failed", {postId:id,error:error&&error.message});
+          showActionToast("Share count couldn't update");
+        });
+      }else{
+        showActionToast("Share analytics did not load");
+      }
+
+      try{
+        Promise.resolve(sharePost(item)).catch(error=>{
+          console.error("Post share action failed",error);
+          showActionToast("Couldn't share this post");
+        });
+      }catch(error){
         console.error("Post share action failed",error);
         showActionToast("Couldn't share this post");
-      });
+      }
     });
     actions.append(likeButton, saveButton, shareButton);
 
