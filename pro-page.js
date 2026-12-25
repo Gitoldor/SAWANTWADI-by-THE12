@@ -237,8 +237,9 @@
       setBusy(true);
       show(isDots?"Cancelling monthly Dots package…":"Returning your account to the base plan…");
       try{
-        let sessionToken=window.Sho1re1Auth&&window.Sho1re1Auth.getSessionToken?window.Sho1re1Auth.getSessionToken():"";
-        if(!sessionToken&&window.Sho1re1Auth&&typeof window.Sho1re1Auth.ensureSessionToken==="function")sessionToken=await window.Sho1re1Auth.ensureSessionToken();
+        let sessionToken="";
+        if(window.Sho1re1Auth&&typeof window.Sho1re1Auth.ensureSessionToken==="function")sessionToken=await window.Sho1re1Auth.ensureSessionToken();
+        else if(window.Sho1re1Auth&&window.Sho1re1Auth.getSessionToken)sessionToken=window.Sho1re1Auth.getSessionToken();
         if(!sessionToken)throw new Error("Your saved account session is unavailable. Open the app again and retry.");
         const endpoint=isDots?"/api/dots/packages/cancel":"/api/plans/cancel";
         const r=await fetch(API+endpoint,{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({email:u.email,sub:u.sub,name:u.googleName||u.displayName||u.email.split("@")[0],sessionToken}),cache:"no-store"});
