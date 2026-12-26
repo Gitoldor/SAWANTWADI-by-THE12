@@ -45,3 +45,18 @@ test("media share button uses the exact save-button circle and icon styling", as
   assert.match(page, /class="post-share-btn" aria-label="Share post"><svg width="16" height="16"/);
   assert.doesNotMatch(media, /\.post-share-btn::before/);
 });
+
+
+test("Explore carousel share button matches the save button circle and icon size without shrinking its tap area", async () => {
+  const popup = await read("product-popup.js");
+  const index = await read("index.html");
+  const universal = await read("Universal.js");
+  assert.match(popup, /#carousel \\.universal-share-btn,/);
+  assert.match(popup, /#carousel \\.universal-share-btn::before/);
+  assert.match(popup, /#carousel \\.universal-share-btn svg\\{width:16px;height:16px/);
+  assert.match(popup, /width:80%;/);
+  assert.match(popup, /height:80%;/);
+  assert.match(popup, /scale\\(\\.76\\)/);
+  assert.match(index, /\\.card-save-btn \\{[\\s\\S]*?width: 38px[\\s\\S]*?height: 38px/);
+  assert.match(universal, /width: 38px;[\\s\\S]*?height: 38px/);
+});
