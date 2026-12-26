@@ -294,7 +294,39 @@
   const placeSubtypeInput=document.getElementById("studio-place-subtype");
   const imageInput=document.getElementById("studio-image");
   const linkInput=document.getElementById("studio-link");
-  const productSection=document.getElementById("studio-product-section"),productPaywall=document.getElementById("studio-product-paywall"),productFields=document.getElementById("studio-product-fields"),productUnlock=document.getElementById("studio-product-unlock"),productTitleInput=document.getElementById("studio-product-title"),productImageInput=document.getElementById("studio-product-image"),productLinkInput=document.getElementById("studio-product-link"),productRemove=document.getElementById("studio-product-remove");
+  const productSection=document.getElementById("studio-product-section"),productPaywall=document.getElementById("studio-product-paywall"),productFields=document.getElementById("studio-product-fields"),productUnlock=document.getElementById("studio-product-unlock"),productList=document.getElementById("studio-product-list"),productAdd=document.getElementById("studio-product-add");
+  const MAX_PRODUCTS=10;
+  function addProductRow(){
+    if(!productList||productList.children.length>=MAX_PRODUCTS)return;
+    const card=document.createElement("div");card.className="product-item";
+    const head=document.createElement("div");head.className="product-item-head";
+    const name=document.createElement("span");name.className="product-item-name";
+    const remove=document.createElement("button");remove.type="button";remove.className="product-item-remove";remove.textContent="Remove";
+    remove.addEventListener("click",function(){card.remove();renumberProducts();});
+    head.append(name,remove);
+    const specs=[["Product title","text",100,"e.g. Handmade Konkani masala"],["Product photo URL","url",2048,"https://…"],["Product page link","url",2048,"https://…"]];
+    const inputs=[];
+    specs.forEach(function(spec){
+      const label=document.createElement("label");label.className="field";
+      const caption=document.createElement("span");caption.className="field-label";caption.textContent=spec[0];
+      const input=document.createElement("input");input.type=spec[1];input.maxLength=spec[2];input.placeholder=spec[3];input.autocomplete="off";
+      if(spec[1]==="url")input.inputMode="url";
+      label.append(caption,input);card.appendChild(label);inputs.push(input);
+    });
+    card._productInputs=inputs;card.insertBefore(head,card.firstChild);productList.appendChild(card);renumberProducts();
+  }
+  function renumberProducts(){
+    Array.from(productList.children).forEach(function(card,index){
+      const label=card.querySelector(".product-item-name");if(label)label.textContent="PRODUCT "+(index+1);
+    });
+    if(productAdd)productAdd.hidden=productList.children.length>=MAX_PRODUCTS;
+  }
+  function collectProducts(){
+    return Array.from(productList.children).map(function(card){
+      const inputs=card._productInputs||[];
+      return {title:(inputs[0]?.value||"").trim(),image:(inputs[1]?.value||"").trim(),link:(inputs[2]?.value||"").trim()};
+    });
+  }
   let pendingPublishId="";
   let productFeatureReady=false;
   let businessPlanReady=false;
@@ -347,7 +379,7 @@
     const isPlace=kindSelect.value==="place";
     placeFields.hidden=!isPlace;
     productSection.hidden=isPlace||!productFeatureReady;
-    if(isPlace){productPaywall.hidden=false;productFields.hidden=true;productTitleInput.value="";productImageInput.value="";productLinkInput.value="";}
+    if(isPlace){productPaywall.hidden=false;productFields.hidden=true;productList.replaceChildren();renumberProducts();}
     linkInput.placeholder=isPlace?"Google Maps or website link":"YouTube or Basepic link";
     imageInput.required=isPlace;
     placeTypeInput.required=isPlace;
@@ -357,8 +389,8 @@
     if(isPlace && !topicInput.value.trim()) topicInput.placeholder="Topic (e.g. Nature, Shopping, Heritage)";
   }
   kindSelect.addEventListener("change",updatePublisherFields);
-  productUnlock.addEventListener("click",function(){productPaywall.hidden=true;productFields.hidden=false;productTitleInput.focus();});
-  productRemove.addEventListener("click",function(){productTitleInput.value="";productImageInput.value="";productLinkInput.value="";productFields.hidden=true;productPaywall.hidden=false;});
+  productUnlock.addEventListener("click",function(){productPaywall.hidden=true;productFields.hidden=false;if(!productList.children.length)addProductRow();});
+  productAdd.addEventListener("click",addProductRow);
   updatePublisherFields();
   fetch(API+"/health",{cache:"no-store",headers:{"Accept":"application/json"}}).then(function(response){return response.ok?response.json():null;}).then(function(info){
     if(info&&info.features&&info.features.productAttachments===true){productFeatureReady=true;updatePublisherFields();}
@@ -387,11 +419,11 @@
     const lat=latText===""?null:Number(latText);
     const lng=lngText===""?null:Number(lngText);
     const image=contentKind==="place"?safeUrl(imageInput.value):null;
-    const productTitle=contentKind!=="place"?productTitleInput.value.trim():"";
-    const productImage=contentKind!=="place"?safeUrl(productImageInput.value):"";
-    const productLink=contentKind!=="place"?safeUrl(productLinkInput.value):"";
-    const hasAnyProduct=!!(productTitle||productImageInput.value.trim()||productLinkInput.value.trim());
-    const hasProduct=!!(productTitle&&productImage&&productLink);
+    const rawProducts=contentKind!=="place"?collectProducts():[];
+    const products=rawProducts.filter(function(product){return product.title||product.image||product.link;}).map(function(product){return {title:product.title,image:safeUrl(product.image),link:safeUrl(product.link)};});
+    const hasAnyProduct=products.length>0;
+    const hasInvalidProduct=products.some(function(product){return !product.title||!product.image||!product.link;});
+    const hasProduct=hasAnyProduct&&!hasInvalidProduct;
     const type=placeTypeInput.value.trim();
     const subtype=placeSubtypeInput.value.trim();
     if(!title || !topic || !link) {
@@ -402,7 +434,8 @@
       publishStatus.textContent="Add the place type, subtype and image URL.";
       return;
     }
-    if(hasAnyProduct&&!hasProduct){publishStatus.textContent="Complete the product title, photo URL and page link, or remove the product.";return;}
+    if(hasInvalidProduct){publishStatus.textContent="Complete every product title, photo URL and page link, or remove that product.";return;}
+    if(products.length>MAX_PRODUCTS){publishStatus.textContent="Add up to 10 products per post.";return;}
     if(hasProduct&&contentKind==="place"){publishStatus.textContent="Product attachments are available on Posts, Reels and Long-form videos.";return;}
     if((lat===null)!==(lng===null) || (contentKind==="place" && (lat===null||lng===null)) ||
        (lat!==null && (!Number.isFinite(lat)||lat < -90||lat > 90)) ||
@@ -411,7 +444,7 @@
       return;
     }
     publishButton.disabled=true;
-    publishStatus.textContent=hasProduct?"Publishing · 10 Dots will be charged…":"Publishing…";
+    publishStatus.textContent=hasProduct?"Publishing · "+(products.length*10)+" Dots will be charged…":"Publishing…";
     try {
       const sessionToken=await auth.ensureSessionToken();
       if(!sessionToken) throw new Error("Your Google session needs refreshing. Sign in again.");
@@ -419,7 +452,7 @@
       const response=await fetch(API+"/studio/publish",{
         method:"POST",
         headers:{"Content-Type":"application/json","Accept":"application/json"},
-        body:JSON.stringify({sessionToken,requestId:pendingPublishId,contentKind,title,topic,hashtags,link,lat,lng,image,type,subtype,productTitle:hasProduct?productTitle:null,productImage:hasProduct?productImage:null,productLink:hasProduct?productLink:null}),
+        body:JSON.stringify({sessionToken,requestId:pendingPublishId,contentKind,title,topic,hashtags,link,lat,lng,image,type,subtype,products:hasProduct?products:[]}),
         cache:"no-store"
       });
       const result=await response.json().catch(()=>({}));
@@ -427,9 +460,9 @@
       publishForm.reset();
       pendingPublishId="";
       clearMapLocation();
-      productPaywall.hidden=false;productFields.hidden=true;
+      productList.replaceChildren();productPaywall.hidden=false;productFields.hidden=true;
       updatePublisherFields();
-      publishStatus.textContent=hasProduct?"Published successfully · 10 Dots spent.":"Published successfully.";
+      publishStatus.textContent=hasProduct?"Published successfully · "+(products.length*10)+" Dots spent.":"Published successfully.";
       await load();
     } catch(error) {
       publishStatus.textContent=error.message||"Could not publish. Try again.";
