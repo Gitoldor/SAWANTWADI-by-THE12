@@ -1470,6 +1470,75 @@
 
   }
 
+  // A tap or horizontal interaction with the map cards should tuck the
+  // Explore bar away. Keep vertical swipes untouched because they control
+  // the existing Explore expand / map-only gestures.
+  function minimizeExploreForCarousel() {
+    if (wrapper.classList.contains("is-hidden")) return;
+    wrapper.classList.add("is-hidden");
+    sideButtonsRoot.classList.add("explore-is-minimized");
+    closeMenu();
+    input.blur();
+  }
+
+  const mapCardsCarousel = document.getElementById("carousel");
+  if (mapCardsCarousel) {
+    let pointerStart = null;
+    let touchStart = null;
+
+    function shouldMinimizeForCarousel(start, end) {
+      if (!start || !end) return false;
+      const deltaX = end.x - start.x;
+      const deltaY = end.y - start.y;
+      const isTap = Math.abs(deltaX) <= 10 && Math.abs(deltaY) <= 10;
+      const isHorizontalSwipe = Math.abs(deltaX) > 10 && Math.abs(deltaX) > Math.abs(deltaY);
+      return isTap || isHorizontalSwipe;
+    }
+
+    mapCardsCarousel.addEventListener("pointerdown", event => {
+      if (!event.isPrimary || (event.pointerType === "mouse" && event.button !== 0)) return;
+      pointerStart = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    }, { passive: true });
+
+    document.addEventListener("pointerup", event => {
+      if (!pointerStart || event.pointerId !== pointerStart.id) return;
+      const start = pointerStart;
+      pointerStart = null;
+      if (shouldMinimizeForCarousel(start, { x: event.clientX, y: event.clientY })) {
+        minimizeExploreForCarousel();
+      }
+    }, { passive: true, capture: true });
+
+    document.addEventListener("pointercancel", event => {
+      if (pointerStart && event.pointerId === pointerStart.id) pointerStart = null;
+    }, { passive: true, capture: true });
+
+    // Android may cancel Pointer Events when it takes over a native
+    // horizontal carousel scroll, so keep a touch fallback as well.
+    mapCardsCarousel.addEventListener("touchstart", event => {
+      if (!event.touches || event.touches.length !== 1) {
+        touchStart = null;
+        return;
+      }
+      const touch = event.touches[0];
+      touchStart = { x: touch.clientX, y: touch.clientY };
+    }, { passive: true });
+
+    mapCardsCarousel.addEventListener("touchend", event => {
+      if (!touchStart || !event.changedTouches || !event.changedTouches.length) return;
+      const touch = event.changedTouches[0];
+      const start = touchStart;
+      touchStart = null;
+      if (shouldMinimizeForCarousel(start, { x: touch.clientX, y: touch.clientY })) {
+        minimizeExploreForCarousel();
+      }
+    }, { passive: true });
+
+    mapCardsCarousel.addEventListener("touchcancel", () => {
+      touchStart = null;
+    }, { passive: true });
+  }
+
 
   /* =========================================
      TOGGLE
