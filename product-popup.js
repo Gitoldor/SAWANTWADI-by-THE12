@@ -59,7 +59,6 @@
 .sho-bento-post-actions .sho-bento-post-action svg{
   position:relative;
   z-index:1;
-  transform:scale(.76);
 }
 #carousel .card-save-btn:hover::before,
 #carousel .card-like-btn:hover::before,
