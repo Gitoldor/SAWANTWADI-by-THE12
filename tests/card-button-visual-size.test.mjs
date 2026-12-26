@@ -35,10 +35,13 @@ test("Bento and long-form card controls also get smaller visuals without changin
 });
 
 
-test("media share action keeps its tap area while matching the smaller icon appearance", async () => {
+test("media share button uses the exact save-button circle and icon styling", async () => {
   const media = await read("media.html");
-  assert.match(media, /\.media-analytics-actions \.post-share-btn\{[^}]*font-size:18px/s);
-  assert.match(media, /\.media-analytics-actions \.post-share-btn::before\{[^}]*width:100%;height:100%/s);
-  assert.match(media, /\.media-analytics-actions button\{width:32px;height:32px/);
-  assert.match(media, /post-share-btn:focus-visible\{outline:none;box-shadow:none\}/);
+  const page = await read("media-page.js");
+  assert.match(media, /\.save-btn\{[^}]*background:rgba\(0, 0, 0, 0\.6\)/s);
+  assert.match(media, /\.media-analytics-actions button\{width:32px;height:32px;border:0;border-radius:50%;background:rgba\(0,0,0,\.6\)/);
+  assert.match(media, /backdrop-filter:blur\(4px\)/);
+  assert.match(media, /media-analytics-actions button:focus-visible\{outline:none;box-shadow:none\}/);
+  assert.match(page, /class="post-share-btn" aria-label="Share post"><svg width="16" height="16"/);
+  assert.doesNotMatch(media, /\.post-share-btn::before/);
 });
