@@ -10,7 +10,7 @@ test("map carousel Like button is top-right and matches the 38px control size", 
   assert.doesNotMatch(popup, /#carousel \.card-(?:save|like)-btn/);
   assert.doesNotMatch(popup, /#carousel \.sho1re1-product-button/);
   assert.match(html, /\.card-save-btn\s*\{[^}]*width:\s*38px;[^}]*height:\s*38px;/s);
-  assert.match(html, /\.sho1re1-card-analytics\s*\{[^}]*position:\s*absolute;[^}]*top:\s*14px;[^}]*right:\s*14px;[^}]*left:\s*auto;[^}]*bottom:\s*auto;/s);
+  assert.match(html, /#appWrapper \.card-analytics-counts\s*\{[^}]*position:\s*absolute;[^}]*left:\s*14px;[^}]*bottom:\s*14px;/s);
   assert.match(html, /\.card-like-btn\s*\{[^}]*width:\s*38px;[^}]*height:\s*38px;/s);
   assert.match(html, /\.card-save-btn svg\s*\{\s*width:\s*16px;\s*height:\s*16px;/);
   assert.match(html, /\.card-like-btn svg\s*\{\s*width:\s*16px;\s*height:\s*16px;/);
@@ -35,8 +35,8 @@ test("map card analytics are stacked at bottom-left with icons and counts", asyn
   assert.match(app, /sho1re1RenderCardAnalytics\(stats,\s*data\)/);
   assert.match(app, /sho1re1RenderCardAnalytics\(analyticsStats,\s*d\)/);
   assert.match(app, /sho-analytics-stat/);
-  assert.match(html, /\.sho1re1-card-analytics\s*\{[^}]*left:\s*14px;[^}]*bottom:\s*14px;/s);
-  assert.match(html, /\.sho1re1-card-analytics\s*\{[^}]*flex-direction:\s*column;/s);
+  assert.match(html, /#appWrapper \.card-analytics-counts\s*\{[^}]*position:\s*absolute;[^}]*left:\s*14px;[^}]*bottom:\s*14px;/s);
+  assert.match(html, /#appWrapper \.card-analytics-counts\s*\{[^}]*flex-direction:\s*column;/s);
   assert.match(html, /\.sho-analytics-stat\s*\{[^}]*display:\s*flex;/s);
   assert.match(html, /main-map-app\.js\?v=20261226analyticsbottomleft1/);
 });
