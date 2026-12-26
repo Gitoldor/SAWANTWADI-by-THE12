@@ -825,16 +825,16 @@ const server = http.createServer(async (req, res) => {
           let postTagValues=[];
           try {
             const parsed=typeof rawPostTags==="string"?JSON.parse(rawPostTags):rawPostTags;
-            postTagValues=Array.isArray(parsed)?parsed:String(rawPostTags).split(/[\\s,]+/);
+            postTagValues=Array.isArray(parsed)?parsed:String(rawPostTags).split(/[\s,]+/);
           } catch (_) {
-            postTagValues=String(rawPostTags).split(/[\\s,]+/);
+            postTagValues=String(rawPostTags).split(/[\s,]+/);
           }
           const postTags=[];
           const postTagSeen=new Set();
           for(const value of postTagValues){
             const tag=String(value||"").replace(/^#+/,"").trim();
             const key=tag.toLowerCase();
-            if(tag&&/^[\\p{L}\\p{N}_]{1,30}$/u.test(tag)&&!postTagSeen.has(key)){
+            if(tag&&/^[\p{L}\p{N}_]{1,30}$/u.test(tag)&&!postTagSeen.has(key)){
               postTags.push(tag);
               postTagSeen.add(key);
               if(postTags.length>=10)break;
@@ -934,7 +934,7 @@ const server = http.createServer(async (req, res) => {
     if (path === "/posts-by-email") {
       const requestedUrl = new URL(req.url || "/", "http://localhost");
       const email = String(requestedUrl.searchParams.get("email") || "").trim().toLowerCase();
-      if (!email || email.length > 320 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+      if (!email || email.length > 320 || !/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email)) {
         return send(res, 400, { success: false, error: "Valid email required" });
       }
       const result = await queryD1(
