@@ -33,3 +33,12 @@ test("Bento and long-form card controls also get smaller visuals without changin
   assert.match(longForm, /product-popup\.js\?v=20261226product4/);
   assert.doesNotMatch(popup, /\.sho-bento-post-action\s*\{[^}]*width\s*:/s);
 });
+
+
+test("media share action keeps its tap area while matching the smaller icon appearance", async () => {
+  const media = await read("media.html");
+  assert.match(media, /\.media-analytics-actions \.post-share-btn\{[^}]*font-size:14px/s);
+  assert.match(media, /\.media-analytics-actions \.post-share-btn::before\{[^}]*width:80%;height:80%/s);
+  assert.match(media, /\.media-analytics-actions button\{width:32px;height:32px/);
+  assert.match(media, /post-share-btn:focus-visible\{outline:none;box-shadow:none\}/);
+});
