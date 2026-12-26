@@ -14,6 +14,7 @@
   var selectedPointMarker = null;
   var nearbyMotionTimer = null;
   var originalRender = window.renderMapAndCarousel;
+  var recommendationInterests = [];
 
   if (typeof originalRender !== 'function') {
     console.warn('[Sho1re1 Nearby] Map renderer was not found.');
@@ -53,7 +54,7 @@
       });
     }
 
-    activePlaces = activePlaces.map(function (place, index) {
+    var distanceOrdered = activePlaces.map(function (place, index) {
       return {
         place: place,
         index: index,
@@ -64,6 +65,14 @@
       return (a.distance - b.distance) ||
         (a.sourceIndex - b.sourceIndex) || (a.index - b.index);
     }).map(function (item) { return item.place; });
+
+    // GPS/manual-origin distance remains the baseline. Each matching hashtag
+    // subtracts 12 km-equivalent ranking points (maximum 36), so relevant
+    // posts move substantially earlier without hiding unmatched nearby posts.
+    var ranking = window.Sho1re1RecommendationRanking;
+    activePlaces = recommendationInterests.length && ranking
+      ? ranking.rank(distanceOrdered, recommendationInterests, distanceInKm)
+      : distanceOrdered;
   }
 
   var lastAutoFocusedPlaceId = null;
@@ -246,6 +255,17 @@
       } : null;
     }
   };
+
+  // Load this user's real like-derived interests once. The first map render
+  // stays immediate and GPS-only; a second render applies the boost if tags exist.
+  if (window.Sho1re1RecommendationProfile &&
+      typeof window.Sho1re1RecommendationProfile.load === 'function') {
+    window.Sho1re1RecommendationProfile.load().then(function (tags) {
+      if (!Array.isArray(tags) || !tags.length) return;
+      recommendationInterests = tags;
+      if (activeOrigin) renderSorted();
+    });
+  }
 
   // Only an actual map-surface tap selects a temporary search origin.
   // Marker clicks remain handled by the existing marker/card interactions.
