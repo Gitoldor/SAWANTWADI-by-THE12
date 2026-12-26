@@ -2,6 +2,7 @@ import http from "node:http";
 import crypto from "node:crypto";
 import { hasActiveBusinessPlan } from "./business-plan-access.js";
 import { normalizeHashtags } from "./hashtags.js";
+import { readRecommendationTags } from "./recommendation-profile-core.js";
 
 const PORT = Number(process.env.PORT || 10000);
 const CF_ACCOUNT_ID = process.env.CF_ACCOUNT_ID;
@@ -354,6 +355,25 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+
+  if (req.method === "POST" && path === "/recommendation-profile") {
+    try {
+      let raw = "";
+      for await (const chunk of req) {
+        raw += chunk;
+        if (raw.length > 20000) return send(res, 413, { success: false, error: "Request too large" });
+      }
+      const body = JSON.parse(raw || "{}");
+      const identity = await resolveIdentity(body);
+      if (!identity) return send(res, 401, { success: false, error: "A valid signed-in or guest session is required" });
+      const hashtags = await readRecommendationTags(identity, queryD1, ensureUsersTable);
+      return send(res, 200, { success: true, hashtags });
+    } catch (error) {
+      if (error instanceof SyntaxError) return send(res, 400, { success: false, error: "Invalid request body" });
+      console.error("Recommendation profile lookup failed", error?.message || "Unknown error");
+      return send(res, 503, { success: false, error: "Recommendations are temporarily unavailable" });
+    }
+  }
 
   // Anonymous public uploader. Apply per-IP throttling before accepting file bodies.
   const uploadWindows = new Map();
