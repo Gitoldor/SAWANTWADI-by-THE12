@@ -12,6 +12,8 @@
 .video-card > .sho1re1-product-button,
 .sho-bento-post-actions .sho-bento-post-action{
   isolation:isolate;
+  outline:none!important;
+  -webkit-tap-highlight-color:transparent;
   background:transparent!important;
   backdrop-filter:none!important;
   -webkit-backdrop-filter:none!important;
@@ -30,8 +32,8 @@
   position:absolute;
   left:50%;
   top:50%;
-  width:68%;
-  height:68%;
+  width:80%;
+  height:80%;
   z-index:0;
   pointer-events:none;
   border-radius:50%;
@@ -74,6 +76,21 @@
 .video-card > .sho1re1-product-button:active::before,
 .sho-bento-post-actions .sho-bento-post-action:active::before{
   transform:translate(-50%,-50%) scale(.92);
+}
+#carousel .card-save-btn:focus,
+#carousel .card-save-btn:focus-visible,
+#carousel .card-like-btn:focus,
+#carousel .card-like-btn:focus-visible,
+#carousel .sho1re1-product-button:focus,
+#carousel .sho1re1-product-button:focus-visible,
+.sho-bento-post-actions .sho-bento-post-action:focus,
+.sho-bento-post-actions .sho-bento-post-action:focus-visible,
+.sho-bento-post-media .sho1re1-product-button:focus,
+.sho-bento-post-media .sho1re1-product-button:focus-visible,
+.video-card > .sho1re1-product-button:focus,
+.video-card > .sho1re1-product-button:focus-visible{
+  outline:none!important;
+  box-shadow:none!important;
 }
 `;document.head.appendChild(style);overlay=document.createElement("div");overlay.className="sho1re1-product-popup";overlay.hidden=true;overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");overlay.setAttribute("aria-label","Attached product");const sheet=document.createElement("section");sheet.className="sho1re1-product-sheet";const closeButton=document.createElement("button");closeButton.type="button";closeButton.className="sho1re1-product-close";closeButton.setAttribute("aria-label","Close");closeButton.textContent="×";const image=document.createElement("img");image.className="sho1re1-product-photo";image.alt="";const title=document.createElement("h2");title.className="sho1re1-product-title";const link=document.createElement("a");link.className="sho1re1-product-open";link.target="_blank";link.rel="noopener noreferrer";link.textContent="View product";sheet.append(closeButton,image,title,link);overlay.appendChild(sheet);document.body.appendChild(overlay);closeButton.addEventListener("click",close);overlay.addEventListener("click",event=>{if(event.target===overlay)close();});document.addEventListener("keydown",event=>{if(event.key==="Escape"&&overlay&&!overlay.hidden)close();});return overlay;}
   ensure();
