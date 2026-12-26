@@ -3,22 +3,21 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 test("interactive controls use only neutral black, white and grey accents", async () => {
-  const source = await readFile(new URL("../page-theme.js", import.meta.url), "utf8");
-  const controls = source.slice(source.indexOf("/* Interactive controls use a neutral palette"));
-  assert.ok(controls.length > 0, "neutral control rules are present");
-  assert.match(controls, /:is\(button, input\[type="button"\], input\[type="submit"\]/);
-  assert.match(controls, /background: #ffffff !important/);
-  assert.match(controls, /color: #171719 !important/);
-  assert.match(controls, /border-color: #e5e5e7 !important/);
-  assert.match(controls, /background: #171719 !important/);
-  assert.match(controls, /outline-color: #8e8e93 !important/);
+  const css = await readFile(new URL("../interactive-controls.css", import.meta.url), "utf8");
+  assert.ok(css.includes("html body :is("));
+  assert.ok(css.includes("background-color: #ffffff !important"));
+  assert.ok(css.includes("color: #171719 !important"));
+  assert.ok(css.includes("border-color: #e5e5e7 !important"));
+  assert.ok(css.includes("background-color: #171719 !important"));
+  assert.ok(css.includes("outline-color: #8e8e93 !important"));
+  assert.ok(css.includes('a[class*="back"]'));
 });
 
-test("inbox controls use neutral colors without recoloring notification content", async () => {
+test("Inbox uses shared controls without recoloring notification content", async () => {
   const inbox = await readFile(new URL("../inbox.html", import.meta.url), "utf8");
-  assert.match(inbox, /sho-interactive-monochrome/);
-  assert.match(inbox, /\.inbox-group-toggle--notifications \.inbox-group-icon[^{]*\{[^}]*color: #171719 !important/);
-  assert.match(inbox, /\.post:nth-child\(2\)\{background:#eaf7ed\}/);
+  assert.ok(inbox.includes("interactive-controls.css"));
+  assert.ok(!inbox.includes("sho-interactive-monochrome"));
+  assert.ok(inbox.includes(".post:nth-child(2){background:#eaf7ed}"));
 });
 
 test("non-interactive page identity colors remain unchanged", async () => {
