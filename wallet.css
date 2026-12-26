@@ -114,3 +114,9 @@
 /* Fine-tune Dots header and Account spacing. */
 .coin-topbar .coin-back{margin-left:-8px}
 .coin-account-strip{margin-top:10px}
+
+
+/* Stronger visible adjustment requested: move exit farther left and Account block down. */
+.coin-topbar .coin-back{transform:translateX(-12px)!important}
+.coin-account-strip{position:relative;top:10px!important;margin-bottom:32px!important}
+@media(max-width:420px){.coin-account-strip{margin-bottom:30px!important}}
