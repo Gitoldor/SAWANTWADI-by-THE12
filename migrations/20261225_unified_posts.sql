@@ -4,6 +4,7 @@ CREATE TABLE posts_unified (
   content_kind TEXT NOT NULL CHECK(content_kind IN ('post','reel','long_form','place')),
   title TEXT NOT NULL,
   topic TEXT NOT NULL,
+  hashtags TEXT,
   type TEXT NOT NULL,
   subtype TEXT NOT NULL,
   plan TEXT NOT NULL DEFAULT 'FREE',
@@ -36,7 +37,7 @@ CREATE TABLE IF NOT EXISTS post_payment_records (
 
 -- Preserve existing content and assign an existing account to records without an owner.
 INSERT INTO posts_unified
-SELECT 'post-'||id,'post',title,topic,type,subtype,plan,lat,lng,image,link,
+SELECT 'post-'||id,'post',title,topic,NULL,type,subtype,plan,lat,lng,image,link,
   CASE WHEN upper(coalesce(plan2,'')) IN ('7D','14D','30D') THEN upper(plan2) ELSE '30D' END,
   coalesce(createdOn,strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   coalesce(nullif(trim(email),''),(SELECT email FROM users WHERE email IS NOT NULL AND trim(email)<>'' ORDER BY random() LIMIT 1)),
@@ -48,7 +49,7 @@ SELECT 'post-'||id,'post',title,topic,type,subtype,plan,lat,lng,image,link,
 FROM posts;
 
 INSERT INTO posts_unified
-SELECT 'reel-'||id,'reel',title,topic,type,subtype,plan,lat,lng,image,link,
+SELECT 'reel-'||id,'reel',title,topic,NULL,type,subtype,plan,lat,lng,image,link,
   CASE WHEN upper(coalesce(plan2,'')) IN ('7D','14D','30D') THEN upper(plan2) ELSE '30D' END,
   coalesce(createdOn,strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   coalesce(nullif(trim(email),''),(SELECT email FROM users WHERE email IS NOT NULL AND trim(email)<>'' ORDER BY random() LIMIT 1)),
@@ -60,7 +61,7 @@ SELECT 'reel-'||id,'reel',title,topic,type,subtype,plan,lat,lng,image,link,
 FROM reels;
 
 INSERT INTO posts_unified
-SELECT 'long_form-'||id,'long_form',title,topic,type,subtype,plan,lat,lng,image,link,
+SELECT 'long_form-'||id,'long_form',title,topic,NULL,type,subtype,plan,lat,lng,image,link,
   CASE WHEN upper(coalesce(plan2,'')) IN ('7D','14D','30D') THEN upper(plan2) ELSE '30D' END,
   coalesce(createdOn,strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   coalesce(nullif(trim(email),''),(SELECT email FROM users WHERE email IS NOT NULL AND trim(email)<>'' ORDER BY random() LIMIT 1)),
@@ -72,7 +73,7 @@ SELECT 'long_form-'||id,'long_form',title,topic,type,subtype,plan,lat,lng,image,
 FROM long_forms;
 
 INSERT INTO posts_unified
-SELECT 'place-'||id,'place',title,topic,type,subtype,plan,lat,lng,image,link,
+SELECT 'place-'||id,'place',title,topic,NULL,type,subtype,plan,lat,lng,image,link,
   CASE WHEN upper(coalesce(plan2,'')) IN ('7D','14D','30D') THEN upper(plan2) ELSE '30D' END,
   coalesce(createdOn,strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   coalesce(nullif(trim(email),''),(SELECT email FROM users WHERE email IS NOT NULL AND trim(email)<>'' ORDER BY random() LIMIT 1)),
@@ -113,9 +114,9 @@ CREATE INDEX idx_posts_kind ON posts(content_kind);
 
 CREATE TRIGGER places_sync_to_posts AFTER INSERT ON places BEGIN
   INSERT OR IGNORE INTO posts
-  (id,content_kind,title,topic,type,subtype,plan,lat,lng,image,link,plan2,createdOn,email,expiry_days,expires_at,source_table,source_id,post_code,created_at,updated_at)
+  (id,content_kind,title,topic,hashtags,type,subtype,plan,lat,lng,image,link,plan2,createdOn,email,expiry_days,expires_at,source_table,source_id,post_code,created_at,updated_at)
   VALUES
-  ('place-'||NEW.id,'place',NEW.title,NEW.topic,NEW.type,NEW.subtype,NEW.plan,NEW.lat,NEW.lng,NEW.image,NEW.link,
+  ('place-'||NEW.id,'place',NEW.title,NEW.topic,NULL,NEW.type,NEW.subtype,NEW.plan,NEW.lat,NEW.lng,NEW.image,NEW.link,
    CASE WHEN upper(coalesce(NEW.plan2,'')) IN ('7D','14D','30D') THEN upper(NEW.plan2) ELSE '30D' END,
    coalesce(NEW.createdOn,strftime('%Y-%m-%dT%H:%M:%fZ','now')),
    coalesce(nullif(trim(NEW.email),''),(SELECT email FROM users WHERE email IS NOT NULL AND trim(email)<>'' ORDER BY random() LIMIT 1)),
