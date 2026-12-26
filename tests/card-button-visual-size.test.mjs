@@ -15,8 +15,8 @@ test("map carousel Like button is top-right and matches the 38px control size", 
   assert.match(html, /\.card-save-btn svg\s*\{\s*width:\s*16px;\s*height:\s*16px;/);
   assert.match(html, /\.card-like-btn svg\s*\{\s*width:\s*16px;\s*height:\s*16px;/);
   const universal = await read("Universal.js");
-  assert.match(universal, /right:\\s*14px;\\s*bottom:\\s*14px;/);
-  assert.match(html, /Universal\\.js\\?v=20261226cardactionpositions1/);
+  assert.match(universal, /right:\s*14px;\s*bottom:\s*14px;/);
+  assert.match(html, /Universal\.js\?v=20261226cardactionpositions1/);
   assert.match(html, /product-popup\.js\?v=20261226originalbuttons1/);
 });
 
