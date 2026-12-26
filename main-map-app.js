@@ -957,7 +957,7 @@ function renderMapAndCarousel() {
       const markerProductButton=hasProduct?'<button type="button" class="sho1re1-product-marker-button" aria-label="View attached product" title="View product" data-product-title="'+sho1re1EscapeAttribute(place.product_title)+'" data-product-image="'+sho1re1EscapeAttribute(place.product_image)+'" data-product-link="'+sho1re1EscapeAttribute(place.product_link)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h12l1 14H5L6 7Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>':'';
       const customIcon = L.divIcon({
         html: '<div class="custom-marker ' + markerMediaClass + '">' + markerImage + markerProductButton + '</div>',
-        className: '',
+        className: 'sho-map-post-marker',
         iconSize: [markerWidth, markerHeight],
         iconAnchor: [markerWidth / 2, markerHeight / 2]
       });
