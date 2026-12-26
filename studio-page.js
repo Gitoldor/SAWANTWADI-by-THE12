@@ -288,6 +288,7 @@
   const kindSelect=document.getElementById("studio-kind");
   const topicInput=document.getElementById("studio-topic");
   const hashtagsInput=document.getElementById("studio-hashtags");
+  const hashtagsField=document.getElementById("studio-hashtags-field");
   const placeFields=document.getElementById("studio-place-fields");
   const placeTypeInput=document.getElementById("studio-place-type");
   const placeSubtypeInput=document.getElementById("studio-place-subtype");
@@ -361,6 +362,7 @@
   updatePublisherFields();
   fetch(API+"/health",{cache:"no-store",headers:{"Accept":"application/json"}}).then(function(response){return response.ok?response.json():null;}).then(function(info){
     if(info&&info.features&&info.features.productAttachments===true){productFeatureReady=true;updatePublisherFields();}
+    if(info&&info.features&&info.features.hashtags===true&&hashtagsField){hashtagsField.hidden=false;}
   }).catch(function(){});
 
   if (publishForm) publishForm.addEventListener("submit", async function (event) {
