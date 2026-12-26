@@ -547,8 +547,11 @@
       console.warn("Guest access could not be initialized yet.", error)
     );
   } else if (readAppSession()) {
-    registerGoogleSession(readAppSession()).catch(error =>
-      console.warn("Saved account registration will retry on the next app visit.", error)
+    // Run the full recovery path at startup. A rejected/expired saved session
+    // must be renewed here too, not merely logged and left broken until a page
+    // feature happens to request authentication.
+    ensureSessionToken().catch(error =>
+      console.warn("Saved account session could not be restored yet.", error)
     );
   }
 })();
