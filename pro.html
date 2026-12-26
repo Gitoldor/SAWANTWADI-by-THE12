@@ -119,10 +119,15 @@
     .current-plan-card.is-expired .current-plan-name{color:#777}
     .cancel-plan-button{min-height:38px;border:0;background:rgba(255,255,255,.48);color:#66717a}
     .retry-check{background:#111;color:#fff}
-    .pro-wallet{order:3;margin:0 0 24px;padding:18px 17px;border:0;border-radius:22px;background:#f4f5f6}
-    .pro-wallet-label{color:#90969d}
-    .pro-wallet-balance{font-size:27px;color:#08080a}
-    .pro-wallet a{background:#dce1e6;color:#111;border-radius:14px}
+    /* Keep the live Dots balance visible in the page's top-right corner. */
+    .page{position:relative}
+    .account-strip{padding-top:48px}
+    .pro-wallet{position:absolute;z-index:2;top:20px;right:22px;display:flex;align-items:center;gap:8px;width:auto;max-width:calc(100% - 44px);margin:0;padding:8px 10px;border:0;border-radius:16px;background:#f1f3f5}
+    .pro-wallet>div{min-width:0}
+    .pro-wallet-label{display:block;margin:0 0 2px;color:#858b92;font-size:8px;letter-spacing:1px}
+    .pro-wallet-balance{font-size:15px;line-height:1.1;white-space:nowrap;color:#08080a}
+    .pro-wallet a{padding:7px 9px;background:#dce1e6;color:#111;border-radius:11px;font-size:10px}
+    .pro-wallet a:active{background:#cfd5dc}
     .plans{order:4;gap:24px}
     .plan-group-heading h2{font-size:17px}
     .plan-group-heading span{font-size:11px}
@@ -137,7 +142,8 @@
     @media(max-width:420px){
       body{padding:16px 0 24px}
       .page{width:100%;min-height:calc(100dvh - 40px);padding:24px 17px 30px;border-radius:0;box-shadow:none}
-      .account-strip{margin-bottom:28px}
+      .account-strip{margin-bottom:28px;padding-top:48px}
+      .pro-wallet{top:18px;right:17px}
       .current-plan-card{min-height:285px;padding:23px 20px;border-radius:36px}
     }
     @media(prefers-reduced-motion:reduce){.plan,.choose,.account-exit{transition:none!important}}
