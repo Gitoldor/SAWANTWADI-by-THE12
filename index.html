@@ -1030,6 +1030,14 @@ body.page-transition-up {
 /* ============================================================
    CUSTOM MAP MARKERS
    ============================================================ */
+/* Keep Leaflet's marker wrapper completely clear; only the rounded thumbnail should show. */
+.sho-map-post-marker,
+.sho-map-post-marker.leaflet-div-icon {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
 
 .custom-marker {
   width: 80px;
