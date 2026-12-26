@@ -361,7 +361,7 @@ const server = http.createServer(async (req, res) => {
       let raw = "";
       for await (const chunk of req) {
         raw += chunk;
-        if (raw.length > 5000) return send(res, 413, { success: false, error: "Request too large" });
+        if (raw.length > 20000) return send(res, 413, { success: false, error: "Request too large" });
       }
       const body = JSON.parse(raw || "{}");
       const identity = await resolveIdentity(body);
