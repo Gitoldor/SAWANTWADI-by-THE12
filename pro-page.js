@@ -26,6 +26,37 @@
     const googleRecovery = document.getElementById("membership-google-recovery");
     const googleButton = document.getElementById("membership-google-button");
     const planSection = document.getElementById("membership-plans");
+    const planCarousel = document.querySelector(".all-plans-carousel");
+    function renderFreePlan(showFree){
+      if(!planCarousel)return;
+      const existing=planCarousel.querySelector(".plan-free");
+      if(existing)existing.remove();
+      if(!showFree)return;
+      const card=document.createElement("article");
+      card.className="plan plan-free";
+      const heading=document.createElement("h3");
+      heading.textContent="FREE";
+      const description=document.createElement("span");
+      description.className="plan-description";
+      description.textContent="Your base Sawantwadi access";
+      const priceLine=document.createElement("div");
+      priceLine.className="price-line";
+      const price=document.createElement("span");
+      price.className="price";
+      price.textContent="0";
+      const duration=document.createElement("span");
+      duration.className="duration";
+      duration.textContent="Dots · Always free";
+      priceLine.append(price,duration);
+      const current=document.createElement("button");
+      current.className="choose";
+      current.type="button";
+      current.disabled=true;
+      current.textContent="Your current plan";
+      card.append(heading,description,priceLine,current);
+      planCarousel.prepend(card);
+    }
+
     const plans = { PRO_7D:{name:"PRO"}, MAX_30D:{name:"MAX"}, BUSINESS_30D:{name:"BUSINESS"} };
     let busy = false, authVersion = 0, expiryTimer = null, renderingGoogle = false;
     function readUser(){try{return JSON.parse(localStorage.getItem(PROFILE_KEY)||"null");}catch(_){return null;}}
@@ -48,6 +79,7 @@
       avatar.alt="";
     }
     function membershipView(title,detail,showPlans,retry){
+      membershipStatus.hidden=false;
       membershipHeading.textContent=title;
       membershipDetail.textContent=detail;
       membershipDetail.hidden=false;
@@ -210,17 +242,25 @@
             }
           };
           membershipView("CURRENT PLAN","",false,false);
+          membershipStatus.hidden=false;
           membershipStatus.classList.add("has-current-plan");
+          planSection.hidden=false;
+          renderFreePlan(false);
           currentPlans.hidden=false;
           renderActivePlans();
           if(!live.some(s=>s.expiresAt&&new Date(s.expiresAt).getTime()<=Date.now()))expiryTimer=setInterval(renderActivePlans,30000);
           document.getElementById("pro-page").classList.add("pro-active");
         }else{
           document.getElementById("pro-page").classList.remove("pro-active");
-          membershipView("No active membership","No active plan is currently recorded for "+d.email+". Choose a plan below if you'd like to subscribe.",true,false);
+          membershipStatus.hidden=true;
+          membershipStatus.classList.remove("show","has-current-plan");
+          currentPlans.hidden=true;
+          planSection.hidden=false;
+          renderFreePlan(true);
         }
       }catch(e){
         if(version!==authVersion)return;
+        renderFreePlan(false);
         membershipView("Couldn't check your membership",e.message||"Database check failed. Your membership status is unknown, so purchase options are hidden to prevent duplicate purchases.",false,true);
       }
     }
