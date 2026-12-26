@@ -383,7 +383,7 @@ const clusterLayer = L.markerClusterGroup({
     }).join('');
     return L.divIcon({
       html: `<div class="cluster-wrap"><div class="cluster-count">${total > 9 ? '10+' : total}</div>${images}</div>`,
-      className: '',
+      className: 'sho-map-cluster-marker',
       iconSize: [140, 90],
       iconAnchor: [70, 45]
     });
