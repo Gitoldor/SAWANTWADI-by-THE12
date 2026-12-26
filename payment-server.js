@@ -416,6 +416,35 @@ const server = http.createServer(async (req, res) => {
       return send(res,200,{success:true,status:"paid",repeated:Number(order.credited)===1,dotsAdded:Number(finalOrder[0].dots),dotsPerWeek:Number(DOTS_MONTHLY_PACKAGES[finalOrder[0].package_id]?.dotsPerWeek)||0,balance:Number(wallet[0]?.balance)||0,packageId:finalOrder[0].package_id,expiresAt:sub[0]?.expires_at?new Date(Number(sub[0].expires_at)*1000).toISOString():null,nextCreditAt:Number(sub[0]?.next_credit_at)||0});
     }
 
+
+    if (req.method === "POST" && url.pathname === "/api/dots/transfer/lookup") {
+      const body=await readBody(req),identity=await verifyGarageIdentity(body),recipientEmail=String(body.recipientEmail||"").trim().toLowerCase();
+      if(!/^[^\\s@]+@gmail\\.com$/i.test(recipientEmail))return send(res,400,{success:false,error:"Enter a valid Gmail address."});
+      if(recipientEmail===identity.email)return send(res,400,{success:false,error:"You can't send Dots to your own account."});
+      const rows=await queryD1("SELECT email FROM users WHERE email=? COLLATE NOCASE AND identity_type='google' LIMIT 1",[recipientEmail]);
+      return send(res,200,{success:true,found:!!rows.length,email:rows[0]?.email||""});
+    }
+    if (req.method === "POST" && url.pathname === "/api/dots/transfer") {
+      const body=await readBody(req),identity=await verifyGarageIdentity(body),recipientEmail=String(body.recipientEmail||"").trim().toLowerCase(),amount=Number(body.amount);
+      if(!/^[^\\s@]+@gmail\\.com$/i.test(recipientEmail))return send(res,400,{success:false,error:"Enter a valid Gmail address."});
+      if(recipientEmail===identity.email)return send(res,400,{success:false,error:"You can't send Dots to your own account."});
+      if(!Number.isSafeInteger(amount)||amount<1||amount>1000000)return send(res,400,{success:false,error:"Enter a valid Dots amount."});
+      const recipient=await queryD1("SELECT email FROM users WHERE email=? COLLATE NOCASE AND identity_type='google' LIMIT 1",[recipientEmail]);
+      if(!recipient.length)return send(res,404,{success:false,error:"This Gmail is not registered in Sawantwadi."});
+      await queryD1("INSERT OR IGNORE INTO balance (email,amount) VALUES (?,0)",[recipientEmail]);
+      const transferId=crypto.randomUUID(),outId="transfer:"+transferId+":out",inId="transfer:"+transferId+":in",now=Math.floor(Date.now()/1000);
+      await queryD1Batch([
+        {sql:"INSERT INTO wallet_transactions (transaction_id,email,kind,delta,note,created_at,applied) SELECT ?,?,'transfer_out',?,?,?,0 WHERE EXISTS (SELECT 1 FROM balance WHERE email=? COLLATE NOCASE AND amount>=?) AND EXISTS (SELECT 1 FROM users WHERE email=? COLLATE NOCASE AND identity_type='google')",params:[outId,identity.email,-amount,"Dots sent to "+recipientEmail,now,identity.email,amount,recipientEmail]},
+        {sql:"INSERT INTO wallet_transactions (transaction_id,email,kind,delta,note,created_at,applied) SELECT ?,?,'transfer_in',?,?,?,0 WHERE EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND applied=0)",params:[inId,recipientEmail,amount,"Dots received from "+identity.email,now,outId]},
+        {sql:"UPDATE balance SET amount=amount-? WHERE email=? COLLATE NOCASE AND EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND applied=0)",params:[amount,identity.email,outId]},
+        {sql:"UPDATE balance SET amount=amount+? WHERE email=? COLLATE NOCASE AND EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND applied=0)",params:[amount,recipientEmail,inId]},
+        {sql:"UPDATE wallet_transactions SET applied=1 WHERE transaction_id IN (?,?) AND applied=0",params:[outId,inId]}
+      ]);
+      const check=await queryD1("SELECT (SELECT COUNT(*) FROM wallet_transactions WHERE transaction_id=? AND applied=1) AS sent,(SELECT COUNT(*) FROM wallet_transactions WHERE transaction_id=? AND applied=1) AS received",[outId,inId]);
+      if(Number(check[0]?.sent)!==1||Number(check[0]?.received)!==1)return send(res,409,{success:false,error:"Not enough Dots or transfer could not be completed. No Dots were sent."});
+      const balances=await queryD1("SELECT email,amount FROM balance WHERE email IN (?,?)",[identity.email,recipientEmail]);
+      return send(res,200,{success:true,transferId,amount,senderBalance:Number(balances.find(x=>String(x.email).toLowerCase()===identity.email)?.amount)||0,recipientBalance:Number(balances.find(x=>String(x.email).toLowerCase()===recipientEmail)?.amount)||0});
+    }
     if (req.method === "POST" && url.pathname === "/api/coins/orders") {
       if (process.env.COIN_TOPUPS_ENABLED !== "true") return send(res, 403, { success: false, error: "Dot top-ups are paused." });
       if (!gatewayConfigured()) return send(res, 503, { success: false, error: "Payment gateway is not configured." });
