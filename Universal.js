@@ -64,8 +64,8 @@
 
       position: absolute;
 
-      top: 14px;
       right: 14px;
+      bottom: 14px;
 
       z-index: 9999;
 
