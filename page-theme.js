@@ -159,6 +159,7 @@
         .back-button, .nav-chip, .filter-chip, .tab, .category)
         :is(svg, .icon, .icon-wrap, .icon-wrapper, .inbox-group-icon) {
       color: #171719 !important;
+      background-color: #f2f2f3 !important;
     }
     :is(input, textarea, select):focus-visible {
       outline-color: #8e8e93 !important;
