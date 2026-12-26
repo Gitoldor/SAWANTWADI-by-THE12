@@ -7,13 +7,13 @@
       if (trimmed.charAt(0) === '[') {
         try { var parsed = JSON.parse(trimmed); if (Array.isArray(parsed)) source = parsed; } catch (_) {}
       }
-      if (typeof source === 'string') source = source.split(/[\\s,]+/);
+      if (typeof source === 'string') source = source.split(/[\s,]+/);
     }
     if (!Array.isArray(source)) return [];
     var seen = new Set(), result = [];
     source.forEach(function (entry) {
       var tag = String(entry == null ? '' : entry).trim().replace(/^#+/, '').toLocaleLowerCase();
-      if (!/^[\\p{L}\\p{N}_]{1,30}$/u.test(tag) || seen.has(tag) || result.length >= 50) return;
+      if (!/^[\p{L}\p{N}_]{1,30}$/u.test(tag) || seen.has(tag) || result.length >= 50) return;
       seen.add(tag); result.push(tag);
     });
     return result;
