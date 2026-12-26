@@ -125,6 +125,47 @@
         transition-property: color, background-color, border-color, box-shadow, transform;
       }
     }
+
+    /* Interactive controls use a neutral palette; page content keeps its own colors. */
+    :is(button, input[type="button"], input[type="submit"], input[type="reset"],
+        input[type="checkbox"], input[type="radio"], [role="button"], .btn, .button,
+        .primary-btn, .action-button, .icon-button, .back-button, .nav-chip,
+        .filter-chip, .tab, .category, .map-style-btn, .saved-posts-btn) {
+      background: #ffffff !important;
+      color: #171719 !important;
+      border-color: #e5e5e7 !important;
+      accent-color: #171719 !important;
+      -webkit-tap-highlight-color: rgba(0,0,0,.08) !important;
+      box-shadow: 0 4px 14px rgba(0,0,0,.08) !important;
+    }
+    :is(button, a, [role="button"], .nav-chip, .filter-chip, .tab, .category):is(.active, .selected, [aria-current="page"], [aria-selected="true"]) {
+      background: #171719 !important;
+      border-color: #171719 !important;
+      color: #ffffff !important;
+    }
+    :is(button, [role="button"], .btn, .button, .action-button, .icon-button,
+        .back-button, .nav-chip, .filter-chip, .tab, .category):is(:hover, :active) {
+      background: #f2f2f3 !important;
+      color: #171719 !important;
+      border-color: #d8d8dc !important;
+    }
+    :is(button, [role="button"], .btn, .button, .action-button, .icon-button,
+        .back-button, .nav-chip, .filter-chip, .tab, .category):is(.active, .selected, [aria-current="page"], [aria-selected="true"]):is(:hover, :active) {
+      background: #e5e5e7 !important;
+      color: #171719 !important;
+      border-color: #d8d8dc !important;
+    }
+    :is(button, [role="button"], .btn, .button, .action-button, .icon-button,
+        .back-button, .nav-chip, .filter-chip, .tab, .category)
+        :is(svg, .icon, .icon-wrap, .icon-wrapper, .inbox-group-icon) {
+      color: #171719 !important;
+      background-color: #f2f2f3 !important;
+    }
+    :is(input, textarea, select):focus-visible {
+      outline-color: #8e8e93 !important;
+      border-color: #8e8e93 !important;
+      box-shadow: 0 0 0 3px rgba(0,0,0,.08) !important;
+    }
   `;
   const style = document.createElement("style");
   style.id = "the12-page-palette";
