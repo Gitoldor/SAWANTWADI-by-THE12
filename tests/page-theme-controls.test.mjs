@@ -27,3 +27,19 @@ test("non-interactive page identity colors remain unchanged", async () => {
   assert.match(source, /:is\(\.card, \.menu-card, \.feature-card, \.plan-card, \.tool-card, \.option-card\) :is\(\.icon, \.icon-wrap, \.icon-wrapper\) \{\s*color: \$\{accent\}/);
   assert.match(source, /\.community-header \{ background: linear-gradient/);
 });
+
+
+test("all app pages load the shared monochrome control stylesheet", async () => {
+  const pages = ["3d-world.html","account.html","bento-layout.html","bento-long-form.html","bento-shorts.html","explore.html","flight-lab.html","flight-simulator.html","inbox.html","index.html","max-3d-mode.html","media-history.html","media-playlists.html","media-short-player.html","media-shorts.html","media.html","menu.html","mock.html","multiplayer-game.html","news.html","nofeature.html","pro-share.html","pro.html","redeem.html","saved.html","settings.html","share-activity.html","studio.html","wallet.html","welcome.html","y.html"];
+  for (const page of pages) {
+    const html = await readFile(new URL("../" + page, import.meta.url), "utf8");
+    assert.match(html, /interactive-controls\.css/, page + " must load shared control styles");
+  }
+});
+
+test("shared control styles do not paint icon backgrounds or non-interactive content", async () => {
+  const css = await readFile(new URL("../interactive-controls.css", import.meta.url), "utf8");
+  assert.doesNotMatch(css, /svg\s*\{[^}]*background/i);
+  assert.doesNotMatch(css, /\.category|\.card|\.section-label/);
+  assert.match(css, /aria-pressed="true"/);
+});

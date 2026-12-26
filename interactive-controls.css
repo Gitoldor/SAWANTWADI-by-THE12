@@ -1,0 +1,151 @@
+/* Neutral styling for interactive controls across every Sawantwadi page. */
+html body :is(
+  button,
+  input[type="button"],
+  input[type="submit"],
+  input[type="reset"],
+  input[type="checkbox"],
+  input[type="radio"],
+  select,
+  [role="button"],
+  [role="switch"],
+  [role="tab"],
+  a.btn,
+  a.button,
+  a.icon-button,
+  a.back-button,
+  a.nav-chip,
+  a.filter-chip,
+  a.tab,
+  .btn,
+  .button,
+  .primary-btn,
+  .action-button,
+  .icon-button,
+  .back-button,
+  .nav-chip,
+  .filter-chip,
+  .tab,
+  .map-style-btn,
+  .saved-posts-btn
+) {
+  color: #171719 !important;
+  border-color: #e5e5e7 !important;
+  accent-color: #171719 !important;
+}
+html body :is(
+  button,
+  input[type="button"],
+  input[type="submit"],
+  input[type="reset"],
+  [role="button"],
+  [role="switch"],
+  [role="tab"],
+  a.btn,
+  a.button,
+  a.icon-button,
+  a.back-button,
+  a.nav-chip,
+  a.filter-chip,
+  a.tab,
+  .btn,
+  .button,
+  .primary-btn,
+  .action-button,
+  .icon-button,
+  .back-button,
+  .nav-chip,
+  .filter-chip,
+  .tab,
+  .map-style-btn,
+  .saved-posts-btn
+) {
+  background-color: #ffffff !important;
+}
+html body :is(
+  button,
+  [role="button"],
+  [role="switch"],
+  [role="tab"],
+  a.btn,
+  a.button,
+  a.icon-button,
+  a.back-button,
+  a.nav-chip,
+  a.filter-chip,
+  a.tab,
+  .btn,
+  .button,
+  .primary-btn,
+  .action-button,
+  .icon-button,
+  .back-button,
+  .nav-chip,
+  .filter-chip,
+  .tab,
+  .map-style-btn,
+  .saved-posts-btn
+) svg {
+  color: #171719 !important;
+}
+html body :is(
+  button,
+  [role="button"],
+  [role="switch"],
+  [role="tab"],
+  a.btn,
+  a.button,
+  a.icon-button,
+  a.back-button,
+  a.nav-chip,
+  a.filter-chip,
+  a.tab,
+  .btn,
+  .button,
+  .primary-btn,
+  .action-button,
+  .icon-button,
+  .back-button,
+  .nav-chip,
+  .filter-chip,
+  .tab,
+  .map-style-btn,
+  .saved-posts-btn
+):is(:hover, :active) {
+  color: #171719 !important;
+  background-color: #f2f2f3 !important;
+  border-color: #d8d8dc !important;
+}
+html body :is(
+  button,
+  [role="button"],
+  [role="switch"],
+  [role="tab"],
+  a.btn,
+  a.button,
+  a.icon-button,
+  a.back-button,
+  a.nav-chip,
+  a.filter-chip,
+  a.tab,
+  .btn,
+  .button,
+  .primary-btn,
+  .action-button,
+  .icon-button,
+  .back-button,
+  .nav-chip,
+  .filter-chip,
+  .tab,
+  .map-style-btn,
+  .saved-posts-btn
+):is(.active, .selected, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"]) {
+  color: #ffffff !important;
+  background-color: #171719 !important;
+  border-color: #171719 !important;
+}
+html body :is(input, textarea, select):focus-visible {
+  outline-color: #8e8e93 !important;
+  border-color: #8e8e93 !important;
+  box-shadow: 0 0 0 3px rgba(0,0,0,.08) !important;
+}
