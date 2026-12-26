@@ -61,4 +61,5 @@ test("product button styles are installed before map cards render", async () => 
   assert.ok(install >= 0 && cardStyle >= 0 && popupHandler >= 0);
   assert.ok(install < popupHandler, "button styles must load during script initialization");
   assert.match(popup, /function installStyles\(\)\{if\(document\.getElementById\(["']sho1re1-product-styles["']\)\)return;/);
+  assert.ok(popup.includes(".sho1re1-product-button{position:absolute;top:16px;left:60px;right:auto;z-index:10}"), "shop button sits immediately beside Save");
 });
