@@ -1134,6 +1134,19 @@ body.page-transition-up {
    CLUSTER
    ============================================================ */
 
+/* The clustered-card Leaflet icon wrapper must stay transparent too. */
+#map .leaflet-marker-icon.sho-map-cluster-marker,
+#map .leaflet-marker-icon.sho-map-cluster-marker.leaflet-div-icon,
+.leaflet-container .leaflet-marker-icon.sho-map-cluster-marker {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+
+
 .cluster-wrap {
   width: 140px;
   height: 90px;
