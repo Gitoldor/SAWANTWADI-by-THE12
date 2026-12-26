@@ -53,3 +53,7 @@
 /* Make the top Dots balance stand out. */
 .coin-balance-line strong{font-size:clamp(32px,8vw,42px)!important;font-weight:850!important;letter-spacing:-1.2px!important}
 .coin-balance-line .coin-unit{font-size:20px!important;font-weight:800!important;letter-spacing:-.4px!important}
+
+
+/* Make the DOTS title beside the back button larger and bolder. */
+.coin-topbar > span:not(.coin-top-spacer){font-size:18px!important;font-weight:850!important;letter-spacing:.6px!important;color:#171719!important}
