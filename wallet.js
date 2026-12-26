@@ -56,8 +56,8 @@ finally{verifyingWeekly=false;}
 }
 
 const shareModal=$("coin-share-modal"),shareAmount=$("coin-share-amount"),shareEmail=$("coin-share-email"),shareFind=$("coin-share-find"),shareMatch=$("coin-share-match"),shareSelect=$("coin-share-select"),shareConfirm=$("coin-share-confirm"),shareYes=$("coin-share-yes"),sharePay=$("coin-share-pay"),shareMessage=$("coin-share-message");
-let shareRecipient="";
-function resetShare(){shareAmount.value="";shareEmail.value="";shareYes.value="";shareRecipient="";shareMatch.hidden=true;shareConfirm.hidden=true;shareMessage.textContent="";sharePay.disabled=true;shareFind.disabled=false;$("coin-share-step-find").hidden=false}
+let shareRecipient="",shareTransferId="";
+function resetShare(){shareAmount.value="";shareEmail.value="";shareYes.value="";shareRecipient="";shareTransferId="";shareMatch.hidden=true;shareConfirm.hidden=true;shareMessage.textContent="";sharePay.disabled=true;shareFind.disabled=false;$("coin-share-step-find").hidden=false}
 function openShare(){resetShare();shareModal.hidden=false;setTimeout(()=>shareAmount.focus(),30)}
 function closeShare(){shareModal.hidden=true;resetShare()}
 $("coin-share-open").addEventListener("click",openShare);$("coin-share-close").addEventListener("click",closeShare);
@@ -78,7 +78,7 @@ shareFind.addEventListener("click",async()=>{
 shareSelect.addEventListener("click",()=>{const amount=Number(shareAmount.value);if(!shareRecipient||!Number.isSafeInteger(amount)||amount<1)return;$("coin-share-step-find").hidden=true;shareMatch.hidden=true;shareConfirm.hidden=false;$("coin-share-summary").textContent="Send "+amount.toLocaleString()+" Dots to "+shareRecipient+"?";shareYes.value="";sharePay.disabled=true;shareMessage.textContent="This transfer cannot be reversed."});
 shareYes.addEventListener("input",()=>{sharePay.disabled=shareYes.value.trim().toUpperCase()!=="YES PAY"});
 sharePay.addEventListener("click",async()=>{const u=user(),amount=Number(shareAmount.value);if(!u||!shareRecipient||!Number.isSafeInteger(amount)||amount<1||shareYes.value.trim().toUpperCase()!=="YES PAY")return;sharePay.disabled=true;shareMessage.textContent="Sending Dots securely…";
-try{const sessionToken=await token(),r=await fetch(API+"/api/dots/transfer",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({...bodyFor(u,sessionToken),recipientEmail:shareRecipient,amount}),cache:"no-store"}),d=await r.json();if(!r.ok||!d.success)throw new Error(d.error||"Dots transfer failed.");shareMessage.textContent=amount.toLocaleString()+" Dots sent successfully.";$("coin-balance").textContent=Number(d.senderBalance).toLocaleString();await load();setTimeout(closeShare,900)}catch(e){shareMessage.textContent=e.message||"Transfer failed. Your balance was not changed.";sharePay.disabled=false}
+try{if(!shareTransferId)shareTransferId=crypto.randomUUID();const sessionToken=await token(),r=await fetch(API+"/api/dots/transfer",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({...bodyFor(u,sessionToken),recipientEmail:shareRecipient,amount,transferId:shareTransferId}),cache:"no-store"}),d=await r.json();if(!r.ok||!d.success)throw new Error(d.error||"Dots transfer failed.");shareMessage.textContent=amount.toLocaleString()+" Dots sent successfully.";shareTransferId="";$("coin-balance").textContent=Number(d.senderBalance).toLocaleString();await load();setTimeout(closeShare,900)}catch(e){shareMessage.textContent=e.message||"Transfer failed. Your balance was not changed.";sharePay.disabled=false}
 });
 
 document.querySelectorAll("[data-pack]").forEach(b=>b.addEventListener("click",()=>{if(!b.disabled)startTopup(b.dataset.pack)}));
