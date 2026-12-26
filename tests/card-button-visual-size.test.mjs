@@ -26,3 +26,17 @@ test("all Bento pages load the restored popup script without stale cache", async
     assert.match(html, /product-popup\.js\?v=20261226originalbuttons1/);
   }
 });
+
+
+test("map card analytics are stacked at bottom-left with icons and counts", async () => {
+  const app = await read("main-map-app.js");
+  const html = await read("index.html");
+  assert.match(app, /sho1re1RenderCardAnalytics\(analyticsStats,\s*place\)/);
+  assert.match(app, /sho1re1RenderCardAnalytics\(stats,\s*data\)/);
+  assert.match(app, /sho1re1RenderCardAnalytics\(analyticsStats,\s*d\)/);
+  assert.match(app, /sho-analytics-stat/);
+  assert.match(html, /\.sho1re1-card-analytics\s*\{[^}]*left:\s*14px;[^}]*bottom:\s*14px;/s);
+  assert.match(html, /\.sho1re1-card-analytics\s*\{[^}]*flex-direction:\s*column;/s);
+  assert.match(html, /\.sho-analytics-stat\s*\{[^}]*display:\s*flex;/s);
+  assert.match(html, /main-map-app\.js\?v=20261226analyticsbottomleft1/);
+});
