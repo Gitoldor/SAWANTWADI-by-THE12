@@ -63,3 +63,16 @@ test("product button styles are installed before map cards render", async () => 
   assert.match(popup, /function installStyles\(\)\{if\(document\.getElementById\(["']sho1re1-product-styles["']\)\)return;/);
   assert.ok(popup.includes(".sho1re1-product-button{position:absolute;top:16px;left:60px;right:auto;z-index:10}"), "shop button sits immediately beside Save");
 });
+
+
+test("portrait and landscape video cards keep action icons visible without showing text overlays", async () => {
+  const html = await read("index.html");
+  assert.match(html, /\.card\.media-reel \.card-overlay,\s*\.card\.media-video \.card-overlay\s*\{\s*display:flex;/);
+  for (const kind of ["media-reel", "media-video"]) {
+    assert.match(html, new RegExp("\\.card\\." + kind + " \\.card-overlay > \\.card-title"));
+    assert.match(html, new RegExp("\\.card\\." + kind + " \\.card-overlay > \\.card-type"));
+    assert.match(html, new RegExp("\\.card\\." + kind + " \\.card-overlay > \\.card-sub"));
+  }
+  assert.match(html, /\.card-like-btn\{width:38px;height:38px;/);
+  assert.match(html, /#appWrapper \.card-analytics-counts\s*\{[^}]*position:\s*absolute;/s);
+});
