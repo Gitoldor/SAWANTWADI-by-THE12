@@ -48,3 +48,8 @@
 .coin-footer {
   display: none !important;
 }
+
+
+/* Make the top Dots balance stand out. */
+.coin-balance-line strong{font-size:clamp(32px,8vw,42px)!important;font-weight:850!important;letter-spacing:-1.2px!important}
+.coin-balance-line .coin-unit{font-size:20px!important;font-weight:800!important;letter-spacing:-.4px!important}
