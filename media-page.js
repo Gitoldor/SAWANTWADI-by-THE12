@@ -531,7 +531,7 @@
                 `url('${getThumbnailFromUrl(item.url, item.thumbnail)}')`;
 
 
-              shortCard.innerHTML = `<div class="card-bottom">${item.title}</div><div class="media-analytics-actions"><button type="button" class="post-like-btn" aria-label="Like post">♡</button><button type="button" class="post-share-btn" aria-label="Share post"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button></div><div class="media-analytics-counts">${Number(item.views||0).toLocaleString()} views · ${Number(item.likes||0).toLocaleString()} likes · ${Number(item.shares||0).toLocaleString()} shares</div>`;
+              shortCard.innerHTML = `<div class="card-bottom">${item.title}</div><div class="media-analytics-actions"><button type="button" class="post-like-btn" aria-label="Like post">♡</button><button type="button" class="post-share-btn" aria-label="Share post">↗</button></div><div class="media-analytics-counts">${Number(item.views||0).toLocaleString()} views · ${Number(item.likes||0).toLocaleString()} likes · ${Number(item.shares||0).toLocaleString()} shares</div>`;
 
 
               shortCard.addEventListener('click',e=>{
