@@ -40,3 +40,14 @@ test("map card analytics are stacked at bottom-left with icons and counts", asyn
   assert.match(html, /\.sho-analytics-stat\s*\{[^}]*display:\s*flex;/s);
   assert.match(html, /main-map-app\.js\?v=20261226analyticsbottomleft1/);
 });
+
+test("interacting with map cards minimizes the Explore bar without hijacking vertical gestures", async () => {
+  const app = await read("exploreapp.js");
+  const html = await read("index.html");
+  assert.match(app, /function minimizeExploreForCarousel\s*\(/);
+  assert.match(app, /document\.getElementById\(["']carousel["']\)/);
+  assert.match(app, /pointerup/);
+  assert.match(app, /Math\.abs\(deltaY\)\s*<=\s*10/);
+  assert.match(app, /sideButtonsRoot\.classList\.add\(["']explore-is-minimized["']\)/);
+  assert.match(html, /exploreapp\.js\?v=20261226carouselminimize1/);
+});
