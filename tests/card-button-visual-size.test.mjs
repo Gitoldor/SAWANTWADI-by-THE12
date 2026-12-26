@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const read = (path) => readFile(new URL("../" + path, import.meta.url), "utf8");
 
-test("map carousel card buttons keep full hitboxes while drawing smaller circles and icons", async () => {
+test("map carousel card buttons keep their current circles and hitboxes while restoring original icon size", async () => {
   const popup = await read("product-popup.js");
   const html = await read("index.html");
   for (const selector of ["#carousel .card-save-btn", "#carousel .card-like-btn", "#carousel .sho1re1-product-button"]) {
@@ -17,11 +17,11 @@ test("map carousel card buttons keep full hitboxes while drawing smaller circles
   assert.match(popup, /height:80%;/);
   assert.match(popup, /width:80%;/);
   assert.match(popup, /height:80%;/);
-  assert.match(popup, /scale\(\.76\)/);
-  assert.match(html, /product-popup\.js\?v=20261226buttonvisual3/);
+  assert.doesNotMatch(popup, /transform:\s*scale\(\.76\)/);\n  assert.match(html, /\.card-save-btn svg\s*\{\s*width:\s*16px;\s*height:\s*16px;/);
+  assert.match(html, /product-popup\.js\?v=20261226iconsrestore1/);
 });
 
-test("Bento and long-form card controls also get smaller visuals without changing their button hitboxes", async () => {
+test("Bento and long-form card controls restore original icon size without changing button hitboxes", async () => {
   const popup = await read("product-popup.js");
   const layout = await read("bento-layout.html");
   const longForm = await read("bento-long-form.html");
@@ -29,8 +29,8 @@ test("Bento and long-form card controls also get smaller visuals without changin
     assert.ok(popup.includes(selector), "missing card selector " + selector);
   }
   assert.match(popup, /\.sho-bento-post-action::before/);
-  assert.match(layout, /product-popup\.js\?v=20261226product4/);
-  assert.match(longForm, /product-popup\.js\?v=20261226product4/);
+  assert.match(layout, /product-popup\.js\?v=20261226iconsrestore1/);
+  assert.match(longForm, /product-popup\.js\?v=20261226iconsrestore1/);
   assert.doesNotMatch(popup, /\.sho-bento-post-action\s*\{[^}]*width\s*:/s);
 });
 
