@@ -419,14 +419,14 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "POST" && url.pathname === "/api/dots/transfer/lookup") {
       const body=await readBody(req),identity=await verifyGarageIdentity(body),recipientEmail=String(body.recipientEmail||"").trim().toLowerCase();
-      if(!/^[^\\s@]+@gmail\\.com$/i.test(recipientEmail))return send(res,400,{success:false,error:"Enter a valid Gmail address."});
+      if(!/^[^\s@]+@gmail\.com$/i.test(recipientEmail))return send(res,400,{success:false,error:"Enter a valid Gmail address."});
       if(recipientEmail===identity.email)return send(res,400,{success:false,error:"You can't send Dots to your own account."});
       const rows=await queryD1("SELECT email FROM users WHERE email=? COLLATE NOCASE AND identity_type='google' LIMIT 1",[recipientEmail]);
       return send(res,200,{success:true,found:!!rows.length,email:rows[0]?.email||""});
     }
     if (req.method === "POST" && url.pathname === "/api/dots/transfer") {
       const body=await readBody(req),identity=await verifyGarageIdentity(body),recipientEmail=String(body.recipientEmail||"").trim().toLowerCase(),amount=Number(body.amount);
-      if(!/^[^\\s@]+@gmail\\.com$/i.test(recipientEmail))return send(res,400,{success:false,error:"Enter a valid Gmail address."});
+      if(!/^[^\s@]+@gmail\.com$/i.test(recipientEmail))return send(res,400,{success:false,error:"Enter a valid Gmail address."});
       if(recipientEmail===identity.email)return send(res,400,{success:false,error:"You can't send Dots to your own account."});
       if(!Number.isSafeInteger(amount)||amount<1||amount>1000000)return send(res,400,{success:false,error:"Enter a valid Dots amount."});
       const recipient=await queryD1("SELECT email FROM users WHERE email=? COLLATE NOCASE AND identity_type='google' LIMIT 1",[recipientEmail]);
