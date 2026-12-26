@@ -776,34 +776,50 @@
   });
 
   function finish(items) {
-    const randomized = shuffle(items.slice());
-    if (!randomized.length) {
-      empty.hidden = false;
-      empty.style.display = "block";
-      count.textContent = "0 posts";
+    // Keep one randomized baseline so loading interests never reshuffles the
+    // feed. Matching posts receive the same strong boost as the map carousel.
+    const baseline = shuffle(items.slice());
+
+    function render(interests) {
+      const ranking = window.Sho1re1RecommendationRanking ||
+        (window.parent && window.parent.Sho1re1RecommendationRanking);
+      const ordered = interests && interests.length && ranking
+        ? ranking.rank(baseline, interests)
+        : baseline.slice();
+
+      if (!ordered.length) {
+        empty.hidden = false;
+        empty.style.display = "block";
+        count.textContent = "0 posts";
+        applySearch(activeQuery);
+        loading.hidden = true;
+        loading.style.display = "none";
+        return;
+      }
+
+      viewObservers.splice(0).forEach(observer => observer.disconnect());
+      const fragment = document.createDocumentFragment();
+      ordered.forEach((item, index) => fragment.appendChild(makeCard(item, index)));
+      list.replaceChildren(fragment);
+      moveCardActionBars();
       applySearch(activeQuery);
-      // Keep the skeleton up until the empty state is ready to replace it.
-      loading.hidden = true;
-      loading.style.display = "none";
-      return;
+      refreshSavedState();
+
+      requestAnimationFrame(function () {
+        loading.hidden = true;
+        loading.style.display = "none";
+      });
     }
 
-    // Disconnect observers from the previous feed BEFORE creating the
-    // next cards. makeCard() registers fresh observers, which must stay alive.
-    viewObservers.splice(0).forEach(observer=>observer.disconnect());
-    const fragment = document.createDocumentFragment();
-    randomized.forEach((item, index) => fragment.appendChild(makeCard(item, index)));
-    list.replaceChildren(fragment);
-    moveCardActionBars();
-    applySearch(activeQuery);
-    refreshSavedState();
-
-    // Let the browser commit the complete post list before removing its
-    // skeleton. The CSS grid rule is also overridden for the hidden state.
-    requestAnimationFrame(function () {
-      loading.hidden = true;
-      loading.style.display = "none";
-    });
+    // Render immediately; recommendations must never delay the feed.
+    render([]);
+    const profile = window.Sho1re1RecommendationProfile ||
+      (window.parent && window.parent.Sho1re1RecommendationProfile);
+    if (profile && typeof profile.load === "function") {
+      profile.load().then(function (interests) {
+        if (Array.isArray(interests) && interests.length) render(interests);
+      });
+    }
   }
 
   function loadLocalDataScript() {
