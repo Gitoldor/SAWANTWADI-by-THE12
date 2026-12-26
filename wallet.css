@@ -87,3 +87,17 @@
 .coin-signin{border-radius:25px!important}
 .coin-share-panel{border-radius:30px!important}
 .coin-share-head button{border-radius:14px!important}
+
+
+/* Match the Account section from the membership page. */
+.coin-account-strip{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:16px;margin:0 0 22px;padding-top:58px;min-width:0}
+.coin-account-strip[hidden]{display:none!important}
+.coin-account-exit{position:absolute;top:0;left:0;width:42px;height:42px;display:grid;place-items:center;border:0;border-radius:14px;background:#f1f3f5;color:#555;box-shadow:0 2px 8px rgba(20,24,32,.06)}
+.coin-account-exit svg{width:18px;height:18px}
+.coin-account-title{margin:0;font-size:clamp(34px,9vw,46px);line-height:1;letter-spacing:-1.8px;font-weight:850;color:#08080a}
+.coin-account-profile{display:flex;align-items:center;gap:16px;min-width:0}
+.coin-account-avatar{display:block;width:76px;height:76px;flex:none;object-fit:cover;border:0;border-radius:22px;background:#cbd4dc}
+.coin-account-identity{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}
+.coin-account-name{font-size:23px;line-height:1.15;font-weight:800;letter-spacing:-.6px;color:#08080a;overflow-wrap:anywhere}
+.coin-account-email{font-size:13px;line-height:1.4;font-weight:600;color:#888d94;overflow-wrap:anywhere}
+@media(max-width:420px){.coin-account-strip{margin-bottom:20px}.coin-account-avatar{width:72px;height:72px;border-radius:20px}.coin-account-name{font-size:21px}}
