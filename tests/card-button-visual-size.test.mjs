@@ -12,8 +12,11 @@ test("map carousel card buttons keep full hitboxes while drawing smaller circles
   }
   assert.match(popup, /#carousel \.card-like-btn\{position:relative;\}/);
   assert.match(popup, /pointer-events:none/);
-  assert.match(popup, /width:68%;/);
-  assert.match(popup, /height:68%;/);
+  assert.match(popup, /outline:none!important;/);
+  assert.match(popup, /width:80%;/);
+  assert.match(popup, /height:80%;/);
+  assert.match(popup, /width:80%;/);
+  assert.match(popup, /height:80%;/);
   assert.match(popup, /scale\(\.76\)/);
   assert.match(html, /product-popup\.js\?v=20261226buttonvisual3/);
 });
