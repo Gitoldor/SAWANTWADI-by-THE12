@@ -7,7 +7,8 @@
 /* Card controls keep their original hit boxes; only the visible circle and icon shrink. */
 #carousel .card-save-btn,
 #carousel .card-like-btn,
-#carousel .sho1re1-product-button{position:relative;isolation:isolate;background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;transform:none!important;}
+#carousel .sho1re1-product-button{isolation:isolate;background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;transform:none!important;}
+#carousel .card-like-btn{position:relative;}
 #carousel .card-save-btn::before,
 #carousel .card-like-btn::before,
 #carousel .sho1re1-product-button::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:inherit;transform:scale(.78);transition:transform .18s ease,background-color .18s ease;box-shadow:0 2px 8px #0002;}
@@ -25,7 +26,6 @@
 #carousel .card-save-btn:active::before,
 #carousel .card-like-btn:active::before,
 #carousel .sho1re1-product-button:active::before{transform:scale(.7);}
-#carousel .sho1re1-product-button{position:absolute;}
 ";document.head.appendChild(style);overlay=document.createElement("div");overlay.className="sho1re1-product-popup";overlay.hidden=true;overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");overlay.setAttribute("aria-label","Attached product");const sheet=document.createElement("section");sheet.className="sho1re1-product-sheet";const closeButton=document.createElement("button");closeButton.type="button";closeButton.className="sho1re1-product-close";closeButton.setAttribute("aria-label","Close");closeButton.textContent="×";const image=document.createElement("img");image.className="sho1re1-product-photo";image.alt="";const title=document.createElement("h2");title.className="sho1re1-product-title";const link=document.createElement("a");link.className="sho1re1-product-open";link.target="_blank";link.rel="noopener noreferrer";link.textContent="View product";sheet.append(closeButton,image,title,link);overlay.appendChild(sheet);document.body.appendChild(overlay);closeButton.addEventListener("click",close);overlay.addEventListener("click",event=>{if(event.target===overlay)close();});document.addEventListener("keydown",event=>{if(event.key==="Escape"&&overlay&&!overlay.hidden)close();});return overlay;}
   ensure();
   window.Sho1re1OpenProductPopup=function(product){const title=String(product&&product.title||"").trim(),imageUrl=safeUrl(product&&product.image),pageUrl=safeUrl(product&&product.link);if(!title||!imageUrl||!pageUrl)return;const root=ensure(),sheet=root.querySelector(".sho1re1-product-sheet"),image=sheet.querySelector("img"),heading=sheet.querySelector("h2"),link=sheet.querySelector("a");image.src=imageUrl;heading.textContent=title;link.href=pageUrl;root.hidden=false;document.body.style.overflow="hidden";requestAnimationFrame(()=>root.classList.add("is-open"));};
