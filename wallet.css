@@ -76,3 +76,14 @@
 #coin-share-confirm{margin-top:16px;padding-top:12px;border-top:1px solid #eee}
 #coin-share-summary{font-size:13px;line-height:1.5;font-weight:750}
 .coin-share-message{min-height:16px;margin:12px 0 0;color:#777;font-size:11px;line-height:1.5}
+
+
+/* Softer, rounder Dots page cards */
+.coin-balance-card{border-radius:34px!important}
+.coin-packs{border-radius:30px!important}
+.coin-weekly-card{border-radius:31px!important}
+.coin-weekly-status{border-radius:23px!important}
+.coin-weekly-card button,.coin-pack button{border-radius:18px!important}
+.coin-signin{border-radius:25px!important}
+.coin-share-panel{border-radius:30px!important}
+.coin-share-head button{border-radius:14px!important}
