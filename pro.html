@@ -84,6 +84,64 @@
     button:focus-visible,a:focus-visible{outline:2px solid #777;outline-offset:3px}
     @media(max-width:350px){body{padding-left:13px;padding-right:13px}.plan{padding:13px 10px}.price{font-size:25px}.choose{font-size:10px}}
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+
+    /* Account-style membership layout. Keep all existing controls and JS hooks intact. */
+    html{background:#f1f2f4}
+    body{padding:28px 16px 42px;background:#f1f2f4;color:#09090b}
+    .page{display:flex;flex-direction:column;width:min(100%,528px);min-height:calc(100dvh - 70px);margin:0 auto;padding:26px 22px 34px;background:#fff;box-shadow:0 16px 42px rgba(20,24,32,.07)}
+    .account-strip{order:0;justify-content:flex-end;gap:12px;margin:0 0 32px}
+    .account-photo-stack{gap:5px}
+    .account-exit{width:38px;height:38px;border:0;border-radius:50%;background:#f3f4f6;color:#777}
+    .account-avatar{width:46px;height:46px;border-radius:50%;background:#cbd4dc;border:0}
+    .account-identity{margin-right:auto;max-width:calc(100% - 100px)}
+    .account-kicker{font-size:9px;letter-spacing:1.5px;color:#c0c4c9}
+    .account-email{font-size:13px;font-weight:650;color:#777}
+    .page-heading{order:1;margin:0 0 24px}
+    .eyebrow{display:none}
+    .page-heading h1{font-size:clamp(38px,10vw,54px);letter-spacing:-2.6px;line-height:1;margin:0 0 10px;color:#08080a;font-weight:850}
+    .intro{font-size:13px;line-height:1.55;color:#a0a3a8}
+    .membership-status{order:2;margin:0 0 20px;padding:18px;border:0;border-radius:24px;background:#f6f7f8}
+    .membership-status.show{display:block}
+    .membership-status.has-current-plan{padding:0;margin:0 0 22px;background:transparent}
+    .current-plans{gap:12px}
+    .current-plan-card{width:100%;min-height:300px;padding:24px 22px;border:0;border-radius:42px;background:#cbd4dc;gap:22px;color:#050506}
+    .current-plan-card.tier-max{--tier:#09090b;--tier-soft:rgba(255,255,255,.38);border:0;background:#cbd4dc}
+    .current-plan-card.tier-pro{--tier:#1769b5;--tier-soft:rgba(255,255,255,.45);border:0;background:#dce8f1}
+    .current-plan-top{align-items:flex-start}
+    .current-plan-name{font-size:clamp(58px,15vw,94px);line-height:.98;letter-spacing:-4px;font-weight:900;color:var(--tier)}
+    .current-plan-state{margin-top:7px;padding:8px 12px;background:var(--tier-soft);color:var(--tier);font-size:10px}
+    .current-plan-grid{grid-template-columns:minmax(0,1fr);gap:15px;padding-top:0;border-top:0}
+    .current-plan-info{display:flex;flex-direction:column;gap:3px}
+    .current-plan-label{font-size:10px;letter-spacing:1.2px;color:#737d85;margin:0}
+    .current-plan-value{font-size:16px;line-height:1.35;font-weight:800;color:#09090b}
+    .current-plan-value.emphasis{color:#fff}
+    .current-plan-card.is-expired{background:#e5e7eb}
+    .current-plan-card.is-expired .current-plan-name{color:#777}
+    .cancel-plan-button{min-height:38px;border:0;background:rgba(255,255,255,.48);color:#66717a}
+    .retry-check{background:#111;color:#fff}
+    .pro-wallet{order:3;margin:0 0 24px;padding:18px 17px;border:0;border-radius:22px;background:#f4f5f6}
+    .pro-wallet-label{color:#90969d}
+    .pro-wallet-balance{font-size:27px;color:#08080a}
+    .pro-wallet a{background:#dce1e6;color:#111;border-radius:14px}
+    .plans{order:4;gap:24px}
+    .plan-group-heading h2{font-size:17px}
+    .plan-group-heading span{font-size:11px}
+    .plan-grid{gap:12px}
+    .plan{min-height:184px;padding:17px 15px 14px;border-radius:22px;background:#fafafa;border-color:#eceef0}
+    .plan[data-card="MAX_30D"]{border-color:#e7d6c4;background:#fffaf5}
+    .plan h3{font-size:15px}
+    .price{font-size:30px}
+    .choose{min-height:44px;border-radius:14px}
+    .message{order:5;border-radius:16px}
+    .note{order:6;margin-top:16px;color:#a0a3a8}
+    @media(max-width:420px){
+      body{padding:16px 0 24px}
+      .page{width:100%;min-height:calc(100dvh - 40px);padding:24px 17px 30px;border-radius:0;box-shadow:none}
+      .account-strip{margin-bottom:28px}
+      .current-plan-card{min-height:285px;padding:23px 20px;border-radius:36px}
+    }
+    @media(prefers-reduced-motion:reduce){.plan,.choose,.account-exit{transition:none!important}}
+
   </style>
 <script src="./page-theme.js?v=20261207palette3" defer id="the12-page-theme-loader"></script>
 </head>
@@ -115,7 +173,7 @@
 
     <header class="page-heading">
       <span class="eyebrow">THE12 MEMBERSHIP</span>
-      <h1>Choose your access.</h1>
+      <h1>Account</h1>
       <p class="intro">Unlock more from Sawantwadi with Dots. Your balance is used only when you activate a plan.</p>
     </header>
     <section class="pro-wallet" aria-label="Dot balance"><div><span class="pro-wallet-label">YOUR DOT BALANCE</span><strong class="pro-wallet-balance" id="pro-coin-balance">Loading…</strong></div><a href="./wallet.html">Add coins ↗</a></section>
