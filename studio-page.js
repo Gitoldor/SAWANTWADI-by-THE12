@@ -287,6 +287,7 @@
 
   const kindSelect=document.getElementById("studio-kind");
   const topicInput=document.getElementById("studio-topic");
+  const hashtagsInput=document.getElementById("studio-hashtags");
   const placeFields=document.getElementById("studio-place-fields");
   const placeTypeInput=document.getElementById("studio-place-type");
   const placeSubtypeInput=document.getElementById("studio-place-subtype");
@@ -377,6 +378,7 @@
     }
     const title=document.getElementById("studio-title").value.trim();
     const topic=topicInput.value.trim();
+    const hashtags=hashtagsInput.value.trim();
     const link=safeUrl(linkInput.value);
     const latText=latitudeInput.value.trim();
     const lngText=longitudeInput.value.trim();
@@ -415,7 +417,7 @@
       const response=await fetch(API+"/studio/publish",{
         method:"POST",
         headers:{"Content-Type":"application/json","Accept":"application/json"},
-        body:JSON.stringify({sessionToken,requestId:pendingPublishId,contentKind,title,topic,link,lat,lng,image,type,subtype,productTitle:hasProduct?productTitle:null,productImage:hasProduct?productImage:null,productLink:hasProduct?productLink:null}),
+        body:JSON.stringify({sessionToken,requestId:pendingPublishId,contentKind,title,topic,hashtags,link,lat,lng,image,type,subtype,productTitle:hasProduct?productTitle:null,productImage:hasProduct?productImage:null,productLink:hasProduct?productLink:null}),
         cache:"no-store"
       });
       const result=await response.json().catch(()=>({}));
