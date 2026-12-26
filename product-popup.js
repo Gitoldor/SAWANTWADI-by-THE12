@@ -18,6 +18,7 @@
   box-shadow:none!important;
   transform:none!important;
 }
+#carousel .card-like-btn{position:relative;}
 .sho-bento-post-actions .sho-bento-post-action{position:relative;}
 #carousel .card-save-btn::before,
 #carousel .card-like-btn::before,
