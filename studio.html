@@ -77,6 +77,7 @@ body{min-height:100vh}
 @media(min-width:640px){.studio{padding-left:28px;padding-right:28px}.intro{padding-top:38px}.heading{font-size:42px}.posts-grid{gap:18px}.post-image-wrap{aspect-ratio:1.18/1}.publish-footer{margin-left:-28px;margin-right:-28px;padding-left:28px;padding-right:28px}}
 @media(max-width:380px){.studio{padding-left:15px;padding-right:15px}.heading{font-size:31px}.location-map{height:185px}.publish-footer{margin-left:-15px;margin-right:-15px;padding-left:15px;padding-right:15px}}
 
+.product-list{display:grid;gap:12px}.product-item{display:grid;gap:10px;padding:13px;border:1px solid #ececec;border-radius:14px;background:#fff}.product-item-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.product-item-name{font-size:11px;font-weight:650;color:#555}.product-item-remove{border:0;background:transparent;color:#888;font:600 11px Inter,system-ui,sans-serif;padding:6px;cursor:pointer}.product-add{width:100%;height:42px!important}
 </style>
 <script src="./google-login.js?v=20261226sessionfix1" defer></script>
 <script src="./post-analytics.js?v=20261225analytics2" defer></script>
@@ -101,8 +102,8 @@ body{min-height:100vh}
    </div>
   </div></div>
   <div class="form-section" id="studio-product-section" hidden><div class="section-heading"><span class="section-title">Add a product</span><span class="section-note">10 DOTS</span></div>
-   <div class="product-paywall" id="studio-product-paywall"><p>Attach one clickable product to this Post, Reel or Long-form video. Add a small title, photo and page link. Normal publishing stays free.</p><button class="product-unlock" id="studio-product-unlock" type="button">Add a product · 10 Dots</button></div>
-   <div class="product-fields" id="studio-product-fields" hidden><label class="field"><span class="field-label">Product title <span class="field-help">Short and clear</span></span><input id="studio-product-title" type="text" maxlength="100" placeholder="e.g. Handmade Konkani masala"></label><label class="field"><span class="field-label">Product photo URL</span><input id="studio-product-image" type="url" inputmode="url" placeholder="https://…"></label><label class="field"><span class="field-label">Product page link</span><input id="studio-product-link" type="url" inputmode="url" placeholder="https://…"></label><p class="product-charge-note">10 Dots are deducted only when this content is successfully published with the product attached.</p><button class="location-action" id="studio-product-remove" type="button">Remove product</button></div>
+   <div class="product-paywall" id="studio-product-paywall"><p>Attach multiple clickable products to this Post, Reel or Long-form video. Add a title, photo and page link for each one. Normal publishing stays free.</p><button class="product-unlock" id="studio-product-unlock" type="button">Add a product · 10 Dots</button></div>
+   <div class="product-fields" id="studio-product-fields" hidden><div class="product-list" id="studio-product-list"></div><button class="location-action product-add" id="studio-product-add" type="button">+ Add another product</button><p class="product-charge-note">10 Dots per product. Charged only after successful publishing.</p></div>
   </div>
   <div class="form-section"><div class="section-heading"><span class="section-title">Add a location</span><span class="section-note">03 / OPTIONAL</span></div><div class="location-picker">
    <div class="location-intro"><p>Pin the place on the map so nearby people can find your post.</p></div>
