@@ -51,3 +51,14 @@ test("interacting with map cards minimizes the Explore bar without hijacking ver
   assert.match(app, /sideButtonsRoot\.classList\.add\(["']explore-is-minimized["']\)/);
   assert.match(html, /exploreapp\.js\?v=20261226carouselminimize1/);
 });
+
+
+test("product button styles are installed before map cards render", async () => {
+  const popup = await read("product-popup.js");
+  const install = popup.indexOf("installStyles();");
+  const cardStyle = popup.indexOf(".sho1re1-product-button{position:absolute");
+  const popupHandler = popup.indexOf("window.Sho1re1OpenProductPopup");
+  assert.ok(install >= 0 && cardStyle >= 0 && popupHandler >= 0);
+  assert.ok(install < popupHandler, "button styles must load during script initialization");
+  assert.match(popup, /function installStyles\(\)\{if\(document\.getElementById\(["']sho1re1-product-styles["']\)\)return;/);
+});
