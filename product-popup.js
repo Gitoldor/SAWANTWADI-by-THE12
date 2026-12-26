@@ -6,6 +6,7 @@
 
 /* Card controls: shrink only the painted circle and icon, never the button box. */
 #carousel .card-save-btn,
+#carousel .universal-share-btn,
 #carousel .card-like-btn,
 #carousel .sho1re1-product-button,
 .sho-bento-post-media .sho1re1-product-button,
@@ -23,6 +24,7 @@
 #carousel .card-like-btn{position:relative;}
 .sho-bento-post-actions .sho-bento-post-action{position:relative;}
 #carousel .card-save-btn::before,
+#carousel .universal-share-btn::before,
 #carousel .card-like-btn::before,
 #carousel .sho1re1-product-button::before,
 .sho-bento-post-media .sho1re1-product-button::before,
@@ -42,6 +44,7 @@
   box-shadow:0 2px 8px #0002;
 }
 #carousel .card-save-btn::before,
+#carousel .universal-share-btn::before,
 #carousel .card-like-btn::before,
 .sho-bento-post-actions .sho-bento-post-action::before{background:rgba(0,0,0,.68);}
 #carousel .card-save-btn.is-saved::before,
@@ -51,7 +54,9 @@
 #carousel .sho1re1-product-button::before,
 .sho-bento-post-media .sho1re1-product-button::before,
 .video-card > .sho1re1-product-button::before{background:#fff;}
+#carousel .universal-share-btn svg{width:16px;height:16px;}
 #carousel .card-save-btn svg,
+#carousel .universal-share-btn svg,
 #carousel .card-like-btn svg,
 #carousel .sho1re1-product-button svg,
 .sho-bento-post-media .sho1re1-product-button svg,
@@ -62,6 +67,7 @@
   transform:scale(.76);
 }
 #carousel .card-save-btn:hover::before,
+#carousel .universal-share-btn:hover::before,
 #carousel .card-like-btn:hover::before,
 #carousel .sho1re1-product-button:hover::before,
 .sho-bento-post-media .sho1re1-product-button:hover::before,
@@ -70,6 +76,7 @@
   transform:translate(-50%,-50%) scale(1.08);
 }
 #carousel .card-save-btn:active::before,
+#carousel .universal-share-btn:active::before,
 #carousel .card-like-btn:active::before,
 #carousel .sho1re1-product-button:active::before,
 .sho-bento-post-media .sho1re1-product-button:active::before,
@@ -79,6 +86,8 @@
 }
 #carousel .card-save-btn:focus,
 #carousel .card-save-btn:focus-visible,
+#carousel .universal-share-btn:focus,
+#carousel .universal-share-btn:focus-visible,
 #carousel .card-like-btn:focus,
 #carousel .card-like-btn:focus-visible,
 #carousel .sho1re1-product-button:focus,
