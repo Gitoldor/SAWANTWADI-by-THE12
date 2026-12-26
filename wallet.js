@@ -54,5 +54,32 @@ else if(!r.ok)say(d.error||"Monthly package payment is not verified yet.");
 }catch(e){say(e.message||"Payment verification will retry when you return.");}
 finally{verifyingWeekly=false;}
 }
+
+const shareModal=$("coin-share-modal"),shareAmount=$("coin-share-amount"),shareEmail=$("coin-share-email"),shareFind=$("coin-share-find"),shareMatch=$("coin-share-match"),shareSelect=$("coin-share-select"),shareConfirm=$("coin-share-confirm"),shareYes=$("coin-share-yes"),sharePay=$("coin-share-pay"),shareMessage=$("coin-share-message");
+let shareRecipient="",shareTransferId="";
+function resetShare(){shareAmount.value="";shareEmail.value="";shareYes.value="";shareRecipient="";shareTransferId="";shareMatch.hidden=true;shareConfirm.hidden=true;shareMessage.textContent="";sharePay.disabled=true;shareFind.disabled=false;$("coin-share-step-find").hidden=false}
+function openShare(){resetShare();shareModal.hidden=false;setTimeout(()=>shareAmount.focus(),30)}
+function closeShare(){shareModal.hidden=true;resetShare()}
+$("coin-share-open").addEventListener("click",openShare);$("coin-share-close").addEventListener("click",closeShare);
+shareModal.addEventListener("click",e=>{if(e.target===shareModal)closeShare()});
+shareFind.addEventListener("click",async()=>{
+ const amount=Number(shareAmount.value),email=String(shareEmail.value||"").trim().toLowerCase(),u=user();
+ if(!Number.isSafeInteger(amount)||amount<1){shareMessage.textContent="Enter a valid Dots amount.";return}
+ if(!/^[^\s@]+@gmail\.com$/i.test(email)){shareMessage.textContent="Enter a valid Gmail address.";return}
+ if(!u||!u.email){shareMessage.textContent="Sign in first.";return}
+ shareFind.disabled=true;shareMessage.textContent="Checking account…";
+ try{const sessionToken=await token(),r=await fetch(API+"/api/dots/transfer/lookup",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({...bodyFor(u,sessionToken),recipientEmail:email}),cache:"no-store"}),d=await r.json();
+ if(!r.ok||!d.success)throw new Error(d.error||"Could not check this account.");
+ if(!d.found)throw new Error("This Gmail is not registered in Sawantwadi.");
+ if(String(d.email).toLowerCase()===String(u.email).toLowerCase())throw new Error("You can't send Dots to your own account.");
+ shareRecipient=d.email;shareSelect.textContent=d.email;shareMatch.hidden=false;shareMessage.textContent="Tap the account to continue.";
+ }catch(e){shareMessage.textContent=e.message||"Account lookup failed."}finally{shareFind.disabled=false}
+});
+shareSelect.addEventListener("click",()=>{const amount=Number(shareAmount.value);if(!shareRecipient||!Number.isSafeInteger(amount)||amount<1)return;$("coin-share-step-find").hidden=true;shareMatch.hidden=true;shareConfirm.hidden=false;$("coin-share-summary").textContent="Send "+amount.toLocaleString()+" Dots to "+shareRecipient+"?";shareYes.value="";sharePay.disabled=true;shareMessage.textContent="This transfer cannot be reversed."});
+shareYes.addEventListener("input",()=>{sharePay.disabled=shareYes.value.trim().toUpperCase()!=="YES PAY"});
+sharePay.addEventListener("click",async()=>{const u=user(),amount=Number(shareAmount.value);if(!u||!shareRecipient||!Number.isSafeInteger(amount)||amount<1||shareYes.value.trim().toUpperCase()!=="YES PAY")return;sharePay.disabled=true;shareMessage.textContent="Sending Dots securely…";
+try{if(!shareTransferId)shareTransferId=crypto.randomUUID();const sessionToken=await token(),r=await fetch(API+"/api/dots/transfer",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({...bodyFor(u,sessionToken),recipientEmail:shareRecipient,amount,transferId:shareTransferId}),cache:"no-store"}),d=await r.json();if(!r.ok||!d.success)throw new Error(d.error||"Dots transfer failed.");shareMessage.textContent=amount.toLocaleString()+" Dots sent successfully.";shareTransferId="";$("coin-balance").textContent=Number(d.senderBalance).toLocaleString();await load();setTimeout(closeShare,900)}catch(e){shareMessage.textContent=e.message||"Transfer failed. Your balance was not changed.";sharePay.disabled=false}
+});
+
 document.querySelectorAll("[data-pack]").forEach(b=>b.addEventListener("click",()=>{if(!b.disabled)startTopup(b.dataset.pack)}));
 document.querySelectorAll("[data-weekly-pack]").forEach(b=>b.addEventListener("click",()=>{if(!b.disabled)startMonthlyPackage(b.dataset.weeklyPack)}));window.addEventListener("sho1re1:authchange",()=>{load();loadMonthlyPackages();});window.addEventListener("sho1re1:credential",()=>{load();loadMonthlyPackages();});window.addEventListener("pageshow",()=>{load();loadMonthlyPackages();verifyPending();verifyWeeklyPending()});window.addEventListener("focus",()=>{verifyPending();verifyWeeklyPending()});document.addEventListener("visibilitychange",()=>{if(!document.hidden){verifyPending();verifyWeeklyPending()}});setInterval(()=>{if(!document.hidden){verifyPending();verifyWeeklyPending()}},6000);if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{load();loadMonthlyPackages();verifyPending();verifyWeeklyPending()},{once:true});else{load();loadMonthlyPackages();verifyPending();verifyWeeklyPending()}})();
