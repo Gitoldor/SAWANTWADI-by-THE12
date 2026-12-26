@@ -2090,8 +2090,22 @@ button,
 .custom-marker.media-video{width:80px;height:45px;border-radius:17px;}
 
 /* Shorts and long-form videos use clean, text-free thumbnails. */
+/* Keep action controls visible on vertical and horizontal video cards.
+   Only the text overlay is suppressed; Like and analytics stay interactive. */
 .card.media-reel .card-overlay,
-.card.media-video .card-overlay{display:none;}
+.card.media-video .card-overlay{
+  display:flex;
+  padding:0;
+  background:transparent;
+}
+.card.media-reel .card-overlay > .card-title,
+.card.media-reel .card-overlay > .card-type,
+.card.media-reel .card-overlay > .card-sub,
+.card.media-video .card-overlay > .card-title,
+.card.media-video .card-overlay > .card-type,
+.card.media-video .card-overlay > .card-sub{
+  display:none;
+}
 
 /* Calm app reveal: let the map and interface fade in together on entry. */
 @keyframes shoAppReveal { from { opacity: 0; } to { opacity: 1; } }
