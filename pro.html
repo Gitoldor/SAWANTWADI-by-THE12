@@ -147,7 +147,15 @@
     .plans{order:4;gap:24px}
     .plan-group-heading h2{font-size:17px}
     .plan-group-heading span{font-size:11px}
-    .plan-grid{gap:12px}
+    .plan-grid{
+      display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;
+      padding:2px 2px 12px;scroll-snap-type:x mandatory;
+      scroll-padding-inline:2px;-webkit-overflow-scrolling:touch;
+      scrollbar-width:none;overscroll-behavior-x:contain;
+    }
+    .plan-grid::-webkit-scrollbar{display:none}
+    .plan-grid>.plan{flex:0 0 min(82%,340px);min-width:0;scroll-snap-align:start}
+    .business-plan-grid>.plan{flex-basis:min(82%,340px)}
     .plan{min-height:184px;padding:17px 15px 14px;border-radius:22px;background:#fafafa;border-color:#eceef0}
     .plan[data-card="MAX_30D"]{border-color:#e7d6c4;background:#fffaf5}
     .plan h3{font-size:15px}
