@@ -4,8 +4,8 @@
   if (root.Sho1re1MediaReady) return;
 
   var API = "https://sawantwadi-read-api.onrender.com";
-  var CACHE_KEY = "sho1re1_media_hub_feed_v3";
-  var CACHE_TIME_KEY = "sho1re1_media_hub_feed_time_v3";
+  var CACHE_KEY = "sho1re1_media_hub_feed_v4";
+  var CACHE_TIME_KEY = "sho1re1_media_hub_feed_time_v4";
   var CACHE_TTL = 120000;
 
   var cached = null;
