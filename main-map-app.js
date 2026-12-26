@@ -782,6 +782,31 @@ function sho1re1EscapeAttribute(value) {
   })[ch]);
 }
 
+function sho1re1RenderCardAnalytics(stats, data) {
+  if (!stats) return;
+  const values = [
+    { key: 'views', value: data.views, path: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Zm10 3.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z' },
+    { key: 'likes', value: data.likes, path: 'M20.8 8.8c0 5.1-8.8 11-8.8 11s-8.8-5.9-8.8-11A4.8 4.8 0 0 1 12 6.4a4.8 4.8 0 0 1 8.8 2.4Z' },
+    { key: 'shares', value: data.shares, path: 'M14 3l7 7-7 7v-4c-5 0-8 2-10 6 0-7 3-11 10-11V3Z' }
+  ];
+  stats.replaceChildren();
+  values.forEach(item => {
+    const row = document.createElement('span');
+    row.className = 'sho-analytics-stat sho-analytics-' + item.key;
+    row.setAttribute('aria-label', item.key);
+    const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    icon.setAttribute('viewBox', '0 0 24 24');
+    icon.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', item.path);
+    icon.appendChild(path);
+    const count = document.createElement('span');
+    count.textContent = Number(item.value || 0).toLocaleString();
+    row.append(icon, count);
+    stats.appendChild(row);
+  });
+}
+
 function renderMapAndCarousel() {
   // Release view observers before replacing carousel cards. Marker cards never
   // receive observers; analytics views belong only to visible carousel cards.
@@ -860,10 +885,10 @@ function renderMapAndCarousel() {
       likeButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5.1-8.8 11-8.8 11s-8.8-5.9-8.8-11A4.8 4.8 0 0 1 12 6.4a4.8 4.8 0 0 1 8.8 2.4Z"/></svg>';
       likeButton.addEventListener('click',async e=>{
         e.preventDefault();e.stopPropagation();likeButton.disabled=true;
-        try{const d=await window.Sho1re1PostAnalytics.track(analyticsId,likeButton.classList.contains('is-liked')?'unlike':'like');likeButton.classList.toggle('is-liked',!!Number(d.liked));likeButton.setAttribute('aria-label',(Number(d.liked)?'Unlike':'Like')+' post · '+Number(d.likes||0));if(analyticsStats)analyticsStats.textContent=Number(d.views||0).toLocaleString()+' views · '+Number(d.likes||0).toLocaleString()+' likes · '+Number(d.shares||0).toLocaleString()+' shares';}catch(_){ }finally{likeButton.disabled=false;}
+        try{const d=await window.Sho1re1PostAnalytics.track(analyticsId,likeButton.classList.contains('is-liked')?'unlike':'like');likeButton.classList.toggle('is-liked',!!Number(d.liked));likeButton.setAttribute('aria-label',(Number(d.liked)?'Unlike':'Like')+' post · '+Number(d.likes||0));if(analyticsStats)sho1re1RenderCardAnalytics(analyticsStats,d);}catch(_){ }finally{likeButton.disabled=false;}
       });
       analyticsStats=document.createElement('span');analyticsStats.className='card-analytics-counts';
-      analyticsStats.textContent=Number(place.views||0).toLocaleString()+' views · '+Number(place.likes||0).toLocaleString()+' likes · '+Number(place.shares||0).toLocaleString()+' shares';
+      sho1re1RenderCardAnalytics(analyticsStats,place);
       analyticsActions.append(likeButton,analyticsStats);
       overlay.appendChild(analyticsActions);
     }
@@ -969,9 +994,7 @@ function renderMapAndCarousel() {
       if (!postId) return;
       const stats = card.querySelector('.card-analytics-counts');
       const observer = window.Sho1re1PostAnalytics.observe(card, postId, data => {
-        if (stats) stats.textContent = Number(data.views || 0).toLocaleString() + ' views · ' +
-          Number(data.likes || 0).toLocaleString() + ' likes · ' +
-          Number(data.shares || 0).toLocaleString() + ' shares';
+        sho1re1RenderCardAnalytics(stats,data);
       });
       if (observer) carouselAnalyticsObservers.push(observer);
     });
