@@ -109,3 +109,8 @@
 .coin-history-hint{margin:7px 2px 0;text-align:center;color:#a0a0a0;font-size:9px;font-weight:600;letter-spacing:.1px}
 .coin-history-empty .coin-history-hint{display:none}
 .coin-history-section .coin-history-row{user-select:none;-webkit-user-select:none}
+
+
+/* Fine-tune Dots header and Account spacing. */
+.coin-topbar .coin-back{margin-left:-8px}
+.coin-account-strip{margin-top:10px}
