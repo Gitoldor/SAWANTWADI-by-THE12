@@ -184,8 +184,6 @@ async function ensureSchema() {
     if (legacyOrders.length) await queryD1("INSERT OR IGNORE INTO orders (order_id,email,pack_id,coins,amount,issued_at,status,credited) SELECT order_id,email,pack_id,coins,amount,issued_at,status,CASE WHEN status='paid' THEN 1 ELSE 0 END FROM sho1re1_coin_orders");
     await queryD1("CREATE INDEX IF NOT EXISTS orders_email_issued ON orders(email,issued_at DESC)");
     await queryD1("DROP TABLE IF EXISTS daily_open_claims");
-    await queryD1("CREATE TABLE IF NOT EXISTS coin_withdrawals (withdrawal_id TEXT PRIMARY KEY, code_hash TEXT NOT NULL UNIQUE, email TEXT NOT NULL COLLATE NOCASE, coins INTEGER NOT NULL CHECK(coins>0), created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending', claimed_at INTEGER, claim_id TEXT)");
-    await queryD1("CREATE INDEX IF NOT EXISTS coin_withdrawals_email_created ON coin_withdrawals(email,created_at DESC)");
     await queryD1("CREATE TABLE IF NOT EXISTS dots_package_orders (order_id TEXT PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE, package_id TEXT NOT NULL, dots INTEGER NOT NULL, amount_paise INTEGER NOT NULL, issued_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending', credited INTEGER NOT NULL DEFAULT 0, utr TEXT UNIQUE)");
     const oldPackageOrders = await queryD1("SELECT name FROM sqlite_master WHERE type='table' AND name='dots_weekly_orders' LIMIT 1");
     if (oldPackageOrders.length) await queryD1("INSERT OR IGNORE INTO dots_package_orders (order_id,email,package_id,dots,amount_paise,issued_at,status,credited,utr) SELECT order_id,email,package_id,dots,amount_paise,issued_at,status,credited,utr FROM dots_weekly_orders");
@@ -351,20 +349,14 @@ const server = http.createServer(async (req, res) => {
       // ledger reference makes retries and simultaneous requests safe.
       await queryD1("INSERT OR IGNORE INTO balance (email,amount) VALUES (?,100)", [identity.email]);
       const now = Math.floor(Date.now() / 1000);
-      await queryD1Batch([
-        { sql: "UPDATE balance SET amount=amount+(SELECT COALESCE(SUM(coins),0) FROM coin_withdrawals WHERE email=? COLLATE NOCASE AND status='pending' AND expires_at<=?) WHERE email=? COLLATE NOCASE", params: [identity.email,now,identity.email] },
-        { sql: "UPDATE coin_withdrawals SET status='expired' WHERE email=? COLLATE NOCASE AND status='pending' AND expires_at<=?", params: [identity.email,now] }
-      ]);
       await applyDueMonthlyDots(identity.email,now);
       const rows = await queryD1("SELECT amount AS balance FROM balance WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
-      const [topups,withdrawals,refunds,garage,walletRows] = await Promise.all([
+      const [topups,garage,walletRows] = await Promise.all([
         queryD1("SELECT coins AS delta,'topup' AS kind,('Dots top-up · ' || pack_id) AS note,CAST(issued_at / 1000 AS INTEGER) AS created_at FROM orders WHERE email=? COLLATE NOCASE AND status='paid' ORDER BY issued_at DESC LIMIT 30",[identity.email]),
-        queryD1("SELECT -coins AS delta,'withdrawal' AS kind,'External redeem link created' AS note,created_at FROM coin_withdrawals WHERE email=? COLLATE NOCASE AND status IN ('pending','claimed','expired') ORDER BY created_at DESC LIMIT 30",[identity.email]),
-        queryD1("SELECT coins AS delta,'withdrawal_refund' AS kind,'Expired redeem link refunded' AS note,expires_at AS created_at FROM coin_withdrawals WHERE email=? COLLATE NOCASE AND status='expired' ORDER BY expires_at DESC LIMIT 30",[identity.email]),
         queryD1("SELECT -amount AS delta,'garage' AS kind,('Drive garage · ' || vehicle_id || ' · ' || action) AS note,CAST(issued_at / 1000 AS INTEGER) AS created_at FROM sho1re1_garage_orders WHERE email=? COLLATE NOCASE AND status='paid' ORDER BY issued_at DESC LIMIT 30",[identity.email]),
         queryD1("SELECT delta,kind,note,created_at FROM wallet_transactions WHERE email=? COLLATE NOCASE AND applied=1 ORDER BY created_at DESC LIMIT 30",[identity.email])
       ]);
-      const transactions = [...topups,...withdrawals,...refunds,...garage,...walletRows]
+      const transactions = [...topups,...garage,...walletRows]
         .sort((a,b)=>Number(b.created_at)-Number(a.created_at))
         .slice(0,30);
       const weeklyRows = await queryD1("SELECT dots_package_id AS package_id,dots_package_started_at AS started_at,dots_package_expires_at AS expires_at,dots_next_credit_at AS next_credit_at FROM users WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
@@ -373,41 +365,6 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { success: true, email: identity.email, balance: Number(rows[0]?.balance) || 0, transactions: transactions.map(row => ({ delta: Number(row.delta), kind: row.kind, note: row.note, createdAt: Number(row.created_at) })), weeklyPackage: weekly ? { packageId: weekly.package_id, dotsPerWeek: Number(DOTS_MONTHLY_PACKAGES[weekly.package_id]?.dotsPerWeek)||0, status: String(weekly.status||"expired"), active: weeklyActive, startedAt: Number(weekly.started_at)||0, expiresAt: Number(weekly.expires_at)||0, billingPeriodDays: 30, features: [], nextCreditAt: Number(weekly.next_credit_at)||0, billingProvider: "famgateway", autoRenew: false } : null, topupsEnabled: process.env.COIN_TOPUPS_ENABLED === "true" && gatewayConfigured() });
     }
 
-    if (req.method === "POST" && url.pathname === "/api/coins/withdrawals") {
-      const body = await readBody(req), identity = await verifyGarageIdentity(body);
-      const coins = Number(body.coins);
-      if (!Number.isSafeInteger(coins) || coins < 10 || coins > 1000000) return send(res, 400, { success: false, error: "Enter between 10 and 1,000,000 Dots." });
-      const withdrawalId = crypto.randomUUID(), rawCode = crypto.randomBytes(32).toString("base64url");
-      const codeHash = crypto.createHash("sha256").update(rawCode).digest("hex");
-      const now = Math.floor(Date.now() / 1000), expiresAt = now + 7 * 86400;
-      await queryD1Batch([
-        { sql: "INSERT INTO coin_withdrawals (withdrawal_id,code_hash,email,coins,created_at,expires_at,status) SELECT ?,?,?,?,?,?,'pending' WHERE EXISTS (SELECT 1 FROM balance WHERE email=? COLLATE NOCASE AND amount>=?)", params: [withdrawalId,codeHash,identity.email,coins,now,expiresAt,identity.email,coins] },
-        { sql: "UPDATE balance SET amount=amount-? WHERE email=? COLLATE NOCASE AND amount>=? AND EXISTS (SELECT 1 FROM coin_withdrawals WHERE withdrawal_id=? AND email=? COLLATE NOCASE)", params: [coins,identity.email,coins,withdrawalId,identity.email] }
-      ]);
-      const created = await queryD1("SELECT coins FROM coin_withdrawals WHERE withdrawal_id=? AND email=? COLLATE NOCASE LIMIT 1", [withdrawalId,identity.email]);
-      if (!created.length) return send(res, 409, { success: false, error: "Insufficient Dot balance." });
-      return send(res, 200, { success: true, withdrawal: { id: withdrawalId, code: rawCode, coins, email: identity.email, expiresAt, redeemUrl: APP_ORIGIN + "/redeem.html?code=" + encodeURIComponent(rawCode) } });
-    }
-    if (req.method === "POST" && url.pathname === "/api/coins/withdrawals/claim") {
-      const body = await readBody(req), identity = await verifyGarageIdentity(body);
-      const code = String(body.code || "");
-      if (!/^[A-Za-z0-9_-]{40,60}$/.test(code)) return send(res, 400, { success: false, error: "Invalid redeem code." });
-      const codeHash = crypto.createHash("sha256").update(code).digest("hex"), now = Math.floor(Date.now() / 1000);
-      const rows = await queryD1("SELECT withdrawal_id,email,coins,expires_at,status FROM coin_withdrawals WHERE code_hash=? LIMIT 1", [codeHash]), item = rows[0];
-      if (!item) return send(res, 404, { success: false, error: "This redeem link is invalid." });
-      if (String(item.email).toLowerCase() !== identity.email) return send(res, 403, { success: false, error: "This link belongs to a different Google account." });
-      if (item.status === "claimed" && item.claim_id) return send(res, 200, { success: true, claim: { claimId: item.claim_id, email: identity.email, coins: Number(item.coins), status: "claimed", claimedAt: Number(item.claimed_at) || now, repeated: true } });
-      if (Number(item.expires_at) <= now) return send(res, 410, { success: false, error: "This redeem link has expired." });
-      if (item.status !== "pending") return send(res, 409, { success: false, error: "This redeem link has already been used." });
-      const claimId = crypto.randomUUID();
-      const confirmed = await queryD1("UPDATE coin_withdrawals SET status='claimed',claimed_at=?,claim_id=? WHERE withdrawal_id=? AND email=? COLLATE NOCASE AND status='pending' AND expires_at>? RETURNING coins,claim_id", [now,claimId,item.withdrawal_id,identity.email,now]);
-      if (!confirmed.length) {
-        const latest = await queryD1("SELECT status,coins,claim_id,claimed_at FROM coin_withdrawals WHERE withdrawal_id=? LIMIT 1", [item.withdrawal_id]);
-        if (latest[0]?.status === "claimed" && latest[0]?.claim_id) return send(res, 200, { success: true, claim: { claimId: latest[0].claim_id, email: identity.email, coins: Number(latest[0].coins), status: "claimed", claimedAt: Number(latest[0].claimed_at) || now, repeated: true } });
-        return send(res, 409, { success: false, error: "This redeem link has already been used or expired." });
-      }
-      return send(res, 200, { success: true, claim: { claimId: confirmed[0].claim_id, email: identity.email, coins: Number(confirmed[0].coins), status: "claimed", claimedAt: now } });
-    }
     if (req.method === "POST" && url.pathname === "/api/dots/packages/credit-due") {
       const supplied=String(req.headers["x-dots-cron-secret"]||""),expected=String(process.env.DOTS_CREDIT_CRON_SECRET||"");
       if(!expected||supplied.length!==expected.length||!crypto.timingSafeEqual(Buffer.from(supplied),Buffer.from(expected)))return send(res,401,{success:false,error:"Unauthorized"});
