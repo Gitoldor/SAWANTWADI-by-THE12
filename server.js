@@ -817,11 +817,29 @@ const server = http.createServer(async (req, res) => {
         const event=await queryD1("INSERT OR IGNORE INTO post_analytics_events (event_id,post_id,event_type,visitor_id,created_at) VALUES (?,?,?,?,?) RETURNING event_id",[eventId,postId,action,visitorId,Math.floor(Date.now()/1000)]);
         if(event[0]?.results?.length) await queryD1("UPDATE posts SET "+(action==="view"?"views":"shares")+"=COALESCE("+(action==="view"?"views":"shares")+",0)+1 WHERE id=?",[postId]);
       } else if(action==="like"){
-        const insertedLike=await queryD1("INSERT OR IGNORE INTO post_likes (post_id,visitor_id,created_at) VALUES (?,?,?) RETURNING post_id",[postId,likeVisitorId,Math.floor(Date.now()/1000)]);
-        if(insertedLike[0]?.results?.length && identity){
+        await queryD1("INSERT OR IGNORE INTO post_likes (post_id,visitor_id,created_at) VALUES (?,?,?)",[postId,likeVisitorId,Math.floor(Date.now()/1000)]);
+        if(identity){
           await ensureUsersTable();
           const postTagsResult=await queryD1("SELECT hashtags FROM posts WHERE id=? LIMIT 1",[postId]);
-          const postTags=String(postTagsResult[0]?.results?.[0]?.hashtags||"").split(/[\\s,]+/).map(tag=>tag.replace(/^#+/,"").trim()).filter(tag=>/^[A-Za-z0-9_]{1,30}$/.test(tag));
+          const rawPostTags=postTagsResult[0]?.results?.[0]?.hashtags||"";
+          let postTagValues=[];
+          try {
+            const parsed=typeof rawPostTags==="string"?JSON.parse(rawPostTags):rawPostTags;
+            postTagValues=Array.isArray(parsed)?parsed:String(rawPostTags).split(/[\\s,]+/);
+          } catch (_) {
+            postTagValues=String(rawPostTags).split(/[\\s,]+/);
+          }
+          const postTags=[];
+          const postTagSeen=new Set();
+          for(const value of postTagValues){
+            const tag=String(value||"").replace(/^#+/,"").trim();
+            const key=tag.toLowerCase();
+            if(tag&&/^[\\p{L}\\p{N}_]{1,30}$/u.test(tag)&&!postTagSeen.has(key)){
+              postTags.push(tag);
+              postTagSeen.add(key);
+              if(postTags.length>=10)break;
+            }
+          }
           if(postTags.length){
             const userWhere=identity.identityType==="google"?"email = ? COLLATE NOCASE":"guest_code = ?";
             const userKey=identity.identityType==="google"?identity.email:identity.guestCode;
@@ -829,7 +847,7 @@ const server = http.createServer(async (req, res) => {
             if(userResult[0]?.results?.length){
               let existing=[];
               try { const parsed=JSON.parse(userResult[0].results[0].hash_recom||"[]"); if(Array.isArray(parsed)) existing=parsed; } catch (_) {}
-              const seen=new Set(existing.map(tag=>String(tag).replace(/^#+/,"").toLowerCase()));
+              const seen=new Set(existing.map(tag=>String(tag).replace(/^#+/,"").trim().toLowerCase()));
               for(const tag of postTags){const key=tag.toLowerCase();if(!seen.has(key)){existing.push("#"+tag);seen.add(key);}}
               existing=existing.slice(-50);
               await queryD1("UPDATE users SET hash_recom=?,updated_at=? WHERE "+userWhere,[JSON.stringify(existing),Math.floor(Date.now()/1000),userKey]);
