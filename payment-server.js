@@ -432,16 +432,17 @@ const server = http.createServer(async (req, res) => {
       const recipient=await queryD1("SELECT email FROM users WHERE email=? COLLATE NOCASE AND identity_type='google' LIMIT 1",[recipientEmail]);
       if(!recipient.length)return send(res,404,{success:false,error:"This Gmail is not registered in Sawantwadi."});
       await queryD1("INSERT OR IGNORE INTO balance (email,amount) VALUES (?,0)",[recipientEmail]);
-      const transferId=crypto.randomUUID(),outId="transfer:"+transferId+":out",inId="transfer:"+transferId+":in",now=Math.floor(Date.now()/1000);
+      const transferId=String(body.transferId||"");if(!/^[0-9a-f-]{36}$/i.test(transferId))return send(res,400,{success:false,error:"A valid transfer reference is required."});const outId="transfer:"+transferId+":out",inId="transfer:"+transferId+":in",now=Math.floor(Date.now()/1000);
       await queryD1Batch([
-        {sql:"INSERT INTO wallet_transactions (transaction_id,email,kind,delta,note,created_at,applied) SELECT ?,?,'transfer_out',?,?,?,0 WHERE EXISTS (SELECT 1 FROM balance WHERE email=? COLLATE NOCASE AND amount>=?) AND EXISTS (SELECT 1 FROM users WHERE email=? COLLATE NOCASE AND identity_type='google')",params:[outId,identity.email,-amount,"Dots sent to "+recipientEmail,now,identity.email,amount,recipientEmail]},
-        {sql:"INSERT INTO wallet_transactions (transaction_id,email,kind,delta,note,created_at,applied) SELECT ?,?,'transfer_in',?,?,?,0 WHERE EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND applied=0)",params:[inId,recipientEmail,amount,"Dots received from "+identity.email,now,outId]},
+        {sql:"INSERT OR IGNORE INTO wallet_transactions (transaction_id,email,kind,delta,note,created_at,applied) SELECT ?,?,'transfer_out',?,?,?,0 WHERE EXISTS (SELECT 1 FROM balance WHERE email=? COLLATE NOCASE AND amount>=?) AND EXISTS (SELECT 1 FROM users WHERE email=? COLLATE NOCASE AND identity_type='google')",params:[outId,identity.email,-amount,"Dots sent to "+recipientEmail,now,identity.email,amount,recipientEmail]},
+        {sql:"INSERT OR IGNORE INTO wallet_transactions (transaction_id,email,kind,delta,note,created_at,applied) SELECT ?,?,'transfer_in',?,?,?,0 WHERE EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND applied=0)",params:[inId,recipientEmail,amount,"Dots received from "+identity.email,now,outId]},
         {sql:"UPDATE balance SET amount=amount-? WHERE email=? COLLATE NOCASE AND EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND applied=0)",params:[amount,identity.email,outId]},
         {sql:"UPDATE balance SET amount=amount+? WHERE email=? COLLATE NOCASE AND EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND applied=0)",params:[amount,recipientEmail,inId]},
         {sql:"UPDATE wallet_transactions SET applied=1 WHERE transaction_id IN (?,?) AND applied=0",params:[outId,inId]}
       ]);
-      const check=await queryD1("SELECT (SELECT COUNT(*) FROM wallet_transactions WHERE transaction_id=? AND applied=1) AS sent,(SELECT COUNT(*) FROM wallet_transactions WHERE transaction_id=? AND applied=1) AS received",[outId,inId]);
-      if(Number(check[0]?.sent)!==1||Number(check[0]?.received)!==1)return send(res,409,{success:false,error:"Not enough Dots or transfer could not be completed. No Dots were sent."});
+      const check=await queryD1("SELECT transaction_id,email,delta,applied FROM wallet_transactions WHERE transaction_id IN (?,?)",[outId,inId]);
+      const sent=check.find(x=>x.transaction_id===outId),received=check.find(x=>x.transaction_id===inId);
+      if(!sent||!received||String(sent.email).toLowerCase()!==identity.email||String(received.email).toLowerCase()!==recipientEmail||Number(sent.delta)!==-amount||Number(received.delta)!==amount||Number(sent.applied)!==1||Number(received.applied)!==1)return send(res,409,{success:false,error:"Not enough Dots or transfer could not be completed. No Dots were sent."});
       const balances=await queryD1("SELECT email,amount FROM balance WHERE email IN (?,?)",[identity.email,recipientEmail]);
       return send(res,200,{success:true,transferId,amount,senderBalance:Number(balances.find(x=>String(x.email).toLowerCase()===identity.email)?.amount)||0,recipientBalance:Number(balances.find(x=>String(x.email).toLowerCase()===recipientEmail)?.amount)||0});
     }
