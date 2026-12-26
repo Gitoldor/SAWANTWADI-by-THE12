@@ -131,7 +131,19 @@
     /* Put the square-rounded sign-out control opposite the Dots pill. */
     .account-photo-stack{position:absolute;top:20px;left:22px;z-index:3;display:block}
     .account-exit{width:42px;height:42px;border:0;border-radius:14px;background:#f1f3f5;color:#555;box-shadow:0 2px 8px rgba(20,24,32,.06)}
-    .account-avatar{display:none}
+
+    /* Account identity sits directly below the top control row. */
+    .account-strip{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:18px;padding-top:78px;margin:0 0 28px}
+    .account-photo-stack{display:none}
+    .account-exit{position:absolute;top:20px;left:22px;z-index:3;width:42px;height:42px;display:grid;place-items:center;border:0;border-radius:14px;background:#f1f3f5;color:#555;box-shadow:0 2px 8px rgba(20,24,32,.06)}
+    .account-section-title{margin:0;font-size:clamp(34px,9vw,46px);line-height:1;letter-spacing:-1.8px;font-weight:850;color:#08080a}
+    .account-profile-row{display:flex;align-items:center;gap:16px;min-width:0}
+    .account-avatar{display:block;width:76px;height:76px;flex:none;object-fit:cover;border:0;border-radius:22px;background:#cbd4dc}
+    .account-identity{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}
+    .account-name{font-size:23px;line-height:1.15;font-weight:800;letter-spacing:-.6px;color:#08080a;overflow-wrap:anywhere}
+    .account-email{font-size:13px;line-height:1.4;font-weight:600;color:#888d94;overflow-wrap:anywhere}
+    .page-heading h1{display:none}
+
     .plans{order:4;gap:24px}
     .plan-group-heading h2{font-size:17px}
     .plan-group-heading span{font-size:11px}
@@ -146,7 +158,10 @@
     @media(max-width:420px){
       body{padding:16px 0 24px}
       .page{width:100%;min-height:calc(100dvh - 40px);padding:24px 17px 30px;border-radius:0;box-shadow:none}
-      .account-strip{margin-bottom:28px;padding-top:48px}
+      .account-strip{margin-bottom:24px;padding-top:70px;gap:16px}
+      .account-exit{top:18px;left:17px}
+      .account-avatar{width:72px;height:72px;border-radius:20px}
+      .account-name{font-size:21px}
       .pro-wallet{top:18px;right:17px}
       .account-photo-stack{top:18px;left:17px}
       .current-plan-card{min-height:285px;padding:23px 20px;border-radius:36px}
@@ -159,15 +174,16 @@
 <body>
   <main class="page" id="pro-page">
     <div class="account-strip" id="pro-account-strip" hidden>
-      <div class="account-photo-stack">
-        <button class="account-exit" id="pro-account-exit" type="button" aria-label="Sign out" title="Sign out">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M10 4H5.8A1.8 1.8 0 0 0 4 5.8v12.4A1.8 1.8 0 0 0 5.8 20H10M15 16l4-4-4-4M19 12H9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
+      <button class="account-exit" id="pro-account-exit" type="button" aria-label="Sign out" title="Sign out">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M10 4H5.8A1.8 1.8 0 0 0 4 5.8v12.4A1.8 1.8 0 0 0 5.8 20H10M15 16l4-4-4-4M19 12H9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <h2 class="account-section-title">Account</h2>
+      <div class="account-profile-row">
         <img class="account-avatar" id="pro-account-avatar" alt="" referrerpolicy="no-referrer">
-      </div>
-      <div class="account-identity">
-        <span class="account-kicker">SIGNED IN AS</span>
-        <span class="account-email" id="pro-account-email"></span>
+        <div class="account-identity">
+          <span class="account-name" id="pro-account-name"></span>
+          <span class="account-email" id="pro-account-email"></span>
+        </div>
       </div>
     </div>
 
@@ -210,7 +226,7 @@
   </main>
 
   <script src="./google-login.js?v=20261226sessionfix1" defer></script>
-  <script src="./pro-page.js?v=20261225business1" defer></script>
+  <script src="./pro-page.js?v=20261226accountprofile1" defer></script>
 
 <script src="./interaction-feedback.js?v=1" defer></script>
 </body>

@@ -35,14 +35,16 @@
       const u=readUser();
       const strip=document.getElementById("pro-account-strip");
       const avatar=document.getElementById("pro-account-avatar");
+      const name=document.getElementById("pro-account-name");
       const email=document.getElementById("pro-account-email");
-      if(!strip||!avatar||!email)return;
+      if(!strip||!avatar||!name||!email)return;
       const signedIn=!!(u&&u.email);
       strip.hidden=!signedIn;
-      if(!signedIn){avatar.removeAttribute("src");email.textContent="";return;}
+      if(!signedIn){avatar.removeAttribute("src");name.textContent="";email.textContent="";return;}
+      name.textContent=String(u.displayName||u.googleName||u.name||u.email.split("@")[0]).trim();
       email.textContent=u.email;
       if(u.picture){avatar.src=u.picture;avatar.hidden=false;}
-      else{avatar.removeAttribute("src");avatar.hidden=true;}
+      else{avatar.removeAttribute("src");avatar.hidden=false;}
       avatar.alt="";
     }
     function membershipView(title,detail,showPlans,retry){
