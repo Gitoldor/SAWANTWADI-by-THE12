@@ -79,6 +79,7 @@
       avatar.alt="";
     }
     function membershipView(title,detail,showPlans,retry){
+      membershipStatus.hidden=false;
       membershipHeading.textContent=title;
       membershipDetail.textContent=detail;
       membershipDetail.hidden=false;
