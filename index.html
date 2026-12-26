@@ -2064,8 +2064,26 @@ button,
    ============================================================ */
 .carousel{align-items:center;}
 .card.media-post{width:200px;height:200px;}
-.card.media-reel{width:112.5px;height:200px;border-radius:30px;}
-.card.media-video{width:200px;height:112.5px;border-radius:30px;align-self:center;}
+/* Keep every carousel item in the same square 1:1 shell.
+   Vertical and horizontal media sit centered inside that existing frame. */
+.card.media-reel,
+.card.media-video{
+  width:200px;
+  height:200px;
+  border-radius:54px;
+  display:grid;
+  place-items:center;
+}
+.card.media-reel img{
+  width:112.5px;
+  height:200px;
+  border-radius:30px;
+}
+.card.media-video img{
+  width:200px;
+  height:112.5px;
+  border-radius:30px;
+}
 .custom-marker.media-post{width:80px;height:80px;border-radius:22px;}
 .custom-marker.media-reel{width:45px;height:80px;border-radius:17px;}
 .custom-marker.media-video{width:80px;height:45px;border-radius:17px;}
