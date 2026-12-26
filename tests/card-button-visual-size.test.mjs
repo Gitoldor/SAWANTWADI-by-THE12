@@ -4,13 +4,13 @@ import { readFile } from "node:fs/promises";
 
 const read = (path) => readFile(new URL("../" + path, import.meta.url), "utf8");
 
-test("map carousel buttons use their original pre-resize styling and dimensions", async () => {
+test("map carousel Like button matches the 38px control size and sits at the bottom-left", async () => {
   const popup = await read("product-popup.js");
   const html = await read("index.html");
   assert.doesNotMatch(popup, /#carousel \.card-(?:save|like)-btn/);
   assert.doesNotMatch(popup, /#carousel \.sho1re1-product-button/);
   assert.match(html, /\.card-save-btn\s*\{[^}]*width:\s*38px;[^}]*height:\s*38px;/s);
-  assert.match(html, /\.sho1re1-card-analytics\\s*\\{[^}]*position:\\s*absolute;[^}]*left:\\s*14px;[^}]*bottom:\\s*14px;/s);
+  assert.match(html, /\.sho1re1-card-analytics\s*\{[^}]*position:\s*absolute;[^}]*left:\s*14px;[^}]*bottom:\s*14px;/s);
   assert.match(html, /\.card-like-btn\s*\{[^}]*width:\s*38px;[^}]*height:\s*38px;/s);
   assert.match(html, /\.card-save-btn svg\s*\{\s*width:\s*16px;\s*height:\s*16px;/);
   assert.match(html, /\.card-like-btn svg\s*\{\s*width:\s*16px;\s*height:\s*16px;/);
