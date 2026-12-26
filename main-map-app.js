@@ -889,8 +889,8 @@ function renderMapAndCarousel() {
       });
       analyticsStats=document.createElement('span');analyticsStats.className='card-analytics-counts';
       sho1re1RenderCardAnalytics(analyticsStats,place);
-      analyticsActions.append(likeButton,analyticsStats);
-      overlay.appendChild(analyticsActions);
+      analyticsActions.appendChild(likeButton);
+      overlay.append(analyticsActions,analyticsStats);
     }
     card.append(saveButton, image, overlay);
 
