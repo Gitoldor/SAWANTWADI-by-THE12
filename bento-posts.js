@@ -261,7 +261,16 @@
       const captionRow = card.querySelector(".sho-bento-post-caption-row");
       const actions = card.querySelector(".sho-bento-post-actions");
       if (!media || !captionRow || !actions) return;
-      const target = twoColumnMode ? media : captionRow;
+
+      // Keep actions outside portrait/reel media, but overlay them on
+      // landscape/long-form media. Square cards retain the grid-mode behavior.
+      const isVertical = card.classList.contains("sho-bento-post--reel");
+      const isHorizontal = card.classList.contains("sho-bento-post--long");
+      const target = isVertical
+        ? captionRow
+        : isHorizontal
+          ? media
+          : (twoColumnMode ? media : captionRow);
       if (actions.parentElement === target) return;
       const before = actions.getBoundingClientRect();
       target.appendChild(actions);
