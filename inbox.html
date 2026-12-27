@@ -242,6 +242,20 @@ body.conversation-open #inbox-explore-bar,body.composer-open #inbox-explore-bar{
 #peopleList .inbox-notification-card-kind{font:700 10px Inter,sans-serif;color:#32915a}
 #peopleList .inbox-notification-card-title{font:700 14px/1.35 Inter,sans-serif;color:#242824;overflow-wrap:anywhere}
 #peopleList .inbox-notification-card-body{font:400 12px/1.5 Inter,sans-serif;color:#777;overflow-wrap:anywhere}
+
+/* Dots wallet activity inside Inbox */
+#peopleList .inbox-group-toggle--transactions{background:#f3f3f5}
+#peopleList .inbox-transactions-icon{display:grid;place-items:center;background:#f1f1f2;color:#222;font:800 23px Inter,sans-serif}
+#peopleList .inbox-transaction-card{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;margin:0 10px 8px;border:1px solid #ededee;border-radius:16px;background:#fff}
+#peopleList .inbox-transaction-main{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+#peopleList .inbox-transaction-title{font:700 13px/1.35 Inter,sans-serif;color:#252525}
+#peopleList .inbox-transaction-note{font:500 11px/1.4 Inter,sans-serif;color:#777;overflow-wrap:anywhere}
+#peopleList .inbox-transaction-date{font:400 10px/1.4 Inter,sans-serif;color:#999}
+#peopleList .inbox-transaction-amount{flex:none;font:700 13px/1.3 Inter,sans-serif;color:#444;text-align:right}
+#peopleList .inbox-transaction-card--received .inbox-transaction-amount{color:#27834b}
+#peopleList .inbox-transaction-card--sent .inbox-transaction-amount,#peopleList .inbox-transaction-card--tax .inbox-transaction-amount{color:#b64a4a}
+#peopleList .inbox-transaction-more{padding:8px 14px 12px;text-align:center;font:500 11px Inter,sans-serif;color:#999}
+
 </style>
 
 
@@ -327,5 +341,6 @@ if(carousel){let tiltIndex=0;const firstDirection=Math.random()<.5?-1:1;const ap
 <script src="./inbox-activity.js?v=20261224realnotifications1" defer></script>
 <script src="./inbox-notifications.js?v=20261224realnotifications1" defer></script>
 <script src="./share-activity-compose.js?v=20261223inbox1" defer></script>
+<script src="./inbox-transactions.js?v=20261227dotsactivity1" defer></script>
 </body>
 </html>
