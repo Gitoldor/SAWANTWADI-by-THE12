@@ -58,7 +58,7 @@ finally{verifyingWeekly=false;}
 
 const shareModal=$("coin-share-modal"),shareAmount=$("coin-share-amount"),shareEmail=$("coin-share-email"),shareFind=$("coin-share-find"),shareMatch=$("coin-share-match"),shareSelect=$("coin-share-select"),shareConfirm=$("coin-share-confirm"),shareYes=$("coin-share-yes"),sharePay=$("coin-share-pay"),shareMessage=$("coin-share-message");
 let shareRecipient="",shareTransferId="";
-function resetShare(){shareAmount.value="";shareEmail.value="";updateShareEstimate();shareYes.value="";shareRecipient="";shareTransferId="";shareMatch.hidden=true;shareConfirm.hidden=true;shareMessage.textContent="";sharePay.disabled=true;shareFind.disabled=false;$("coin-share-step-find").hidden=false}
+function resetShare(){shareAmount.value="";shareEmail.value="";updateShareEstimate();shareYes.value="";shareRecipient="";shareTransferId="";shareMatch.hidden=true;shareConfirm.hidden=true;shareMessage.textContent="";sharePay.disabled=true;sharePay.textContent="Confirm transfer";shareFind.disabled=false;$("coin-share-step-find").hidden=false}
 function openShare(){resetShare();shareModal.hidden=false;setTimeout(()=>shareAmount.focus(),30)}
 function closeShare(){shareModal.hidden=true;resetShare()}
 $("coin-share-open").addEventListener("click",openShare);$("coin-share-close").addEventListener("click",closeShare);
@@ -107,7 +107,7 @@ shareSelect.addEventListener("click",()=>{
  $("coin-share-tax").textContent=cost.tax.toLocaleString()+" Dots";
  $("coin-share-total").textContent=cost.total.toLocaleString()+" Dots";
  $("coin-share-explain").textContent=cost.tax?"The recipient receives the full amount. The "+cost.tax.toLocaleString()+"-Dot tax is removed from circulation.":"No tax applies to transfers of 100 Dots or less.";
- shareYes.value="";shareMessage.textContent="This transfer cannot be reversed.";updateSharePayState();
+ shareYes.value="";shareMessage.textContent="";sharePay.textContent="Send "+amount.toLocaleString()+" · Pay "+cost.total.toLocaleString()+" Dots";updateSharePayState();
 });
 shareYes.addEventListener("input",updateSharePayState);
 sharePay.addEventListener("click",async()=>{const u=user(),amount=Number(shareAmount.value);if(!u||!shareRecipient||!Number.isSafeInteger(amount)||amount<1||shareYes.value.trim().toUpperCase()!=="YES PAY")return;sharePay.disabled=true;shareMessage.textContent="Sending Dots securely…";
