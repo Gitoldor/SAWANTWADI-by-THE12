@@ -252,6 +252,11 @@
   }, true);
 
   async function launchFullDriveMode(pro) {
+    // The Drive scripts are lazy-loaded after MAX verification. Explicitly
+    // request that load here; the background loader may still be running.
+    if (typeof window.Sho1re1EnsureDriveLoaded === 'function') {
+      await window.Sho1re1EnsureDriveLoaded();
+    }
     let drive = window.Sho1re1Drive;
     if (!drive || typeof drive.startFromLauncher !== 'function') {
       await new Promise((resolve, reject) => {
