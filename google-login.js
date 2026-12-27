@@ -5,6 +5,7 @@
 
   const CLIENT_ID = "89011073863-98b4vrionc2nvimj6ffec9b99qi6qjdt.apps.googleusercontent.com";
   const STORAGE_KEY = "sho1re1_google_profile_v1";
+  const EMAIL_STORAGE_KEY = "sho1re1_login_email_v1";
   const CREDENTIAL_STORAGE_KEY = "sho1re1_google_credential_session_v1";
   const APP_SESSION_KEY = "sho1re1_persistent_session_v1";
   const APP_SESSION_API = "https://sawantwadi-read-api.onrender.com/auth-session";
@@ -25,7 +26,11 @@
   function readUser() {
     try {
       const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-      return value && value.sub ? value : null;
+      if (!value || !value.sub) return null;
+      const savedEmail = localStorage.getItem(EMAIL_STORAGE_KEY) || "";
+      if (!value.email && savedEmail) value.email = savedEmail;
+      if (value.email) localStorage.setItem(EMAIL_STORAGE_KEY, value.email);
+      return value;
     } catch (_) { return null; }
   }
 
@@ -257,8 +262,13 @@
   function saveUser(next) {
     user = next;
     try {
-      if (user) localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
-      else localStorage.removeItem(STORAGE_KEY);
+      if (user) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
+        if (user.email) localStorage.setItem(EMAIL_STORAGE_KEY, user.email);
+      } else {
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(EMAIL_STORAGE_KEY);
+      }
     } catch (error) { console.warn("Could not save Sho1re1 profile locally.", error); }
     notify();
   }
