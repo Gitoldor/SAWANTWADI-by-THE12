@@ -52,6 +52,12 @@
     .setting-chevron { width: 18px; height: 18px; color: #999; }
     .setting-chevron svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     .setting-access{flex:none;padding:6px 9px;border-radius:999px;background:#e9e9e9;color:#555;font-size:10px;font-weight:800;letter-spacing:.04em}
+    .settings-button-toggle{width:100%;border:0;text-align:left;font:inherit;cursor:pointer}
+    .settings-button-toggle .setting-chevron svg{transition:transform .2s ease}
+    .settings-button-toggle[aria-expanded="true"] .setting-chevron svg{transform:rotate(90deg)}
+    .button-mode-options{margin:8px 0 0 16px;padding-left:12px;border-left:1px solid #e7e7e7}
+    .button-mode-options[hidden]{display:none!important}
+    .button-mode-options .setting-item{min-height:68px;background:#fafafa}
     .settings-list .setting-item.is-locked{opacity:.78}
     .settings-plan-note{margin:12px 4px 0;color:#85858a;font-size:12px;line-height:1.45}
     .settings-plan-note a{color:#111;font-weight:700;text-decoration:underline;text-underline-offset:3px}
@@ -99,8 +105,15 @@
       </div>
     </section>
 
-    <p class="settings-section-label">Button settings</p>
-    <nav class="settings-list" aria-label="Button settings">
+    <p class="settings-section-label">Preferences</p>
+    <nav class="settings-list" aria-label="Settings">
+      <button class="setting-item settings-button-toggle" id="buttonSettingsToggle" type="button" aria-expanded="false" aria-controls="buttonModeOptions">
+        <span class="setting-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/><path d="M4 12h16"/></svg></span>
+        <span class="setting-copy"><span class="setting-title">Buttons</span><span class="setting-description">Customize your Map and Drive controls</span></span>
+        <span class="setting-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></span>
+      </button>
+    </nav>
+    <nav class="settings-list button-mode-options" id="buttonModeOptions" aria-label="Choose button layout" hidden>
       <a class="setting-item" id="mapButtonSettings" href="index.html?mapUiEdit=1&amp;mapUiMode=map">
         <span class="setting-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg></span>
         <span class="setting-copy"><span class="setting-title">Map</span><span class="setting-description">Arrange the buttons shown on the map</span></span>
@@ -159,6 +172,13 @@
       const links = [document.getElementById("mapButtonSettings"), document.getElementById("driveButtonSettings")];
       const badges = [document.getElementById("mapButtonAccess"), document.getElementById("driveButtonAccess")];
       const note = document.getElementById("buttonPlanNote");
+      const toggle = document.getElementById("buttonSettingsToggle");
+      const modes = document.getElementById("buttonModeOptions");
+      if (toggle && modes) toggle.addEventListener("click", () => {
+        const open = toggle.getAttribute("aria-expanded") !== "true";
+        toggle.setAttribute("aria-expanded", String(open));
+        modes.hidden = !open;
+      });
       function paint() {
         const pro = window.Sho1re1Pro;
         const active = !!(pro && pro.getCached && pro.getCached());
