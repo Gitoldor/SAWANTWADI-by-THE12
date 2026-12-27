@@ -66,20 +66,36 @@
       return saved.token;
     } catch (_) { return ""; }
   }
+  const APP_SESSION_COOKIE_KEY = "sho1re1_session_backup";
   function readAppSession() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(APP_SESSION_KEY) || "null");
-      if (!saved || typeof saved.token !== "string" || Number(saved.exp) * 1000 <= Date.now()) {
-        localStorage.removeItem(APP_SESSION_KEY);
-        return "";
-      }
-      return saved.token;
-    } catch (_) { return ""; }
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(APP_SESSION_KEY) || "null"); } catch (_) {}
+    if (!saved) {
+      try {
+        const part = document.cookie.split("; ").find(item => item.startsWith(APP_SESSION_COOKIE_KEY + "="));
+        if (part) saved = JSON.parse(decodeURIComponent(part.slice(APP_SESSION_COOKIE_KEY.length + 1)));
+      } catch (_) {}
+    }
+    if (!saved || typeof saved.token !== "string" || !saved.token || Number(saved.exp) * 1000 <= Date.now()) {
+      try { localStorage.removeItem(APP_SESSION_KEY); } catch (_) {}
+      try { document.cookie = APP_SESSION_COOKIE_KEY + "=; Max-Age=0; Path=/; SameSite=Lax; Secure"; } catch (_) {}
+      return "";
+    }
+    // Restore Web Storage from the first-party cookie if the browser cleared it.
+    try { localStorage.setItem(APP_SESSION_KEY, JSON.stringify(saved)); } catch (_) {}
+    return saved.token;
   }
   function saveAppSession(token, exp) {
     try {
-      if (!token || Number(exp) * 1000 <= Date.now()) return;
-      localStorage.setItem(APP_SESSION_KEY, JSON.stringify({ token, exp: Number(exp) }));
+      const expiry = Number(exp);
+      if (!token || expiry * 1000 <= Date.now()) return;
+      const saved = { token, exp: expiry };
+      try { localStorage.setItem(APP_SESSION_KEY, JSON.stringify(saved)); } catch (_) {}
+      const encoded = encodeURIComponent(JSON.stringify(saved));
+      if (encoded.length < 3500) {
+        const maxAge = Math.max(0, Math.floor(expiry - Date.now() / 1000));
+        document.cookie = APP_SESSION_COOKIE_KEY + "=" + encoded + "; Max-Age=" + maxAge + "; Path=/; SameSite=Lax; Secure";
+      }
     } catch (_) {}
   }
 
@@ -481,6 +497,7 @@
       sessionStorage.removeItem(CREDENTIAL_STORAGE_KEY);
       localStorage.removeItem(APP_SESSION_KEY);
       localStorage.removeItem("sho1re1_app_session_v1");
+      document.cookie = APP_SESSION_COOKIE_KEY + "=; Max-Age=0; Path=/; SameSite=Lax; Secure";
     } catch (_) {}
     clearGuestSession();
     registeredSessionToken = "";
