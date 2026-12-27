@@ -87,7 +87,7 @@
   function buildEditor(){
     const style=document.createElement('style');
     style.textContent=`
-      body.menu-layout-editing{padding-top:66px!important;padding-bottom:88px!important}
+      html.menu-layout-editing .menu-account-dock{display:none!important} body.menu-layout-editing{padding-top:66px!important;padding-bottom:24px!important}
       #menu-edit-toolbar{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:2147483646;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:rgba(255,255,255,.97);border-bottom:1px solid rgba(0,0,0,.07);backdrop-filter:blur(12px)}
       #menu-edit-toolbar strong{font-size:15px;letter-spacing:-.3px}
       #menu-edit-toolbar small{display:block;color:#888;font-size:11px;margin-top:2px}
@@ -106,6 +106,7 @@
     `;
     document.head.appendChild(style);
     document.body.classList.add('menu-layout-editing');
+    document.documentElement.classList.add('menu-layout-editing');
     const toolbar=document.createElement('div');toolbar.id='menu-edit-toolbar';
     toolbar.innerHTML='<div><strong>Edit menu</strong><small>Hold any item and drag it up or down</small></div><button class="back" type="button">Back</button>';
     document.body.appendChild(toolbar);
