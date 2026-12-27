@@ -157,7 +157,14 @@
       body.menu-layout-editing{padding-top:66px!important;padding-bottom:24px!important}
       .menu-layout-hidden,.menu-layout-empty{display:none!important}
       #otherFeedsList .other-feed-item{display:flex!important}
-      .menu-layout-row{position:relative!important;user-select:none!important;-webkit-user-select:none!important;-webkit-user-drag:none!important}
+      .menu-layout-row{position:relative!important;user-select:none!important;-webkit-user-select:none!important;-webkit-user-drag:none!important;transition:transform .22s cubic-bezier(.2,.75,.25,1),opacity .2s ease,background-color .2s ease;will-change:transform;}
+      .menu-layout-row.menu-dragging{transition:opacity .15s ease,background-color .15s ease,transform .15s ease;box-shadow:0 10px 28px rgba(0,0,0,.10);border-radius:16px}
+      .menu-drag-grip{transition:background-color .18s ease,transform .18s cubic-bezier(.2,.75,.25,1)}
+      .menu-drag-grip:active{transform:scale(.92)}
+      .menu-edit-visibility{transition:background-color .2s ease,color .2s ease,transform .2s cubic-bezier(.2,.75,.25,1)}
+      #menu-edit-toolbar{animation:menuToolbarIn .28s cubic-bezier(.2,.75,.25,1) both}
+      @keyframes menuToolbarIn{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:translateY(0)}}
+      @media(prefers-reduced-motion:reduce){.menu-layout-row,.menu-drag-grip,.menu-edit-visibility,#menu-edit-toolbar{animation:none!important;transition:none!important}}
       .menu-layout-row.menu-dragging{z-index:1000!important;opacity:.58!important;background:#ededed!important;transform:scale(.985)!important}
       .menu-layout-row.menu-hidden-item{opacity:.38!important}
       .menu-drag-grip{flex:0 0 30px;width:30px;height:38px;margin-left:auto;border:0;border-radius:11px;background:#f0f0f0;color:#555;display:grid;place-items:center;font-size:20px;line-height:1;touch-action:none!important;cursor:grab}
@@ -203,6 +210,10 @@
       toggle.addEventListener('click',event=>{
         event.preventDefault();event.stopPropagation();
         const currentlyHidden=layout.hidden.includes(key);
+        if(item.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+          item.animate([{opacity:1,transform:'scale(1)'},{opacity:.55,transform:'scale(.985)'},{opacity:1,transform:'scale(1)'}],{duration:240,easing:'cubic-bezier(.2,.75,.25,1)'});
+        }
+
         layout.hidden=currentlyHidden?layout.hidden.filter(value=>value!==key):[...layout.hidden,key];
         item.classList.toggle('menu-hidden-item',!currentlyHidden);
         toggle.textContent=currentlyHidden?'✓':'◌';
@@ -253,6 +264,7 @@
       }
       event.preventDefault();
       const candidates=getItems().filter(item=>item!==active.item&&!item.classList.contains('menu-layout-hidden'));
+      const before=new Map(candidates.map(item=>[item,item.getBoundingClientRect()]));
       if(!candidates.length)return;
       let target=null,bestDistance=Infinity,placeBefore=true;
       candidates.forEach(candidate=>{
@@ -262,10 +274,21 @@
         if(distance<bestDistance){bestDistance=distance;target=candidate;placeBefore=event.clientY<center;}
       });
       if(!target)return;
+      let changed=false;
       if(placeBefore){
-        if(active.item!==target.previousElementSibling)target.parentNode.insertBefore(active.item,target);
+        if(active.item!==target.previousElementSibling){target.parentNode.insertBefore(active.item,target);changed=true;}
       }else if(active.item!==target.nextElementSibling){
-        target.insertAdjacentElement('afterend',active.item);
+        target.insertAdjacentElement('afterend',active.item);changed=true;
+      }
+      if(changed&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+        candidates.forEach(item=>{
+          const old=before.get(item),now=item.getBoundingClientRect();
+          if(!old)return;
+          const dx=old.left-now.left,dy=old.top-now.top;
+          if(Math.abs(dx)+Math.abs(dy)>1){
+            item.animate([{transform:'translate('+dx+'px,'+dy+'px)'},{transform:'translate(0,0)'}],{duration:210,easing:'cubic-bezier(.2,.75,.25,1)'});
+          }
+        });
       }
     },{capture:true,passive:false});
 
