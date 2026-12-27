@@ -115,8 +115,16 @@ body.studio-form-open{overflow:hidden}
 @media(prefers-reduced-motion:reduce){.studio-fab,.studio-publish-overlay,.studio-publish-sheet{transition:none}}
 </style>
 <style>
-/* Studio posts edge-to-edge grid */
-.posts-grid{gap:0}
+/* Studio posts: true full-bleed image grid */
+.published-section{width:100vw;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);margin-top:0}
+.published-section .section-head{display:none}
+.posts-grid{width:100%;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
+.post-card{min-width:0}
+.post-image-wrap{width:100%;aspect-ratio:1/1;border-radius:0}
+.post-card--reel .post-image-wrap{aspect-ratio:9/16}
+.post-card--long-form .post-image-wrap{aspect-ratio:16/9}
+.post-title,.post-analytics-summary{display:none!important}
+@media(min-width:640px){.posts-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style>
 </head>
 <body>
