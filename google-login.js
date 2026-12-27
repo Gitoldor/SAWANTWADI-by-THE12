@@ -29,9 +29,9 @@
     } catch (_) { return null; }
   }
 
-  // Keep a short-lived Google credential across app restarts as a recovery
-  // fallback. The long-lived signed app session remains the normal login.
-  // Every credential is expiry-checked before it can be sent to the server.
+  // Keep the Google ID token only in this browser tab's session storage so
+  // verified PRO checks still work after a page refresh. The server validates
+  // the token and its expiry on every access check.
   function readSessionCredential() {
     try {
       const saved = JSON.parse(sessionStorage.getItem(CREDENTIAL_STORAGE_KEY) || "null");
