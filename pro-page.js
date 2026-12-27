@@ -323,6 +323,25 @@
         balanceNode.textContent=Number(d.balance||0).toLocaleString()+" Dots";
       }catch(_){balanceNode.textContent="Unavailable"; }
     }
+    const PENDING_PURCHASE_KEY="sho1re1_plan_purchase_pending_v1";
+    let memoryPendingPurchase=null;
+    function readPendingPurchase(){
+      try{
+        const saved=JSON.parse(localStorage.getItem(PENDING_PURCHASE_KEY)||"null");
+        if(saved&&saved.planId&&saved.purchaseId)return saved;
+      }catch(_){}
+      return memoryPendingPurchase;
+    }
+    function savePendingPurchase(value){
+      memoryPendingPurchase=value;
+      // Storage is only a convenience for recovering an interrupted checkout.
+      // A full browser storage quota must never prevent a server-side purchase.
+      try{localStorage.setItem(PENDING_PURCHASE_KEY,JSON.stringify(value));}catch(_){}
+    }
+    function clearPendingPurchase(){
+      memoryPendingPurchase=null;
+      try{localStorage.removeItem(PENDING_PURCHASE_KEY);}catch(_){}
+    }
     async function startCheckout(planId){
       if(busy)return;
       const u=readUser();
@@ -336,15 +355,14 @@
         let sessionToken=window.Sho1re1Auth&&window.Sho1re1Auth.getSessionToken?window.Sho1re1Auth.getSessionToken():"";
         if(!sessionToken&&window.Sho1re1Auth&&typeof window.Sho1re1Auth.ensureSessionToken==="function")sessionToken=await window.Sho1re1Auth.ensureSessionToken();
         if(!sessionToken)throw new Error("Your saved account session is unavailable. Open the app again and retry.");
-        let pendingPurchase=null;
-        try{pendingPurchase=JSON.parse(localStorage.getItem("sho1re1_plan_purchase_pending_v1")||"null");}catch(_){}
+        const pendingPurchase=readPendingPurchase();
         const purchaseId=pendingPurchase&&pendingPurchase.planId===planId&&pendingPurchase.purchaseId?pendingPurchase.purchaseId:(window.crypto&&crypto.randomUUID?crypto.randomUUID():("sc"+Date.now().toString(36)+Math.random().toString(36).slice(2,18)));
-        localStorage.setItem("sho1re1_plan_purchase_pending_v1",JSON.stringify({planId,purchaseId}));
+        savePendingPurchase({planId,purchaseId});
         show("Purchasing with "+cost.toLocaleString()+" Dots…");
         const r=await fetch(API+"/api/plans/purchase",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({planId,purchaseId,email:u.email,sub:u.sub,name:u.googleName||u.displayName||u.email.split("@")[0],sessionToken}),cache:"no-store"});
         const d=await r.json();
         if(!r.ok||!d.success)throw new Error(d.error||"Plan purchase could not be completed.");
-        localStorage.removeItem("sho1re1_plan_purchase_pending_v1");
+        clearPendingPurchase();
         show("Success. "+(plans[planId]?.name||"Your plan")+" is active. "+Number(d.coinsSpent||cost).toLocaleString()+" Dots used.");
         const balanceNode=document.getElementById("pro-coin-balance");
         if(balanceNode)balanceNode.textContent=Number(d.balance||0).toLocaleString()+" Dots";
