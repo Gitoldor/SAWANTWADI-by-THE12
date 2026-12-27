@@ -240,3 +240,20 @@
 #coin-share-pay{margin-top:0!important}
 .coin-share-message{min-height:15px;margin:10px 2px 0;font-size:10px;text-align:center;color:#85858b}
 @media(max-width:360px){.coin-share-panel{padding:18px;border-radius:24px}.coin-share-receive-card strong{font-size:30px}.coin-share-total strong{font-size:21px}}
+
+/* Request Dots action and client-side request sheet */
+.coin-wallet-actions{display:flex;align-items:center;gap:8px}
+.coin-request-dots{display:grid;place-items:center;width:38px;height:38px;flex:none;padding:0;border:0;border-radius:13px;background:#f1f1f2;color:#171719}
+.coin-request-dots svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.coin-request-modal{position:fixed;inset:0;z-index:1001;display:grid;place-items:center;padding:14px;background:rgba(12,12,14,.42);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+.coin-request-modal[hidden],#coin-request-result[hidden],#coin-request-form[hidden]{display:none!important}
+.coin-request-panel{width:min(100%,410px);max-height:min(88dvh,650px);overflow:auto;padding:22px;border-radius:28px;background:#fff;box-shadow:0 24px 80px rgba(0,0,0,.2)}
+.coin-request-panel>p{font-size:10px;line-height:1.55;color:#929298}
+.coin-request-panel #coin-request-create,.coin-request-panel #coin-request-copy{width:100%;min-height:50px;margin-top:17px;border:0;border-radius:16px;background:#171719;color:#fff;font:800 13px Inter,sans-serif}
+.coin-request-panel input{width:100%;height:52px;border:1px solid #e9e9eb;border-radius:15px;background:#f8f8f9;padding:0 15px;font:650 14px Inter,sans-serif;outline:none}
+#coin-request-result{margin-top:16px}
+#coin-request-result>p{font-size:12px;font-weight:700;color:#333}
+.coin-request-link{padding:12px;border-radius:13px;background:#f5f5f6;color:#555;font-size:10px;line-height:1.5;overflow-wrap:anywhere;user-select:text}
+.coin-request-note{margin-top:15px}
+.coin-request-message{min-height:14px;text-align:center}
+@media(max-width:360px){.coin-request-panel{padding:18px;border-radius:24px}.coin-request-dots{width:36px;height:36px}}
