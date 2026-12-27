@@ -22,11 +22,35 @@
   let registeredSessionToken = "";
   const listeners = new Set();
 
+  const PROFILE_COOKIE_KEY = "sho1re1_profile_backup";
+  function readProfileCookie() {
+    try {
+      const part = document.cookie.split("; ").find(item => item.startsWith(PROFILE_COOKIE_KEY + "="));
+      if (!part) return null;
+      const value = JSON.parse(decodeURIComponent(part.slice(PROFILE_COOKIE_KEY.length + 1)));
+      return value && value.sub ? value : null;
+    } catch (_) { return null; }
+  }
+  function writeProfileCookie(value) {
+    try {
+      if (value) {
+        const encoded = encodeURIComponent(JSON.stringify(value));
+        if (encoded.length < 3500) {
+          document.cookie = PROFILE_COOKIE_KEY + "=" + encoded + "; Max-Age=2592000; Path=/; SameSite=Lax; Secure";
+        }
+      } else {
+        document.cookie = PROFILE_COOKIE_KEY + "=; Max-Age=0; Path=/; SameSite=Lax; Secure";
+      }
+    } catch (_) {}
+  }
   function readUser() {
     try {
       const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-      return value && value.sub ? value : null;
-    } catch (_) { return null; }
+      if (value && value.sub) return value;
+    } catch (_) {}
+    // Cloudflare/PWA browser contexts can occasionally reject Web Storage.
+    // Keep a small, non-secret profile backup in a first-party persistent cookie.
+    return readProfileCookie();
   }
 
   // Keep the Google ID token only in this browser tab's session storage so
@@ -245,6 +269,7 @@
       if (user) localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
       else localStorage.removeItem(STORAGE_KEY);
     } catch (error) { console.warn("Could not save Sho1re1 profile locally.", error); }
+    writeProfileCookie(user);
     notify();
   }
   function notify() {
