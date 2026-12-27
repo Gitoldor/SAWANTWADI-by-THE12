@@ -51,6 +51,10 @@
     .setting-description { font-size: 12px; line-height: 1.35; color: #85858a; font-weight: 500; }
     .setting-chevron { width: 18px; height: 18px; color: #999; }
     .setting-chevron svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .setting-access{flex:none;padding:6px 9px;border-radius:999px;background:#e9e9e9;color:#555;font-size:10px;font-weight:800;letter-spacing:.04em}
+    .settings-list .setting-item.is-locked{opacity:.78}
+    .settings-plan-note{margin:12px 4px 0;color:#85858a;font-size:12px;line-height:1.45}
+    .settings-plan-note a{color:#111;font-weight:700;text-decoration:underline;text-underline-offset:3px}
     .open-links-card { margin-top: 8px; padding: 14px; border-radius: 20px; background: #f6f6f6; }
     .open-links-options { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 13px; padding: 4px; border-radius: 15px; background: #ebebeb; }
     .open-links-option { min-height: 42px; border: 0; border-radius: 12px; background: transparent; color: #777; font: 650 13px Inter, sans-serif; cursor: pointer; transition: background .18s ease, color .18s ease, box-shadow .18s ease; }
@@ -95,21 +99,22 @@
       </div>
     </section>
 
-    <p class="settings-section-label">Preferences</p>
-    <nav class="settings-list" aria-label="Settings">
-      <a class="setting-item" href="index.html?mapUiEdit=1">
-        <span class="setting-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/><path d="M4 12h16"/></svg>
-        </span>
-        <span class="setting-copy">
-          <span class="setting-title">Buttons</span>
-          <span class="setting-description">Arrange the map buttons on your screen</span>
-        </span>
-        <span class="setting-chevron" aria-hidden="true">
-          <svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
-        </span>
+    <p class="settings-section-label">Button settings</p>
+    <nav class="settings-list" aria-label="Button settings">
+      <a class="setting-item" id="mapButtonSettings" href="index.html?mapUiEdit=1&amp;mapUiMode=map">
+        <span class="setting-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg></span>
+        <span class="setting-copy"><span class="setting-title">Map</span><span class="setting-description">Arrange the buttons shown on the map</span></span>
+        <span class="setting-access" id="mapButtonAccess">PRO</span>
+        <span class="setting-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></span>
+      </a>
+      <a class="setting-item" id="driveButtonSettings" href="index.html?mapUiEdit=1&amp;mapUiMode=drive">
+        <span class="setting-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 16 7 7h10l2 9"/><path d="M4 16h16v4H4zM7 11h10"/></svg></span>
+        <span class="setting-copy"><span class="setting-title">Drive mode</span><span class="setting-description">Arrange the Drive controls on your screen</span></span>
+        <span class="setting-access" id="driveButtonAccess">PRO</span>
+        <span class="setting-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></span>
       </a>
     </nav>
+    <p class="settings-plan-note" id="buttonPlanNote" aria-live="polite">Button remapping is available with PRO.</p>
 
     <section class="open-links-card" aria-labelledby="openLinksTitle">
       <div class="setting-copy">
@@ -148,6 +153,44 @@
   </script>
 
   <script src="./google-login.js?v=20261227sessioncookie1" defer></script>
+  <script src="./pro-access.js?v=20261227serveronly1" defer></script>
+  <script>
+    (() => {
+      const links = [document.getElementById("mapButtonSettings"), document.getElementById("driveButtonSettings")];
+      const badges = [document.getElementById("mapButtonAccess"), document.getElementById("driveButtonAccess")];
+      const note = document.getElementById("buttonPlanNote");
+      function hasPro() {
+        const pro = window.Sho1re1Pro;
+        if (!pro || !pro.getCached || !pro.getCached()) return false;
+        const plan = String(pro.getPlanId() || "").toUpperCase();
+        return plan.includes("PRO") || plan.includes("MAX");
+      }
+      function paint() {
+        const allowed = hasPro();
+        links.forEach((link, index) => {
+          if (!link) return;
+          link.classList.toggle("is-locked", !allowed);
+          link.href = allowed
+            ? (index === 0 ? "index.html?mapUiEdit=1&amp;mapUiMode=map" : "index.html?mapUiEdit=1&amp;mapUiMode=drive")
+            : "pro.html";
+          link.setAttribute("aria-label", (index === 0 ? "Map" : "Drive mode") + (allowed ? ", remap buttons" : ", PRO plan required"));
+          if (badges[index]) badges[index].textContent = allowed ? "EDIT" : "PRO";
+        });
+        if (note) note.innerHTML = allowed
+          ? "Drag the controls where you want them, then tap Save."
+          : 'Button remapping is a PRO feature. <a href="pro.html">View plans</a>.';
+      }
+      function start() {
+        const pro = window.Sho1re1Pro;
+        paint();
+        if (pro && pro.onChange) pro.onChange(paint);
+        window.addEventListener("sho1re1:prochange", paint);
+        if (pro && pro.check) pro.check().then(paint);
+      }
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true });
+      else start();
+    })();
+  </script>
   <script src="./pro-access.js?v=20261227serveronly1" defer></script>
   <script>
     (() => {
