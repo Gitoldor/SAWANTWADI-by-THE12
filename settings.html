@@ -171,7 +171,7 @@
           if (!link) return;
           link.classList.toggle("is-locked", !allowed);
           link.href = allowed
-            ? (index === 0 ? "index.html?mapUiEdit=1&amp;mapUiMode=map" : "index.html?mapUiEdit=1&amp;mapUiMode=drive")
+            ? (index === 0 ? "index.html?mapUiEdit=1&mapUiMode=map" : "index.html?mapUiEdit=1&mapUiMode=drive")
             : "pro.html";
           link.setAttribute("aria-label", (index === 0 ? "Map" : "Drive mode") + (allowed ? ", remap buttons" : ", PRO plan required"));
           if (badges[index]) badges[index].textContent = allowed ? "EDIT" : "PRO";
@@ -191,7 +191,6 @@
       else start();
     })();
   </script>
-  <script src="./pro-access.js?v=20261227serveronly1" defer></script>
   <script>
     (() => {
       const root = document.getElementById("settingsAccount");
