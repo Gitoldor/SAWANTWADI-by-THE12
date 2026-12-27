@@ -167,3 +167,24 @@
 .coin-history-email{font-weight:800!important}
 .coin-history-date{font-weight:400!important}
 .coin-history-delta{font-size:15px!important;font-weight:500!important;letter-spacing:-.2px}
+
+
+/* Clear, itemised Dots transfer cost before confirmation. */
+#coin-share-estimate{margin-top:12px;padding:13px 14px;border-radius:16px;background:#f5f5f6}
+#coin-share-estimate[hidden]{display:none!important}
+.coin-share-estimate-row,.coin-share-line,.coin-share-total{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.coin-share-estimate-row{font-size:11px;color:#68686e;line-height:1.5}
+.coin-share-estimate-row strong{color:#202024;font-weight:750}
+.coin-share-breakdown{display:grid;gap:13px;margin:0!important;padding:3px 0}
+.coin-share-recipient{display:grid;gap:5px;padding-bottom:12px;border-bottom:1px solid #eee}
+.coin-share-recipient span,.coin-share-line span,.coin-share-total span{font-size:11px;color:#777}
+.coin-share-recipient strong{font-size:13px;line-height:1.4;color:#171719;overflow-wrap:anywhere}
+.coin-share-line strong{font-size:13px;font-weight:650;color:#202024;white-space:nowrap}
+.coin-share-line small{display:block;margin-top:3px;font-size:9px;color:#a0a0a5;font-weight:500}
+.coin-share-total{padding-top:12px;border-top:1px solid #eee}
+.coin-share-total span{font-size:12px;font-weight:750;color:#333}
+.coin-share-total strong{font-size:23px;letter-spacing:-.7px;font-weight:850;color:#171719;white-space:nowrap}
+.coin-share-remaining{padding:10px 12px;border-radius:12px;background:#f2f6f3;color:#356b49;font-size:10px;line-height:1.45}
+.coin-share-remaining.is-short{background:#fff0f0;color:#a52a35}
+.coin-share-explain{margin:0!important;color:#8a8a90;font-size:10px;line-height:1.5;font-weight:450}
+#coin-share-pay:disabled{opacity:.35}
