@@ -80,63 +80,113 @@
   function apply(){
     groups.forEach(group=>{
       const ordered=orderedItems(group);
-      ordered.forEach(item=>{item.hidden=layout.hidden.includes(href(item));group.parent.appendChild(item)});
+      ordered.forEach(item=>{item.hidden=editing?false:layout.hidden.includes(href(item));group.parent.appendChild(item)});
     });
   }
   function buildEditor(){
     const style=document.createElement('style');
     style.textContent=`
-      #the12-menu-editor{position:fixed;inset:0;z-index:2147483647;background:rgba(255,255,255,.985);color:#111;font-family:Manrope,-apple-system,BlinkMacSystemFont,sans-serif;display:flex;flex-direction:column;padding:calc(18px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));}
-      #the12-menu-editor .head{display:flex;align-items:center;justify-content:space-between;gap:12px}
-      #the12-menu-editor h2{font-size:24px;letter-spacing:-.8px;margin:0}
-      #the12-menu-editor .hint{font-size:12px;color:#85858a;line-height:1.5;margin:9px 0 15px}
-      #the12-menu-editor .rows{overflow-y:auto;min-height:0;flex:1}
-      #the12-menu-editor .section{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:#999;font-weight:800;margin:18px 0 9px}
-      #the12-menu-editor .entry{display:flex;align-items:center;gap:9px;min-height:58px;padding:8px 10px;border-radius:15px;background:#f5f5f5;margin-bottom:7px}
-      #the12-menu-editor .name{flex:1;min-width:0;font-size:14px;font-weight:700}
-      #the12-menu-editor .move{width:38px;height:38px;border:0;border-radius:12px;background:#fff;color:#111;font-size:19px}
-      #the12-menu-editor .move:disabled{opacity:.25}
-      #the12-menu-editor .visibility{width:21px;height:21px;accent-color:#111}
-      #the12-menu-editor .footer{display:flex;gap:10px;padding-top:12px}
-      #the12-menu-editor .footer button{flex:1;height:49px;border:0;border-radius:15px;font:700 14px Manrope,sans-serif;background:#eee;color:#111}
-      #the12-menu-editor #menu-layout-save{background:#111;color:#fff}
+      body.menu-layout-editing{padding-top:66px!important;padding-bottom:88px!important}
+      #menu-edit-toolbar{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:2147483646;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:rgba(255,255,255,.97);border-bottom:1px solid rgba(0,0,0,.07);backdrop-filter:blur(12px)}
+      #menu-edit-toolbar strong{font-size:15px;letter-spacing:-.3px}
+      #menu-edit-toolbar small{display:block;color:#888;font-size:11px;margin-top:2px}
+      #menu-edit-toolbar button{border:0;border-radius:13px;padding:10px 16px;font:700 13px Manrope,sans-serif;background:#111;color:#fff}
+      #menu-edit-toolbar button.back{background:#f1f1f1;color:#111}
+      .menu-edit-row{position:relative!important;touch-action:pan-y;user-select:none;-webkit-user-select:none;padding-right:54px!important}
+      .menu-edit-row.menu-dragging{z-index:20!important;opacity:.55!important;background:#ededed!important;transform:scale(.985)!important}
+      .menu-edit-row.menu-hidden-item{opacity:.38!important}
+      .menu-edit-visibility{position:absolute;right:7px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;border-radius:12px;background:#f1f1f1;color:#111;font-size:17px;display:grid;place-items:center;z-index:3}
+      .menu-edit-visibility[aria-pressed="false"]{color:#999;background:#e7e7e7}
+      .menu-edit-visibility svg{width:19px;height:19px;pointer-events:none}
+      .menu-edit-hint{font-size:11px;color:#888;padding:8px 16px 12px}
+      #menu-edit-savebar{position:fixed;left:0;right:0;bottom:0;z-index:2147483646;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:rgba(255,255,255,.97);border-top:1px solid rgba(0,0,0,.07);backdrop-filter:blur(12px)}
+      #menu-edit-savebar button{width:100%;height:48px;border:0;border-radius:15px;background:#111;color:#fff;font:800 14px Manrope,sans-serif}
+      #menu-edit-savebar button:disabled{opacity:.55}
     `;
     document.head.appendChild(style);
-    const root=document.createElement('section');root.id='the12-menu-editor';
-    root.innerHTML='<div class="head"><h2>Edit menu</h2><span style="font-size:11px;color:#888">INDIVIDUAL ITEMS</span></div><p class="hint">Turn each item on or off, or use the arrows to change its position. Changes apply to the menu when you save.</p><div class="rows"></div><div class="footer"><button type="button" id="menu-layout-cancel">Back</button><button type="button" id="menu-layout-save">Save</button></div>';
-    document.body.appendChild(root);
-    const rows=root.querySelector('.rows');
-    function render(){
-      rows.replaceChildren();
-      groups.forEach((group,index)=>{
-        const heading=document.createElement('div');heading.className='section';heading.textContent=group.parent.id==='otherFeedsList'?'Other feeds':group.parent.id==='suggestedList'?'Suggested':'Menu section '+(index+1);
-        rows.appendChild(heading);
-        const items=orderedItems(group);
-        items.forEach((item,i)=>{
-          const row=document.createElement('div');row.className='entry';
-          const name=document.createElement('span');name.className='name';name.textContent=title(item);
-          const up=document.createElement('button');up.type='button';up.className='move';up.textContent='↑';up.disabled=i===0;up.setAttribute('aria-label','Move '+title(item)+' up');
-          const down=document.createElement('button');down.type='button';down.className='move';down.textContent='↓';down.disabled=i===items.length-1;down.setAttribute('aria-label','Move '+title(item)+' down');
-          const check=document.createElement('input');check.type='checkbox';check.className='visibility';check.checked=!layout.hidden.includes(href(item));check.setAttribute('aria-label','Show '+title(item));
-          check.addEventListener('change',()=>{const key=href(item);layout.hidden=check.checked?layout.hidden.filter(x=>x!==key):Array.from(new Set([...layout.hidden,key]));});
-          const move=delta=>{
-            const next=i+delta;if(next<0||next>=items.length)return;
-            [items[i],items[next]]=[items[next],items[i]];
-            layout.order[group.key]=items.map(href);
-            render();
-          };
-          up.addEventListener('click',()=>move(-1));down.addEventListener('click',()=>move(1));
-          row.append(name,up,down,check);rows.appendChild(row);
-        });
-      });
-      if(!groups.length){const empty=document.createElement('p');empty.className='hint';empty.textContent='No menu items were found. Reload the menu and try again.';rows.appendChild(empty)}
+    document.body.classList.add('menu-layout-editing');
+    const toolbar=document.createElement('div');toolbar.id='menu-edit-toolbar';
+    toolbar.innerHTML='<div><strong>Edit menu</strong><small>Hold any item and drag it up or down</small></div><button class="back" type="button">Back</button>';
+    document.body.appendChild(toolbar);
+    const savebar=document.createElement('div');savebar.id='menu-edit-savebar';
+    savebar.innerHTML='<button type="button">Save changes</button>';
+    document.body.appendChild(savebar);
+    toolbar.querySelector('button').addEventListener('click',()=>location.replace('settings.html'));
+    const saveButton=savebar.querySelector('button');
+
+    function syncOrder(group){
+      layout.order[group.key]=Array.from(group.parent.children).filter(el=>el.matches?.('.list-item')).map(href);
     }
-    render();
-    root.querySelector('#menu-layout-cancel').addEventListener('click',()=>location.replace('settings.html'));
-    root.querySelector('#menu-layout-save').addEventListener('click',async event=>{
-      const button=event.currentTarget;button.disabled=true;button.textContent='Saving…';
+    function attachGroup(group){
+      group.items.forEach(item=>{
+        item.classList.add('menu-edit-row');
+        item.draggable=false;
+        const key=href(item);
+        const hidden=layout.hidden.includes(key);
+        item.classList.toggle('menu-hidden-item',hidden);
+        const toggle=document.createElement('button');
+        toggle.type='button';toggle.className='menu-edit-visibility';
+        toggle.setAttribute('aria-label',hidden?'Show item':'Hide item');
+        toggle.setAttribute('aria-pressed',String(!hidden));
+        toggle.innerHTML=hidden?'◌':'✓';
+        toggle.addEventListener('pointerdown',event=>event.stopPropagation());
+        toggle.addEventListener('click',event=>{
+          event.preventDefault();event.stopPropagation();
+          const isHidden=layout.hidden.includes(key);
+          layout.hidden=isHidden?layout.hidden.filter(x=>x!==key):Array.from(new Set([...layout.hidden,key]));
+          item.classList.toggle('menu-hidden-item',!isHidden);
+          toggle.setAttribute('aria-pressed',String(isHidden));
+          toggle.setAttribute('aria-label',isHidden?'Hide item':'Show item');
+          toggle.textContent=isHidden?'✓':'◌';
+        });
+        item.appendChild(toggle);
+        let holdTimer=null,dragging=false,pointerId=null,lastY=0;
+        const clearHold=()=>{if(holdTimer){clearTimeout(holdTimer);holdTimer=null}};
+        item.addEventListener('pointerdown',event=>{
+          if(event.target.closest('.menu-edit-visibility'))return;
+          if(event.pointerType==='mouse'&&event.button!==0)return;
+          pointerId=event.pointerId;lastY=event.clientY;item._pressY=event.clientY;dragging=false;
+          clearHold();
+          holdTimer=setTimeout(()=>{
+            dragging=true;item.classList.add('menu-dragging');
+            try{item.setPointerCapture(pointerId)}catch(_){}
+            if(navigator.vibrate)try{navigator.vibrate(18)}catch(_){}
+          },260);
+        });
+        item.addEventListener('pointermove',event=>{
+          if(pointerId!==event.pointerId)return;
+          lastY=event.clientY;
+          if(!dragging){
+            if(Math.abs(event.clientY-(item._pressY??event.clientY))>10)clearHold();
+            return;
+          }
+          event.preventDefault();
+          const siblings=Array.from(group.parent.children).filter(el=>el!==item&&el.matches?.('.list-item'));
+          const target=siblings.find(el=>{
+            const rect=el.getBoundingClientRect();
+            return event.clientY<rect.top+rect.height/2;
+          });
+          if(target)group.parent.insertBefore(item,target);
+          else group.parent.appendChild(item);
+        },{passive:false});
+        item.addEventListener('pointerup',event=>{
+          if(pointerId!==event.pointerId)return;
+          clearHold();
+          if(dragging){item.classList.remove('menu-dragging');syncOrder(group)}
+          pointerId=null;dragging=false;
+        });
+        item.addEventListener('pointercancel',()=>{clearHold();item.classList.remove('menu-dragging');pointerId=null;dragging=false});
+        item.addEventListener('click',event=>{
+          if(dragging||item.classList.contains('menu-dragging')){event.preventDefault();event.stopPropagation()}
+        },true);
+      });
+    }
+    groups.forEach(attachGroup);
+    saveButton.addEventListener('click',async()=>{
+      saveButton.disabled=true;saveButton.textContent='Saving…';
+      groups.forEach(syncOrder);
       try{await save();location.replace('menu.html')}
-      catch(error){button.disabled=false;button.textContent='Save';root.querySelector('.hint').textContent=error.message||'Could not save. Try again.'}
+      catch(error){saveButton.disabled=false;saveButton.textContent=error.message||'Save failed'}
     });
   }
   async function start(){
