@@ -212,22 +212,17 @@
     return new Promise(resolve => requestCredential(value => resolve(value || "")));
   }
   function ensureSessionToken() {
-    if (persistentSessionPromise) return persistentSessionPromise;
+    // The app session is signed by the server and already has a 30-day expiry.
+    // Reuse it locally on app/page opens: checking it through /auth-session here
+    // needlessly depends on Render + D1, and the old catch path deleted a valid
+    // token after any temporary network or database failure.
     const saved = readAppSession();
-    if (saved && !user) return Promise.resolve(saved);
+    if (saved) return Promise.resolve(saved);
+    if (persistentSessionPromise) return persistentSessionPromise;
     const recover = () => getFreshGoogleCredential().then(token => {
       if (!token) throw new Error("Google sign-in is required to restore this session.");
       return createSessionFromCredential(token);
     });
-    if (saved && user) {
-      persistentSessionPromise = registerGoogleSession(saved).catch(error => {
-        console.warn("The saved Sho1re1 session was rejected; refreshing it securely.", error);
-        try { localStorage.removeItem(APP_SESSION_KEY); } catch (_) {}
-        registeredSessionToken = "";
-        return recover();
-      }).finally(() => { persistentSessionPromise = null; });
-      return persistentSessionPromise;
-    }
     persistentSessionPromise = recover().finally(() => { persistentSessionPromise = null; });
     return persistentSessionPromise;
   }
