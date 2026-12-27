@@ -17,13 +17,13 @@ test("menu places Settings after Login / Account", () => {
 
 test("Settings opens the map button editor as its first setting", () => {
   const settings = read("settings.html");
-  const buttonsIndex = settings.indexOf("Buttons");
-  const editorLinkIndex = settings.indexOf("index.html?mapUiEdit=1");
+  const mapIndex = settings.indexOf("Map");
+  const editorLinkIndex = settings.indexOf("index.html?mapUiEdit=1&amp;mapUiMode=map");
 
   assert.match(settings, /<title>Settings<\/title>/i);
-  assert.ok(buttonsIndex >= 0, "Buttons setting exists");
-  assert.ok(editorLinkIndex > buttonsIndex - 500 && editorLinkIndex < buttonsIndex + 500,
-    "Buttons row links to the map with edit mode enabled");
+  assert.ok(mapIndex >= 0, "Map setting exists");
+  assert.ok(editorLinkIndex > mapIndex - 500 && editorLinkIndex < mapIndex + 500,
+    "Map row links to the map editor");
   assert.match(settings, /href="menu.html"/, "Settings has a route back to the menu");
 });
 
