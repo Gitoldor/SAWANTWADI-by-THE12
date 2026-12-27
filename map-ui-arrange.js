@@ -13,7 +13,7 @@
   const MODE_SELECTOR = (settingsMode === 'drive' ? [
     '#sho1re1-drive-ui #sho1re1-map-skin-button',
     '#sho1re1-garage-button', '#sho1re1-exit-vehicle', '#sho1re1-uturn',
-    '#sho1re1-speed-gears', '#sho1re1-joy-base', '#sho-mp-launch'
+    '#sho1re1-speed-gears > button', '#sho1re1-joy-base', '#sho-mp-launch'
   ] : [
     '#savedFilterBtn', '#toggleBtn', '.sho1re1-ai-button', '.s1trigger',
     '#sho1re1-explore-left-button', '#sho1re1-explore-right-button',
@@ -24,7 +24,7 @@
     '#sho1re1-explore-left-button', '#sho1re1-explore-right-button',
     '#sho1re1-drive-button', '#sho1re1-drive-ui #sho1re1-map-skin-button',
     '#sho1re1-garage-button', '#sho1re1-exit-vehicle', '#sho1re1-uturn',
-    '#sho1re1-speed-gears', '#sho1re1-joy-base', '#sho-mp-launch'
+    '#sho1re1-speed-gears > button', '#sho1re1-joy-base', '#sho-mp-launch'
   ].join(',');
   let editMode = false;
   let drag = null;
