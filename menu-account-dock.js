@@ -105,6 +105,14 @@
     chevron.appendChild(path);
     accountLink.appendChild(chevron);
 
+    // Give this dock button its own subtle tap haptic. Exclude it from the
+    // page-wide feedback handler so one tap never produces a double vibration.
+    accountLink.setAttribute("data-no-tactile-feedback", "");
+    accountLink.addEventListener("pointerdown", event => {
+      if (event.pointerType === "touch" && navigator.vibrate) {
+        try { navigator.vibrate(8); } catch (_) {}
+      }
+    }, { passive:true });
     accountLink.dataset.accountDockReady = "1";
     accountLink.setAttribute("aria-label", "Sign in with Google");
     const dock = document.createElement("div");
