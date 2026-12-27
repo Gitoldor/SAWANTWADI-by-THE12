@@ -276,11 +276,11 @@
     loadingBatch = false;
     if (batchObserver) batchObserver.disconnect();
     if (!email) {
-      account.textContent = "No saved Google account";
+      if (account) account.textContent = "No saved Google account";
       state("Sign in first", "Sign in to Sho1re1 with Google, then reopen Studio.");
       return;
     }
-    account.textContent = email;
+    if (account) account.textContent = email;
     showSkeletons();
     try {
       const response = await fetch(API + "/posts-by-email?email=" + encodeURIComponent(email), {
