@@ -23,9 +23,32 @@
   let registeredSessionToken = "";
   const listeners = new Set();
 
+  const PROFILE_COOKIE = "sho1re1_profile_backup";
+  const SESSION_COOKIE = "sho1re1_session_backup";
+  function readCookie(name) {
+    try {
+      const prefix = name + "=";
+      const part = document.cookie.split(";").map(v => v.trim()).find(v => v.indexOf(prefix) === 0);
+      return part ? decodeURIComponent(part.slice(prefix.length)) : "";
+    } catch (_) { return ""; }
+  }
+  function writeCookie(name, value, maxAge) {
+    try {
+      document.cookie = name + "=" + encodeURIComponent(value) +
+        "; Max-Age=" + Math.max(0, Number(maxAge) || 0) +
+        "; Path=/; SameSite=Lax" + (location.protocol === "https:" ? "; Secure" : "");
+    } catch (_) {}
+  }
+  function clearCookie(name) { writeCookie(name, "", 0); }
   function readUser() {
     try {
-      const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      let value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      if (!value || !value.sub) {
+        value = JSON.parse(readCookie(PROFILE_COOKIE) || "null");
+        if (value && value.sub) {
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(value)); } catch (_) {}
+        }
+      }
       return value && value.sub ? value : null;
     } catch (_) { return null; }
   }
@@ -45,9 +68,16 @@
   }
   function readAppSession() {
     try {
-      const saved = JSON.parse(localStorage.getItem(APP_SESSION_KEY) || "null");
+      let saved = JSON.parse(localStorage.getItem(APP_SESSION_KEY) || "null");
+      if (!saved || typeof saved.token !== "string") {
+        saved = JSON.parse(readCookie(SESSION_COOKIE) || "null");
+        if (saved && saved.token) {
+          try { localStorage.setItem(APP_SESSION_KEY, JSON.stringify(saved)); } catch (_) {}
+        }
+      }
       if (!saved || typeof saved.token !== "string" || Number(saved.exp) * 1000 <= Date.now()) {
         localStorage.removeItem(APP_SESSION_KEY);
+        clearCookie(SESSION_COOKIE);
         return "";
       }
       return saved.token;
@@ -76,7 +106,9 @@
   function saveAppSession(token, exp) {
     try {
       if (!token || Number(exp) * 1000 <= Date.now()) return;
-      localStorage.setItem(APP_SESSION_KEY, JSON.stringify({ token, exp: Number(exp) }));
+      const saved = JSON.stringify({ token, exp: Number(exp) });
+      try { localStorage.setItem(APP_SESSION_KEY, saved); } catch (_) {}
+      writeCookie(SESSION_COOKIE, saved, Number(exp) - Math.floor(Date.now() / 1000));
     } catch (_) {}
   }
 
@@ -271,8 +303,14 @@
   function saveUser(next) {
     user = next;
     try {
-      if (user) localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
-      else localStorage.removeItem(STORAGE_KEY);
+      if (user) {
+        const saved = JSON.stringify(user);
+        try { localStorage.setItem(STORAGE_KEY, saved); } catch (_) {}
+        writeCookie(PROFILE_COOKIE, saved, 30 * 24 * 60 * 60);
+      } else {
+        try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+        clearCookie(PROFILE_COOKIE);
+      }
     } catch (error) { console.warn("Could not save Sho1re1 profile locally.", error); }
     notify();
   }
@@ -486,6 +524,8 @@
       sessionStorage.removeItem(CREDENTIAL_STORAGE_KEY);
       localStorage.removeItem(APP_SESSION_KEY);
       localStorage.removeItem("sho1re1_app_session_v1");
+      clearCookie(SESSION_COOKIE);
+      clearCookie(PROFILE_COOKIE);
       clearSessionCheck();
     } catch (_) {}
     clearGuestSession();
