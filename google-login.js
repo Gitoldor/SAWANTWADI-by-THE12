@@ -7,6 +7,7 @@
   const STORAGE_KEY = "sho1re1_google_profile_v1";
   const CREDENTIAL_STORAGE_KEY = "sho1re1_google_credential_session_v1";
   const APP_SESSION_KEY = "sho1re1_persistent_session_v1";
+  const APP_SESSION_CHECK_KEY = "sho1re1_session_checked_this_open_v1";
   const APP_SESSION_API = "https://sawantwadi-read-api.onrender.com/auth-session";
   const GUEST_SESSION_API = "https://sawantwadi-read-api.onrender.com/guest-session";
   const GUEST_SESSION_KEY = "sho1re1_guest_session_v1";
@@ -51,6 +52,26 @@
       }
       return saved.token;
     } catch (_) { return ""; }
+  }
+  function readSessionCheck(token) {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(APP_SESSION_CHECK_KEY) || "null");
+      return !!(saved && token && saved.token === token && user &&
+        saved.sub === user.sub);
+    } catch (_) { return false; }
+  }
+  function saveSessionCheck(token) {
+    try {
+      if (token && user && user.sub) {
+        sessionStorage.setItem(APP_SESSION_CHECK_KEY, JSON.stringify({
+          token,
+          sub: user.sub
+        }));
+      }
+    } catch (_) {}
+  }
+  function clearSessionCheck() {
+    try { sessionStorage.removeItem(APP_SESSION_CHECK_KEY); } catch (_) {}
   }
   function saveAppSession(token, exp) {
     try {
@@ -159,6 +180,7 @@
         throw new Error("The signed-in account changed.");
       }
       saveAppSession(result.sessionToken, result.expiresAt);
+      saveSessionCheck(result.sessionToken);
       const currentGuest = readGuestSession();
       if (guest && currentGuest && currentGuest.token === guest.token) {
         clearGuestSession();
@@ -197,6 +219,7 @@
       const latest = readUser();
       if (!latest || latest.sub !== claims.sub) throw new Error("The signed-in account changed.");
       saveAppSession(result.sessionToken, result.expiresAt);
+      saveSessionCheck(result.sessionToken);
       registeredSessionToken = result.sessionToken;
       const currentGuest = readGuestSession();
       if (guest && currentGuest && currentGuest.token === guest.token) {
@@ -215,6 +238,7 @@
     if (persistentSessionPromise) return persistentSessionPromise;
     const saved = readAppSession();
     if (saved && !user) return Promise.resolve(saved);
+    if (saved && user && readSessionCheck(saved)) return Promise.resolve(saved);
     const recover = () => getFreshGoogleCredential().then(token => {
       if (!token) throw new Error("Google sign-in is required to restore this session.");
       return createSessionFromCredential(token);
@@ -282,6 +306,7 @@
       registrationPromise = null;
       try {
         localStorage.removeItem(APP_SESSION_KEY);
+        clearSessionCheck();
       } catch (_) {}
     }
     const returningProfile = previous && previous.sub === data.sub && previous.displayName;
@@ -461,6 +486,7 @@
       sessionStorage.removeItem(CREDENTIAL_STORAGE_KEY);
       localStorage.removeItem(APP_SESSION_KEY);
       localStorage.removeItem("sho1re1_app_session_v1");
+      clearSessionCheck();
     } catch (_) {}
     clearGuestSession();
     registeredSessionToken = "";
