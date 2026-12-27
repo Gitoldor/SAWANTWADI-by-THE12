@@ -220,7 +220,8 @@
   function hasMaxAccess(){
     const a=window.Sho1re1Pro;
     const plan=String(a&&a.getPlanId?a.getPlanId()||'':'').trim().toUpperCase();
-    return !!(a&&a.getCached()===true&&plan.includes('MAX'));
+    const feature=!!(a&&typeof a.hasFeature==='function'&&a.hasFeature('max_drive'));
+    return !!(a&&a.getCached()===true&&(plan.includes('MAX')||feature));
   }
   function setStatus(v){
     if(status)status.textContent=String(v||'');
