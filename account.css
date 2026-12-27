@@ -96,3 +96,28 @@ body.sho-account-page{background:#f1f2f4;color:#09090b;font-family:Inter,-apple-
 
 /* Keep the exit control in the profile flow, directly above the Account heading. */
 .account-strip .account-exit{position:static;align-self:flex-start;flex:none;margin:0}
+
+/* Full-page account surface: remove the grey gutters above and below. */
+html,body{width:100%;min-height:100%;margin:0;background:#fff}
+body.sho-account-page{min-height:100svh;background:#fff}
+.account-shell{
+  width:100%;
+  max-width:none;
+  min-height:100svh;
+  margin:0;
+  padding:calc(env(safe-area-inset-top) + 24px) max(22px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 28px) max(22px,env(safe-area-inset-left));
+  background:#fff;
+  box-shadow:none;
+}
+.account-content{width:100%;max-width:480px;margin:0 auto;padding-top:38px}
+@media(max-width:420px){
+  .account-shell{
+    width:100%;
+    min-height:100svh;
+    margin:0;
+    padding:calc(env(safe-area-inset-top) + 22px) 20px calc(env(safe-area-inset-bottom) + 26px);
+    box-shadow:none;
+  }
+  .account-content{padding-top:38px}
+  .account-exit{top:18px;left:20px}
+}
