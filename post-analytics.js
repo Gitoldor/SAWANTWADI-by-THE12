@@ -76,9 +76,9 @@
     });
   }
   function findPostId(button){
-    const card=button.closest("[data-analytics-id],[data-post-id],[data-id]");
+    const card=button.closest("[data-analytics-post-id],[data-analytics-id],[data-post-id],[data-id]");
     if(!card)return "";
-    return String(card.dataset.analyticsId||card.dataset.postId||card.dataset.id||"").trim();
+    return String(button.dataset.analyticsPostId||card.dataset.analyticsPostId||card.dataset.analyticsId||card.dataset.postId||card.dataset.id||"").trim();
   }
   function scanLikeButtons(node){
     if(!node||node.nodeType!==1)return;
