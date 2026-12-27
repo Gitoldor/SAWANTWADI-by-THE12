@@ -158,3 +158,8 @@ body.sho-account-page{min-height:100svh;background:#fff}
 /* Soft red treatment for the separate Log out action. */
 .account-signout-button{background:#fbe9e9;color:#b4232f}
 .account-signout-button:active{background:#f5dada}
+
+/* Keep Log out anchored at the bottom of the full account page. */
+.account-content{flex:1 0 auto;min-height:calc(100svh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 8px)}
+.account-signout-button{margin-top:auto!important;flex:none;background:#fbe9e9!important;color:#b4232f!important}
+.account-signout-button:active{background:#f5dada!important}
