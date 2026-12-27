@@ -93,6 +93,18 @@ test("Drive editor awaits its async plan-check callback before launching Drive",
   assert.match(editor, /await launchFullDriveMode\(pro\)/);
 });
 
+test("Drive remapping includes every main control and each speed button separately", () => {
+  const editor = read("map-ui-arrange.js");
+  for (const selector of [
+    "#sho1re1-map-skin-button", "#sho1re1-garage-button",
+    "#sho1re1-exit-vehicle", "#sho1re1-uturn",
+    "#sho1re1-speed-gears > button", "#sho1re1-joy-base",
+    "#sho-mp-launch"
+  ]) assert.ok(editor.includes(selector), selector + " is included in Drive remapping");
+  assert.ok(editor.includes("!el.closest('#sho1re1-garage-panel,#sho1re1-speed-popup"),
+    "buttons inside open garage/speed dialogs stay with their dialog");
+});
+
 test("map button arranger is valid classic JavaScript", () => {
   const editor = read("map-ui-arrange.js");
   assert.doesNotThrow(() => new Script(editor, { filename: "map-ui-arrange.js" }));
