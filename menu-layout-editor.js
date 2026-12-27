@@ -7,10 +7,10 @@
   const href=a=>a.getAttribute('href')||'';
   const title=a=>(a.querySelector('.item-title')?.textContent||a.getAttribute('aria-label')||href(a)||'Menu item').trim();
   let layout={order:{},hidden:[]}, groups=[];
-  const stableKey=(parent,items)=>{
+  const stableKey=(parent,index)=>{
     if(parent.id)return 'id:'+parent.id;
     const cls=String(parent.className||'').trim().replace(/\s+/g,'.');
-    return 'group:'+cls+':'+(href(items[0])||title(items[0]));
+    return 'group:'+cls+':'+index;
   };
   function collect(){
     groups=[];
