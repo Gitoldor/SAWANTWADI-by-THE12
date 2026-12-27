@@ -204,6 +204,18 @@
     }
   }
 
+  // Explicit entry point for Settings → Drive button arrangement.
+  // It waits for the lazy-loaded Drive module instead of assuming the
+  // background membership check has already finished loading it.
+  window.Sho1re1EnsureDriveLoaded = async function () {
+    const access = window.Sho1re1Pro;
+    if (!access) throw new Error('Membership checker is not ready.');
+    if (!isMax()) await access.refresh();
+    if (!isMax()) throw new Error('MAX access is required for Drive mode.');
+    await sync();
+    return await waitForDriveModule();
+  };
+
   const access = window.Sho1re1Pro;
   if (!access) return;
   access.onChange(sync);
