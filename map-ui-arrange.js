@@ -146,6 +146,18 @@
   function setEditMode(value) {
     editMode = !!value;
     document.body.classList.toggle('the12-map-ui-edit', editMode);
+    if (settingsMode === 'drive') {
+      const driveUI = document.getElementById('sho1re1-drive-ui') ||
+        (window.Sho1re1Drive && window.Sho1re1Drive.getUI && window.Sho1re1Drive.getUI());
+      if (driveUI) {
+        driveUI.hidden = !editMode;
+        if (editMode) {
+          driveUI.style.removeProperty('display');
+          driveUI.style.removeProperty('visibility');
+          driveUI.style.setProperty('z-index', '1000008', 'important');
+        }
+      }
+    }
     if (editMode) {
       registerTargets();
       document.body.classList.add('the12-map-ui-arranged');
