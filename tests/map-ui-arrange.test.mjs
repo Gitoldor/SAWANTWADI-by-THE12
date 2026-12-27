@@ -60,7 +60,7 @@ test("map button editing starts from the settings URL flag, not triple-clicks", 
     "late-created map controls remain available to the editor");
   assert.match(editor, /sho-map-recenter-control/,
     "the recenter control remains excluded");
-  assert.match(index, /map-ui-arrange\.js\?v=20261221settingsbuttons1/);
+  assert.match(index, /map-ui-arrange\.js\?v=20261227mapdrivepro1/);
 });
 
 test("dragging stages positions and only Save commits them", () => {
