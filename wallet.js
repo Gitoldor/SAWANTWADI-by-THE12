@@ -66,7 +66,7 @@ function closeRequest(){requestModal.hidden=true}
 $("coin-request-open").addEventListener("click",openRequest);
 $("coin-request-close").addEventListener("click",closeRequest);
 requestModal.addEventListener("click",e=>{if(e.target===requestModal)closeRequest()});
-function encodeRequest(payload){const bytes=new TextEncoder().encode(JSON.stringify(payload));let binary="";bytes.forEach(b=>binary+=String.fromCharCode(b));return btoa(binary).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"")}
+function encodeRequest(payload){const bytes=new TextEncoder().encode(JSON.stringify(payload));let binary="";bytes.forEach(b=>binary+=String.fromCharCode(b));return btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
 function decodeRequest(value){const b64=value.replace(/-/g,"+").replace(/_/g,"/");const binary=atob(b64+"=".repeat((4-b64.length%4)%4));const bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));return JSON.parse(new TextDecoder().decode(bytes))}
 $("coin-request-create").addEventListener("click",()=>{
  const u=user(),amount=Number(requestAmount.value);
@@ -85,7 +85,7 @@ function processDotsRequest(){
  if(requestLinkHandled)return;
  const params=new URLSearchParams(location.search),raw=params.get("dotsRequest");if(!raw)return;
  let payload;try{payload=decodeRequest(raw)}catch(_){requestLinkHandled=true;say("This Dots request link is invalid.");return}
- if(!payload||payload.v!==1||typeof payload.email!=="string"||!Number.isSafeInteger(payload.amount)||payload.amount<1||payload.amount>1000000||!/^[^\\s@]+@gmail\\.com$/i.test(payload.email)){requestLinkHandled=true;say("This Dots request link is invalid.");return}
+ if(!payload||payload.v!==1||typeof payload.email!=="string"||!Number.isSafeInteger(payload.amount)||payload.amount<1||payload.amount>1000000||!/^[^\s@]+@gmail\.com$/i.test(payload.email)){requestLinkHandled=true;say("This Dots request link is invalid.");return}
  const u=user();if(!u||!u.email)return;
  requestLinkHandled=true;openShare();shareAmount.value=String(payload.amount);shareEmail.value=payload.email.trim().toLowerCase();updateShareEstimate();requestAutoConfirm=true;
  setTimeout(()=>shareFind.click(),80);
