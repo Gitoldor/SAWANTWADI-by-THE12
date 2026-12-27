@@ -87,7 +87,7 @@
   function buildEditor(){
     const style=document.createElement('style');
     style.textContent=`
-      html.menu-layout-editing .menu-account-dock{display:none!important} body.menu-layout-editing{padding-top:66px!important;padding-bottom:24px!important}
+      html.menu-layout-editing .menu-account-dock,html.menu-layout-editing a.list-item[href='account.html']{display:none!important} body.menu-layout-editing{padding-top:66px!important;padding-bottom:24px!important}
       #menu-edit-toolbar{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:2147483647;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:rgba(255,255,255,.97);border-bottom:1px solid rgba(0,0,0,.07);backdrop-filter:blur(12px)}
       #menu-edit-toolbar strong{font-size:15px;letter-spacing:-.3px}
       #menu-edit-toolbar small{display:block;color:#888;font-size:11px;margin-top:2px}
