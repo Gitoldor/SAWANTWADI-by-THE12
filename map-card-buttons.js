@@ -62,14 +62,17 @@
   async function writeLayout(value) {
     try {
       const db = await openSettingsDB();
-      await new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE_NAME, 'readwrite');
-        tx.objectStore(STORE_NAME).put(value, DB_KEY);
-        tx.oncomplete = resolve;
-        tx.onerror = () => reject(tx.error || new Error('Device storage could not save the layout.'));
-        tx.onabort = () => reject(tx.error || new Error('Device storage cancelled the save.'));
-      });
-      db.close();
+      try {
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_NAME, 'readwrite');
+          tx.objectStore(STORE_NAME).put(value, DB_KEY);
+          tx.oncomplete = resolve;
+          tx.onerror = () => reject(tx.error || new Error('Device storage could not save the layout.'));
+          tx.onabort = () => reject(tx.error || new Error('Device storage cancelled the save.'));
+        });
+      } finally {
+        db.close();
+      }
       return;
     } catch (indexedError) {
       try {
