@@ -11,6 +11,7 @@
   const GUEST_SESSION_API = "https://sawantwadi-read-api.onrender.com/guest-session";
   const GUEST_SESSION_KEY = "sho1re1_guest_session_v1";
   const GUEST_SESSION_BACKUP_KEY = "sho1re1_guest_session_backup_v1";
+  const PROFILE_COOKIE_KEY = "sho1re1_profile_backup";
   let user = readUser();
   let credential = readSessionCredential();
   let ready = false;
@@ -22,7 +23,6 @@
   let registeredSessionToken = "";
   const listeners = new Set();
 
-  const PROFILE_COOKIE_KEY = "sho1re1_profile_backup";
   function readProfileCookie() {
     try {
       const part = document.cookie.split("; ").find(item => item.startsWith(PROFILE_COOKIE_KEY + "="));
