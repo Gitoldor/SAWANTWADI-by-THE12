@@ -138,3 +138,18 @@ body.sho-account-page{min-height:100svh;background:#fff}
   .account-shell{padding-top:calc(env(safe-area-inset-top) + 8px)}
   .account-content{padding-top:0}
 }
+
+
+/* Exit navigates back; the separate wide Log out button signs out. */
+.account-content{display:flex;flex-direction:column;align-items:stretch}
+.account-strip{width:100%}
+.account-signout-button{
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  width:100%;min-height:50px;margin:0;padding:0 16px;
+  border:0;border-radius:14px;background:#111;color:#fff;
+  font:650 14px Inter,-apple-system,BlinkMacSystemFont,sans-serif;
+  cursor:pointer;transition:transform .18s,background .18s;
+}
+.account-signout-button svg{width:18px;height:18px}
+.account-signout-button:active{transform:scale(.98);background:#30302d}
+.account-signout-button:disabled{opacity:.55;cursor:default}
