@@ -65,6 +65,20 @@
     cachedExpiresAt = cached && expiresAt ? Date.parse(expiresAt) || 0 : 0;
     cachedIdentity = identity || null;
     checkedAt = Date.now();
+    try {
+      const user = getUser(authContext());
+      if (user && user.email) {
+        root.localStorage.setItem("sho1re1_verified_membership_v1", JSON.stringify({
+          email: String(user.email).trim().toLowerCase(),
+          planId: cachedPlanId,
+          active: cached === true,
+          expiresAt: expiresAt || null,
+          checkedAt: checkedAt
+        }));
+      } else {
+        root.localStorage.removeItem("sho1re1_verified_membership_v1");
+      }
+    } catch (_) {}
     scheduleExpiryCheck();
     listeners.forEach(function (fn) { try { fn(cached); } catch (_) {} });
     try { root.dispatchEvent(new CustomEvent("sho1re1:prochange", { detail: { active: cached } })); } catch (_) {}
