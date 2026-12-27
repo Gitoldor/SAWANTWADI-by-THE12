@@ -10,7 +10,7 @@
   const searchParams = new URLSearchParams(window.location.search);
   const settingsButtonEditor = searchParams.get('mapUiEdit') === '1';
   const settingsMode = searchParams.get('mapUiMode') === 'drive' ? 'drive' : 'map';
-  const SELECTOR = (settingsMode === 'drive' ? [
+  const MODE_SELECTOR = (settingsMode === 'drive' ? [
     '#sho1re1-drive-ui #sho1re1-map-skin-button',
     '#sho1re1-garage-button', '#sho1re1-exit-vehicle', '#sho1re1-uturn',
     '#sho1re1-speed-gears', '#sho1re1-joy-base', '#sho-mp-launch'
@@ -19,6 +19,13 @@
     '#sho1re1-explore-left-button', '#sho1re1-explore-right-button',
     '#sho1re1-drive-button'
   ]).join(',');
+  const ALL_SELECTOR = [
+    '#savedFilterBtn', '#toggleBtn', '.sho1re1-ai-button', '.s1trigger',
+    '#sho1re1-explore-left-button', '#sho1re1-explore-right-button',
+    '#sho1re1-drive-button', '#sho1re1-drive-ui #sho1re1-map-skin-button',
+    '#sho1re1-garage-button', '#sho1re1-exit-vehicle', '#sho1re1-uturn',
+    '#sho1re1-speed-gears', '#sho1re1-joy-base', '#sho-mp-launch'
+  ].join(',');
   let editMode = false;
   let drag = null;
   let suppressClickUntil = 0;
@@ -97,7 +104,7 @@
   }
 
   function allTargets() {
-    return Array.from(document.querySelectorAll(SELECTOR))
+    return Array.from(document.querySelectorAll(editMode ? MODE_SELECTOR : ALL_SELECTOR))
       .filter(el => el instanceof HTMLElement && el.isConnected && el.getClientRects().length > 0 &&
         !el.closest('#sho1re1-garage-panel,#sho1re1-speed-popup,.explore-nav,.explore-dock'));
   }
