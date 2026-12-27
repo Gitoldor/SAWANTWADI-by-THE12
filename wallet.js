@@ -57,9 +57,39 @@ finally{verifyingWeekly=false;}
 }
 
 const shareModal=$("coin-share-modal"),shareAmount=$("coin-share-amount"),shareEmail=$("coin-share-email"),shareFind=$("coin-share-find"),shareMatch=$("coin-share-match"),shareSelect=$("coin-share-select"),shareConfirm=$("coin-share-confirm"),shareYes=$("coin-share-yes"),sharePay=$("coin-share-pay"),shareMessage=$("coin-share-message");
+const requestModal=$("coin-request-modal"),requestAmount=$("coin-request-amount"),requestResult=$("coin-request-result"),requestMessage=$("coin-request-message");let requestAutoConfirm=false,requestLinkHandled=false;
 let shareRecipient="",shareTransferId="";
 function resetShare(){shareAmount.value="";shareEmail.value="";updateShareEstimate();shareYes.value="";shareRecipient="";shareTransferId="";shareMatch.hidden=true;shareConfirm.hidden=true;shareMessage.textContent="";sharePay.disabled=true;sharePay.textContent="Confirm transfer";shareFind.disabled=false;$("coin-share-step-find").hidden=false}
 function openShare(){resetShare();shareModal.hidden=false;setTimeout(()=>shareAmount.focus(),30)}
+function openRequest(){requestAmount.value="";requestResult.hidden=true;$("coin-request-form").hidden=false;requestMessage.textContent="";requestModal.hidden=false;setTimeout(()=>requestAmount.focus(),30)}
+function closeRequest(){requestModal.hidden=true}
+$("coin-request-open").addEventListener("click",openRequest);
+$("coin-request-close").addEventListener("click",closeRequest);
+requestModal.addEventListener("click",e=>{if(e.target===requestModal)closeRequest()});
+function encodeRequest(payload){const bytes=new TextEncoder().encode(JSON.stringify(payload));let binary="";bytes.forEach(b=>binary+=String.fromCharCode(b));return btoa(binary).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"")}
+function decodeRequest(value){const b64=value.replace(/-/g,"+").replace(/_/g,"/");const binary=atob(b64+"=".repeat((4-b64.length%4)%4));const bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));return JSON.parse(new TextDecoder().decode(bytes))}
+$("coin-request-create").addEventListener("click",()=>{
+ const u=user(),amount=Number(requestAmount.value);
+ if(!u||!u.email){requestMessage.textContent="Sign in before creating a request.";return}
+ if(!Number.isSafeInteger(amount)||amount<1||amount>1000000){requestMessage.textContent="Enter an amount from 1 to 1,000,000 Dots.";return}
+ const payload={v:1,email:String(u.email).trim().toLowerCase(),amount};
+ const url=new URL(location.href);url.searchParams.set("dotsRequest",encodeRequest(payload));
+ $("coin-request-link").textContent=url.toString();requestResult.hidden=false;$("coin-request-form").hidden=true;requestMessage.textContent="Link created on this device. No request record was saved.";
+});
+$("coin-request-copy").addEventListener("click",async()=>{
+ const value=$("coin-request-link").textContent;
+ try{await navigator.clipboard.writeText(value);requestMessage.textContent="Request link copied."}
+ catch(_){requestMessage.textContent="Copy isn't available here. Press and hold the link to copy it."}
+});
+function processDotsRequest(){
+ if(requestLinkHandled)return;
+ const params=new URLSearchParams(location.search),raw=params.get("dotsRequest");if(!raw)return;
+ let payload;try{payload=decodeRequest(raw)}catch(_){requestLinkHandled=true;say("This Dots request link is invalid.");return}
+ if(!payload||payload.v!==1||typeof payload.email!=="string"||!Number.isSafeInteger(payload.amount)||payload.amount<1||payload.amount>1000000||!/^[^\\s@]+@gmail\\.com$/i.test(payload.email)){requestLinkHandled=true;say("This Dots request link is invalid.");return}
+ const u=user();if(!u||!u.email)return;
+ requestLinkHandled=true;openShare();shareAmount.value=String(payload.amount);shareEmail.value=payload.email.trim().toLowerCase();updateShareEstimate();requestAutoConfirm=true;
+ setTimeout(()=>shareFind.click(),80);
+}
 function closeShare(){shareModal.hidden=true;resetShare()}
 $("coin-share-open").addEventListener("click",openShare);$("coin-share-close").addEventListener("click",closeShare);
 shareModal.addEventListener("click",e=>{if(e.target===shareModal)closeShare()});
@@ -73,7 +103,7 @@ shareFind.addEventListener("click",async()=>{
  if(!r.ok||!d.success)throw new Error(d.error||"Could not check this account.");
  if(!d.found)throw new Error("This Gmail is not registered in Sawantwadi.");
  if(String(d.email).toLowerCase()===String(u.email).toLowerCase())throw new Error("You can't send Dots to your own account.");
- shareRecipient=d.email;shareSelect.textContent=d.email;shareMatch.hidden=false;shareMessage.textContent="Tap the account to continue.";
+ shareRecipient=d.email;shareSelect.textContent=d.email;shareMatch.hidden=false;shareMessage.textContent=requestAutoConfirm?"Request loaded. Review the recipient and total, then pay.":"Tap the account to continue.";if(requestAutoConfirm){requestAutoConfirm=false;shareSelect.click();}
  }catch(e){shareMessage.textContent=e.message||"Account lookup failed."}finally{shareFind.disabled=false}
 });
 function shareCost(amount){const tax=amount>100?Math.ceil(amount*0.03):0;return{tax,total:amount+tax}}
@@ -115,4 +145,4 @@ try{if(!shareTransferId)shareTransferId=crypto.randomUUID();const sessionToken=a
 });
 
 document.querySelectorAll("[data-pack]").forEach(b=>b.addEventListener("click",()=>{if(!b.disabled)startTopup(b.dataset.pack)}));
-document.querySelectorAll("[data-weekly-pack]").forEach(b=>b.addEventListener("click",()=>{if(!b.disabled)startMonthlyPackage(b.dataset.weeklyPack)}));window.addEventListener("sho1re1:authchange",()=>{renderAccount();load();loadMonthlyPackages();});window.addEventListener("sho1re1:credential",()=>{renderAccount();load();loadMonthlyPackages();});window.addEventListener("pageshow",()=>{load();loadMonthlyPackages();verifyPending();verifyWeeklyPending()});window.addEventListener("focus",()=>{verifyPending();verifyWeeklyPending()});document.addEventListener("visibilitychange",()=>{if(!document.hidden){verifyPending();verifyWeeklyPending()}});setInterval(()=>{if(!document.hidden){verifyPending();verifyWeeklyPending()}},6000);if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{load();loadMonthlyPackages();verifyPending();verifyWeeklyPending()},{once:true});else{load();loadMonthlyPackages();verifyPending();verifyWeeklyPending()}})();
+document.querySelectorAll("[data-weekly-pack]").forEach(b=>b.addEventListener("click",()=>{if(!b.disabled)startMonthlyPackage(b.dataset.weeklyPack)}));window.addEventListener("sho1re1:authchange",()=>{renderAccount();load();loadMonthlyPackages();});processDotsRequest();window.addEventListener("sho1re1:credential",()=>{renderAccount();load();loadMonthlyPackages();});window.addEventListener("pageshow",()=>{load();loadMonthlyPackages();verifyPending();verifyWeeklyPending();processDotsRequest()});window.addEventListener("focus",()=>{verifyPending();verifyWeeklyPending()});document.addEventListener("visibilitychange",()=>{if(!document.hidden){verifyPending();verifyWeeklyPending()}});setInterval(()=>{if(!document.hidden){verifyPending();verifyWeeklyPending()}},6000);if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{load();loadMonthlyPackages();verifyPending();verifyWeeklyPending()},{once:true});else{load();loadMonthlyPackages();verifyPending();verifyWeeklyPending()}})();
