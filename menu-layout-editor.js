@@ -107,7 +107,7 @@
       #menu-edit-toolbar small{display:block;color:#888;font-size:11px;margin-top:2px}
       #menu-edit-toolbar button{border:0;border-radius:13px;padding:10px 16px;font:700 13px Manrope,sans-serif;background:#111;color:#fff}
       #menu-edit-toolbar button.back{background:#f1f1f1;color:#111}
-      .menu-edit-row{position:relative!important;touch-action:pan-y;user-select:none;-webkit-user-select:none;padding-right:54px!important}
+      .menu-edit-row{position:relative!important;touch-action:none!important;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;padding-right:54px!important}
       .menu-edit-row.menu-dragging{z-index:20!important;opacity:.55!important;background:#ededed!important;transform:scale(.985)!important}
       .menu-edit-row.menu-hidden-item{opacity:.38!important}
       .menu-edit-visibility{position:absolute;right:7px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;border-radius:12px;background:#f1f1f1;color:#111;font-size:17px;display:grid;place-items:center;z-index:3}
@@ -155,6 +155,7 @@
         item.addEventListener('pointerdown',event=>{
           if(event.target.closest('.menu-edit-visibility'))return;
           if(event.pointerType==='mouse'&&event.button!==0)return;
+          event.preventDefault();
           pointerId=event.pointerId;lastY=event.clientY;item._pressY=event.clientY;dragging=false;
           clearHold();
           holdTimer=setTimeout(()=>{
@@ -185,7 +186,7 @@
           if(dragging){item.classList.remove('menu-dragging');syncOrder(group);suppressClick=true;setTimeout(()=>{suppressClick=false},350)}
           pointerId=null;dragging=false;
         });
-        item.addEventListener('pointercancel',()=>{clearHold();item.classList.remove('menu-dragging');pointerId=null;dragging=false});
+        item.addEventListener('pointercancel',()=>{clearHold();if(dragging){item.classList.remove('menu-dragging');syncOrder(group)}pointerId=null;dragging=false});
         item.addEventListener('click',event=>{
           if(suppressClick||dragging||item.classList.contains('menu-dragging')){event.preventDefault();event.stopPropagation()}
         },true);
