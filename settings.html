@@ -120,6 +120,12 @@
         <span class="setting-access" id="mapButtonAccess">PRO</span>
         <span class="setting-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></span>
       </a>
+      <a class="setting-item" id="cardButtonSettings" href="index.html?mapUiEdit=1&amp;mapUiMode=cards">
+        <span class="setting-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 8h10M7 12h6"/></svg></span>
+        <span class="setting-copy"><span class="setting-title">Map cards carousel</span><span class="setting-description">Place card buttons in the four corners</span></span>
+        <span class="setting-access" id="cardButtonAccess">PRO</span>
+        <span class="setting-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></span>
+      </a>
       <a class="setting-item" id="driveButtonSettings" href="index.html?mapUiEdit=1&amp;mapUiMode=drive">
         <span class="setting-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 16 7 7h10l2 9"/><path d="M4 16h16v4H4zM7 11h10"/></svg></span>
         <span class="setting-copy"><span class="setting-title">Drive mode</span><span class="setting-description">Arrange the Drive controls on your screen</span></span>
@@ -169,8 +175,8 @@
   <script src="./pro-access.js?v=20261227serveronly1" defer></script>
   <script>
     (() => {
-      const links = [document.getElementById("mapButtonSettings"), document.getElementById("driveButtonSettings")];
-      const badges = [document.getElementById("mapButtonAccess"), document.getElementById("driveButtonAccess")];
+      const links = [document.getElementById("mapButtonSettings"), document.getElementById("driveButtonSettings"), document.getElementById("cardButtonSettings")];
+      const badges = [document.getElementById("mapButtonAccess"), document.getElementById("driveButtonAccess"), document.getElementById("cardButtonAccess")];
       const note = document.getElementById("buttonPlanNote");
       const toggle = document.getElementById("buttonSettingsToggle");
       const modes = document.getElementById("buttonModeOptions");
@@ -185,22 +191,22 @@
         const plan = String(pro && pro.getPlanId ? pro.getPlanId() || "" : "").toUpperCase();
         const mapAllowed = active && (plan.includes("PRO") || plan.includes("MAX"));
         const driveAllowed = active && (plan.includes("MAX") || (pro.hasFeature && pro.hasFeature("max_drive")));
-        const allowed = [mapAllowed, driveAllowed];
+        const allowed = [mapAllowed, driveAllowed, mapAllowed];
         links.forEach((link, index) => {
           if (!link) return;
           link.classList.toggle("is-locked", !allowed[index]);
           link.href = allowed[index]
-            ? (index === 0 ? "index.html?mapUiEdit=1&mapUiMode=map" : "index.html?mapUiEdit=1&mapUiMode=drive")
+            ? (index === 0 ? "index.html?mapUiEdit=1&mapUiMode=map" : index === 1 ? "index.html?mapUiEdit=1&mapUiMode=drive" : "index.html?mapUiEdit=1&mapUiMode=cards")
             : "pro.html";
-          link.setAttribute("aria-label", (index === 0 ? "Map" : "Drive mode") +
-            (allowed[index] ? ", remap buttons" : (index === 0 ? ", PRO plan required" : ", MAX plan required")));
-          if (badges[index]) badges[index].textContent = allowed[index] ? "EDIT" : (index === 0 ? "PRO" : "MAX");
+          link.setAttribute("aria-label", (index === 0 ? "Map" : index === 1 ? "Drive mode" : "Map cards carousel") +
+            (allowed[index] ? ", remap buttons" : (index === 1 ? ", MAX plan required" : ", PRO plan required")));
+          if (badges[index]) badges[index].textContent = allowed[index] ? "EDIT" : (index === 1 ? "MAX" : "PRO");
         });
         if (note) note.innerHTML = mapAllowed && driveAllowed
           ? "Drag the controls where you want them, then tap Save."
           : mapAllowed
-            ? 'Map remapping is included with PRO. Drive mode remapping requires MAX. <a href="pro.html">View plans</a>.'
-            : 'Map remapping requires PRO. Drive mode remapping requires MAX. <a href="pro.html">View plans</a>.';
+            ? 'Map and carousel button layouts are included with PRO. Drive mode remapping requires MAX. <a href="pro.html">View plans</a>.'
+            : 'Map and carousel button layouts require PRO. Drive mode remapping requires MAX. <a href="pro.html">View plans</a>.';
       }
       function start() {
         const pro = window.Sho1re1Pro;
