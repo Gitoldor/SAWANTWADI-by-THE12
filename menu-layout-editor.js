@@ -88,7 +88,7 @@
     const style=document.createElement('style');
     style.textContent=`
       html.menu-layout-editing .menu-account-dock{display:none!important} body.menu-layout-editing{padding-top:66px!important;padding-bottom:24px!important}
-      #menu-edit-toolbar{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:2147483646;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:rgba(255,255,255,.97);border-bottom:1px solid rgba(0,0,0,.07);backdrop-filter:blur(12px)}
+      #menu-edit-toolbar{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:2147483647;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:rgba(255,255,255,.97);border-bottom:1px solid rgba(0,0,0,.07);backdrop-filter:blur(12px)}
       #menu-edit-toolbar strong{font-size:15px;letter-spacing:-.3px}
       #menu-edit-toolbar small{display:block;color:#888;font-size:11px;margin-top:2px}
       #menu-edit-toolbar button{border:0;border-radius:13px;padding:10px 16px;font:700 13px Manrope,sans-serif;background:#111;color:#fff}
@@ -100,21 +100,15 @@
       .menu-edit-visibility[aria-pressed="false"]{color:#999;background:#e7e7e7}
       .menu-edit-visibility svg{width:19px;height:19px;pointer-events:none}
       .menu-edit-hint{font-size:11px;color:#888;padding:8px 16px 12px}
-      #menu-edit-savebar{position:fixed;left:0;right:0;bottom:0;z-index:2147483646;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:rgba(255,255,255,.97);border-top:1px solid rgba(0,0,0,.07);backdrop-filter:blur(12px)}
-      #menu-edit-savebar button{width:100%;height:48px;border:0;border-radius:15px;background:#111;color:#fff;font:800 14px Manrope,sans-serif}
-      #menu-edit-savebar button:disabled{opacity:.55}
     `;
     document.head.appendChild(style);
     document.body.classList.add('menu-layout-editing');
     document.documentElement.classList.add('menu-layout-editing');
     const toolbar=document.createElement('div');toolbar.id='menu-edit-toolbar';
-    toolbar.innerHTML='<div><strong>Edit menu</strong><small>Hold any item and drag it up or down</small></div><button class="back" type="button">Back</button>';
+    toolbar.innerHTML='<div><strong>Edit menu</strong><small>Hold any item and drag it up or down</small></div><div style="display:flex;align-items:center;gap:8px"><button class="back" type="button">Back</button><button class="save" type="button">Save</button></div>';
     document.body.appendChild(toolbar);
-    const savebar=document.createElement('div');savebar.id='menu-edit-savebar';
-    savebar.innerHTML='<button type="button">Save changes</button>';
-    document.body.appendChild(savebar);
-    toolbar.querySelector('button').addEventListener('click',()=>location.replace('settings.html'));
-    const saveButton=savebar.querySelector('button');
+    toolbar.querySelector('.back').addEventListener('click',()=>location.replace('settings.html'));
+    const saveButton=toolbar.querySelector('.save');
 
     function syncOrder(group){
       layout.order[group.key]=Array.from(group.parent.children).filter(el=>el.matches?.('.list-item')).map(href);
