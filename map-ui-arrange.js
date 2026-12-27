@@ -122,6 +122,16 @@
   }
 
   function registerTargets() {
+    if (settingsMode === 'drive' && editMode) {
+      const driveUI = document.getElementById('sho1re1-drive-ui') ||
+        (window.Sho1re1Drive && window.Sho1re1Drive.getUI && window.Sho1re1Drive.getUI());
+      if (driveUI) {
+        driveUI.hidden = false;
+        driveUI.style.removeProperty('display');
+        driveUI.style.removeProperty('visibility');
+        driveUI.style.setProperty('z-index', '1000008', 'important');
+      }
+    }
     // The recenter control is fixed in its original position and never arranged.
     document.querySelectorAll('#map .sho-map-recenter-control').forEach(el => {
       el.classList.remove('the12-map-ui-arrange-target');
@@ -268,7 +278,7 @@
     if (pro && typeof pro.check === 'function') {
       pro.check().then(active => {
         const plan = String(pro.getPlanId() || '').toUpperCase();
-        const allowed = active === true && (plan.includes('PRO') || plan.includes('MAX'));
+        const allowed = active === true && (settingsMode === 'drive' ? (plan.includes('MAX') || (pro.hasFeature && pro.hasFeature('max_drive'))) : (plan.includes('PRO') || plan.includes('MAX')));
         if (!allowed) {
           window.location.replace('./settings.html?locked=1');
           return;
