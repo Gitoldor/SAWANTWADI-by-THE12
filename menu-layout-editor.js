@@ -14,10 +14,13 @@
   const href=a=>a.getAttribute('href')||'';
   const title=a=>(a.querySelector('.item-title')?.textContent||a.getAttribute('aria-label')||href(a)||'Menu item').trim();
   let layout={order:{},hidden:[]}, groups=[];
-  const stableKey=(parent,index)=>{
+  const stableKey=(parent,items)=>{
     if(parent.id)return 'id:'+parent.id;
-    const cls=String(parent.className||'').trim().replace(/\s+/g,'.');
-    return 'group:'+cls+':'+index;
+    const cls=String(parent.className||'').trim().replace(/\\s+/g,'.');
+    // Multiple menu sections share .list-group. Identify each by its full set
+    // of destination links, not its current position or DOM order.
+    const links=items.map(href).filter(Boolean).sort();
+    return 'group:'+cls+':'+links.join('|');
   };
   function collect(){
     groups=[];
@@ -133,7 +136,7 @@
     const saveButton=toolbar.querySelector('.save');
 
     function syncOrder(group){
-      layout.order[group.key]=Array.from(group.parent.children).filter(el=>el.matches?.('.list-item')).map(href);
+      layout.order[group.key]=Array.from(group.parent.children).filter(el=>el.matches?.('.list-item')&&href(el)!=='account.html').map(href);
     }
     function attachGroup(group){
       group.items.forEach(item=>{
@@ -210,7 +213,15 @@
   async function start(){
     if(editing){
       // Menu content can be inserted by the feed renderer after the initial HTML.
-      for(let attempt=0;attempt<30&&!collect();attempt++)await new Promise(resolve=>setTimeout(resolve,100));
+      // Wait for both static menu sections and asynchronously rendered suggested feeds.
+      let previous=-1,stable=0;
+      for(let attempt=0;attempt<30;attempt++){
+        const count=document.querySelectorAll('.list-item').length;
+        stable=count===previous?stable+1:0;previous=count;
+        if(stable>=5&&count>0)break;
+        await new Promise(resolve=>setTimeout(resolve,100));
+      }
+      collect();
     }else collect();
     await load();
     apply();
