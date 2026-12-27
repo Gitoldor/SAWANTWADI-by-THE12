@@ -82,6 +82,17 @@
   async function read(emailValue) {
     const email = String(emailValue || "").trim().toLowerCase();
     if (!email) return [];
+    // One-time import of activity saved by the previous localStorage version.
+    try {
+      const marker = "sho1re1_dots_activity_migrated_v1:" + email;
+      if (localStorage.getItem(marker) !== "1") {
+        localStorage.setItem(marker, "1");
+        const legacy = JSON.parse(localStorage.getItem("sho1re1_dots_activity_v1:" + email) || "null");
+        if (legacy && Array.isArray(legacy.transactions) && legacy.transactions.length) {
+          await save(email, legacy.transactions);
+        }
+      }
+    } catch (_) {}
     const db = await openDB();
     const tx = db.transaction(STORE, "readonly");
     const request = tx.objectStore(STORE).index("email").getAll(IDBKeyRange.only(email));
