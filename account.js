@@ -23,6 +23,7 @@
     const name=user.displayName||user.googleName||"Member",email=user.email||"";
     root.innerHTML=`
       <section class="account-strip">
+        <button type="button" id="sho-account-signout" class="account-exit" aria-label="Exit account" title="Exit account">${icon("logout")}</button>
         <h1 class="account-section-title">Account</h1>
         <div class="account-profile-row">
           ${avatar(user)}
@@ -31,8 +32,7 @@
             <span class="account-email">${esc(email)}</span>
           </div>
         </div>
-      </section>
-      <button type="button" id="sho-account-signout" class="account-exit" aria-label="Sign out" title="Sign out">${icon("logout")}</button>`;
+      </section>`;
     busy(false);
     root.querySelector("#sho-account-signout").addEventListener("click",event=>{
       const button=event.currentTarget;if(button.disabled)return;
