@@ -306,6 +306,35 @@
     else location.href = "index.html";
   });
 
+  const studioOverlay = document.getElementById("studio-publish-overlay");
+  const openStudioForm = document.getElementById("studio-open-form");
+  const closeStudioForm = document.getElementById("studio-close-form");
+  function setStudioFormOpen(open) {
+    if (!studioOverlay) return;
+    studioOverlay.classList.toggle("is-open", open);
+    studioOverlay.setAttribute("aria-hidden", open ? "false" : "true");
+    document.body.classList.toggle("studio-form-open", open);
+    if (open) {
+      window.setTimeout(function () {
+        if (locationMap) locationMap.invalidateSize();
+        const firstField = document.getElementById("studio-title");
+        if (firstField) firstField.focus({ preventScroll: true });
+      }, 260);
+    } else if (openStudioForm) {
+      openStudioForm.focus({ preventScroll: true });
+    }
+  }
+  if (openStudioForm) openStudioForm.addEventListener("click", function () { setStudioFormOpen(true); });
+  if (closeStudioForm) closeStudioForm.addEventListener("click", function () { setStudioFormOpen(false); });
+  if (studioOverlay) studioOverlay.addEventListener("click", function (event) {
+    if (event.target === studioOverlay) setStudioFormOpen(false);
+  });
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && studioOverlay && studioOverlay.classList.contains("is-open")) {
+      setStudioFormOpen(false);
+    }
+  });
+
   const kindSelect=document.getElementById("studio-kind");
   const topicInput=document.getElementById("studio-topic");
   const hashtagsInput=document.getElementById("studio-hashtags");
