@@ -12,65 +12,20 @@
 
     const style = document.createElement("style");
     style.textContent = `
-      body { padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)) !important; }
-      .menu-account-dock {
-        position:fixed; left:0; right:0; bottom:0; z-index:2147483000;
-        padding:10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
-        background:transparent;
-        -webkit-backdrop-filter:none;
-        backdrop-filter:none;
-        border-top:0;
-        box-shadow:none;
-      }
-      .menu-account-dock .list-item {
-        display:flex; align-items:center; gap:12px;
-        width:100%; min-height:68px; margin:0; padding:9px 12px;
-        border:1px solid rgba(0,0,0,.07); border-radius:18px;
-        background:#f5f5f5 !important; background-color:#f5f5f5 !important; color:#111; opacity:1; transform:none;
-        animation:none; box-shadow:0 0 0 1px rgba(255,255,255,1), 0 3px 12px rgba(255,255,255,.95), 0 8px 22px rgba(0,0,0,.10);
-        text-decoration:none; -webkit-tap-highlight-color:transparent;
-      }
-      .menu-account-dock .feed-icon {
-        display:flex; align-items:center; justify-content:center;
-        flex:0 0 48px; width:48px; height:48px; overflow:hidden;
-        border-radius:14px; background:#f4f4f4;
-        border:1px solid rgba(0,0,0,.06);
-      }
-      .menu-account-dock .feed-icon img {
-        display:block; width:100%; height:100%; object-fit:cover;
-        border-radius:13px;
-      }
-      .menu-account-dock .account-avatar-fallback {
-        display:flex; align-items:center; justify-content:center;
-        width:100%; height:100%; font-size:19px; font-weight:800;
-        color:#111; letter-spacing:-.5px;
-      }
-      .menu-account-dock .account-copy {
-        display:flex; flex:1 1 auto; flex-direction:column;
-        justify-content:center; min-width:0; gap:4px;
-      }
-      .menu-account-dock .account-primary {
-        display:block; overflow:hidden; text-overflow:ellipsis;
-        white-space:nowrap; color:#111; font-size:13px;
-        line-height:1.2; font-weight:800; letter-spacing:-.2px;
-      }
-      .menu-account-dock .account-secondary {
-        display:block; overflow:hidden; text-overflow:ellipsis;
-        white-space:nowrap; color:#777; font-size:10.5px;
-        line-height:1.25; font-weight:600;
-      }
-      .menu-account-dock .account-chevron {
-        flex:0 0 18px; width:18px; height:18px; color:#333;
-      }
-      .menu-account-dock .list-item:active {
-        background:#ededed !important; background-color:#ededed !important; transform:scale(.99);
-      }
-      .menu-account-dock .list-item:focus-visible {
-        outline:2px solid #aaa; outline-offset:3px;
-      }
-      @media(prefers-reduced-motion:reduce) {
-        .menu-account-dock .list-item { transition:none!important; }
-      }
+      body { padding-bottom: calc(154px + env(safe-area-inset-bottom, 0px)) !important; }
+      .menu-account-dock { position:fixed !important; left:0 !important; right:0 !important; bottom:0 !important; z-index:2147483000 !important; width:100% !important; max-width:560px !important; margin:0 auto !important; padding:10px 26px calc(16px + env(safe-area-inset-bottom, 0px)) !important; background:transparent !important; border:0 !important; box-shadow:none !important; box-sizing:border-box !important; display:block !important; overflow:visible !important; }
+      .menu-account-dock .list-item { display:flex !important; align-items:center !important; gap:22px !important; width:100% !important; min-width:0 !important; height:125px !important; min-height:125px !important; margin:0 !important; padding:17px 22px !important; box-sizing:border-box !important; border:1px solid rgba(0,0,0,.08) !important; border-radius:30px !important; background:#f5f5f5 !important; color:#111 !important; opacity:1 !important; transform:none !important; animation:none !important; overflow:hidden !important; box-shadow:0 0 0 1px rgba(255,255,255,.95), 0 8px 28px rgba(0,0,0,.08) !important; text-decoration:none !important; -webkit-tap-highlight-color:transparent; }
+      .menu-account-dock .feed-icon { display:flex !important; align-items:center !important; justify-content:center !important; flex:0 0 86px !important; width:86px !important; height:86px !important; min-width:86px !important; min-height:86px !important; max-width:86px !important; max-height:86px !important; padding:0 !important; margin:0 !important; overflow:hidden !important; border-radius:24px !important; background:#e9e9e9 !important; border:0 !important; }
+      .menu-account-dock .feed-icon img { display:block !important; width:100% !important; height:100% !important; max-width:none !important; object-fit:cover !important; border-radius:24px !important; }
+      .menu-account-dock .account-avatar-fallback { display:flex; align-items:center; justify-content:center; width:100%; height:100%; font-size:30px; font-weight:800; color:#111; letter-spacing:-.5px; }
+      .menu-account-dock .account-copy { display:flex !important; flex:1 1 auto !important; flex-direction:column !important; justify-content:center !important; min-width:0 !important; gap:7px !important; }
+      .menu-account-dock .account-primary { display:block !important; overflow:hidden !important; text-overflow:ellipsis !important; white-space:nowrap !important; color:#111 !important; font-size:18px !important; line-height:1.2 !important; font-weight:800 !important; letter-spacing:-.3px !important; }
+      .menu-account-dock .account-secondary { display:block !important; overflow:hidden !important; text-overflow:ellipsis !important; white-space:nowrap !important; color:#777 !important; font-size:14px !important; line-height:1.25 !important; font-weight:600 !important; }
+      .menu-account-dock .account-chevron { flex:0 0 22px !important; width:22px !important; height:22px !important; color:#333 !important; }
+      .menu-account-dock .list-item:active { background:#ededed !important; transform:scale(.99) !important; }
+      .menu-account-dock .list-item:focus-visible { outline:2px solid #aaa; outline-offset:3px; }
+      @media(max-width:380px) { .menu-account-dock { padding-left:16px !important; padding-right:16px !important; } .menu-account-dock .list-item { gap:14px !important; padding:14px !important; } .menu-account-dock .feed-icon { flex-basis:72px !important; width:72px !important; height:72px !important; min-width:72px !important; min-height:72px !important; } .menu-account-dock .account-primary { font-size:16px !important; } .menu-account-dock .account-secondary { font-size:12px !important; } }
+      @media(prefers-reduced-motion:reduce) { .menu-account-dock .list-item { transition:none!important; } }
     `;
     document.head.appendChild(style);
 
