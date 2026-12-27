@@ -140,7 +140,7 @@
           toggle.textContent=isHidden?'✓':'◌';
         });
         item.appendChild(toggle);
-        let holdTimer=null,dragging=false,pointerId=null,lastY=0;
+        let holdTimer=null,dragging=false,pointerId=null,lastY=0,suppressClick=false;
         const clearHold=()=>{if(holdTimer){clearTimeout(holdTimer);holdTimer=null}};
         item.addEventListener('pointerdown',event=>{
           if(event.target.closest('.menu-edit-visibility'))return;
@@ -172,12 +172,12 @@
         item.addEventListener('pointerup',event=>{
           if(pointerId!==event.pointerId)return;
           clearHold();
-          if(dragging){item.classList.remove('menu-dragging');syncOrder(group)}
+          if(dragging){item.classList.remove('menu-dragging');syncOrder(group);suppressClick=true;setTimeout(()=>{suppressClick=false},350)}
           pointerId=null;dragging=false;
         });
         item.addEventListener('pointercancel',()=>{clearHold();item.classList.remove('menu-dragging');pointerId=null;dragging=false});
         item.addEventListener('click',event=>{
-          if(dragging||item.classList.contains('menu-dragging')){event.preventDefault();event.stopPropagation()}
+          if(suppressClick||dragging||item.classList.contains('menu-dragging')){event.preventDefault();event.stopPropagation()}
         },true);
       });
     }
