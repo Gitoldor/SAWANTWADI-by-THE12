@@ -409,6 +409,45 @@
     65% { transform:scale(1.13); }
     100% { transform:scale(1); }
   }
+  /* Portrait reels keep their action row below the media, outside the card image. */
+  .sho-bento-post--reel .sho-bento-post-caption-row {
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+    gap:7px;
+  }
+  .sho-bento-post--reel .sho-bento-post-actions {
+    position:relative;
+    right:auto;
+    bottom:auto;
+    align-self:flex-end;
+    margin-top:2px;
+  }
+  .bento-posts-list.is-two-column .sho-bento-post--reel .sho-bento-post-actions {
+    position:relative;
+    right:auto;
+    bottom:auto;
+    align-self:flex-end;
+  }
+
+  /* Landscape cards keep Share/Save actions over the media, in either grid mode. */
+  .sho-bento-post--long .sho-bento-post-media { position:relative; }
+  .sho-bento-post--long .sho-bento-post-actions {
+    position:absolute;
+    right:11px;
+    bottom:11px;
+    gap:8px;
+  }
+  .sho-bento-post--long .sho-bento-post-action {
+    width:36px;
+    height:36px;
+    flex-basis:36px;
+    background:rgba(18,18,18,.72);
+    color:#fff;
+    backdrop-filter:blur(8px);
+    -webkit-backdrop-filter:blur(8px);
+  }
+
   .bento-posts-list.is-two-column .sho-bento-post-actions {
     position:absolute;
     right:11px;
@@ -567,6 +606,6 @@
 <script src="./product-popup.js?v=20261227swipe2" defer></script>
 <script src="./recommendation-ranking.js?v=20261226hashrank1" defer></script>
 <script src="./recommendation-profile.js?v=20261226hashprofile1" defer></script>
-<script src="./bento-posts.js?v=20261227swipe2" defer></script>
+<script src="./bento-posts.js?v=20261227orientation1" defer></script>
 </body>
 </html>
