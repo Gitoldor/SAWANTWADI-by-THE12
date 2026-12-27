@@ -16,6 +16,7 @@
     groups=[];
     const parents=[];
     document.querySelectorAll('.list-item').forEach(a=>{
+      if(href(a)==='account.html')return; // Account card is a separate fixed dock, not a reorderable menu row.
       if(a.parentElement&&!parents.includes(a.parentElement))parents.push(a.parentElement);
     });
     parents.forEach(parent=>{
