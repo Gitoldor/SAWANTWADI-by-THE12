@@ -115,6 +115,8 @@ body.studio-form-open{overflow:hidden}
 @media(prefers-reduced-motion:reduce){.studio-fab,.studio-publish-overlay,.studio-publish-sheet{transition:none}}
 </style>
 <style>
+.top{position:relative}
+.studio-page-label{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:14px;font-weight:650;letter-spacing:-.02em;color:#171717;pointer-events:none}
 /* Studio posts: true full-bleed image grid */
 .published-section{width:100vw;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);margin-top:0}
 .published-section .section-head{display:none}
@@ -135,7 +137,7 @@ body.studio-form-open{overflow:hidden}
 </head>
 <body>
 <main class="studio">
- <header class="top"><button class="close" type="button" aria-label="Close Studio">×</button><div></div></header>
+ <header class="top"><button class="close" type="button" aria-label="Close Studio">×</button><span class="studio-page-label">Studio</span><div></div></header>
  <section class="studio-account-strip" id="studio-account-strip" hidden><div class="studio-account-profile"><img class="studio-account-avatar" id="studio-account-avatar" alt="" referrerpolicy="no-referrer"><div class="studio-account-identity"><span class="studio-account-name" id="studio-account-name"></span><span class="studio-account-email" id="studio-account-email"></span></div></div></section>
  <button class="studio-fab" id="studio-open-form" type="button" aria-label="Create a post"><span aria-hidden="true">+</span></button>
  <div class="studio-publish-overlay" id="studio-publish-overlay" aria-hidden="true">
