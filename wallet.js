@@ -66,8 +66,17 @@ function closeRequest(){requestModal.hidden=true}
 $("coin-request-open").addEventListener("click",openRequest);
 $("coin-request-close").addEventListener("click",closeRequest);
 requestModal.addEventListener("click",e=>{if(e.target===requestModal)closeRequest()});
-function encodeRequest(payload){const bytes=new TextEncoder().encode(JSON.stringify(payload));let binary="";bytes.forEach(b=>binary+=String.fromCharCode(b));return btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
-function decodeRequest(value){const b64=value.replace(/-/g,"+").replace(/_/g,"/");const binary=atob(b64+"=".repeat((4-b64.length%4)%4));const bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));return JSON.parse(new TextDecoder().decode(bytes))}
+const REQUEST_LINK_MASK="sw12-dots-link";
+function encodeRequest(payload){
+ const bytes=new TextEncoder().encode(JSON.stringify(payload)),key=new TextEncoder().encode(REQUEST_LINK_MASK);
+ let binary="";for(let i=0;i<bytes.length;i++)binary+=String.fromCharCode(bytes[i]^key[i%key.length]);
+ return btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function decodeRequest(value){
+ const b64=value.replace(/-/g,"+").replace(/_/g,"/"),binary=atob(b64+"=".repeat((4-b64.length%4)%4));
+ const key=new TextEncoder().encode(REQUEST_LINK_MASK),bytes=Uint8Array.from(binary,(c,i)=>c.charCodeAt(0)^key[i%key.length]);
+ return JSON.parse(new TextDecoder().decode(bytes));
+}
 $("coin-request-create").addEventListener("click",()=>{
  const u=user(),amount=Number(requestAmount.value);
  if(!u||!u.email){requestMessage.textContent="Sign in before creating a request.";return}
