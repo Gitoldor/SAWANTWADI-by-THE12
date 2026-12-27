@@ -7,7 +7,7 @@
   const params = new URLSearchParams(location.search);
   const editing = params.get('mapUiEdit') === '1' && params.get('mapUiMode') === 'cards';
   const CORNERS = ['top-left','top-right','bottom-left','bottom-right'];
-  const SELECTOR = '.card-save-btn,.card-like-btn,.universal-share-btn,.sho1re1-product-button';
+  const SELECTOR = '.card-save-btn,.card-like-btn,.universal-share-btn,.sho1re1-product-button,.product-shop-btn';
   let layout = {};
   const DB_NAME = 'the12-device-settings';
   const STORE_NAME = 'settings';
@@ -171,7 +171,7 @@
       layout[key]=corner; used.add(corner);
       button.dataset.cornerKey=key;
       cornerStyle(button,corner);
-      const label=key==='save'?'Save':key==='like'?'Like':key==='share'?'Share':'Product';
+      const label=key==='save'?'Save':key==='like'?'Like':key==='share'?'Share':'Shopping';
       const chip=document.createElement('span');chip.textContent=label+' · '+corner.replace('-',' ');chip.dataset.label=key;legend.appendChild(chip);
       let pointer=null;
       button.addEventListener('pointerdown',event=>{event.preventDefault();event.stopPropagation();pointer=event.pointerId;button.setPointerCapture(pointer);});
