@@ -153,3 +153,8 @@ body.sho-account-page{min-height:100svh;background:#fff}
 .account-signout-button svg{width:18px;height:18px}
 .account-signout-button:active{transform:scale(.98);background:#30302d}
 .account-signout-button:disabled{opacity:.55;cursor:default}
+
+
+/* Soft red treatment for the separate Log out action. */
+.account-signout-button{background:#fbe9e9;color:#b4232f}
+.account-signout-button:active{background:#f5dada}
