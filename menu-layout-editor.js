@@ -16,7 +16,7 @@
   let layout={order:{},hidden:[]}, groups=[];
   const stableKey=(parent,items)=>{
     if(parent.id)return 'id:'+parent.id;
-    const cls=String(parent.className||'').trim().replace(/\\s+/g,'.');
+    const cls=String(parent.className||'').trim().replace(/\s+/g,'.');
     // Multiple menu sections share .list-group. Identify each by its full set
     // of destination links, not its current position or DOM order.
     const links=items.map(href).filter(Boolean).sort();
