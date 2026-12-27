@@ -251,6 +251,43 @@
     }
   }, true);
 
+  async function launchFullDriveMode(pro) {
+    let drive = window.Sho1re1Drive;
+    if (!drive || typeof drive.startFromLauncher !== 'function') {
+      await new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => {
+          window.removeEventListener('sho1re1:drive-ready', ready);
+          reject(new Error('Drive module did not load.'));
+        }, 25000);
+        function ready() {
+          clearTimeout(timeout);
+          window.removeEventListener('sho1re1:drive-ready', ready);
+          resolve();
+        }
+        window.addEventListener('sho1re1:drive-ready', ready, { once: true });
+        drive = window.Sho1re1Drive;
+        if (drive && typeof drive.startFromLauncher === 'function') {
+          clearTimeout(timeout);
+          window.removeEventListener('sho1re1:drive-ready', ready);
+          resolve();
+        }
+      });
+      drive = window.Sho1re1Drive;
+    }
+    if (!drive || typeof drive.startFromLauncher !== 'function') throw new Error('Drive launcher unavailable.');
+    await drive.startFromLauncher();
+    const started = await new Promise((resolve, reject) => {
+      const began = Date.now();
+      const poll = () => {
+        if (window.Sho1re1Drive && window.Sho1re1Drive.isActive()) return resolve(true);
+        if (Date.now() - began > 45000) return reject(new Error('Drive did not finish starting.'));
+        setTimeout(poll, 150);
+      };
+      poll();
+    });
+    if (!started) throw new Error('Drive did not start.');
+  }
+
   function saveAndReturnToSettings() {
     if (!settingsButtonEditor || !saveButton) return;
     registerTargets();
