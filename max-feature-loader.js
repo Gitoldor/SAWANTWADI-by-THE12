@@ -189,7 +189,7 @@
       if (!isMax()) return;
       await addScript('./max-road-graph.js?v=20261128curvefix1');
       if (!isMax()) return;
-      await addScript('./max-drive-osrm.js?v=20261220scoingarage1');
+      await addScript('./max-drive-osrm.js?v=20261227driveaccessfix1');
       if (!isMax()) return;
       await addScript('./max-plane.js?v=20261220offscreenpause1');
       if (!isMax()) return;
