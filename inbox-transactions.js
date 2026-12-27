@@ -2,7 +2,7 @@
  "use strict";
  const list=document.getElementById("peopleList");
  if(!list)return;
- let activeEmail="",loading=false,lastItems=[];
+ let activeEmail="",lastItems=[],syncing=false,lastSyncAt=0;
  const $=id=>document.getElementById(id);
  const node=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
  function user(){try{return window.Sho1re1Auth?.getUser?.()||JSON.parse(localStorage.getItem("sho1re1_google_profile_v1")||"null")}catch(_){return null}}
@@ -42,19 +42,37 @@
   activeEmail=email;
   const db=window.Sho1re1DotsActivity;
   if(!db){render([]);return}
-  if(loading)return;
-  loading=true;
   try{const items=await db.read(email);if(activeEmail!==email)return;lastItems=items;render(items)}
   catch(error){console.warn("Could not read local Dots activity:",error);render(lastItems)}
-  finally{loading=false}
+ }
+ async function syncIncoming(){
+  const u=user(),email=u?.email?String(u.email).trim().toLowerCase():"";
+  if(!email||syncing||Date.now()-lastSyncAt<15000)return;
+  const db=window.Sho1re1DotsActivity;
+  if(!db)return;
+  syncing=true;lastSyncAt=Date.now();
+  try{
+   const auth=window.Sho1re1Auth;
+   const sessionToken=auth?.ensureSessionToken?await auth.ensureSessionToken():(auth?.getSessionToken?auth.getSessionToken():"");
+   if(!sessionToken)return;
+   let credential="";try{credential=auth?.getCredential?.()||""}catch(_){}
+   const response=await fetch("https://sho1re1-payments.onrender.com/api/coins",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({email:u.email,sub:u.sub||"",name:u.displayName||u.googleName||"",sessionToken,credential:credential||undefined}),cache:"no-store"});
+   const data=await response.json();
+   if(!response.ok||!data.success)throw new Error(data.error||"Wallet activity sync failed.");
+   if(activeEmail!==email)return;
+   await db.save(email,Array.isArray(data.transactions)?data.transactions:[]);
+   await drawLocal();
+  }catch(error){console.warn("Incoming Dots activity sync skipped:",error)}
+  finally{syncing=false}
  }
  drawLocal();
  window.addEventListener("sho1re1:dots-activity-updated",event=>{const u=user();if(u?.email&&(!event.detail?.email||event.detail.email===String(u.email).toLowerCase()))drawLocal()});
- window.addEventListener("sho1re1:authchange",drawLocal);
- window.addEventListener("sho1re1:credential",drawLocal);
- window.addEventListener("pageshow",drawLocal);
- window.addEventListener("focus",drawLocal);
- document.addEventListener("visibilitychange",()=>{if(!document.hidden)drawLocal()});
- if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",drawLocal,{once:true});
+ window.addEventListener("sho1re1:authchange",()=>{drawLocal();syncIncoming()});
+ window.addEventListener("sho1re1:credential",()=>{drawLocal();syncIncoming()});
+ window.addEventListener("pageshow",()=>{drawLocal();syncIncoming()});
+ window.addEventListener("focus",()=>{drawLocal();syncIncoming()});
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden){drawLocal();syncIncoming()}});
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{drawLocal();syncIncoming()},{once:true});
+ else syncIncoming();
  new MutationObserver(()=>{if(activeEmail&&!$("inboxDotsTransactions"))render(lastItems)}).observe(list,{childList:true});
 })();
