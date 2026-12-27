@@ -42,7 +42,6 @@
       if (!saved || typeof saved.token !== "string" || !saved.token || Number(saved.exp) * 1000 <= Date.now()) {
         localStorage.removeItem(CREDENTIAL_STORAGE_KEY);
         sessionStorage.removeItem(CREDENTIAL_STORAGE_KEY);
-        localStorage.removeItem(CREDENTIAL_STORAGE_KEY);
         return "";
       }
       // Migrate credentials saved by older versions and keep both stores aligned.
