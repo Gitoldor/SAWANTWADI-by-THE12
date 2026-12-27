@@ -121,3 +121,20 @@ body.sho-account-page{min-height:100svh;background:#fff}
   .account-content{padding-top:38px}
   .account-exit{top:18px;left:20px}
 }
+
+
+/* Raise the whole account layout and keep Exit at the very top. */
+.account-shell{
+  padding-top:calc(env(safe-area-inset-top) + 8px);
+}
+.account-content{padding-top:0}
+.account-strip{gap:12px}
+.account-strip .account-exit{
+  position:static;
+  align-self:flex-start;
+  margin:0;
+}
+@media(max-width:420px){
+  .account-shell{padding-top:calc(env(safe-area-inset-top) + 8px)}
+  .account-content{padding-top:0}
+}
