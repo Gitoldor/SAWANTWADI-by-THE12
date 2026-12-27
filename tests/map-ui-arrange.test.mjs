@@ -87,6 +87,12 @@ test("dragging stages positions and only Save commits them", () => {
 });
 
 
+test("Drive editor awaits its async plan-check callback before launching Drive", () => {
+  const editor = read("map-ui-arrange.js");
+  assert.match(editor, /pro\.check\(\)\.then\(async active =>/);
+  assert.match(editor, /await launchFullDriveMode\(pro\)/);
+});
+
 test("map button arranger is valid classic JavaScript", () => {
   const editor = read("map-ui-arrange.js");
   assert.doesNotThrow(() => new Script(editor, { filename: "map-ui-arrange.js" }));
