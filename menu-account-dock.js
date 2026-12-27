@@ -3,6 +3,8 @@
   "use strict";
 
   function mountAccountDock() {
+    // The account dock belongs only to the normal menu, never the menu editor.
+    if (new URLSearchParams(location.search).get("menuUiEdit") === "1") return;
     const accountLink = document.querySelector('.list-item[href="account.html"]');
     if (!accountLink || accountLink.dataset.accountDockReady === "1") return;
 
