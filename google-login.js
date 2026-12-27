@@ -34,18 +34,11 @@
   // Every credential is expiry-checked before it can be sent to the server.
   function readSessionCredential() {
     try {
-      let saved = null;
-      try { saved = JSON.parse(localStorage.getItem(CREDENTIAL_STORAGE_KEY) || "null"); } catch (_) {}
-      if (!saved) {
-        try { saved = JSON.parse(sessionStorage.getItem(CREDENTIAL_STORAGE_KEY) || "null"); } catch (_) {}
-      }
+      const saved = JSON.parse(sessionStorage.getItem(CREDENTIAL_STORAGE_KEY) || "null");
       if (!saved || typeof saved.token !== "string" || !saved.token || Number(saved.exp) * 1000 <= Date.now()) {
-        localStorage.removeItem(CREDENTIAL_STORAGE_KEY);
         sessionStorage.removeItem(CREDENTIAL_STORAGE_KEY);
         return "";
       }
-      // Migrate credentials saved by older versions and keep both stores aligned.
-      localStorage.setItem(CREDENTIAL_STORAGE_KEY, JSON.stringify(saved));
       return saved.token;
     } catch (_) { return ""; }
   }
@@ -245,12 +238,9 @@
       const exp = Number(data && data.exp) || 0;
       if (!token || exp * 1000 <= Date.now()) {
         sessionStorage.removeItem(CREDENTIAL_STORAGE_KEY);
-        localStorage.removeItem(CREDENTIAL_STORAGE_KEY);
         return;
       }
-      const saved = JSON.stringify({ token: token, exp: exp });
-      localStorage.setItem(CREDENTIAL_STORAGE_KEY, saved);
-      sessionStorage.setItem(CREDENTIAL_STORAGE_KEY, saved);
+      sessionStorage.setItem(CREDENTIAL_STORAGE_KEY, JSON.stringify({ token: token, exp: exp }));
     } catch (_) {}
   }
 
@@ -469,7 +459,6 @@
     persistentSessionPromise = null;
     try {
       sessionStorage.removeItem(CREDENTIAL_STORAGE_KEY);
-        localStorage.removeItem(CREDENTIAL_STORAGE_KEY);
       localStorage.removeItem(APP_SESSION_KEY);
       localStorage.removeItem("sho1re1_app_session_v1");
     } catch (_) {}
@@ -509,8 +498,7 @@
         const data = decodeCredential(credential);
         if (!data || Number(data.exp) * 1000 <= Date.now()) {
           credential = "";
-          try { sessionStorage.removeItem(CREDENTIAL_STORAGE_KEY);
-        localStorage.removeItem(CREDENTIAL_STORAGE_KEY); } catch (_) {}
+          try { sessionStorage.removeItem(CREDENTIAL_STORAGE_KEY); } catch (_) {}
         }
       }
       // Feature gates call this getter. If the saved profile remains but its
@@ -529,8 +517,7 @@
           return;
         }
         credential = "";
-        try { sessionStorage.removeItem(CREDENTIAL_STORAGE_KEY);
-        localStorage.removeItem(CREDENTIAL_STORAGE_KEY); } catch (_) {}
+        try { sessionStorage.removeItem(CREDENTIAL_STORAGE_KEY); } catch (_) {}
       }
       if (typeof callback === "function") credentialWaiters.add(callback);
       if (pendingCredentialRequest) return;
