@@ -3,14 +3,7 @@
   'use strict';
   const KEY='the12-menu-list-layout-v1';
   const DB='the12-device-settings', STORE='settings', DBKEY='menu-list-layout';
-  function hasEditFlag(){
-    try{
-      if(new URLSearchParams(location.search).get('menuUiEdit')==='1')return true;
-      if(window.parent&&window.parent!==window&&new URLSearchParams(window.parent.location.search).get('menuUiEdit')==='1')return true;
-    }catch(_){}
-    return false;
-  }
-  const editing=hasEditFlag();
+  const editing=new URLSearchParams(location.search).get('menuUiEdit')==='1';
   const href=a=>a.getAttribute('href')||'';
   const title=a=>(a.querySelector('.item-title')?.textContent||a.getAttribute('aria-label')||href(a)||'Menu item').trim();
   let layout={order:{},hidden:[]}, groups=[];
@@ -30,7 +23,7 @@
       if(a.parentElement&&!parents.includes(a.parentElement))parents.push(a.parentElement);
     });
     parents.forEach(parent=>{
-      const items=Array.from(parent.children).filter(el=>el.matches?.('.list-item'));
+      const items=Array.from(parent.children).filter(el=>el.matches?.('.list-item')&&href(el)!=='account.html');
       if(!items.length)return;
       groups.push({key:stableKey(parent,items),parent,items});
     });
@@ -89,9 +82,18 @@
     return result;
   }
   function apply(){
+    let css=document.getElementById('the12-menu-layout-apply-style');
+    if(!css){css=document.createElement('style');css.id='the12-menu-layout-apply-style';document.head.appendChild(css)}
+    css.textContent='.menu-layout-hidden{display:none!important}';
     groups.forEach(group=>{
       const ordered=orderedItems(group);
-      ordered.forEach(item=>{item.hidden=editing?false:layout.hidden.includes(href(item));group.parent.appendChild(item)});
+      ordered.forEach(item=>{
+        const isHidden=layout.hidden.includes(href(item));
+        item.hidden=false;
+        item.classList.toggle('menu-layout-hidden',!editing&&isHidden);
+        item.classList.toggle('menu-hidden-item',editing&&isHidden);
+        group.parent.appendChild(item);
+      });
     });
   }
   function hideAccountEverywhere(){
@@ -113,6 +115,8 @@
     const style=document.createElement('style');
     style.textContent=`
       html.menu-layout-editing .menu-account-dock,html.menu-layout-editing a.list-item[href='account.html']{display:none!important} body.menu-layout-editing{padding-top:66px!important;padding-bottom:24px!important}
+      .menu-layout-hidden{display:none!important}
+      .menu-edit-row{touch-action:none!important;}
       #menu-edit-toolbar{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:2147483647;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:rgba(255,255,255,.97);border-bottom:1px solid rgba(0,0,0,.07);backdrop-filter:blur(12px)}
       #menu-edit-toolbar strong{font-size:15px;letter-spacing:-.3px}
       #menu-edit-toolbar small{display:block;color:#888;font-size:11px;margin-top:2px}
@@ -206,23 +210,24 @@
     saveButton.addEventListener('click',async()=>{
       saveButton.disabled=true;saveButton.textContent='Saving…';
       groups.forEach(syncOrder);
-      try{await save();location.replace('menu.html')}
+      try{await save();location.replace('./menu.html?v=20261228menuapply2')}
       catch(error){saveButton.disabled=false;saveButton.textContent=error.message||'Save failed'}
     });
   }
   async function start(){
-    if(editing){
-      // Menu content can be inserted by the feed renderer after the initial HTML.
-      // Wait for both static menu sections and asynchronously rendered suggested feeds.
-      let previous=-1,stable=0;
-      for(let attempt=0;attempt<30;attempt++){
-        const count=document.querySelectorAll('.list-item').length;
-        stable=count===previous?stable+1:0;previous=count;
-        if(stable>=5&&count>0)break;
-        await new Promise(resolve=>setTimeout(resolve,100));
-      }
-      collect();
-    }else collect();
+    // Wait until DOM-ready renderers (including the Suggested feed renderer)
+    // have had a chance to insert their menu rows before reading/applying layout.
+    if(document.readyState==='loading'){
+      await new Promise(resolve=>document.addEventListener('DOMContentLoaded',resolve,{once:true}));
+    }
+    let previous=-1,stable=0;
+    for(let attempt=0;attempt<30;attempt++){
+      const count=document.querySelectorAll('.list-item').length;
+      stable=count===previous?stable+1:0;previous=count;
+      if(stable>=4&&count>0)break;
+      await new Promise(resolve=>setTimeout(resolve,100));
+    }
+    collect();
     await load();
     apply();
     if(editing)buildEditor();
