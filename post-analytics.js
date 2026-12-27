@@ -47,6 +47,62 @@
     }catch(_){}
     return send(Object.assign({postId:String(postId),visitorId,action,eventId:eventId()},auth));
   }
+  function applyLikeState(button,data){
+    if(!button||!data)return;
+    const liked=!!Number(data.liked);
+    const likes=Number(data.likes)||0;
+    button.classList.toggle("is-liked",liked);
+    button.setAttribute("aria-pressed",String(liked));
+    button.setAttribute("aria-label",(liked?"Unlike":"Like")+" post · "+likes.toLocaleString());
+    button.title=likes.toLocaleString()+" likes";
+    button.dataset.count=String(likes);
+    const card=button.closest(".sho-bento-post,.video-card,.short-card,.card");
+    const stats=card&&card.querySelector(".sho-bento-post-stats,.media-analytics-counts,.card-analytics-counts");
+    if(stats)stats.textContent=Number(data.views||0).toLocaleString()+" views · "+likes.toLocaleString()+" likes · "+Number(data.shares||0).toLocaleString()+" shares";
+  }
+  function syncLikeButton(button,postId){
+    if(!button||!postId||button.dataset.likeStateLoading==="1"||button.dataset.likeStateLoaded==="1")return;
+    button.dataset.likeStateLoading="1";
+    track(postId,"counts").then(function(data){
+      applyLikeState(button,data);
+      button.dataset.likeStateLoading="0";
+      button.dataset.likeStateLoaded="1";
+    }).catch(function(error){
+      button.dataset.likeStateLoading="0";
+      const attempts=Number(button.dataset.likeStateAttempts||0)+1;
+      button.dataset.likeStateAttempts=String(attempts);
+      if(attempts<3&&button.isConnected)setTimeout(function(){syncLikeButton(button,postId);},700*attempts);
+      else console.warn("Post like state could not be restored",{postId,error:error&&error.message});
+    });
+  }
+  function findPostId(button){
+    const card=button.closest("[data-analytics-id],[data-post-id],[data-id]");
+    if(!card)return "";
+    return String(card.dataset.analyticsId||card.dataset.postId||card.dataset.id||"").trim();
+  }
+  function scanLikeButtons(node){
+    if(!node||node.nodeType!==1)return;
+    const buttons=[];
+    if(node.matches&&node.matches(".post-like-btn,.sho-bento-post-like,.card-like-btn"))buttons.push(node);
+    if(node.querySelectorAll)buttons.push.apply(buttons,node.querySelectorAll(".post-like-btn,.sho-bento-post-like,.card-like-btn"));
+    buttons.forEach(function(button){
+      if(button.dataset.likeStateLoaded==="1"||button.dataset.likeStateLoading==="1")return;
+      const postId=findPostId(button);
+      if(postId)syncLikeButton(button,postId);
+    });
+  }
+  function startLikeStateRestoration(){
+    scanLikeButtons(root.document.documentElement);
+    if(typeof root.MutationObserver==="function"){
+      const observer=new root.MutationObserver(function(records){
+        records.forEach(function(record){record.addedNodes.forEach(scanLikeButtons);});
+      });
+      observer.observe(root.document.documentElement,{childList:true,subtree:true});
+    }
+  }
+  if(root.document.readyState==="loading")root.document.addEventListener("DOMContentLoaded",startLikeStateRestoration,{once:true});
+  else startLikeStateRestoration();
+
   const activeViewChecks=new Set();
   let viewCheckTimer=null;
   let viewCheckFrame=0;
@@ -154,5 +210,5 @@
       }
     };
   }
-  root.Sho1re1PostAnalytics={track,observe,visitorId};
+  root.Sho1re1PostAnalytics={track,observe,visitorId,syncLikeButton,applyLikeState};
 })(window);
