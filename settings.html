@@ -61,8 +61,6 @@
     /* Shared account header, matching the membership/account UI. */
     .settings-account{position:relative;display:flex;flex-direction:column;gap:16px;margin:0 0 28px;padding-top:38px}
     .settings-account[hidden]{display:none!important}
-    .settings-account-exit{position:absolute;top:-9px;left:0;width:44px;height:44px;display:grid;place-items:center;padding:0;border:0;border-radius:14px;background:#111;color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.10);cursor:pointer}
-    .settings-account-exit svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
     .settings-account-title{margin:0;font-size:clamp(34px,9vw,46px);line-height:1;letter-spacing:-1.8px;font-weight:850;color:#08080a}
     .settings-account-profile{display:flex;align-items:center;gap:16px;min-width:0}
     .settings-account-avatar{display:block;width:72px;height:72px;flex:none;object-fit:cover;border:0;border-radius:20px;background:#e5e7eb}
@@ -87,9 +85,6 @@
 
 
     <section class="settings-account" id="settingsAccount" hidden aria-label="Account">
-      <button class="settings-account-exit" id="settingsAccountExit" type="button" aria-label="Sign out" title="Sign out">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5.8A1.8 1.8 0 0 0 4 5.8v12.4A1.8 1.8 0 0 0 5.8 20H10M15 16l4-4-4-4M19 12H9"/></svg>
-      </button>
       <h2 class="settings-account-title">Account</h2>
       <div class="settings-account-profile">
         <img class="settings-account-avatar" id="settingsAccountAvatar" alt="" referrerpolicy="no-referrer">
@@ -159,7 +154,6 @@
       const avatar = document.getElementById("settingsAccountAvatar");
       const name = document.getElementById("settingsAccountName");
       const email = document.getElementById("settingsAccountEmail");
-      const exit = document.getElementById("settingsAccountExit");
       if (!root) return;
       function render() {
         const auth = window.Sho1re1Auth;
@@ -172,12 +166,6 @@
         if (user.picture) { avatar.src = user.picture; avatar.hidden = false; }
         else { avatar.removeAttribute("src"); avatar.hidden = true; }
       }
-      exit.addEventListener("click", () => {
-        const auth = window.Sho1re1Auth;
-        if (!auth || typeof auth.signOut !== "function") return;
-        exit.disabled = true;
-        try { auth.signOut(); } catch (_) { exit.disabled = false; }
-      });
       document.addEventListener("DOMContentLoaded", () => {
         render();
         const auth = window.Sho1re1Auth;
