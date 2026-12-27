@@ -521,9 +521,11 @@
           try { sessionStorage.removeItem(CREDENTIAL_STORAGE_KEY); } catch (_) {}
         }
       }
-      // Feature gates call this getter. If the saved profile remains but its
-      // short-lived Google token expired, automatically request a fresh token.
-      if (!credential && user) window.Sho1re1Auth.requestCredential();
+      // A valid persistent Sho1re1 session already authenticates the account.
+      // Feature pages must not request a short-lived Google ID token on every
+      // reopen; that caused the repeated "Secure account check" dialog.
+      // Only recover Google credentials when there is no saved app session.
+      if (!credential && user && !readAppSession()) window.Sho1re1Auth.requestCredential();
       return credential;
     },
     getSessionToken: () => readAppSession(),
