@@ -126,7 +126,7 @@
         <span class="setting-access" id="cardButtonAccess">PRO</span>
         <span class="setting-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></span>
       </a>
-      <a class="setting-item" id="menuButtonSettings" href="menu.html?menuUiEdit=1">
+      <a class="setting-item" id="menuButtonSettings" href="menu.html?menuUiEdit=1&amp;v=20261228menuapply3">
         <span class="setting-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="7" cy="6" r="1"/><circle cx="7" cy="12" r="1"/><circle cx="7" cy="18" r="1"/></svg></span>
         <span class="setting-copy"><span class="setting-title">Menu</span><span class="setting-description">Reorder or hide individual menu items</span></span>
         <span class="setting-access" id="menuButtonAccess">PRO</span>
@@ -202,7 +202,7 @@
           if (!link) return;
           link.classList.toggle("is-locked", !allowed[index]);
           link.href = allowed[index]
-            ? (index === 0 ? "index.html?mapUiEdit=1&mapUiMode=map" : index === 1 ? "index.html?mapUiEdit=1&mapUiMode=drive" : index === 2 ? "index.html?mapUiEdit=1&mapUiMode=cards" : "menu.html?menuUiEdit=1")
+            ? (index === 0 ? "index.html?mapUiEdit=1&mapUiMode=map" : index === 1 ? "index.html?mapUiEdit=1&mapUiMode=drive" : index === 2 ? "index.html?mapUiEdit=1&mapUiMode=cards" : "menu.html?menuUiEdit=1&v=20261228menuapply3")
             : "pro.html";
           link.setAttribute("aria-label", (index === 0 ? "Map" : index === 1 ? "Drive mode" : index === 2 ? "Map cards carousel" : "Menu") +
             (allowed[index] ? ", remap buttons" : (index === 1 ? ", MAX plan required" : ", PRO plan required")));
