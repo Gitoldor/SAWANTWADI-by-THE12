@@ -318,7 +318,7 @@
   if (settingsButtonEditor) {
     const pro = window.Sho1re1Pro;
     if (pro && typeof pro.check === 'function') {
-      pro.check().then(active => {
+      pro.check().then(async active => {
         const plan = String(pro.getPlanId() || '').toUpperCase();
         const allowed = active === true && (settingsMode === 'drive' ? (plan.includes('MAX') || (pro.hasFeature && pro.hasFeature('max_drive'))) : (plan.includes('PRO') || plan.includes('MAX')));
         if (!allowed) {
