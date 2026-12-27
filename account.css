@@ -93,3 +93,6 @@ body.sho-account-page{background:#f1f2f4;color:#09090b;font-family:Inter,-apple-
   .account-exit{top:18px;left:17px}
 }
 @media(prefers-reduced-motion:reduce){.account-content>*{animation:none!important}.account-exit{transition:none!important}}
+
+/* Keep the exit control in the profile flow, directly above the Account heading. */
+.account-strip .account-exit{position:static;align-self:flex-start;flex:none;margin:0}
