@@ -170,7 +170,6 @@
 
 
   document.addEventListener('pointerdown', event => {
-    if (event.pointerType !== 'touch') return;
     if (!editMode) return;
     const target = event.target instanceof Element ? event.target.closest('.the12-map-ui-arrange-target') : null;
     if (!target || !target.dataset.the12MapUiId) return;
@@ -232,11 +231,11 @@
 
   // Prevent a moved control from firing its normal click action on drag release.
   document.addEventListener('click', event => {
-    if (Date.now() >= suppressClickUntil) return;
     const target = event.target instanceof Element
       ? event.target.closest('.the12-map-ui-arrange-target')
       : null;
-    if (target) {
+    if (!target) return;
+    if (editMode || Date.now() < suppressClickUntil) {
       event.preventDefault();
       event.stopImmediatePropagation();
     }
