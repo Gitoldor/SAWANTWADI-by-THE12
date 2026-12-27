@@ -59,7 +59,20 @@
 
     const plans = { PRO_7D:{name:"PRO"}, MAX_30D:{name:"MAX"}, BUSINESS_30D:{name:"BUSINESS"} };
     let busy = false, authVersion = 0, expiryTimer = null, renderingGoogle = false;
-    function readUser(){try{return JSON.parse(localStorage.getItem(PROFILE_KEY)||"null");}catch(_){return null;}}
+    function readUser(){
+      // Use the shared auth layer first. It can restore a complete Google
+      // profile from the backup cookie when localStorage contains an older,
+      // incomplete profile with an email but no Google account ID.
+      try{
+        const authUser=window.Sho1re1Auth&&typeof window.Sho1re1Auth.getUser==="function"
+          ?window.Sho1re1Auth.getUser():null;
+        if(authUser&&authUser.email&&authUser.sub)return authUser;
+      }catch(_){}
+      try{
+        const saved=JSON.parse(localStorage.getItem(PROFILE_KEY)||"null");
+        return saved&&saved.email&&saved.sub?saved:null;
+      }catch(_){return null;}
+    }
     function token(){try{return window.Sho1re1Auth&&window.Sho1re1Auth.getCredential();}catch(_){return "";}}
     function show(value){message.textContent=value;message.classList.add("show");}
     function renderAccount(){
