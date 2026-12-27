@@ -58,7 +58,7 @@ finally{verifyingWeekly=false;}
 
 const shareModal=$("coin-share-modal"),shareAmount=$("coin-share-amount"),shareEmail=$("coin-share-email"),shareFind=$("coin-share-find"),shareMatch=$("coin-share-match"),shareSelect=$("coin-share-select"),shareConfirm=$("coin-share-confirm"),shareYes=$("coin-share-yes"),sharePay=$("coin-share-pay"),shareMessage=$("coin-share-message");
 let shareRecipient="",shareTransferId="";
-function resetShare(){shareAmount.value="";shareEmail.value="";shareYes.value="";shareRecipient="";shareTransferId="";shareMatch.hidden=true;shareConfirm.hidden=true;shareMessage.textContent="";sharePay.disabled=true;shareFind.disabled=false;$("coin-share-step-find").hidden=false}
+function resetShare(){shareAmount.value="";shareEmail.value="";updateShareEstimate();shareYes.value="";shareRecipient="";shareTransferId="";shareMatch.hidden=true;shareConfirm.hidden=true;shareMessage.textContent="";sharePay.disabled=true;shareFind.disabled=false;$("coin-share-step-find").hidden=false}
 function openShare(){resetShare();shareModal.hidden=false;setTimeout(()=>shareAmount.focus(),30)}
 function closeShare(){shareModal.hidden=true;resetShare()}
 $("coin-share-open").addEventListener("click",openShare);$("coin-share-close").addEventListener("click",closeShare);
@@ -76,10 +76,42 @@ shareFind.addEventListener("click",async()=>{
  shareRecipient=d.email;shareSelect.textContent=d.email;shareMatch.hidden=false;shareMessage.textContent="Tap the account to continue.";
  }catch(e){shareMessage.textContent=e.message||"Account lookup failed."}finally{shareFind.disabled=false}
 });
-shareSelect.addEventListener("click",()=>{const amount=Number(shareAmount.value);if(!shareRecipient||!Number.isSafeInteger(amount)||amount<1)return;const tax=amount>100?Math.ceil(amount*0.03):0,total=amount+tax;$("coin-share-step-find").hidden=true;shareMatch.hidden=true;shareConfirm.hidden=false;$("coin-share-summary").textContent="Send "+amount.toLocaleString()+" Dots to "+shareRecipient+"?"+(tax?" Tax: "+tax.toLocaleString()+" Dots.":" No tax.")+" Total deducted: "+total.toLocaleString()+" Dots.";shareYes.value="";sharePay.disabled=true;shareMessage.textContent="This transfer cannot be reversed.";});
-shareYes.addEventListener("input",()=>{sharePay.disabled=shareYes.value.trim().toUpperCase()!=="YES PAY"});
+function shareCost(amount){const tax=amount>100?Math.ceil(amount*0.03):0;return{tax,total:amount+tax}}
+function updateShareEstimate(){
+ const amount=Number(shareAmount.value),valid=Number.isSafeInteger(amount)&&amount>0&&amount<=1000000;
+ const estimate=$("coin-share-estimate");if(!estimate)return;
+ estimate.hidden=!shareAmount.value;
+ if(!valid){$("coin-share-estimate-tax").textContent="—";$("coin-share-estimate-total").textContent="Enter a valid amount";return}
+ const cost=shareCost(amount);$("coin-share-estimate-tax").textContent=cost.tax.toLocaleString()+" Dots";
+ $("coin-share-estimate-total").textContent=cost.total.toLocaleString()+" Dots";
+}
+function updateSharePayState(){
+ const amount=Number(shareAmount.value),valid=Number.isSafeInteger(amount)&&amount>0&&amount<=1000000;
+ const cost=valid?shareCost(amount):{tax:0,total:0};
+ const balance=Number(String($("coin-balance").textContent).replace(/,/g,""));
+ const enough=Number.isFinite(balance)&&balance>=cost.total;
+ sharePay.disabled=shareYes.value.trim().toUpperCase()!=="YES PAY"||!enough||!valid;
+ const remaining=$("coin-share-remaining");
+ if(valid&&Number.isFinite(balance)){
+   if(!enough){remaining.textContent="You need "+(cost.total-balance).toLocaleString()+" more Dots to make this transfer.";remaining.classList.add("is-short");}
+   else{remaining.textContent="Balance after transfer: "+(balance-cost.total).toLocaleString()+" Dots";remaining.classList.remove("is-short");}
+ }else{remaining.textContent="";remaining.classList.remove("is-short")}
+}
+shareAmount.addEventListener("input",updateShareEstimate);
+shareSelect.addEventListener("click",()=>{
+ const amount=Number(shareAmount.value);if(!shareRecipient||!Number.isSafeInteger(amount)||amount<1||amount>1000000)return;
+ const cost=shareCost(amount);
+ $("coin-share-step-find").hidden=true;shareMatch.hidden=true;shareConfirm.hidden=false;
+ $("coin-share-recipient").textContent=shareRecipient;
+ $("coin-share-receives").textContent=amount.toLocaleString()+" Dots";
+ $("coin-share-tax").textContent=cost.tax.toLocaleString()+" Dots";
+ $("coin-share-total").textContent=cost.total.toLocaleString()+" Dots";
+ $("coin-share-explain").textContent=cost.tax?"The recipient receives the full amount. The "+cost.tax.toLocaleString()+"-Dot tax is removed from circulation.":"No tax applies to transfers of 100 Dots or less.";
+ shareYes.value="";shareMessage.textContent="This transfer cannot be reversed.";updateSharePayState();
+});
+shareYes.addEventListener("input",updateSharePayState);
 sharePay.addEventListener("click",async()=>{const u=user(),amount=Number(shareAmount.value);if(!u||!shareRecipient||!Number.isSafeInteger(amount)||amount<1||shareYes.value.trim().toUpperCase()!=="YES PAY")return;sharePay.disabled=true;shareMessage.textContent="Sending Dots securely…";
-try{if(!shareTransferId)shareTransferId=crypto.randomUUID();const sessionToken=await token(),r=await fetch(API+"/api/dots/transfer",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({...bodyFor(u,sessionToken),recipientEmail:shareRecipient,amount,transferId:shareTransferId}),cache:"no-store"}),d=await r.json();if(!r.ok||!d.success)throw new Error(d.error||"Dots transfer failed.");shareMessage.textContent=amount.toLocaleString()+" Dots sent successfully."+(Number(d.tax)>0?" "+Number(d.tax).toLocaleString()+" Dots tax charged.":"");shareTransferId="";$("coin-balance").textContent=Number(d.senderBalance).toLocaleString();await load();setTimeout(closeShare,900)}catch(e){shareMessage.textContent=e.message||"Transfer failed. Your balance was not changed.";sharePay.disabled=false}
+try{if(!shareTransferId)shareTransferId=crypto.randomUUID();const sessionToken=await token(),r=await fetch(API+"/api/dots/transfer",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({...bodyFor(u,sessionToken),recipientEmail:shareRecipient,amount,transferId:shareTransferId}),cache:"no-store"}),d=await r.json();if(!r.ok||!d.success)throw new Error(d.error||"Dots transfer failed.");shareMessage.textContent="Transfer complete. "+amount.toLocaleString()+" Dots sent; "+Number(d.tax||0).toLocaleString()+" tax; "+Number(d.totalDeducted||amount).toLocaleString()+" Dots deducted.";shareTransferId="";$("coin-balance").textContent=Number(d.senderBalance).toLocaleString();await load();setTimeout(closeShare,900)}catch(e){shareMessage.textContent=e.message||"Transfer failed. Your balance was not changed.";sharePay.disabled=false}
 });
 
 document.querySelectorAll("[data-pack]").forEach(b=>b.addEventListener("click",()=>{if(!b.disabled)startTopup(b.dataset.pack)}));
