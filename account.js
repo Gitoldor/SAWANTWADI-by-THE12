@@ -23,6 +23,7 @@
     const name=user.displayName||user.googleName||"Member",saved=user.displayName||"",email=user.email||"";
     root.innerHTML=`
       <section class="account-profile-card">
+        <h1 class="account-page-title">Account</h1>
         <div class="account-profile-top">
           <div class="account-avatar-wrap">${avatar(user)}</div>
           <div class="account-profile-copy"><h2 data-preview-name>${esc(name)}</h2><p>${esc(email)}</p></div>
