@@ -110,7 +110,7 @@
     accountLink.setAttribute("data-no-tactile-feedback", "");
     accountLink.addEventListener("pointerdown", event => {
       if (event.pointerType === "touch" && navigator.vibrate) {
-        try { navigator.vibrate(8); } catch (_) {}
+        try { navigator.vibrate(60); } catch (_) {}
       }
     }, { passive:true });
     accountLink.dataset.accountDockReady = "1";
