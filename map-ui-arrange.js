@@ -7,16 +7,18 @@
   window.__the12MapUIArrangeLoaded = true;
 
   const KEY = 'the12-map-ui-positions-v1';
-  const SELECTOR = [
-    '#savedFilterBtn', '#toggleBtn', '.sho1re1-ai-button', '.s1trigger',
-    '#sho1re1-explore-left-button', '#sho1re1-explore-right-button',
-    '#sho1re1-drive-button',
+  const searchParams = new URLSearchParams(window.location.search);
+  const settingsButtonEditor = searchParams.get('mapUiEdit') === '1';
+  const settingsMode = searchParams.get('mapUiMode') === 'drive' ? 'drive' : 'map';
+  const SELECTOR = (settingsMode === 'drive' ? [
     '#sho1re1-drive-ui #sho1re1-map-skin-button',
     '#sho1re1-garage-button', '#sho1re1-exit-vehicle', '#sho1re1-uturn',
     '#sho1re1-speed-gears', '#sho1re1-joy-base', '#sho-mp-launch'
-  ].join(',');
-  const searchParams = new URLSearchParams(window.location.search);
-  const settingsButtonEditor = searchParams.get('mapUiEdit') === '1';
+  ] : [
+    '#savedFilterBtn', '#toggleBtn', '.sho1re1-ai-button', '.s1trigger',
+    '#sho1re1-explore-left-button', '#sho1re1-explore-right-button',
+    '#sho1re1-drive-button'
+  ]).join(',');
   let editMode = false;
   let drag = null;
   let suppressClickUntil = 0;
@@ -80,7 +82,7 @@
 
   const hint = document.createElement('div');
   hint.id = 'the12-map-ui-edit-hint';
-  hint.textContent = 'MAP UI EDIT · DRAG CONTROLS';
+  hint.textContent = (settingsMode === 'drive' ? 'DRIVE MODE' : 'MAP') + ' · DRAG CONTROLS';
   document.body.appendChild(hint);
 
   let saveButton = null;
@@ -89,6 +91,7 @@
     saveButton.type = 'button';
     saveButton.id = 'the12-map-ui-save';
     saveButton.textContent = 'Save';
+    saveButton.hidden = true;
     saveButton.setAttribute('aria-label', 'Save button positions');
     document.body.appendChild(saveButton);
   }
@@ -139,7 +142,7 @@
     if (editMode) {
       registerTargets();
       document.body.classList.add('the12-map-ui-arranged');
-      hint.textContent = 'MAP UI EDIT · DRAG CONTROLS';
+      hint.textContent = (settingsMode === 'drive' ? 'DRIVE MODE' : 'MAP') + ' · DRAG CONTROLS';
     } else {
       drag = null;
       hint.textContent = '';
@@ -242,7 +245,24 @@
   const observer = new MutationObserver(registerTargets);
   observer.observe(document.body, { childList: true, subtree: true });
   registerTargets();
-  if (settingsButtonEditor) setEditMode(true);
+  if (settingsButtonEditor) {
+    const pro = window.Sho1re1Pro;
+    if (pro && typeof pro.check === 'function') {
+      pro.check().then(active => {
+        const plan = String(pro.getPlanId() || '').toUpperCase();
+        const allowed = active === true && (plan.includes('PRO') || plan.includes('MAX'));
+        if (!allowed) {
+          window.location.replace('./settings.html?locked=1');
+          return;
+        }
+        if (saveButton) saveButton.hidden = false;
+        hint.textContent = (settingsMode === 'drive' ? 'DRIVE MODE' : 'MAP') + ' · DRAG CONTROLS';
+        setEditMode(true);
+      }).catch(() => window.location.replace('./settings.html?locked=1'));
+    } else {
+      window.location.replace('./settings.html?locked=1');
+    }
+  }
   window.addEventListener('resize', () => {
     // Percentage-based saved positions stay in the same relative screen area.
     registerTargets();
