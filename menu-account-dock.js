@@ -5,6 +5,7 @@
   function mountAccountDock() {
     // The account dock belongs only to the normal menu, never the menu editor.
     if (new URLSearchParams(location.search).get("menuUiEdit") === "1") return;
+    try { if (window.parent && window.parent !== window && new URLSearchParams(window.parent.location.search).get("menuUiEdit") === "1") return; } catch (_) {}
     const accountLink = document.querySelector('.list-item[href="account.html"]');
     if (!accountLink || accountLink.dataset.accountDockReady === "1") return;
 
