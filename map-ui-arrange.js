@@ -9,7 +9,8 @@
   const KEY = 'the12-map-ui-positions-v1';
   const searchParams = new URLSearchParams(window.location.search);
   const settingsButtonEditor = searchParams.get('mapUiEdit') === '1';
-  const settingsMode = searchParams.get('mapUiMode') === 'drive' ? 'drive' : 'map';
+  const settingsMode = searchParams.get('mapUiMode') === 'drive' ? 'drive' : (searchParams.get('mapUiMode') === 'cards' ? 'cards' : 'map');
+  if (settingsMode === 'cards') return; // Dedicated 1:1 card-corner editor handles this mode.
   const MODE_SELECTOR = (settingsMode === 'drive' ? [
     '#sho1re1-drive-ui #sho1re1-map-skin-button',
     '#sho1re1-garage-button', '#sho1re1-exit-vehicle', '#sho1re1-uturn',
