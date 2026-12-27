@@ -21,7 +21,8 @@ test("Settings opens the map button editor as its first setting", () => {
   const editorLinkIndex = settings.indexOf("index.html?mapUiEdit=1&amp;mapUiMode=map");
 
   assert.match(settings, /<title>Settings<\/title>/i);
-  assert.ok(mapIndex >= 0, "Map setting exists");
+  assert.ok(settings.includes('id="buttonSettingsToggle"'), "One Buttons setting is shown first");
+  assert.ok(mapIndex >= 0, "Map option exists");
   assert.ok(editorLinkIndex > mapIndex - 500 && editorLinkIndex < mapIndex + 500,
     "Map row links to the map editor");
   assert.match(settings, /href="menu.html"/, "Settings has a route back to the menu");
@@ -29,6 +30,7 @@ test("Settings opens the map button editor as its first setting", () => {
 
 test("Settings has separate Map and Drive PRO remapping options", () => {
   const settings = read("settings.html");
+  assert.ok(settings.includes('id="buttonModeOptions"'));
   assert.ok(settings.includes('id="mapButtonSettings"'));
   assert.ok(settings.includes('mapUiMode=map'));
   assert.ok(settings.includes('id="driveButtonSettings"'));
@@ -44,6 +46,8 @@ test("map arranger filters controls by mode and verifies PRO before editing", ()
   assert.ok(editor.includes("sho1re1-garage-button"));
   assert.ok(editor.includes("sho1re1-explore-left-button"));
   assert.ok(editor.includes("pro.check()"));
+  assert.ok(editor.includes("launchFullDriveMode(pro)"));
+  assert.ok(editor.includes("drive.startFromLauncher()"));
   assert.ok(editor.includes("settings.html?locked=1"));
   assert.ok(editor.includes("saveButton.hidden = false"));
 });
@@ -60,7 +64,7 @@ test("map button editing starts from the settings URL flag, not triple-clicks", 
     "late-created map controls remain available to the editor");
   assert.match(editor, /sho-map-recenter-control/,
     "the recenter control remains excluded");
-  assert.match(index, /map-ui-arrange\.js\?v=20261227mapdrivepro1/);
+  assert.match(index, /map-ui-arrange\.js\?v=20261227buttonsettingsdrive2/);
 });
 
 test("dragging stages positions and only Save commits them", () => {
