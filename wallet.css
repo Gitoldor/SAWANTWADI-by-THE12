@@ -135,3 +135,9 @@
 .coin-history-action,.coin-history-email{font-size:12px;font-weight:800;color:#171719}
 .coin-history-delta{color:#b84b55}
 .coin-history-delta.plus{color:#b84b55}
+
+/* Received Dots use a soft green tint; deductions remain soft red. */
+.coin-history-row.is-credit{background:#edf8f0}
+.coin-history-row.is-credit .coin-history-delta{color:#388653}
+.coin-history-row.is-debit{background:#fff1f1}
+.coin-history-row.is-debit .coin-history-delta{color:#b84b55}
