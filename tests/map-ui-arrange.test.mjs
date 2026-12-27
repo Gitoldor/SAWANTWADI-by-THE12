@@ -27,6 +27,27 @@ test("Settings opens the map button editor as its first setting", () => {
   assert.match(settings, /href="menu.html"/, "Settings has a route back to the menu");
 });
 
+test("Settings has separate Map and Drive PRO remapping options", () => {
+  const settings = read("settings.html");
+  assert.ok(settings.includes('id="mapButtonSettings"'));
+  assert.ok(settings.includes('mapUiMode=map'));
+  assert.ok(settings.includes('id="driveButtonSettings"'));
+  assert.ok(settings.includes('mapUiMode=drive'));
+  assert.ok(settings.includes("Button remapping is a PRO feature"));
+  assert.ok(settings.includes('pro.check()'));
+});
+
+test("map arranger filters controls by mode and verifies PRO before editing", () => {
+  const editor = read("map-ui-arrange.js");
+  assert.ok(editor.includes("mapUiMode"));
+  assert.ok(editor.includes("settingsMode === 'drive'"));
+  assert.ok(editor.includes("sho1re1-garage-button"));
+  assert.ok(editor.includes("sho1re1-explore-left-button"));
+  assert.ok(editor.includes("pro.check()"));
+  assert.ok(editor.includes("settings.html?locked=1"));
+  assert.ok(editor.includes("saveButton.hidden = false"));
+});
+
 test("map button editing starts from the settings URL flag, not triple-clicks", () => {
   const editor = read("map-ui-arrange.js");
   const index = read("index.html");
