@@ -23,7 +23,7 @@
     const name=user.displayName||user.googleName||"Member",email=user.email||"";
     root.innerHTML=`
       <section class="account-strip">
-        <button type="button" id="sho-account-signout" class="account-exit" aria-label="Exit account" title="Exit account">${icon("logout")}</button>
+        <button type="button" id="sho-account-exit" class="account-exit" aria-label="Go back" title="Go back"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
         <h1 class="account-section-title">Account</h1>
         <div class="account-profile-row">
           ${avatar(user)}
@@ -32,8 +32,10 @@
             <span class="account-email">${esc(email)}</span>
           </div>
         </div>
-      </section>`;
+      </section>
+      <button type="button" id="sho-account-signout" class="account-signout-button">${icon("logout")}<span>Log out</span></button>`;
     busy(false);
+    root.querySelector("#sho-account-exit").addEventListener("click",()=>history.back());
     root.querySelector("#sho-account-signout").addEventListener("click",event=>{
       const button=event.currentTarget;if(button.disabled)return;
       button.disabled=true;button.setAttribute("aria-busy","true");
