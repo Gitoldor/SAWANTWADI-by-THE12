@@ -280,7 +280,7 @@
       const began = Date.now();
       const poll = () => {
         if (window.Sho1re1Drive && window.Sho1re1Drive.isActive()) return resolve(true);
-        if (Date.now() - began > 45000) return reject(new Error('Drive did not finish starting.'));
+        if (Date.now() - began > 120000) return reject(new Error('Drive did not finish starting.'));
         setTimeout(poll, 150);
       };
       poll();
@@ -320,9 +320,25 @@
           window.location.replace('./settings.html?locked=1');
           return;
         }
-        if (saveButton) saveButton.hidden = false;
-        hint.textContent = (settingsMode === 'drive' ? 'DRIVE MODE' : 'MAP') + ' · DRAG CONTROLS';
-        setEditMode(true);
+        if (settingsMode === 'drive') {
+          hint.textContent = 'STARTING DRIVE MODE…';
+          try {
+            await launchFullDriveMode(pro);
+            if (saveButton) saveButton.hidden = false;
+            setEditMode(true);
+          } catch (error) {
+            console.warn('Drive button editor could not start Drive mode:', error);
+            hint.textContent = 'DRIVE COULD NOT START · RETURN TO SETTINGS';
+            hint.style.pointerEvents = 'auto';
+            hint.style.cursor = 'pointer';
+            hint.style.top = 'max(64px, calc(env(safe-area-inset-top) + 52px))';
+            hint.addEventListener('click', () => window.location.replace('./settings.html'), { once: true });
+          }
+        } else {
+          if (saveButton) saveButton.hidden = false;
+          hint.textContent = 'MAP · DRAG CONTROLS';
+          setEditMode(true);
+        }
       }).catch(() => window.location.replace('./settings.html?locked=1'));
     } else {
       window.location.replace('./settings.html?locked=1');
