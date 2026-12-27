@@ -9,7 +9,79 @@
   const CORNERS = ['top-left','top-right','bottom-left','bottom-right'];
   const SELECTOR = '.card-save-btn,.card-like-btn,.universal-share-btn,.sho1re1-product-button';
   let layout = {};
-  try { layout = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (_) {}
+  const DB_NAME = 'the12-device-settings';
+  const STORE_NAME = 'settings';
+  const DB_KEY = 'map-card-button-corners';
+
+  function openSettingsDB() {
+    return new Promise((resolve, reject) => {
+      if (!('indexedDB' in window)) return reject(new Error('Device storage is unavailable.'));
+      let settled = false;
+      const request = indexedDB.open(DB_NAME, 1);
+      const timer = setTimeout(() => {
+        if (!settled) { settled = true; reject(new Error('Device storage is taking too long to open.')); }
+      }, 6000);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME);
+      };
+      request.onsuccess = () => {
+        if (settled) { request.result.close(); return; }
+        settled = true; clearTimeout(timer); resolve(request.result);
+      };
+      request.onerror = () => {
+        if (settled) return;
+        settled = true; clearTimeout(timer); reject(request.error || new Error('Could not open device storage.'));
+      };
+      request.onblocked = () => {
+        if (settled) return;
+        settled = true; clearTimeout(timer); reject(new Error('Device storage is blocked by another app tab. Close other Sawantwadi tabs and retry.'));
+      };
+    });
+  }
+
+  async function readLayout() {
+    try {
+      const db = await openSettingsDB();
+      const value = await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const request = tx.objectStore(STORE_NAME).get(DB_KEY);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error || new Error('Could not read saved layout.'));
+        tx.oncomplete = () => db.close();
+        tx.onerror = () => { db.close(); reject(tx.error || new Error('Could not read saved layout.')); };
+      });
+      if (value && typeof value === 'object') { layout = value; return; }
+    } catch (_) {
+      // Older browsers and private modes may block IndexedDB; try the small local fallback.
+    }
+    try { layout = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; }
+    catch (_) { layout = {}; }
+  }
+
+  async function writeLayout(value) {
+    try {
+      const db = await openSettingsDB();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put(value, DB_KEY);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error || new Error('Device storage could not save the layout.'));
+        tx.onabort = () => reject(tx.error || new Error('Device storage cancelled the save.'));
+      });
+      db.close();
+      return;
+    } catch (indexedError) {
+      try {
+        localStorage.setItem(KEY, JSON.stringify(value));
+        return;
+      } catch (localError) {
+        throw new Error('This browser blocked both device storage options. ' + (localError && localError.message ? localError.message : 'Check browser storage permissions.'));
+      }
+    }
+  }
+
+  const layoutReady = readLayout();
   const cornerStyle = (el, corner) => {
     el.style.setProperty('position','absolute','important');
     el.style.setProperty('top',corner.startsWith('top')?'14px':'auto','important');
@@ -41,8 +113,10 @@
     root.querySelectorAll('#carousel .card').forEach(applyCard);
   }
   if (!editing) {
-    applyAll();
-    new MutationObserver(() => applyAll()).observe(document.getElementById('carousel') || document.body,{childList:true,subtree:true});
+    layoutReady.then(() => {
+      applyAll();
+      new MutationObserver(() => applyAll()).observe(document.getElementById('carousel') || document.body,{childList:true,subtree:true});
+    });
     return;
   }
 
@@ -113,10 +187,22 @@
     });
     if(!buttons.length)root.querySelector('.sub').textContent='This card has no available action buttons to arrange.';
   }
-  mount();
+  layoutReady.then(mount).catch(() => {
+    root.querySelector('.sub').textContent = 'Could not load this device’s saved layout. You can still arrange and try saving again.';
+    mount();
+  });
   root.querySelector('#cancel').addEventListener('click',()=>location.replace('./settings.html'));
-  root.querySelector('#save').addEventListener('click',()=>{
-    try{localStorage.setItem(KEY,JSON.stringify(layout));location.replace('./settings.html');}
-    catch(_){root.querySelector('.sub').textContent='Could not save on this device. Please free some storage and retry.';}
+  root.querySelector('#save').addEventListener('click', async event => {
+    const saveButton = event.currentTarget;
+    saveButton.disabled = true;
+    saveButton.textContent = 'Saving…';
+    try {
+      await writeLayout(layout);
+      location.replace('./settings.html');
+    } catch (error) {
+      saveButton.disabled = false;
+      saveButton.textContent = 'Save';
+      root.querySelector('.sub').textContent = error && error.message ? error.message : 'Could not save on this device. Your existing app data has not been deleted.';
+    }
   });
 })();
