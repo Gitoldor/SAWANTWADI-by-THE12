@@ -188,3 +188,55 @@
 .coin-share-remaining.is-short{background:#fff0f0;color:#a52a35}
 .coin-share-explain{margin:0!important;color:#8a8a90;font-size:10px;line-height:1.5;font-weight:450}
 #coin-share-pay:disabled{opacity:.35}
+
+
+/* Redesigned Dots transfer sheet */
+.coin-share-modal{padding:14px;background:rgba(12,12,14,.42);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);align-items:center}
+.coin-share-panel{width:min(100%,410px);max-height:min(88dvh,720px);padding:22px;border-radius:28px;background:#fff;box-shadow:0 24px 80px rgba(0,0,0,.2)}
+.coin-share-head{margin-bottom:23px;align-items:flex-start}
+.coin-share-kicker{display:block;margin-bottom:5px;color:#a0a0a6;font-size:9px;font-weight:800;letter-spacing:1.5px}
+.coin-share-head h2{font-size:25px;letter-spacing:-1px}
+.coin-share-head button{width:36px;height:36px;border-radius:50%;background:#f3f3f4;font-size:21px}
+.coin-share-panel label{margin:17px 0 8px;color:#777;font-size:10px;font-weight:800;letter-spacing:.45px}
+.coin-share-panel input{height:52px;border:1px solid #e9e9eb;border-radius:15px;background:#f8f8f9;padding:0 15px;font-size:14px;font-weight:600;transition:border-color .18s,background .18s}
+.coin-share-panel input:focus{border-color:#b7b7bd;background:#fff}
+.coin-share-panel button:not(.coin-share-head button){min-height:51px;margin-top:17px;border-radius:16px;background:#171719;font-size:13px;font-weight:800;letter-spacing:-.1px}
+.coin-share-panel button:disabled{opacity:.35}
+#coin-share-estimate{display:grid;gap:8px;margin-top:10px;padding:13px 14px;border:1px solid #ededee;border-radius:15px;background:#fff}
+#coin-share-estimate[hidden]{display:none!important}
+.coin-share-estimate-row{font-size:11px;color:#85858b}
+.coin-share-estimate-row strong{font-size:11px;color:#222;font-weight:750}
+#coin-share-match{margin-top:15px;padding:15px;border:1px solid #ededee;border-radius:17px;background:#fafafa}
+#coin-share-match p{font-size:9px;letter-spacing:.8px;text-transform:uppercase}
+#coin-share-match button{margin-top:9px!important;min-height:50px!important;background:#f0f0f2!important;color:#19191c!important;text-align:left;padding:0 14px;overflow-wrap:anywhere}
+#coin-share-confirm{display:grid;gap:14px;margin-top:0;padding-top:0;border:0}
+.coin-share-breakdown{display:grid;gap:0!important;padding:0!important}
+.coin-share-recipient{display:flex;align-items:center;gap:11px;padding:13px 0 17px;border:0;border-bottom:1px solid #eeeeef}
+.coin-share-avatar{display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:14px;background:#f0f0f2;color:#222;font-size:15px;font-weight:850}
+.coin-share-recipient>div{display:grid;gap:4px;min-width:0;flex:1}
+.coin-share-recipient>div small{font-size:8px;font-weight:800;letter-spacing:.8px;color:#a0a0a5}
+.coin-share-recipient strong{font-size:12px;line-height:1.3;overflow-wrap:anywhere;color:#19191c}
+.coin-share-verified{font-size:7px;font-weight:850;letter-spacing:.5px;color:#568365;background:#eef6f0;padding:6px 7px;border-radius:7px;white-space:nowrap}
+.coin-share-receive-card{display:grid;justify-items:center;gap:5px;margin:15px 0;padding:20px 12px;border-radius:20px;background:#f6f6f7}
+.coin-share-receive-card>span{font-size:8px;font-weight:850;letter-spacing:1.2px;color:#99999f}
+.coin-share-receive-card strong{font-size:34px;line-height:1.1;letter-spacing:-1.5px;font-weight:850;color:#171719}
+.coin-share-receive-card>small{font-size:9px;color:#99999f}
+.coin-share-line{padding:3px 2px 15px}
+.coin-share-line span{font-size:11px;font-weight:600;color:#777}
+.coin-share-line span small{font-size:9px;color:#a1a1a6}
+.coin-share-line strong{font-size:12px;font-weight:750;color:#333}
+.coin-share-total{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:0;padding:15px 16px;border-radius:17px;background:#19191b}
+.coin-share-total>div{display:grid;gap:4px}
+.coin-share-total span{font-size:9px;font-weight:850;letter-spacing:1px;color:#b8b8bc}
+.coin-share-total small{font-size:9px;color:#929298}
+.coin-share-total strong{font-size:24px;letter-spacing:-.8px;font-weight:850;color:#fff}
+.coin-share-remaining{margin-top:12px;padding:10px 12px;border-radius:12px;background:#f0f6f1;color:#487354;font-size:10px}
+.coin-share-remaining.is-short{background:#fff0f0;color:#a52a35}
+.coin-share-explain{margin:12px 2px 0!important;color:#99999f;font-size:9px;line-height:1.5;font-weight:450}
+.coin-share-authorise{display:grid;gap:0;padding-top:2px}
+.coin-share-authorise label{margin:0 0 8px}
+.coin-share-authorise input{text-align:center;letter-spacing:1.4px;font-weight:800}
+.coin-share-authorise small{margin-top:7px;text-align:center;font-size:9px;color:#a0a0a5}
+#coin-share-pay{margin-top:0!important}
+.coin-share-message{min-height:15px;margin:10px 2px 0;font-size:10px;text-align:center;color:#85858b}
+@media(max-width:360px){.coin-share-panel{padding:18px;border-radius:24px}.coin-share-receive-card strong{font-size:30px}.coin-share-total strong{font-size:21px}}
