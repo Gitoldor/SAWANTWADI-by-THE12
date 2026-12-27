@@ -96,22 +96,7 @@
       });
     });
   }
-  function hideAccountEverywhere(){
-    const hideIn=doc=>{
-      if(!doc)return;
-      doc.querySelectorAll('.menu-account-dock,a.list-item[href="account.html"]').forEach(node=>{
-        node.style.setProperty('display','none','important');
-        node.setAttribute('aria-hidden','true');
-      });
-    };
-    hideIn(document);
-    try{if(window.parent&&window.parent!==window)hideIn(window.parent.document)}catch(_){}
-  }
   function buildEditor(){
-    hideAccountEverywhere();
-    const observer=new MutationObserver(hideAccountEverywhere);
-    observer.observe(document.documentElement,{childList:true,subtree:true});
-    try{if(window.parent&&window.parent!==window)observer.observe(window.parent.document.documentElement,{childList:true,subtree:true})}catch(_){}
     const style=document.createElement('style');
     style.textContent=`
       html.menu-layout-editing .menu-account-dock,html.menu-layout-editing a.list-item[href='account.html']{display:none!important} body.menu-layout-editing{padding-top:66px!important;padding-bottom:24px!important}
