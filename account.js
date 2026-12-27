@@ -15,6 +15,11 @@
     root.innerHTML='<section class="account-welcome"><div class="sho-google-button" data-sho-google-button></div><p class="account-google-loading">Connecting…</p></section>';
     busy(false);
     const mount=root.querySelector("[data-sho-google-button]"),note=root.querySelector(".account-google-loading");let tries=0;
+    // Stronger haptic for the Google login button area; keep it separate from the menu tap.
+    mount.setAttribute("data-no-tactile-feedback","");
+    mount.addEventListener("pointerdown",event=>{
+      if(event.pointerType==="touch"&&navigator.vibrate){try{navigator.vibrate(180)}catch(_){}}
+    },{passive:true});
     const show=()=>{if(!mount.isConnected)return;if(auth.isGoogleReady&&auth.isGoogleReady()){if(googleTimer)clearInterval(googleTimer);googleTimer=null;note.hidden=true;auth.renderButton(mount);return}if(++tries>=60){clearInterval(googleTimer);googleTimer=null;note.textContent="Please try again."}};
     show();if(!auth.isGoogleReady||!auth.isGoogleReady()){if(googleTimer)clearInterval(googleTimer);googleTimer=setInterval(show,250)}
   }
