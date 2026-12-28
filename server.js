@@ -155,6 +155,8 @@ async function ensureUsersTable() {
     const userInfo = await queryD1("PRAGMA table_info(users)");
     const userColumns = new Set((userInfo[0]?.results || []).map(column => column.name));
     if (!userColumns.has("hash_recom")) await queryD1("ALTER TABLE users ADD COLUMN hash_recom TEXT NOT NULL DEFAULT '[]'");
+    if (!userColumns.has("name")) await queryD1("ALTER TABLE users ADD COLUMN name TEXT");
+    if (!userColumns.has("pfp")) await queryD1("ALTER TABLE users ADD COLUMN pfp TEXT");
 
     await queryD1("CREATE TABLE IF NOT EXISTS dots_weekly_packages (package_id TEXT PRIMARY KEY, dots_per_week INTEGER NOT NULL CHECK(dots_per_week>0), price_paise INTEGER NOT NULL DEFAULT 0 CHECK(price_paise>=0), features_json TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1)");
     await queryD1("CREATE TABLE IF NOT EXISTS dots_weekly_subscriptions (email TEXT NOT NULL PRIMARY KEY COLLATE NOCASE, package_id TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'active', started_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, last_order_id TEXT NOT NULL, updated_at INTEGER NOT NULL)");
@@ -356,6 +358,50 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+
+
+  if (req.method === "POST" && path === "/profile") {
+    try {
+      let raw = "";
+      for await (const chunk of req) {
+        raw += chunk;
+        if (raw.length > 12000) return send(res, 413, { success: false, error: "Request too large" });
+      }
+      const body = JSON.parse(raw || "{}");
+      const identity = await resolveIdentity(body);
+      if (!identity || identity.identityType !== "google" || !identity.email) {
+        return send(res, 401, { success: false, error: "Sign in with Google to manage your profile" });
+      }
+      await ensureUsersTable();
+      const email = String(identity.email).trim().toLowerCase();
+      if (body.action === "get") {
+        const result = await queryD1("SELECT name,pfp FROM users WHERE email=? COLLATE NOCASE LIMIT 1", [email]);
+        const row = result[0]?.results?.[0] || {};
+        return send(res, 200, { success: true, profile: { name: row.name || "", pfp: row.pfp || "" } });
+      }
+      const name = String(body.name || "").trim().replace(/\s+/g, " ").slice(0, 32);
+      if (!name) return send(res, 400, { success: false, error: "Enter a profile name" });
+      let pfp = null;
+      const rawPfp = String(body.pfp || "").trim().slice(0, 2048);
+      if (rawPfp) {
+        try {
+          const parsed = new URL(rawPfp);
+          const host = parsed.hostname.toLowerCase();
+          if (parsed.protocol !== "https:" || !(host === "basepic.com" || host === "i.basepic.com" || host.endsWith(".basepic.com"))) throw new Error();
+          pfp = parsed.href;
+        } catch (_) {
+          return send(res, 400, { success: false, error: "Choose a valid BasePic profile image" });
+        }
+      }
+      const now = Math.floor(Date.now() / 1000);
+      await queryD1("UPDATE users SET name=?,pfp=?,updated_at=? WHERE email=? COLLATE NOCASE", [name, pfp, now, email]);
+      return send(res, 200, { success: true, profile: { name, pfp: pfp || "" } });
+    } catch (error) {
+      if (error instanceof SyntaxError) return send(res, 400, { success: false, error: "Invalid request body" });
+      console.error("Profile update failed", error?.message || "Unknown error");
+      return send(res, 503, { success: false, error: "Unable to save your profile right now" });
+    }
+  }
 
   if (req.method === "POST" && path === "/recommendation-profile") {
     try {
@@ -932,10 +978,11 @@ const server = http.createServer(async (req, res) => {
 
     if (unifiedPosts) {
       await ensurePostAnalyticsSchema();
+      await ensureUsersTable();
       const now = Math.floor(Date.now() / 1000);
       await queryD1("DELETE FROM posts WHERE expires_at IS NOT NULL AND expires_at <= ?", [now]);
       const productsJsonSelect=postColumns.has("products_json")?",products_json":",NULL AS products_json";
-      const columns = "id,title,topic,type,subtype,plan,lat,lng,image,link,plan2,createdOn,email,content_kind,expiry_days,expires_at,post_code,COALESCE(views,0) AS views,COALESCE(likes,0) AS likes,COALESCE(shares,0) AS shares,hashtags,product_title,product_image,product_link,author_picture"+productsJsonSelect;
+      const columns = "id,title,topic,type,subtype,plan,lat,lng,image,link,plan2,createdOn,email,content_kind,expiry_days,expires_at,post_code,COALESCE(views,0) AS views,COALESCE(likes,0) AS likes,COALESCE(shares,0) AS shares,hashtags,product_title,product_image,product_link,COALESCE((SELECT pfp FROM users WHERE users.email=posts.email COLLATE NOCASE LIMIT 1),author_picture) AS author_picture,(SELECT name FROM users WHERE users.email=posts.email COLLATE NOCASE LIMIT 1) AS author_name"+productsJsonSelect;
 
       if (path === "/posts-by-email") {
         const requestedUrl = new URL(req.url || "/", "http://localhost");
@@ -988,7 +1035,8 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (path === "/media") {
-      const columns = "id,title,topic,type,subtype,plan,lat,lng,image,link,plan2,createdOn,paymentOrderId,paymentUtr,paymentAmount,postCode,email";
+      await ensureUsersTable();
+      const columns = "id,title,topic,type,subtype,plan,lat,lng,image,link,plan2,createdOn,paymentOrderId,paymentUtr,paymentAmount,postCode,email,COALESCE((SELECT pfp FROM users WHERE users.email=posts.email COLLATE NOCASE LIMIT 1),NULL) AS author_picture,(SELECT name FROM users WHERE users.email=posts.email COLLATE NOCASE LIMIT 1) AS author_name";
       const [postsResult, reelsResult, longFormsResult] = await Promise.all([
         queryD1("SELECT " + columns + " FROM posts ORDER BY id DESC"),
         queryD1("SELECT " + columns + " FROM reels ORDER BY id DESC"),
