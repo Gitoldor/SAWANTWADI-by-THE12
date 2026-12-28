@@ -428,7 +428,7 @@
     heading.textContent = title;
     const subline = document.createElement("span");
     subline.className = "caption";
-    subline.textContent = kind === "messages" ? "Unread messages" : "Unread notifications";
+    subline.textContent = kind === "messages" ? "Unread shared activity" : "Unread notifications";
     copy.append(heading, subline);
 
     const trailing = document.createElement("span");
@@ -476,7 +476,7 @@
     people.forEach(person => {
       unreadItemsFor(person).forEach(item => {
         const entry = { person, item };
-        if (item.type === "message") messages.push(entry);
+        if (item.type !== "notification") messages.push(entry);
       });
     });
     const newestFirst = (a, b) =>
@@ -484,7 +484,7 @@
     messages.sort(newestFirst);
     notifications.sort(newestFirst);
 
-    peopleList.appendChild(makeUnreadGroup("New messages", "messages", messages));
+    peopleList.appendChild(makeUnreadGroup("New shares", "messages", messages));
     peopleList.appendChild(makeUnreadGroup("Notifications", "notifications", []));
     window.dispatchEvent(new Event("sho1re1:inbox-notifications-ready"));
 
