@@ -154,10 +154,61 @@ try{if(!shareTransferId)shareTransferId=crypto.randomUUID();const sessionToken=a
 });
 
 const dotsPushButton=$("coin-dots-push-toggle"),dotsPushStatus=$("coin-push-status");
+const DOTS_PUSH_PREF="sho1re1_dots_push_enabled_v1";
+const DOTS_PUSH_SCOPE=new URL("/",location.origin).href;
 function setDotsPushUI(enabled,message){if(dotsPushButton){dotsPushButton.disabled=false;dotsPushButton.textContent=enabled?"Turn off":"Turn on";}if(dotsPushStatus)dotsPushStatus.textContent=message||(enabled?"Alerts are on for Dots sent and received.":"Get alerts when Dots are sent or received.");}
 async function dotsPushRequest(path,payload){const u=user();if(!u||!u.email)throw new Error("Sign in with Google first.");const sessionToken=await token();const r=await fetch(API+path,{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({...bodyFor(u,sessionToken),...payload}),cache:"no-store"});const d=await r.json().catch(()=>({}));if(!r.ok||!d.success)throw new Error(d.error||"Dots alerts could not be updated.");return d;}
-async function refreshDotsPushUI(){if(!dotsPushButton)return;if(!("serviceWorker"in navigator)||!("PushManager"in window)||!("Notification"in window)){dotsPushButton.disabled=true;dotsPushButton.textContent="Unavailable";dotsPushStatus.textContent="Push alerts are not supported by this browser.";return}const u=user();if(!u||!u.email){dotsPushButton.disabled=true;dotsPushButton.textContent="Sign in";dotsPushStatus.textContent="Sign in to manage Dots alerts.";return}try{const reg=await navigator.serviceWorker.getRegistration(new URL("./",location.href).href);const sub=reg?await reg.pushManager.getSubscription():null;setDotsPushUI(!!sub)}catch(_){setDotsPushUI(false,"Push alert status could not be checked.");}}
-async function toggleDotsPush(){if(!dotsPushButton)return;const u=user();if(!u||!u.email){say("Sign in with Google to enable Dots alerts.");return}dotsPushButton.disabled=true;dotsPushButton.textContent="Please wait…";try{if(Notification.permission==="denied")throw new Error("Notifications are blocked in your browser settings. Allow them for Sawantwadi, then try again.");if(Notification.permission!=="granted"){const permission=await Notification.requestPermission();if(permission!=="granted")throw new Error("Notification permission was not granted.");}let reg=await navigator.serviceWorker.register("./dots-push-sw.js",{scope:"./"});await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();if(sub){await dotsPushRequest("/api/dots/push/unsubscribe",{endpoint:sub.endpoint});await sub.unsubscribe();setDotsPushUI(false,"Dots transaction alerts are off.");return}const keyResponse=await fetch(API+"/api/dots/push/public-key",{headers:{"Accept":"application/json"},cache:"no-store"});const keyData=await keyResponse.json();if(!keyResponse.ok||!keyData.success||!keyData.publicKey)throw new Error(keyData.error||"Dots alerts are not configured yet.");const decodeKey=value=>{const padded=value+"=".repeat((4-value.length%4)%4);const raw=atob(padded.replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(raw,c=>c.charCodeAt(0))};sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decodeKey(keyData.publicKey)});await dotsPushRequest("/api/dots/push/subscribe",{subscription:sub.toJSON()});setDotsPushUI(true,"Alerts are on for Dots sent and received.");}catch(e){setDotsPushUI(false,e.message||"Dots alerts could not be enabled.");}finally{dotsPushButton.disabled=false;}}
+async function getDotsPushRegistration(createIfMissing){
+ let reg=await navigator.serviceWorker.getRegistration(DOTS_PUSH_SCOPE);
+ if(!reg&&createIfMissing)reg=await navigator.serviceWorker.register("/dots-push-sw.js",{scope:DOTS_PUSH_SCOPE,updateViaCache:"none"});
+ if(createIfMissing){await navigator.serviceWorker.ready;reg=await navigator.serviceWorker.getRegistration(DOTS_PUSH_SCOPE)||reg;}
+ return reg;
+}
+function decodeDotsPushKey(value){const padded=value+"=".repeat((4-value.length%4)%4);const raw=atob(padded.replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(raw,c=>c.charCodeAt(0));}
+async function getDotsPushPublicKey(){const r=await fetch(API+"/api/dots/push/public-key",{headers:{"Accept":"application/json"},cache:"no-store"});const d=await r.json();if(!r.ok||!d.success||!d.publicKey)throw new Error(d.error||"Dots alerts are not configured yet.");return decodeDotsPushKey(d.publicKey);}
+async function refreshDotsPushUI(){
+ if(!dotsPushButton)return;
+ if(!("serviceWorker"in navigator)||!("PushManager"in window)||!("Notification"in window)){dotsPushButton.disabled=true;dotsPushButton.textContent="Unavailable";if(dotsPushStatus)dotsPushStatus.textContent="Push alerts are not supported by this browser.";return;}
+ const u=user();if(!u||!u.email){dotsPushButton.disabled=true;dotsPushButton.textContent="Sign in";if(dotsPushStatus)dotsPushStatus.textContent="Sign in to manage Dots alerts.";return;}
+ try{
+   let reg=await getDotsPushRegistration(false);
+   let sub=reg?await reg.pushManager.getSubscription():null;
+   const savedPreference=localStorage.getItem(DOTS_PUSH_PREF)==="1";
+   if(!sub&&savedPreference&&Notification.permission==="granted"){
+     reg=reg||await getDotsPushRegistration(true);
+     if(reg){sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:await getDotsPushPublicKey()});}
+   }
+   if(!sub){setDotsPushUI(false,savedPreference?"Your alerts need restoring. Tap Turn on to reconnect this device.":undefined);return;}
+   localStorage.setItem(DOTS_PUSH_PREF,"1");
+   try{await dotsPushRequest("/api/dots/push/subscribe",{subscription:sub.toJSON()});}
+   catch(_){setDotsPushUI(true,"Alerts are saved on this device. Reconnect to sync them with your account.");return;}
+   setDotsPushUI(true,"Alerts are on for Dots sent and received.");
+ }catch(_){setDotsPushUI(false,localStorage.getItem(DOTS_PUSH_PREF)==="1"?"Your Dots alert connection needs restoring. Tap Turn on to reconnect.":"Push alert status could not be checked.");}
+}
+async function toggleDotsPush(){
+ if(!dotsPushButton)return;
+ const u=user();if(!u||!u.email){say("Sign in with Google to enable Dots alerts.");return;}
+ dotsPushButton.disabled=true;dotsPushButton.textContent="Please wait…";
+ try{
+   if(Notification.permission==="denied")throw new Error("Notifications are blocked in your browser settings. Allow them for Sawantwadi, then try again.");
+   if(Notification.permission!=="granted"){const permission=await Notification.requestPermission();if(permission!=="granted")throw new Error("Notification permission was not granted.");}
+   const reg=await getDotsPushRegistration(true);
+   if(!reg)throw new Error("This device could not register Dots alerts.");
+   let sub=await reg.pushManager.getSubscription();
+   if(sub){
+     await dotsPushRequest("/api/dots/push/unsubscribe",{endpoint:sub.endpoint});
+     await sub.unsubscribe();
+     localStorage.removeItem(DOTS_PUSH_PREF);
+     setDotsPushUI(false,"Dots transaction alerts are off.");
+     return;
+   }
+   sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:await getDotsPushPublicKey()});
+   localStorage.setItem(DOTS_PUSH_PREF,"1");
+   await dotsPushRequest("/api/dots/push/subscribe",{subscription:sub.toJSON()});
+   setDotsPushUI(true,"Alerts are on for Dots sent and received.");
+ }catch(e){setDotsPushUI(false,e.message||"Dots alerts could not be enabled.");}
+ finally{dotsPushButton.disabled=false;}
+}
 if(dotsPushButton)dotsPushButton.addEventListener("click",toggleDotsPush);
 document.querySelectorAll("[data-pack]").forEach(b=>b.addEventListener("click",()=>{if(!b.disabled)startTopup(b.dataset.pack)}));
 document.querySelectorAll("[data-weekly-pack]").forEach(b=>b.addEventListener("click",()=>{if(!b.disabled)startMonthlyPackage(b.dataset.weeklyPack)}));window.addEventListener("sho1re1:authchange",()=>{renderAccount();load();loadMonthlyPackages();refreshDotsPushUI();});processDotsRequest();window.addEventListener("sho1re1:credential",()=>{renderAccount();load();loadMonthlyPackages();refreshDotsPushUI();});window.addEventListener("pageshow",()=>{load();loadMonthlyPackages();verifyPending();verifyWeeklyPending();processDotsRequest()});window.addEventListener("focus",()=>{verifyPending();verifyWeeklyPending()});document.addEventListener("visibilitychange",()=>{if(!document.hidden){verifyPending();verifyWeeklyPending()}});setInterval(()=>{if(!document.hidden){verifyPending();verifyWeeklyPending()}},6000);if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{load();loadMonthlyPackages();verifyPending();verifyWeeklyPending();refreshDotsPushUI()},{once:true});else{load();loadMonthlyPackages();verifyPending();verifyWeeklyPending();refreshDotsPushUI()}})();
