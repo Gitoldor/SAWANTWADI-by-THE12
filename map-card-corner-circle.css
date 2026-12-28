@@ -9,10 +9,10 @@
 #appWrapper #carousel .card::before{
   content:"";
   position:absolute;
-  top:-11px;
-  left:-11px;
-  width:24px;
-  height:24px;
+  top:-13px;
+  left:-13px;
+  width:30px;
+  height:30px;
   border-radius:50%;
   background:#fff;
   border:1px solid rgba(0,0,0,.08);
