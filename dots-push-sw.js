@@ -9,6 +9,9 @@ self.addEventListener("push",event=>{
     badge:"https://i.ibb.co/1tSKsPXB/SAWANT-WADI-20260916-010211-0000.png",
     tag:String(data.tag||"sawantwadi-dots"),
     renotify:false,
+    silent:false,
+    vibrate:[80,40,80],
+    actions:[{action:"open-wallet",title:"View wallet"}],
     data:{url:String(data.data&&data.data.url||"/wallet.html")}
   };
   event.waitUntil(self.registration.showNotification(title,options));
@@ -16,6 +19,7 @@ self.addEventListener("push",event=>{
 self.addEventListener("notificationclick",event=>{
   event.notification.close();
   const target=new URL(event.notification.data&&event.notification.data.url||"/wallet.html",self.location.origin);
+  if(event.action && event.action!=="open-wallet")return;
   if(target.origin!==self.location.origin)target.href=new URL("/wallet.html",self.location.origin).href;
   event.waitUntil(clients.matchAll({type:"window",includeUncontrolled:true}).then(list=>{
     for(const client of list){if("focus"in client){if("navigate"in client)client.navigate(target.href);return client.focus();}}
