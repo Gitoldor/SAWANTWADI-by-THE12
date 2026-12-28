@@ -1,13 +1,11 @@
-/* One solid backing pocket behind the original card image.
-   The image keeps its normal rounded-rectangle shape and does not enter
-   or stretch into the bulge. Its rounded corner simply reveals the shell. */
+/* The card container alone owns the white PFP pocket. */
 #appWrapper #carousel .card{
   position:relative;
   overflow:visible;
   isolation:isolate;
 }
 
-/* Solid squircle extension belonging to the card container only. */
+/* Solid, opaque squircle bulge behind the image and PFP. */
 #appWrapper #carousel .card::before{
   content:"";
   position:absolute;
@@ -22,25 +20,34 @@
   pointer-events:none;
 }
 
-/* The cover remains on top of the backing and keeps the original 54px card
-   corner. Only its own rounded corner lets the solid backing show through. */
-#appWrapper #carousel .card > img:not(.card-author-avatar){
-  position:relative;
+/* The image has its own normal rounded-card mask. It never stretches into
+   the pocket; the white container bulge remains visible behind its corner. */
+#appWrapper #carousel .card > .card-image-mask{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  overflow:hidden;
+  border-radius:inherit;
+  background:transparent;
   z-index:1;
+  pointer-events:none;
+}
+#appWrapper #carousel .card > .card-image-mask > img{
   display:block;
   width:100%;
   height:100%;
-  border-radius:inherit;
   object-fit:cover;
+  border-radius:0;
 }
 
-/* Existing overlay stays over the cover without painting over the pocket. */
+/* Keep text/overlays inside the original card shape and above its image. */
 #appWrapper #carousel .card > .card-overlay{
-  z-index:2;
+  z-index:3;
   border-radius:inherit;
 }
 
-/* PFP is the top visual layer, centered in the solid pocket. */
+/* PFP is the top visual layer, centered inside the solid pocket. */
 #appWrapper #carousel .card > .card-author-avatar{
   position:absolute;
   top:-25px;
@@ -57,16 +64,25 @@
   pointer-events:none;
 }
 
-/* Preserve the existing centered reel and landscape video thumbnails. */
-#appWrapper #carousel .card.media-reel > img:not(.card-author-avatar){
+/* Preserve existing centered reel and landscape video thumbnail layouts. */
+#appWrapper #carousel .card.media-reel > .card-image-mask,
+#appWrapper #carousel .card.media-video > .card-image-mask{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:#fff;
+}
+#appWrapper #carousel .card.media-reel > .card-image-mask > img{
   width:112.5px;
   height:200px;
+  flex:0 0 112.5px;
   border-radius:30px;
   object-fit:cover;
 }
-#appWrapper #carousel .card.media-video > img:not(.card-author-avatar){
+#appWrapper #carousel .card.media-video > .card-image-mask > img{
   width:200px;
   height:112.5px;
+  flex:0 0 200px;
   border-radius:30px;
   object-fit:cover;
 }
