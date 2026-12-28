@@ -99,9 +99,12 @@
     }
 
     const PROFILE_CACHE_PREFIX = "sho1re1_profile_cache_v1:";
+    const PROFILE_CACHE_V2_PREFIX = "sho1re1_profile_cache_v2:";
     function readCachedProfile(email) {
       try {
-        const raw = hostStorage().getItem(PROFILE_CACHE_PREFIX + String(email || "").trim().toLowerCase());
+        const normalized = String(email || "").trim().toLowerCase();
+        const storage = hostStorage();
+        const raw = storage.getItem(PROFILE_CACHE_V2_PREFIX + normalized) || storage.getItem(PROFILE_CACHE_PREFIX + normalized);
         const profile = raw ? JSON.parse(raw) : null;
         return profile && typeof profile === "object" ? profile : null;
       } catch (_) { return null; }
