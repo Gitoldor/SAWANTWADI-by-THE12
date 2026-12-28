@@ -358,6 +358,7 @@ async function applyDueMonthlyDots(email = null, now = Math.floor(Date.now()/100
         {sql:"UPDATE users SET dots_next_credit_at=?,dots_credit_cycle=?,updated_at=? WHERE email=? COLLATE NOCASE AND dots_last_order_id=? AND dots_next_credit_at=? AND EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND applied=0)",params:[next+604800,cycle+1,now,row.email,row.last_order_id,next,transactionId]},
         {sql:"UPDATE wallet_transactions SET applied=1 WHERE transaction_id=? AND applied=0",params:[transactionId]}
       ]);
+      await sendDotsPushOnce(transactionId,row.email,{title:"Monthly Dots credit",body:dots.toLocaleString()+" Dots have been added to your wallet.",tag:"dots-credit-"+transactionId,data:{url:"/wallet.html"}}).catch(error=>console.warn("Dots package push skipped:",error.message));
       next+=604800;cycle++;
     }
   }
@@ -464,6 +465,7 @@ const server = http.createServer(async (req, res) => {
           {sql:"UPDATE balance SET amount=amount+(SELECT delta FROM wallet_transactions WHERE transaction_id=? AND applied=0) WHERE email=? COLLATE NOCASE AND EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND applied=0)",params:["dots:"+orderId+":0",identity.email,"dots:"+orderId+":0"]},
           {sql:"UPDATE wallet_transactions SET applied=1 WHERE transaction_id=? AND applied=0",params:["dots:"+orderId+":0"]}
         ]);
+        await sendDotsPushOnce("dots:"+orderId+":0",identity.email,{title:"Dots package activated",body:Number(order.dots).toLocaleString()+" Dots have been added to your wallet.",tag:"dots-package-"+orderId,data:{url:"/wallet.html"}}).catch(error=>console.warn("Dots package push skipped:",error.message));
       }
       await applyDueMonthlyDots(identity.email);
       const finalOrder=await queryD1("SELECT status,dots,package_id FROM dots_package_orders WHERE order_id=? AND email=? COLLATE NOCASE LIMIT 1",[orderId,identity.email]);
@@ -540,6 +542,7 @@ const server = http.createServer(async (req, res) => {
         { sql: "INSERT INTO balance (email,amount) SELECT email,coins FROM orders WHERE order_id=? AND status='pending' AND credited=0 ON CONFLICT(email) DO UPDATE SET amount=amount+excluded.amount", params: [orderId] },
         { sql: "UPDATE orders SET status='paid',credited=1 WHERE order_id=? AND status='pending' AND credited=0", params: [orderId] }
       ]);
+      await sendDotsPushOnce("topup:"+orderId,identity.email,{title:"Dots added",body:Number(order.coins).toLocaleString()+" Dots have been added to your wallet.",tag:"dots-topup-"+orderId,data:{url:"/wallet.html"}}).catch(error=>console.warn("Dots top-up push skipped:",error.message));
       return send(res, 200, { success: true, status: "paid", coinsAdded: Number(order.coins) });
     }
 
