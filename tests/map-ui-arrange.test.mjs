@@ -76,6 +76,8 @@ test("leaving the map editor clears temporary edit mode before page restore", ()
   assert.match(cleanup, /setEditMode\(false\)/);
   assert.match(cleanup, /drag\s*=\s*null/);
   assert.match(cleanup, /saveButton\.hidden\s*=\s*true/);
+  assert.match(cleanup, /searchParams\.delete\(['"]mapUiEdit['"]\)/,
+    "the one-time editor URL flag is removed before the page is restored");
 });
 
 test("dragging stages positions and only Save commits them", () => {
