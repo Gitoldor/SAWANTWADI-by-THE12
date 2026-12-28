@@ -1,4 +1,4 @@
-/* Small diagonal profile bulge blended into the top-left card corner. */
+/* Smooth diagonal shoulder joining the profile pocket to each card. */
 #appWrapper #carousel .card{
   overflow:visible;
   isolation:isolate;
@@ -8,18 +8,30 @@
   border-radius:inherit;
 }
 
-/* Keep the shoulder compact so it reads as part of the card corner,
-   rather than a large circle floating outside the card. */
+/* The rounded bridge removes the abrupt circle-to-card intersection:
+   the circle and its soft curved shoulder read as one continuous shape. */
 #appWrapper #carousel .card::before{
   content:"";
   position:absolute;
   top:-17px;
   left:-17px;
-  width:56px;
-  height:56px;
+  width:66px;
+  height:66px;
   border-radius:50%;
   background:#fff;
   box-shadow:0 2px 7px rgba(0,0,0,.10);
+  z-index:5;
+  pointer-events:none;
+}
+#appWrapper #carousel .card::after{
+  content:"";
+  position:absolute;
+  top:12px;
+  left:12px;
+  width:42px;
+  height:42px;
+  border-radius:0 0 0 24px;
+  background:#fff;
   z-index:5;
   pointer-events:none;
 }
