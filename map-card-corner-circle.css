@@ -1,4 +1,4 @@
-/* Small blank marker placed diagonally outside each map carousel card. */
+/* Blank marker placed diagonally outside each map carousel card. */
 #appWrapper #carousel .card{
   overflow:visible;
 }
@@ -9,10 +9,10 @@
 #appWrapper #carousel .card::before{
   content:"";
   position:absolute;
-  top:-17px;
-  left:-17px;
-  width:36px;
-  height:36px;
+  top:-21px;
+  left:-21px;
+  width:44px;
+  height:44px;
   border-radius:50%;
   background:#fff;
   border:1px solid rgba(0,0,0,.08);
