@@ -376,6 +376,11 @@ const server = http.createServer(async (req, res) => {
       if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) return send(res,503,{success:false,error:"Dots alerts are not configured yet."});
       return send(res,200,{success:true,publicKey:VAPID_PUBLIC_KEY});
     }
+    if (req.method === "POST" && url.pathname === "/api/dots/push/status") {
+      const body=await readBody(req),identity=await verifyGarageIdentity(body);
+      const rows=await queryD1("SELECT COUNT(*) AS total FROM dots_push_subscriptions WHERE email=? COLLATE NOCASE",[identity.email]);
+      return send(res,200,{success:true,enabled:Number(rows[0]?.total||0)>0});
+    }
     if (req.method === "POST" && url.pathname === "/api/dots/push/subscribe") {
       const body=await readBody(req),identity=await verifyGarageIdentity(body),subscription=body.subscription||{};
       const endpoint=String(subscription.endpoint||""),p256dh=String(subscription.keys?.p256dh||""),auth=String(subscription.keys?.auth||"");
