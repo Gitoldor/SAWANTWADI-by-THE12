@@ -101,6 +101,10 @@
       avatar.alt="";
     }
     function membershipView(title,detail,showPlans,retry){
+      const isLoading=title==="Checking your membership…";
+      membershipStatus.classList.toggle("pro-skeleton",isLoading);
+      const planLoading=document.getElementById("membership-plans-loading");
+      if(planLoading)planLoading.hidden=!isLoading;
       membershipStatus.hidden=false;
       membershipHeading.textContent=title;
       membershipDetail.textContent=detail;
@@ -321,6 +325,7 @@
       const u=readUser();
       const balanceNode=document.getElementById("pro-coin-balance");
       if(!balanceNode)return;
+      balanceNode.classList.add("pro-skeleton");
       if(!u||!u.email){balanceNode.textContent="Sign in to view";balanceNode.classList.remove("pro-skeleton");return;}
       try{
         let sessionToken=window.Sho1re1Auth&&window.Sho1re1Auth.getSessionToken?window.Sho1re1Auth.getSessionToken():"";
@@ -329,7 +334,8 @@
         const r=await fetch(API+"/api/coins",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({email:u.email,sub:u.sub||"",name:u.googleName||u.displayName||"",sessionToken,credential:(window.Sho1re1Auth&&window.Sho1re1Auth.getCredential?window.Sho1re1Auth.getCredential():"")||undefined}),cache:"no-store"});
         const d=await r.json();
         if(!r.ok||!d.success)throw new Error(d.error||"Wallet unavailable");
-        balanceNode.textContent=Number(d.balance||0).toLocaleString()+" Dots";\n        balanceNode.classList.remove("pro-skeleton");
+        balanceNode.textContent=Number(d.balance||0).toLocaleString()+" Dots";
+        balanceNode.classList.remove("pro-skeleton");
       }catch(_){balanceNode.textContent="Unavailable";balanceNode.classList.remove("pro-skeleton"); }
     }
     const PENDING_PURCHASE_KEY="sho1re1_plan_purchase_pending_v1";
