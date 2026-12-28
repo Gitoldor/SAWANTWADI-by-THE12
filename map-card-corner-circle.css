@@ -21,22 +21,3 @@
   pointer-events:none;
 }
 
-/* Google author photo fills the existing floating corner circle. */
-#appWrapper #carousel .card .sho-card-author-avatar{
-  position:absolute;
-  top:-25px;
-  left:-25px;
-  width:44px;
-  height:44px;
-  display:block;
-  object-fit:cover;
-  border-radius:50%;
-  background:#fff;
-  border:1px solid rgba(0,0,0,.08);
-  box-shadow:0 2px 8px rgba(0,0,0,.12);
-  z-index:6;
-  pointer-events:none;
-}
-#appWrapper #carousel .card .sho-card-author-avatar[hidden]{
-  display:none;
-}
