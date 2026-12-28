@@ -305,7 +305,6 @@
       const data = await response.json();
       if (thisRequest !== requestId) return;
       const rows = Array.isArray(data.posts) ? data.posts : Array.isArray(data.places) ? data.places : [];
-      if (window.Sho1re1Profiles) window.Sho1re1Profiles.rememberRows(rows);
       render(rows, email);
     } catch (error) {
       if (thisRequest !== requestId) return;
