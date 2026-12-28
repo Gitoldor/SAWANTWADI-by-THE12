@@ -21,6 +21,7 @@
   root.allMediaData = [];
   root.mediaData = [];
   function publish(items) {
+    if (root.Sho1re1Profiles) items = root.Sho1re1Profiles.rememberRows(items);
     root.allMediaData = items.slice();
     root.mediaData = items.slice();
     root.Sho1re1MediaItems = items.slice();
