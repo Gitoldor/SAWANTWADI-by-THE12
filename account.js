@@ -181,7 +181,7 @@
     profileLoadEmail=email.toLowerCase();
     try{
       const serverProfile=await fetchServerProfile(auth);
-      const profile={name:String(serverProfile.name||fallback.name),pfp:String(serverProfile.pfp||"")};
+      const profile={name:String(serverProfile.name||fallback.name),pfp:String(serverProfile.pfp||""),version:Number(serverProfile.version)||0};
       writeProfileCache(email,profile);
       if(window.Sho1re1Auth&&window.Sho1re1Auth.getUser){
         const current=window.Sho1re1Auth.getUser();
