@@ -7,11 +7,15 @@
   try {
     if ("serviceWorker" in navigator) {
       const registrations = await navigator.serviceWorker.getRegistrations();
-      await Promise.all(registrations.map(registration => {
-        const workerURL = registration.active && registration.active.scriptURL ||
-          registration.waiting && registration.waiting.scriptURL ||
-          registration.installing && registration.installing.scriptURL || "";
-        if (workerURL.indexOf("/dots-push-sw.js") !== -1) return Promise.resolve(false);
+      await Promise.all(registrations.map(async registration => {
+        const workerURLs = [
+          registration.active && registration.active.scriptURL,
+          registration.waiting && registration.waiting.scriptURL,
+          registration.installing && registration.installing.scriptURL
+        ].filter(Boolean);
+        let hasPushSubscription = false;
+        try { hasPushSubscription = !!(await registration.pushManager.getSubscription()); } catch (_) {}
+        if (workerURLs.some(url => url.indexOf("/dots-push-sw.js") !== -1) || hasPushSubscription) return false;
         return registration.unregister();
       }));
     }
