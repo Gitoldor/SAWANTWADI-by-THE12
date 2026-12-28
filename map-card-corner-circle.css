@@ -1,8 +1,8 @@
 /* Map carousel cards: original card shape, with no PFP pocket or bulge. */
 #appWrapper #carousel .card{
   position:relative;
-  overflow:hidden;
-  isolation:auto;
+  overflow:visible;
+  isolation:isolate;
 }
 
 /* Keep the post image clipped to the normal card boundary. */
@@ -28,10 +28,10 @@
 /* Author photo remains a simple circle inside the card. */
 #appWrapper #carousel .card > .card-author-avatar{
   position:absolute;
-  top:12px;
-  left:12px;
-  width:40px;
-  height:40px;
+  top:-25px;
+  left:-25px;
+  width:44px;
+  height:44px;
   box-sizing:border-box;
   border-radius:50%;
   object-fit:cover;
