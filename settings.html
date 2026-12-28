@@ -165,6 +165,9 @@
             if (ref.origin === location.origin) {
               target = new URL("index.html", ref);
               target.search = ref.search;
+              // Never carry temporary button-editor flags back into the normal map.
+              target.searchParams.delete("mapUiEdit");
+              target.searchParams.delete("mapUiMode");
               target.hash = ref.hash;
             }
           }
