@@ -376,7 +376,7 @@ const server = http.createServer(async (req, res) => {
       if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) return send(res,503,{success:false,error:"Dots alerts are not configured yet."});
       return send(res,200,{success:true,publicKey:VAPID_PUBLIC_KEY});
     }
-    if (req.method === "POST" && url.pathname === "/api/internal/post-first-like") {
+    if (req.method === "POST" && url.pathname === "/api/internal/post-like-milestone") {
       const supplied=String(req.headers["x-dots-cron-secret"]||"");
       const expected=String(process.env.DOTS_CREDIT_CRON_SECRET||"");
       if(!expected || supplied.length!==expected.length || !crypto.timingSafeEqual(Buffer.from(supplied),Buffer.from(expected))){
@@ -386,12 +386,14 @@ const server = http.createServer(async (req, res) => {
       const email=String(body.email||"").trim().toLowerCase();
       const postId=String(body.postId||"").trim();
       const title=String(body.title||"your post").trim().slice(0,100);
-      if(!email || email.length>320 || !postId || postId.length>180) return send(res,400,{success:false,error:"Invalid first-like event"});
-      await sendDotsPushOnce("post:first-like:"+postId,email,{
-        title:"Your post got its first like!",
-        body:'Someone liked "'+title+'" for the first time.',
+      const milestone=Number(body.milestone);
+      if(!email || email.length>320 || !postId || postId.length>180 || ![1,3].includes(milestone)) return send(res,400,{success:false,error:"Invalid post-like milestone"});
+      const firstLike=milestone===1;
+      await sendDotsPushOnce("post:likes:"+milestone+":"+postId,email,{
+        title:firstLike?"Your post got its first like!":"Your post got 3 likes!",
+        body:firstLike?'Someone liked "'+title+'" for the first time.':'Your post "'+title+'" has reached 3 likes.',
         url:"/?post="+encodeURIComponent(postId),
-        tag:"post-first-like:"+postId
+        tag:"post-likes:"+milestone+":"+postId
       });
       return send(res,200,{success:true});
     }
