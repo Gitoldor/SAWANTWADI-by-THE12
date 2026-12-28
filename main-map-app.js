@@ -893,6 +893,18 @@ function renderMapAndCarousel() {
       overlay.append(analyticsActions,analyticsStats);
     }
     card.append(saveButton, image, overlay);
+    const authorPicture = sho1re1SafeImageUrl(place && (place.author_picture || place.authorPicture));
+    if (authorPicture && /^https:\/\//i.test(authorPicture)) {
+      const authorAvatar = document.createElement('img');
+      authorAvatar.className = 'card-author-avatar';
+      authorAvatar.src = authorPicture;
+      authorAvatar.alt = '';
+      authorAvatar.loading = 'lazy';
+      authorAvatar.decoding = 'async';
+      authorAvatar.referrerPolicy = 'no-referrer';
+      authorAvatar.addEventListener('error', () => authorAvatar.remove(), { once: true });
+      card.appendChild(authorAvatar);
+    }
 
     setupCardSave(saveButton, place);
 
