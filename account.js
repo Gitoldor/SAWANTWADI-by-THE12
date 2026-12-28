@@ -42,17 +42,33 @@
     show();if(!auth.isGoogleReady||!auth.isGoogleReady()){if(googleTimer)clearInterval(googleTimer);googleTimer=setInterval(show,250)}
   }
   const PROFILE_CACHE_PREFIX="sho1re1_profile_cache_v1:";
+  const PROFILE_CACHE_V3_PREFIX="sho1re1_profile_cache_v3:";
   const PROFILE_API="https://sawantwadi-read-api.onrender.com";
+  function profileCacheKey(email){return PROFILE_CACHE_V3_PREFIX+String(email||"").trim().toLowerCase()}
   function readProfileCache(email){
-    try{const shared=window.Sho1re1Profiles&&window.Sho1re1Profiles.read(email);if(shared)return shared;const value=localStorage.getItem(PROFILE_CACHE_PREFIX+String(email||"").trim().toLowerCase());if(!value)return null;const p=JSON.parse(value);return p&&typeof p==="object"?{name:String(p.name||""),pfp:String(p.pfp||""),version:Number(p.version)||0}:null}catch(_){return null}
+    const normalized=String(email||"").trim().toLowerCase();
+    if(!normalized)return null;
+    // Read the direct Account cache first. This is the canonical per-user copy.
+    try{const raw=localStorage.getItem(profileCacheKey(normalized));if(raw){const p=JSON.parse(raw);if(p&&typeof p==="object")return {name:String(p.name||""),pfp:String(p.pfp||""),version:Number(p.version)||0,savedAt:Number(p.savedAt)||0}}}catch(_){}
+    try{const shared=window.Sho1re1Profiles&&window.Sho1re1Profiles.read(normalized);if(shared){writeProfileCache(normalized,shared);return shared}}catch(_){}
+    try{const raw=localStorage.getItem(PROFILE_CACHE_PREFIX+normalized);if(raw){const p=JSON.parse(raw);if(p&&typeof p==="object"){const value={name:String(p.name||""),pfp:String(p.pfp||""),version:Number(p.version)||0};writeProfileCache(normalized,value);return value}}}catch(_){}
+    return null;
   }
   function writeProfileCache(email,profile){
     const normalized=String(email||"").trim().toLowerCase();
-    const value={name:String(profile.name||""),pfp:String(profile.pfp||""),version:Number(profile.version)||0};
-    // Keep the shared v2 cache as the primary copy. A failure in the legacy
-    // compatibility write must never prevent the current cache from updating.
-    try{if(window.Sho1re1Profiles&&typeof window.Sho1re1Profiles.write==="function")window.Sho1re1Profiles.write(normalized,value)}catch(_){}
+    if(!normalized||!profile)return false;
+    const value={name:String(profile.name||""),pfp:String(profile.pfp||""),version:Number(profile.version)||0,savedAt:Date.now()};
+    let stored=false;
+    try{
+      const key=profileCacheKey(normalized);
+      localStorage.setItem(key,JSON.stringify(value));
+      const check=JSON.parse(localStorage.getItem(key)||"null");
+      stored=!!(check&&check.name===value.name&&check.pfp===value.pfp);
+    }catch(error){console.warn("Direct profile cache write failed.",error)}
+    // Keep older pages compatible, but neither is needed to read the canonical copy.
     try{localStorage.setItem(PROFILE_CACHE_PREFIX+normalized,JSON.stringify(value))}catch(_){}
+    try{if(window.Sho1re1Profiles&&typeof window.Sho1re1Profiles.write==="function")window.Sho1re1Profiles.write(normalized,value)}catch(_){}
+    return stored;
   }
   async function fetchServerProfile(auth){
     if(!auth||typeof auth.ensureSessionToken!=="function")throw new Error("Session unavailable");
@@ -187,7 +203,8 @@
     try{
       const serverProfile=await fetchServerProfile(auth);
       const profile={name:String(serverProfile.name||fallback.name),pfp:String(serverProfile.pfp||""),version:Number(serverProfile.version)||0};
-      writeProfileCache(email,profile);
+      const cacheStored=writeProfileCache(email,profile);
+      if(!cacheStored)console.warn("Database profile was fetched but could not be persisted to this device.");
       if(window.Sho1re1Auth&&window.Sho1re1Auth.getUser){
         const current=window.Sho1re1Auth.getUser();
         if(current&&String(current.email||"").toLowerCase()===email.toLowerCase())signedIn(auth,current,profile);
