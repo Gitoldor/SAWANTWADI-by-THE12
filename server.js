@@ -800,8 +800,15 @@ const server = http.createServer(async (req, res) => {
       const rawAuthorPicture=String(body.authorPicture||"").trim().slice(0,2048);
       let authorPicture=null;
       if(rawAuthorPicture){
-        try { const parsedPicture=new URL(rawAuthorPicture); const host=parsedPicture.hostname.toLowerCase(); if(parsedPicture.protocol!=="https:" || !(host==="googleusercontent.com" || host.endsWith(".googleusercontent.com"))) throw new Error(); authorPicture=parsedPicture.href; }
-        catch (_) { return send(res,400,{success:false,error:"Invalid Google profile photo"}); }
+        try {
+          const parsedPicture=new URL(rawAuthorPicture);
+          const host=parsedPicture.hostname.toLowerCase();
+          if(parsedPicture.protocol==="https:" && (host==="googleusercontent.com" || host.endsWith(".googleusercontent.com"))) {
+            authorPicture=parsedPicture.href;
+          }
+        } catch (_) {
+          // Profile photos are optional metadata; an invalid photo must never block publishing.
+        }
       }
       const lat=body.lat===null||body.lat===undefined||body.lat===""?null:Number(body.lat);
       const lng=body.lng===null||body.lng===undefined||body.lng===""?null:Number(body.lng);
