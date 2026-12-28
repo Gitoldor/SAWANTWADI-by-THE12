@@ -279,7 +279,40 @@
       const status = document.getElementById("profileSaveStatus");
       const API = "https://sawantwadi-read-api.onrender.com";
       let currentPfp = "";
+      let currentEmail = "";
+      const PROFILE_CACHE_PREFIX = "sho1re1_profile_cache_v1:";
       if (!root) return;
+
+      function profileCacheKey(email) {
+        return PROFILE_CACHE_PREFIX + String(email || "").trim().toLowerCase();
+      }
+
+      function readCachedProfile(email) {
+        try {
+          const raw = localStorage.getItem(profileCacheKey(email));
+          if (!raw) return null;
+          const cached = JSON.parse(raw);
+          if (!cached || typeof cached !== "object") return null;
+          return { name: String(cached.name || ""), pfp: String(cached.pfp || "") };
+        } catch (_) { return null; }
+      }
+
+      function saveCachedProfile(email, profile) {
+        try {
+          localStorage.setItem(profileCacheKey(email), JSON.stringify({
+            name: String(profile && profile.name || ""),
+            pfp: String(profile && profile.pfp || "")
+          }));
+        } catch (_) {}
+      }
+
+      function paintProfile(profile, fallbackName, fallbackPfp) {
+        const name = String(profile && profile.name || fallbackName || "");
+        currentPfp = String(profile && profile.pfp || "");
+        nameInput.value = name;
+        nameLabel.textContent = name;
+        showAvatar(currentPfp || fallbackPfp || "");
+      }
 
       async function sessionToken() {
         const auth = window.Sho1re1Auth;
@@ -315,16 +348,33 @@
         const user = auth && auth.getUser ? auth.getUser() : null;
         const email = String(user && user.email || "").trim();
         root.hidden = !email;
-        if (!email) return;
+        if (!email) {
+          currentEmail = "";
+          return;
+        }
+        if (currentEmail && currentEmail.toLowerCase() === email.toLowerCase()) return;
+        currentEmail = email;
         emailLabel.textContent = email;
-        nameInput.value = user.displayName || user.googleName || email.split("@")[0];
-        showAvatar(user.picture || "");
+        const fallbackName = user.displayName || user.googleName || email.split("@")[0];
+        const fallbackPfp = user.picture || "";
+        const cached = readCachedProfile(email);
+
+        // Use the device copy for normal visits; only bootstrap from the server
+        // when this device has never cached this account's profile.
+        if (cached) {
+          paintProfile(cached, fallbackName, fallbackPfp);
+          return;
+        }
+
+        paintProfile({ name: fallbackName, pfp: "" }, fallbackName, fallbackPfp);
         try {
           const profile = await requestProfile("get");
-          if (profile.name) nameInput.value = profile.name;
-          currentPfp = profile.pfp || "";
-          showAvatar(currentPfp || user.picture || "");
-          nameLabel.textContent = profile.name || nameInput.value;
+          const resolved = {
+            name: String(profile && profile.name || fallbackName),
+            pfp: String(profile && profile.pfp || "")
+          };
+          saveCachedProfile(email, resolved);
+          paintProfile(resolved, fallbackName, fallbackPfp);
         } catch (error) {
           status.textContent = error.message || "Could not load your saved profile.";
         }
@@ -366,9 +416,9 @@
           }
           const profile = await requestProfile("save", { name, pfp });
           currentPfp = profile.pfp || "";
-          nameInput.value = profile.name;
-          nameLabel.textContent = profile.name;
-          showAvatar(currentPfp);
+          const savedProfile = { name: profile.name || name, pfp: currentPfp };
+          saveCachedProfile(currentEmail, savedProfile);
+          paintProfile(savedProfile, name, "");
           imageInput.value = "";
           status.textContent = "Profile saved.";
         } catch (error) {
