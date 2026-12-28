@@ -5,20 +5,21 @@
   if(!root)return;
   const topBack=document.querySelector(".account-topbar .account-back");
   function goBack(){
-    // Return to the page that opened Account and request it afresh.
-    // This preserves the back destination while avoiding a stale cached page.
-    const previous=document.referrer;
-    if(previous){
-      try{
-        const target=new URL(previous,window.location.href);
-        if(target.origin===window.location.origin){
-          window.location.replace(target.href);
-          return;
+    // Always return to the main app page. Reusing the referrer's query and
+    // hash keeps URL-based app state, while assigning the URL forces a fresh load.
+    let target=new URL("index.html",window.location.href);
+    try{
+      const previous=document.referrer;
+      if(previous){
+        const ref=new URL(previous,window.location.href);
+        if(ref.origin===window.location.origin){
+          target=new URL("index.html",ref);
+          target.search=ref.search;
+          target.hash=ref.hash;
         }
-      }catch(_){}
-    }
-    if(window.history.length>1)window.history.back();
-    else window.location.reload();
+      }
+    }catch(_){}
+    window.location.assign(target.href);
   }
   if(topBack)topBack.addEventListener("click",event=>{event.preventDefault();goBack()});
   let googleTimer=null,unsubscribe=null,lastState="";
@@ -33,7 +34,6 @@
     root.innerHTML='<section class="account-welcome"><div class="sho-google-button" data-sho-google-button></div><p class="account-google-loading">Connecting…</p></section>';
     busy(false);
     const mount=root.querySelector("[data-sho-google-button]"),note=root.querySelector(".account-google-loading");let tries=0;
-    // Stronger haptic for the Google login button area; keep it separate from the menu tap.
     mount.setAttribute("data-no-tactile-feedback","");
     mount.addEventListener("pointerdown",event=>{
       if(event.pointerType==="touch"&&navigator.vibrate){try{navigator.vibrate(180)}catch(_){}}
@@ -82,6 +82,5 @@
     if(window.Sho1re1Auth){render();if(!unsubscribe&&window.Sho1re1Auth.onChange)unsubscribe=window.Sho1re1Auth.onChange(()=>{lastState="";render()});return}
     loading("Starting account service");let n=0;const t=setInterval(()=>{if(window.Sho1re1Auth){clearInterval(t);start()}else if(++n>=60){clearInterval(t);root.innerHTML='<div class="account-error"><h2>Account unavailable</h2><p>We could not start sign-in. Check your connection and refresh.</p><button class="account-save-button" id="account-retry" type="button">Try again</button></div>';root.querySelector("#account-retry").addEventListener("click",()=>location.reload());busy(false)}},250);
   }
-  
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
 })();
