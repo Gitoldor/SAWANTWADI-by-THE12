@@ -136,7 +136,7 @@ function Sho1re1FetchPlaces() {
       throw new Error("Invalid D1 places response");
     }
     Sho1re1WriteSnapshot("sho1re1_d1_places_cache_v3", "sho1re1_d1_places_cache_time_v3", payload.places);
-    return payload.places;
+    return window.Sho1re1Profiles ? window.Sho1re1Profiles.rememberRows(payload.places) : payload.places;
   });
 }
 
@@ -147,6 +147,7 @@ function Sho1re1FetchMedia() {
       .concat(Array.isArray(payload.posts) ? payload.posts : [])
       .concat(Array.isArray(payload.reels) ? payload.reels : [])
       .concat(Array.isArray(payload.long_forms) ? payload.long_forms : []);
+    items = window.Sho1re1Profiles ? window.Sho1re1Profiles.rememberRows(items) : items;
     Sho1re1WriteSnapshot("sho1re1_d1_media_cache_v4", "sho1re1_d1_media_cache_time_v4", items);
     return items;
   });
@@ -154,10 +155,10 @@ function Sho1re1FetchMedia() {
 
 function Sho1re1LoadResource(snapshot, request, label) {
   if (snapshot && snapshot.fresh) {
-    return Promise.resolve({ items: snapshot.items, stale: false, error: null });
+    return Promise.resolve({ items: window.Sho1re1Profiles ? window.Sho1re1Profiles.rememberRows(snapshot.items) : snapshot.items, stale: false, error: null });
   }
   return request().then(function(items) {
-    return { items: items, stale: false, error: null };
+    return { items: window.Sho1re1Profiles ? window.Sho1re1Profiles.rememberRows(items) : items, stale: false, error: null };
   }).catch(function(error) {
     if (snapshot) {
       console.warn("Sho1re1 " + label + " refresh failed; using the last saved snapshot.", error);
