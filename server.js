@@ -122,6 +122,7 @@ async function ensurePostAnalyticsSchema(){
     const columns=new Set((info[0]?.results||[]).map(column=>column.name));
     for(const name of ["views","likes","shares"]) if(!columns.has(name)) await queryD1("ALTER TABLE posts ADD COLUMN "+name+" INTEGER NOT NULL DEFAULT 0");
     if(!columns.has("hashtags")) await queryD1("ALTER TABLE posts ADD COLUMN hashtags TEXT");
+    if(!columns.has("author_picture")) await queryD1("ALTER TABLE posts ADD COLUMN author_picture TEXT");
     await queryD1("CREATE TABLE IF NOT EXISTS post_analytics_events (event_id TEXT PRIMARY KEY,post_id TEXT NOT NULL,event_type TEXT NOT NULL,visitor_id TEXT NOT NULL,created_at INTEGER NOT NULL)");
     await queryD1("CREATE INDEX IF NOT EXISTS idx_post_analytics_post ON post_analytics_events(post_id,event_type)");
     await queryD1("CREATE TABLE IF NOT EXISTS post_likes (post_id TEXT NOT NULL,visitor_id TEXT NOT NULL,created_at INTEGER NOT NULL,PRIMARY KEY(post_id,visitor_id))");
@@ -749,6 +750,12 @@ const server = http.createServer(async (req, res) => {
       if(hasAnyProduct&&!["post","reel","long_form"].includes(contentKind))return send(res,400,{success:false,error:"Products can only be attached to Posts, Reels and Long-form videos"});
       const placeType=String(body.type||"").trim().slice(0,80);
       const placeSubtype=String(body.subtype||"").trim().slice(0,120);
+      const rawAuthorPicture=String(body.authorPicture||"").trim().slice(0,2048);
+      let authorPicture=null;
+      if(rawAuthorPicture){
+        try { const parsedPicture=new URL(rawAuthorPicture); const host=parsedPicture.hostname.toLowerCase(); if(parsedPicture.protocol!=="https:" || !(host==="googleusercontent.com" || host.endsWith(".googleusercontent.com"))) throw new Error(); authorPicture=parsedPicture.href; }
+        catch (_) { return send(res,400,{success:false,error:"Invalid Google profile photo"}); }
+      }
       const lat=body.lat===null||body.lat===undefined||body.lat===""?null:Number(body.lat);
       const lng=body.lng===null||body.lng===undefined||body.lng===""?null:Number(body.lng);
       const isPlace=contentKind==="place";
@@ -806,19 +813,19 @@ const server = http.createServer(async (req, res) => {
         info=await queryD1("PRAGMA table_info(posts)");
         columns=new Set((info[0]?.results||[]).map(column=>column.name));
       }
-      const required=["id","content_kind","title","topic","type","subtype","plan","lat","lng","image","link","plan2","createdOn","email","expiry_days","expires_at","source_table","source_id","post_code","created_at","updated_at","hashtags","product_title","product_image","product_link","products_json"];
+      const required=["id","content_kind","title","topic","type","subtype","plan","lat","lng","image","link","plan2","createdOn","email","expiry_days","expires_at","source_table","source_id","post_code","created_at","updated_at","hashtags","product_title","product_image","product_link","products_json","author_picture"];
       if(required.some(column=>!columns.has(column))) return send(res,409,{success:false,error:"Unified posts storage is missing required columns"});
       const productTransactionId="product-attach:"+id;
-      const insertSql="INSERT OR IGNORE INTO posts (id,content_kind,title,topic,hashtags,type,subtype,plan,lat,lng,image,link,plan2,createdOn,email,expiry_days,expires_at,source_table,source_id,post_code,created_at,updated_at,product_title,product_image,product_link,products_json) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE ?=0 OR EXISTS (SELECT 1 FROM balance WHERE email=? COLLATE NOCASE AND amount>=?)";
+      const insertSql="INSERT OR IGNORE INTO posts (id,content_kind,title,topic,hashtags,type,subtype,plan,lat,lng,image,link,plan2,createdOn,email,expiry_days,expires_at,source_table,source_id,post_code,created_at,updated_at,product_title,product_image,product_link,products_json,author_picture) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE ?=0 OR EXISTS (SELECT 1 FROM balance WHERE email=? COLLATE NOCASE AND amount>=?)";
       const statements=[];
       if(hasAnyProduct)statements.push({sql:"INSERT OR IGNORE INTO balance (email,amount) VALUES (?,100)",params:[identity.email]});
-      statements.push({sql:insertSql,params:[id,contentKind,title,topic,hashtags||null,postType,subtype,"FREE",lat,lng,imageUrl,mediaUrl.href,"30D",createdOn,identity.email,30,now+30*86400,isPlace?"places":"studio",id,null,now,now,productTitle||null,productImage,productLink,hasAnyProduct?JSON.stringify(products):null,hasAnyProduct?1:0,identity.email,productCost]});
+      statements.push({sql:insertSql,params:[id,contentKind,title,topic,hashtags||null,postType,subtype,"FREE",lat,lng,imageUrl,mediaUrl.href,"30D",createdOn,identity.email,30,now+30*86400,isPlace?"places":"studio",id,null,now,now,productTitle||null,productImage,productLink,hasAnyProduct?JSON.stringify(products):null,authorPicture,hasAnyProduct?1:0,identity.email,productCost]});
       if(hasAnyProduct){
         statements.push({sql:"UPDATE balance SET amount=amount-? WHERE email=? COLLATE NOCASE AND amount>=? AND EXISTS (SELECT 1 FROM posts WHERE id=? AND email=? COLLATE NOCASE AND products_json IS NOT NULL) AND NOT EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=?)",params:[productCost,identity.email,productCost,id,identity.email,productTransactionId]});
         statements.push({sql:"INSERT OR IGNORE INTO wallet_transactions (transaction_id,email,kind,delta,note,created_at,applied) SELECT ?,?,'product_attachment',?,?,?,1 WHERE EXISTS (SELECT 1 FROM posts WHERE id=? AND email=? COLLATE NOCASE AND products_json IS NOT NULL) AND NOT EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=?)",params:[productTransactionId,identity.email,-productCost,"Product attachments ("+products.length+") · "+title,now,id,identity.email,productTransactionId]});
       }
       await queryD1Batch(statements);
-      const saved=await queryD1("SELECT id,content_kind,title,topic,hashtags,type,subtype,image,link,lat,lng,createdOn,email,product_title,product_image,product_link,products_json FROM posts WHERE id=? AND email=? COLLATE NOCASE LIMIT 1",[id,identity.email]);
+      const saved=await queryD1("SELECT id,content_kind,title,topic,hashtags,type,subtype,image,link,lat,lng,createdOn,email,product_title,product_image,product_link,products_json,author_picture FROM posts WHERE id=? AND email=? COLLATE NOCASE LIMIT 1",[id,identity.email]);
       if(!saved.length){
         const wallet=hasAnyProduct?await queryD1("SELECT amount FROM balance WHERE email=? COLLATE NOCASE LIMIT 1",[identity.email]):[];
         if(hasAnyProduct)return send(res,402,{success:false,error:"You need "+productCost+" Dots to attach "+products.length+" product"+(products.length===1?"":"s")+".",balance:Number(wallet[0]?.amount)||0,requiredDots:productCost});
@@ -928,7 +935,7 @@ const server = http.createServer(async (req, res) => {
       const now = Math.floor(Date.now() / 1000);
       await queryD1("DELETE FROM posts WHERE expires_at IS NOT NULL AND expires_at <= ?", [now]);
       const productsJsonSelect=postColumns.has("products_json")?",products_json":",NULL AS products_json";
-      const columns = "id,title,topic,type,subtype,plan,lat,lng,image,link,plan2,createdOn,email,content_kind,expiry_days,expires_at,post_code,COALESCE(views,0) AS views,COALESCE(likes,0) AS likes,COALESCE(shares,0) AS shares,hashtags,product_title,product_image,product_link"+productsJsonSelect;
+      const columns = "id,title,topic,type,subtype,plan,lat,lng,image,link,plan2,createdOn,email,content_kind,expiry_days,expires_at,post_code,COALESCE(views,0) AS views,COALESCE(likes,0) AS likes,COALESCE(shares,0) AS shares,hashtags,product_title,product_image,product_link,author_picture"+productsJsonSelect;
 
       if (path === "/posts-by-email") {
         const requestedUrl = new URL(req.url || "/", "http://localhost");
