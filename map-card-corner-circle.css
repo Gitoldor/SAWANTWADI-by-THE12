@@ -11,7 +11,6 @@
 /* Keep the same curved pocket geometry, translated onto the larger image canvas. */
 #appWrapper #carousel .card::before,
 #appWrapper #carousel .card > .card-cover-image{
-  content:"";
   position:absolute;
   top:-35px;
   left:-40px;
