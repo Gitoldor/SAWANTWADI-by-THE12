@@ -36,8 +36,8 @@
     }
     if(version<=saved.version){
       var copy=Object.assign({},row);
-      if(saved.name)copy.author_name=saved.name;
-      if(saved.pfp)copy.author_picture=saved.pfp;
+      if(saved.name){copy.author_name=saved.name;copy.creator=saved.name;}
+      if(saved.pfp){copy.author_picture=saved.pfp;copy.creatorAvatar=saved.pfp;}
       return copy;
     }
     return row;
