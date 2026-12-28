@@ -25,11 +25,139 @@ button.clear{width:100%;border:0;border-radius:16px;background:#ededed;color:#55
 </main>
 <script src="./shared-profile-cache.js?v=20261228profilelocal2" defer></script><script src="./google-login.js?v=20261227sessioncookie1" defer></script>
 <script>
-(()=>{const $=id=>document.getElementById(id);function draw(){const auth=window.Sho1re1Auth,user=auth&&auth.getUser?auth.getUser():null;if(!user||!user.email){$("name").textContent="Sign in to view your profile";$("email").textContent="";$("cacheStatus").textContent="Not signed in";$("cacheDescription").textContent="Sign in with Google to see the profile saved on this device.";$("localState").textContent="Unavailable";$("version").textContent="—";$("avatar").hidden=true;return}
-const email=String(user.email).trim().toLowerCase();let profile=null;try{const direct=localStorage.getItem("sho1re1_profile_cache_v3:"+email);if(direct){const parsed=JSON.parse(direct);if(parsed&&typeof parsed==="object")profile={name:String(parsed.name||""),pfp:String(parsed.pfp||""),version:Number(parsed.version)||0,savedAt:Number(parsed.savedAt)||0}}}catch(_){}if(!profile){profile=window.Sho1re1Profiles&&window.Sho1re1Profiles.read(email);if(!profile){try{const legacy=localStorage.getItem("sho1re1_profile_cache_v1:"+email);if(legacy){const parsed=JSON.parse(legacy);if(parsed&&typeof parsed==="object")profile={name:String(parsed.name||""),pfp:String(parsed.pfp||""),version:Number(parsed.version)||0}}}catch(_){}}if(profile){try{const migrated={name:String(profile.name||""),pfp:String(profile.pfp||""),version:Number(profile.version)||0,savedAt:Date.now()};localStorage.setItem("sho1re1_profile_cache_v3:"+email,JSON.stringify(migrated));if(window.Sho1re1Profiles)window.Sho1re1Profiles.write(email,migrated)}catch(_){}}}$("email").textContent=user.email;$("name").textContent=profile&&profile.name||user.displayName||user.googleName||"Member";$("avatar").hidden=!(profile&&profile.pfp);if(profile&&profile.pfp){$("avatar").src=profile.pfp}else{$("avatar").hidden=true}
-$("cacheStatus").textContent=profile?"Saved locally":"Not saved";$("cacheStatus").style.background=profile?"#e7eee8":"#eee";$("cacheStatus").style.color=profile?"#376447":"#777";$("cacheDescription").textContent=profile?"This device has a saved copy. The app can reuse it without another profile request.":"No local copy found. The Account page will fetch your profile once and save it here.";$("localState").textContent=profile?"Available":"Missing";$("version").textContent=profile&&profile.version?String(profile.version):"Not recorded";}
-function start(){draw();if(window.Sho1re1Auth&&window.Sho1re1Auth.onChange)window.Sho1re1Auth.onChange(draw)}
-$("clearCache").addEventListener("click",()=>{const auth=window.Sho1re1Auth,user=auth&&auth.getUser?auth.getUser():null;if(!user||!user.email)return;try{localStorage.removeItem("sho1re1_profile_cache_v3:"+String(user.email).trim().toLowerCase());localStorage.removeItem("sho1re1_profile_cache_v2:"+String(user.email).trim().toLowerCase());localStorage.removeItem("sho1re1_profile_cache_v1:"+String(user.email).trim().toLowerCase())}catch(_){}draw()});
-if(window.Sho1re1Auth)start();else{let n=0;const t=setInterval(()=>{if(window.Sho1re1Auth){clearInterval(t);start()}else if(++n>50){clearInterval(t);draw()}},100)}
+(()=>{
+  "use strict";
+  const API="https://sawantwadi-read-api.onrender.com";
+  const $=id=>document.getElementById(id);
+  let activeEmail="";
+  let loadingEmail="";
+  let completedEmail="";
+  let skipSyncEmail="";
+  function readCached(email){
+    try{
+      const shared=window.Sho1re1Profiles;
+      if(shared&&typeof shared.read==="function"){
+        const profile=shared.read(email);
+        if(profile&&(String(profile.name||"").trim()||String(profile.pfp||"").trim()))return profile;
+      }
+    }catch(_){}
+    const normalized=String(email||"").trim().toLowerCase();
+    for(const prefix of ["sho1re1_profile_cache_v3:","sho1re1_profile_cache_v2:","sho1re1_profile_cache_v1:"]){
+      try{
+        const raw=localStorage.getItem(prefix+normalized);
+        if(!raw)continue;
+        const p=JSON.parse(raw);
+        if(p&&typeof p==="object"&&(String(p.name||"").trim()||String(p.pfp||"").trim()))return p;
+      }catch(_){}
+    }
+    return null;
+  }
+  function setStatus(profile,state,description){
+    const saved=!!(profile&&(String(profile.name||"").trim()||String(profile.pfp||"").trim()));
+    $("cacheStatus").textContent=state||(saved?"Saved locally":"Not saved");
+    $("cacheStatus").style.background=saved?"#e7eee8":"#eee";
+    $("cacheStatus").style.color=saved?"#376447":"#777";
+    $("cacheDescription").textContent=description||(saved
+      ?"This device has a saved copy. The app can reuse it without another profile request."
+      :"No local copy found. Checking the database for your profile…");
+    $("localState").textContent=saved?"Available":"Missing";
+    $("version").textContent=saved&&profile.version?String(profile.version):"Not recorded";
+  }
+  function paint(user,profile){
+    const saved=!!(profile&&(String(profile.name||"").trim()||String(profile.pfp||"").trim()));
+    $("email").textContent=user.email;
+    $("name").textContent=String(profile&&profile.name||user.displayName||user.googleName||"Member");
+    const avatar=$("avatar");
+    if(profile&&profile.pfp){
+      avatar.src=profile.pfp;
+      avatar.hidden=false;
+      avatar.onerror=()=>{avatar.hidden=true};
+    }else{
+      avatar.removeAttribute("src");
+      avatar.hidden=true;
+    }
+    if(saved)setStatus(profile);
+    else setStatus(null,"Checking database","No saved local copy yet. Checking your database profile…");
+  }
+  async function syncFromDatabase(auth,user,email){
+    if(loadingEmail===email||completedEmail===email||skipSyncEmail===email)return;
+    loadingEmail=email;
+    setStatus(null,"Syncing","Your profile is missing locally. Fetching it once from the database…");
+    try{
+      if(!auth||typeof auth.ensureSessionToken!=="function")throw new Error("Your secure Google session is not ready. Reopen this page after signing in.");
+      const sessionToken=await auth.ensureSessionToken();
+      const response=await fetch(API+"/profile",{
+        method:"POST",
+        headers:{"Content-Type":"application/json","Accept":"application/json"},
+        body:JSON.stringify({action:"get",sessionToken}),
+        cache:"no-store"
+      });
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok||data.success!==true)throw new Error(data.error||"The database could not return your profile.");
+      const server=data.profile||{};
+      const candidate={
+        name:String(server.name||"").trim(),
+        pfp:String(server.pfp||"").trim(),
+        version:Number(server.version)||0
+      };
+      if(!candidate.name&&!candidate.pfp)throw new Error("The database returned no saved name or profile photo for this account.");
+      if(!window.Sho1re1Profiles||typeof window.Sho1re1Profiles.write!=="function")throw new Error("Local profile storage did not start. Refresh this page.");
+      window.Sho1re1Profiles.write(email,candidate);
+      const saved=readCached(email);
+      if(!saved)throw new Error("The profile was fetched, but this browser could not save it locally.");
+      completedEmail=email;
+      const current=window.Sho1re1Auth&&window.Sho1re1Auth.getUser?window.Sho1re1Auth.getUser():user;
+      if(current&&String(current.email||"").trim().toLowerCase()===email)paint(current,saved);
+    }catch(error){
+      completedEmail=email;
+      setStatus(null,"Sync failed",error&&error.message?error.message:"Could not sync the profile. Refresh to try again.");
+      $("localState").textContent="Missing";
+      $("version").textContent="—";
+    }finally{
+      if(loadingEmail===email)loadingEmail="";
+    }
+  }
+  function draw(){
+    const auth=window.Sho1re1Auth;
+    const user=auth&&typeof auth.getUser==="function"?auth.getUser():null;
+    if(!user||!user.email){
+      activeEmail="";
+      $("name").textContent="Sign in to view your profile";
+      $("email").textContent="";
+      $("avatar").hidden=true;
+      setStatus(null,"Not signed in","Sign in with Google to sync your database profile to this device.");
+      $("localState").textContent="Unavailable";
+      $("version").textContent="—";
+      return;
+    }
+    const email=String(user.email).trim().toLowerCase();
+    activeEmail=email;
+    const profile=readCached(email);
+    paint(user,profile);
+    if(!profile)syncFromDatabase(auth,user,email);
+  }
+  $("clearCache").addEventListener("click",()=>{
+    if(!activeEmail)return;
+    try{
+      if(window.Sho1re1Profiles&&typeof window.Sho1re1Profiles.clear==="function")window.Sho1re1Profiles.clear(activeEmail);
+      else for(const prefix of ["sho1re1_profile_cache_v3:","sho1re1_profile_cache_v2:","sho1re1_profile_cache_v1:"])localStorage.removeItem(prefix+activeEmail);
+    }catch(_){}
+    skipSyncEmail=activeEmail;
+    completedEmail=activeEmail;
+    draw();
+  });
+  function start(){
+    draw();
+    const auth=window.Sho1re1Auth;
+    if(auth&&typeof auth.onChange==="function")auth.onChange(()=>draw());
+  }
+  if(window.Sho1re1Auth)start();
+  else{
+    let tries=0;
+    const timer=setInterval(()=>{
+      if(window.Sho1re1Auth){clearInterval(timer);start();}
+      else if(++tries>=100){clearInterval(timer);draw();}
+    },100);
+  }
 })();
-</script></body></html>
+</script></script></body></html>
