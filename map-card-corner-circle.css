@@ -1,53 +1,39 @@
-/* Smooth diagonal shoulder joining the profile pocket to each card. */
+/* Blank marker placed diagonally outside each map carousel card. */
 #appWrapper #carousel .card{
   overflow:visible;
-  isolation:isolate;
 }
 #appWrapper #carousel .card > img,
 #appWrapper #carousel .card > .card-overlay{
   border-radius:inherit;
 }
-
-/* The rounded bridge removes the abrupt circle-to-card intersection:
-   the circle and its soft curved shoulder read as one continuous shape. */
 #appWrapper #carousel .card::before{
   content:"";
   position:absolute;
-  top:-17px;
-  left:-17px;
-  width:66px;
-  height:66px;
+  top:-25px;
+  left:-25px;
+  width:44px;
+  height:44px;
   border-radius:50%;
   background:#fff;
-  box-shadow:0 2px 7px rgba(0,0,0,.10);
-  z-index:5;
-  pointer-events:none;
-}
-#appWrapper #carousel .card::after{
-  content:"";
-  position:absolute;
-  top:12px;
-  left:12px;
-  width:42px;
-  height:42px;
-  border-radius:0 0 0 24px;
-  background:#fff;
+  border:1px solid rgba(0,0,0,.08);
+  box-shadow:0 2px 8px rgba(0,0,0,.12);
   z-index:5;
   pointer-events:none;
 }
 
+
 #appWrapper #carousel .card > .card-author-avatar{
   position:absolute;
-  top:-12px;
-  left:-12px;
-  width:46px;
-  height:46px;
+  top:-25px;
+  left:-25px;
+  width:44px;
+  height:44px;
   box-sizing:border-box;
   border-radius:50%;
   object-fit:cover;
   background:#fff;
-  border:2px solid #fff;
-  box-shadow:0 1px 5px rgba(0,0,0,.14);
+  border:1px solid rgba(0,0,0,.08);
+  box-shadow:0 2px 8px rgba(0,0,0,.12);
   z-index:6;
   pointer-events:none;
 }
