@@ -983,7 +983,7 @@ const server = http.createServer(async (req, res) => {
       const now = Math.floor(Date.now() / 1000);
       await queryD1("DELETE FROM posts WHERE expires_at IS NOT NULL AND expires_at <= ?", [now]);
       const productsJsonSelect=postColumns.has("products_json")?",products_json":",NULL AS products_json";
-      const columns = "id,title,topic,type,subtype,plan,lat,lng,image,link,plan2,createdOn,email,content_kind,expiry_days,expires_at,post_code,COALESCE(views,0) AS views,COALESCE(likes,0) AS likes,COALESCE(shares,0) AS shares,hashtags,product_title,product_image,product_link,COALESCE((SELECT pfp FROM users WHERE users.email=posts.email COLLATE NOCASE LIMIT 1),author_picture) AS author_picture,(SELECT name FROM users WHERE users.email=posts.email COLLATE NOCASE LIMIT 1) AS author_name,(SELECT profile_updated_at FROM users WHERE users.email=posts.email COLLATE NOCASE LIMIT 1) AS author_profile_updated_at"+productsJsonSelect;
+      const columns = "id,title,topic,type,subtype,plan,lat,lng,image,link,plan2,createdOn,email,content_kind,expiry_days,expires_at,post_code,COALESCE(views,0) AS views,COALESCE(likes,0) AS likes,COALESCE(shares,0) AS shares,hashtags,product_title,product_image,product_link,COALESCE((SELECT pfp FROM users WHERE users.email=posts.email COLLATE NOCASE LIMIT 1),author_picture) AS author_picture,(SELECT name FROM users WHERE users.email=posts.email COLLATE NOCASE LIMIT 1) AS author_name"+productsJsonSelect;
 
       if (path === "/posts-by-email") {
         const requestedUrl = new URL(req.url || "/", "http://localhost");
