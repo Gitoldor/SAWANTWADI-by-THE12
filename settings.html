@@ -87,7 +87,7 @@
 <body>
   <main class="settings-page">
     <header class="settings-header">
-      <a class="back-link" href="menu.html" aria-label="Back to menu">
+      <a class="back-link" href="index.html" aria-label="Back to Sawantwadi">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6M9 12h12"/></svg>
       </a>
       <h1>Settings</h1>
@@ -153,6 +153,26 @@
       <p class="open-links-status" id="openLinksStatus" aria-live="polite">Shared posts open on the map.</p>
     </section>
   </main>
+  <script>
+    (() => {
+      const back = document.querySelector(".settings-header .back-link");
+      if (back) back.addEventListener("click", event => {
+        event.preventDefault();
+        let target = new URL("index.html", location.href);
+        try {
+          if (document.referrer) {
+            const ref = new URL(document.referrer, location.href);
+            if (ref.origin === location.origin) {
+              target = new URL("index.html", ref);
+              target.search = ref.search;
+              target.hash = ref.hash;
+            }
+          }
+        } catch (_) {}
+        location.assign(target.href);
+      });
+    })();
+  </script>
   <script>
     (() => {
       const KEY = "sho1re1_open_shared_links_v1";
