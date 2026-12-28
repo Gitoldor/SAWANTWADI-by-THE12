@@ -78,6 +78,16 @@
     .settings-account-name{font-size:21px;line-height:1.15;font-weight:800;letter-spacing:-.6px;color:#08080a;overflow-wrap:anywhere}
     .settings-account-email{font-size:13px;line-height:1.4;font-weight:600;color:#888d94;overflow-wrap:anywhere}
     @media(max-width:420px){.settings-account{margin-bottom:24px}.settings-account-avatar{width:68px;height:68px;border-radius:19px}.settings-account-name{font-size:20px}}
+    .profile-field-label{display:block;margin:2px 0 -9px 2px;font-size:12px;font-weight:700;color:#777}
+    .profile-name-input{width:100%;height:48px;padding:0 14px;border:1px solid #e5e5e7;border-radius:14px;background:#f8f8f8;color:#111;font:600 15px Inter,sans-serif;outline:none}
+    .profile-name-input:focus{border-color:#aaa;background:#fff}
+    .profile-edit-actions{display:flex;gap:9px;align-items:center}
+    .profile-image-button,.profile-save-button{min-height:44px;padding:0 15px;border:0;border-radius:13px;font:700 13px Inter,sans-serif;cursor:pointer}
+    .profile-image-button{background:#eee;color:#222}
+    .profile-save-button{flex:1;background:#171717;color:#fff}
+    .profile-save-button:disabled{opacity:.55;cursor:wait}
+    .profile-save-status{min-height:16px;margin:-5px 2px 0;color:#777;font-size:12px;line-height:1.4}
+
 \n    @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
     }
@@ -95,7 +105,7 @@
 
 
     <section class="settings-account" id="settingsAccount" hidden aria-label="Account">
-      <h2 class="settings-account-title">Account</h2>
+      <h2 class="settings-account-title">Your profile</h2>
       <div class="settings-account-profile">
         <img class="settings-account-avatar" id="settingsAccountAvatar" alt="" referrerpolicy="no-referrer">
         <div class="settings-account-identity">
@@ -103,6 +113,14 @@
           <span class="settings-account-email" id="settingsAccountEmail"></span>
         </div>
       </div>
+      <label class="profile-field-label" for="profileNameInput">Profile name</label>
+      <input class="profile-name-input" id="profileNameInput" type="text" maxlength="32" autocomplete="name" placeholder="Your name">
+      <input id="profileImageInput" type="file" accept="image/*" hidden>
+      <div class="profile-edit-actions">
+        <button class="profile-image-button" id="profileImageButton" type="button">Change photo</button>
+        <button class="profile-save-button" id="profileSaveButton" type="button">Save profile</button>
+      </div>
+      <p class="profile-save-status" id="profileSaveStatus" aria-live="polite"></p>
     </section>
 
     <p class="settings-section-label">Preferences</p>
@@ -252,47 +270,120 @@
     (() => {
       const root = document.getElementById("settingsAccount");
       const avatar = document.getElementById("settingsAccountAvatar");
-      const name = document.getElementById("settingsAccountName");
-      const email = document.getElementById("settingsAccountEmail");
+      const nameLabel = document.getElementById("settingsAccountName");
+      const emailLabel = document.getElementById("settingsAccountEmail");
+      const nameInput = document.getElementById("profileNameInput");
+      const imageInput = document.getElementById("profileImageInput");
+      const imageButton = document.getElementById("profileImageButton");
+      const saveButton = document.getElementById("profileSaveButton");
+      const status = document.getElementById("profileSaveStatus");
+      const API = "https://sawantwadi-read-api.onrender.com";
+      let currentPfp = "";
       if (!root) return;
 
-      function render() {
+      async function sessionToken() {
         const auth = window.Sho1re1Auth;
-        const pro = window.Sho1re1Pro;
-        const user = auth && typeof auth.getUser === "function" ? auth.getUser() : null;
-        const userEmail = String(user && user.email || "").trim();
-        const valid = !!(userEmail && pro && pro.getCached() &&
-          String(pro.getPlanId() || "").toUpperCase().includes("MAX"));
+        if (!auth || typeof auth.ensureSessionToken !== "function") throw new Error("Sign in with Google first.");
+        return await auth.ensureSessionToken();
+      }
 
-        root.hidden = !valid;
-        if (!valid) return;
+      async function requestProfile(action, values) {
+        const token = await sessionToken();
+        const response = await fetch(API + "/profile", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(Object.assign({ action, sessionToken: token }, values || {}))
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.success) throw new Error(data.error || "Profile request failed.");
+        return data.profile;
+      }
 
-        name.textContent = user.displayName || user.googleName || userEmail.split("@")[0];
-        email.textContent = userEmail;
-        if (user.picture) {
-          avatar.src = user.picture;
+      function showAvatar(url) {
+        const safe = String(url || "").trim();
+        if (safe && /^https:\/\//i.test(safe)) {
+          avatar.src = safe;
           avatar.hidden = false;
+          avatar.onerror = () => { avatar.removeAttribute("src"); };
         } else {
           avatar.removeAttribute("src");
-          avatar.hidden = true;
         }
       }
 
-      function start() {
+      async function loadProfile() {
         const auth = window.Sho1re1Auth;
-        const pro = window.Sho1re1Pro;
-        render();
-        if (auth && typeof auth.onChange === "function") auth.onChange(() => {
-          root.hidden = true;
-          render();
-          if (window.Sho1re1Pro) window.Sho1re1Pro.refresh().then(render);
-        });
-        if (pro && typeof pro.onChange === "function") pro.onChange(render);
-        window.addEventListener("sho1re1:authchange", render);
-        window.addEventListener("sho1re1:prochange", render);
-        if (pro && typeof pro.check === "function") pro.check().then(render);
+        const user = auth && auth.getUser ? auth.getUser() : null;
+        const email = String(user && user.email || "").trim();
+        root.hidden = !email;
+        if (!email) return;
+        emailLabel.textContent = email;
+        nameInput.value = user.displayName || user.googleName || email.split("@")[0];
+        showAvatar(user.picture || "");
+        try {
+          const profile = await requestProfile("get");
+          if (profile.name) nameInput.value = profile.name;
+          currentPfp = profile.pfp || "";
+          showAvatar(currentPfp || user.picture || "");
+          nameLabel.textContent = profile.name || nameInput.value;
+        } catch (error) {
+          status.textContent = error.message || "Could not load your saved profile.";
+        }
       }
 
+      imageButton.addEventListener("click", () => imageInput.click());
+      imageInput.addEventListener("change", () => {
+        const file = imageInput.files && imageInput.files[0];
+        if (!file) return;
+        if (file.size > 16 * 1024 * 1024) {
+          status.textContent = "Choose an image smaller than 16 MB.";
+          imageInput.value = "";
+          return;
+        }
+        showAvatar(URL.createObjectURL(file));
+        status.textContent = "Photo selected. Save your profile to upload it.";
+      });
+
+      saveButton.addEventListener("click", async () => {
+        const name = String(nameInput.value || "").trim().replace(/\s+/g, " ");
+        if (!name) {
+          status.textContent = "Enter your profile name first.";
+          return;
+        }
+        saveButton.disabled = true;
+        status.textContent = "Saving profile…";
+        try {
+          let pfp = currentPfp;
+          const file = imageInput.files && imageInput.files[0];
+          if (file) {
+            const form = new FormData();
+            form.append("image", file, file.name || "profile-image");
+            const upload = await fetch(API + "/image-upload", { method: "POST", body: form });
+            const uploaded = await upload.json().catch(() => ({}));
+            if (!upload.ok || !uploaded.success || !uploaded.image || !uploaded.image.image_url) {
+              throw new Error(uploaded.error || "Photo upload failed.");
+            }
+            pfp = uploaded.image.image_url;
+          }
+          const profile = await requestProfile("save", { name, pfp });
+          currentPfp = profile.pfp || "";
+          nameInput.value = profile.name;
+          nameLabel.textContent = profile.name;
+          showAvatar(currentPfp);
+          imageInput.value = "";
+          status.textContent = "Profile saved.";
+        } catch (error) {
+          status.textContent = error.message || "Could not save your profile.";
+        } finally {
+          saveButton.disabled = false;
+        }
+      });
+
+      function start() {
+        loadProfile();
+        const auth = window.Sho1re1Auth;
+        if (auth && auth.onChange) auth.onChange(() => loadProfile());
+        window.addEventListener("sho1re1:authchange", loadProfile);
+      }
       if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true });
       else start();
     })();
