@@ -74,12 +74,18 @@
         </div>
         <button type="button" class="account-profile-edit-toggle" id="sho-profile-edit-toggle">Edit profile</button>
         <section class="account-profile-editor" id="sho-profile-editor" hidden>
-          <label class="account-profile-label" for="sho-profile-name">Profile name</label>
-          <input class="account-profile-name" id="sho-profile-name" type="text" maxlength="32" autocomplete="name" value="${esc(name)}">
+          <div class="account-editor-heading"><span class="account-editor-title">Edit your profile</span><span class="account-editor-subtitle">Make it yours</span></div>
           <input id="sho-profile-photo" type="file" accept="image/*" hidden>
+          <button type="button" class="account-photo-picker" id="sho-profile-photo-button" aria-label="Choose a profile photo">
+            <span class="account-photo-picker-avatar">${avatar(profileUser)}</span>
+            <span class="account-photo-picker-copy"><strong>Profile photo</strong><small>Tap to choose a new picture</small></span>
+            <span class="account-photo-picker-action">Change</span>
+          </button>
+          <label class="account-profile-label" for="sho-profile-name">Display name</label>
+          <input class="account-profile-name" id="sho-profile-name" type="text" maxlength="32" autocomplete="name" placeholder="Your name" value="${esc(name)}">
           <div class="account-profile-edit-actions">
-            <button type="button" class="account-photo-button" id="sho-profile-photo-button">Change photo</button>
-            <button type="button" class="account-profile-save" id="sho-profile-save">Save</button>
+            <button type="button" class="account-profile-cancel" id="sho-profile-cancel">Cancel</button>
+            <button type="button" class="account-profile-save" id="sho-profile-save">Save changes</button>
           </div>
           <p class="account-profile-status" id="sho-profile-status" aria-live="polite"></p>
         </section>
@@ -96,10 +102,24 @@
     const profileStatus=root.querySelector("#sho-profile-status");
     const currentPhoto=root.querySelector(".account-profile-row .account-avatar");
     let savedPfp=String(profile.pfp||"");
+    const cancelEdit=root.querySelector("#sho-profile-cancel");
+    const originalName=name;
+    function closeEditor(){
+      editor.hidden=true;editToggle.textContent="Edit profile";
+      profileName.value=originalName;photoInput.value="";profileStatus.textContent="";
+      const live=root.querySelector(".account-profile-row .account-avatar");
+      if(live){
+        if(savedPfp){if(live.tagName!=="IMG"){const img=document.createElement("img");img.className="account-avatar";img.alt="";img.referrerPolicy="no-referrer";live.replaceWith(img)}const img=root.querySelector(".account-profile-row .account-avatar");img.src=savedPfp}
+        else if(live.tagName==="IMG"){const span=document.createElement("span");span.className="account-avatar account-avatar-fallback";span.textContent=initial(profileUser);live.replaceWith(span)}
+      }
+      const picker=root.querySelector(".account-photo-picker-avatar");if(picker)picker.innerHTML=avatar(profileUser);
+    }
     editToggle.addEventListener("click",()=>{
       editor.hidden=!editor.hidden;
-      editToggle.textContent=editor.hidden?"Edit profile":"Cancel";
+      editToggle.textContent=editor.hidden?"Edit profile":"Close editor";
+      if(!editor.hidden){profileName.value=name;profileStatus.textContent="";profileName.focus({preventScroll:true})}
     });
+    cancelEdit.addEventListener("click",closeEditor);
     photoButton.addEventListener("click",()=>photoInput.click());
     photoInput.addEventListener("change",()=>{
       const file=photoInput.files&&photoInput.files[0];if(!file)return;
@@ -110,7 +130,9 @@
         const replacement=document.createElement("img");replacement.className="account-avatar";replacement.alt="";replacement.referrerPolicy="no-referrer";
         if(image)image.replaceWith(replacement);image=replacement;
       }
-      image.src=preview;profileStatus.textContent="Photo selected. Save to upload it.";
+      image.src=preview;
+      const picker=root.querySelector(".account-photo-picker-avatar");if(picker)picker.innerHTML='<img class="account-avatar" src="'+esc(preview)+'" alt="">';
+      profileStatus.textContent="New photo selected. Save to publish it.";
     });
     profileSave.addEventListener("click",async()=>{
       const nextName=String(profileName.value||"").trim().replace(/\\s+/g," ");
@@ -132,7 +154,7 @@
         const data=await response.json().catch(()=>({}));
         if(!response.ok||!data.success)throw new Error(data.error||"Could not save profile.");
         const saved={name:String(data.profile&&data.profile.name||nextName),pfp:String(data.profile&&data.profile.pfp||pfp)};
-        writeProfileCache(email,saved);savedPfp=saved.pfp;
+        writeProfileCache(email,saved);savedPfp=saved.pfp;name=saved.name;
         const updatedUser=Object.assign({},user,{displayName:saved.name,picture:saved.pfp||user.picture||""});
         signedIn(auth,updatedUser,saved);
       }catch(error){profileStatus.textContent=error.message||"Could not save profile.";profileSave.disabled=false}
