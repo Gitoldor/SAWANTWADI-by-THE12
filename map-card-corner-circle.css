@@ -1,26 +1,28 @@
-/* Blank marker placed diagonally outside each map carousel card. */
+/* Integrated top-left profile bulge for map carousel cards. */
 #appWrapper #carousel .card{
   overflow:visible;
+  isolation:isolate;
 }
 #appWrapper #carousel .card > img,
 #appWrapper #carousel .card > .card-overlay{
   border-radius:inherit;
 }
+
+/* A larger rounded shoulder grows diagonally out of the card corner,
+   leaving a clean white pocket around the author profile circle. */
 #appWrapper #carousel .card::before{
   content:"";
   position:absolute;
-  top:-25px;
-  left:-25px;
-  width:44px;
-  height:44px;
+  top:-35px;
+  left:-35px;
+  width:64px;
+  height:64px;
   border-radius:50%;
   background:#fff;
-  border:1px solid rgba(0,0,0,.08);
-  box-shadow:0 2px 8px rgba(0,0,0,.12);
+  box-shadow:0 3px 12px rgba(0,0,0,.13);
   z-index:5;
   pointer-events:none;
 }
-
 
 #appWrapper #carousel .card > .card-author-avatar{
   position:absolute;
@@ -32,8 +34,8 @@
   border-radius:50%;
   object-fit:cover;
   background:#fff;
-  border:1px solid rgba(0,0,0,.08);
-  box-shadow:0 2px 8px rgba(0,0,0,.12);
+  border:2px solid #fff;
+  box-shadow:0 2px 8px rgba(0,0,0,.16);
   z-index:6;
   pointer-events:none;
 }
