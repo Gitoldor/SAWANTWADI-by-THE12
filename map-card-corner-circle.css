@@ -59,14 +59,25 @@
 }
 
 /* Keep existing reel/video thumbnail sizing and presentation unchanged. */
-#appWrapper #carousel .card.media-reel > .card-cover-image,
+#appWrapper #carousel .card.media-reel > .card-cover-image{
+  position:relative;
+  top:auto;
+  left:auto;
+  width:112.5px;
+  height:200px;
+  clip-path:none;
+  border-radius:30px;
+  object-fit:cover;
+  z-index:1;
+}
 #appWrapper #carousel .card.media-video > .card-cover-image{
   position:relative;
   top:auto;
   left:auto;
   width:200px;
-  height:200px;
+  height:112.5px;
   clip-path:none;
-  object-fit:contain;
+  border-radius:30px;
+  object-fit:cover;
   z-index:1;
 }
