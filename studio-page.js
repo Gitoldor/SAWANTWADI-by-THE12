@@ -87,6 +87,8 @@
   const PROFILE_CACHE_PREFIX = "sho1re1_profile_cache_v1:";
   function cachedProfile(email) {
     try {
+      const shared = window.Sho1re1Profiles && window.Sho1re1Profiles.read(email);
+      if (shared) return shared;
       const raw = localStorage.getItem(PROFILE_CACHE_PREFIX + String(email || "").trim().toLowerCase());
       const profile = raw ? JSON.parse(raw) : null;
       return profile && typeof profile === "object" ? profile : null;
