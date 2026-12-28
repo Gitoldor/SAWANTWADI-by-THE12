@@ -1,12 +1,13 @@
-/* The cover image keeps its original card shape. Only the card shell
-   grows into a smooth pocket behind the author profile picture. */
+/* One solid backing pocket behind the original card image.
+   The image keeps its normal rounded-rectangle shape and does not enter
+   or stretch into the bulge. Its rounded corner simply reveals the shell. */
 #appWrapper #carousel .card{
   position:relative;
   overflow:visible;
   isolation:isolate;
 }
 
-/* Opaque card-container bulge; independent from the post cover image. */
+/* Solid squircle extension belonging to the card container only. */
 #appWrapper #carousel .card::before{
   content:"";
   position:absolute;
@@ -17,22 +18,29 @@
   border-radius:48% 52% 57% 43% / 47% 45% 55% 53%;
   background:#fff;
   box-shadow:0 3px 10px rgba(0,0,0,.13);
-  z-index:2;
+  z-index:0;
   pointer-events:none;
 }
 
-/* Keep the post image at its normal size and normal card shape. */
-#appWrapper #carousel .card > .card-cover-image{
+/* The cover remains on top of the backing and keeps the original 54px card
+   corner. Only its own rounded corner lets the solid backing show through. */
+#appWrapper #carousel .card > img:not(.card-author-avatar){
   position:relative;
   z-index:1;
   display:block;
   width:100%;
   height:100%;
+  border-radius:inherit;
   object-fit:cover;
+}
+
+/* Existing overlay stays over the cover without painting over the pocket. */
+#appWrapper #carousel .card > .card-overlay{
+  z-index:2;
   border-radius:inherit;
 }
 
-/* The author PFP is the top layer, sitting cleanly inside the pocket. */
+/* PFP is the top visual layer, centered in the solid pocket. */
 #appWrapper #carousel .card > .card-author-avatar{
   position:absolute;
   top:-25px;
@@ -45,11 +53,20 @@
   background:#fff;
   border:2px solid #fff;
   box-shadow:0 1px 5px rgba(0,0,0,.14);
-  z-index:4;
+  z-index:8;
   pointer-events:none;
 }
 
-#appWrapper #carousel .card > .card-overlay{
-  position:relative;
-  z-index:3;
+/* Preserve the existing centered reel and landscape video thumbnails. */
+#appWrapper #carousel .card.media-reel > img:not(.card-author-avatar){
+  width:112.5px;
+  height:200px;
+  border-radius:30px;
+  object-fit:cover;
+}
+#appWrapper #carousel .card.media-video > img:not(.card-author-avatar){
+  width:200px;
+  height:112.5px;
+  border-radius:30px;
+  object-fit:cover;
 }
