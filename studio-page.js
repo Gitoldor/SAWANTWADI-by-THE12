@@ -367,12 +367,13 @@
     const remove=document.createElement("button");remove.type="button";remove.className="product-item-remove";remove.textContent="Remove";
     remove.addEventListener("click",function(){card.remove();renumberProducts();});
     head.append(name,remove);
-    const specs=[["Product title","text",100,"e.g. Handmade Konkani masala"],["Product photo URL","url",2048,"https://…"],["Product page link","url",2048,"https://…"]];
+    const specs=[["Product title","text",100,"e.g. Handmade Konkani masala"],["Product image","file",0,""],["Product page link","url",2048,"https://…"]];
     const inputs=[];
     specs.forEach(function(spec){
       const label=document.createElement("label");label.className="field";
       const caption=document.createElement("span");caption.className="field-label";caption.textContent=spec[0];
-      const input=document.createElement("input");input.type=spec[1];input.maxLength=spec[2];input.placeholder=spec[3];input.autocomplete="off";
+      const input=document.createElement("input");input.type=spec[1];if(spec[2])input.maxLength=spec[2];input.placeholder=spec[3];input.autocomplete="off";
+      if(spec[1]==="file"){input.accept="image/*";input.setAttribute("aria-label","Choose product image");}
       if(spec[1]==="url")input.inputMode="url";
       label.append(caption,input);card.appendChild(label);inputs.push(input);
     });
@@ -387,7 +388,7 @@
   function collectProducts(){
     return Array.from(productList.children).map(function(card){
       const inputs=card._productInputs||[];
-      return {title:(inputs[0]?.value||"").trim(),image:(inputs[1]?.value||"").trim(),link:(inputs[2]?.value||"").trim()};
+      return {title:(inputs[0]?.value||"").trim(),imageFile:inputs[1]?.files?.[0]||null,link:(inputs[2]?.value||"").trim()};
     });
   }
   let pendingPublishId="";
@@ -483,9 +484,9 @@
     const lng=lngText===""?null:Number(lngText);
     const image=contentKind==="place"?safeUrl(imageInput.value):null;
     const rawProducts=contentKind!=="place"?collectProducts():[];
-    const products=rawProducts.filter(function(product){return product.title||product.image||product.link;}).map(function(product){return {title:product.title,image:safeUrl(product.image),link:safeUrl(product.link)};});
+    const products=rawProducts.filter(function(product){return product.title||product.imageFile||product.link;});
     const hasAnyProduct=products.length>0;
-    const hasInvalidProduct=products.some(function(product){return !product.title||!product.image||!product.link;});
+    const hasInvalidProduct=products.some(function(product){return !product.title||!product.imageFile||!product.link||!safeUrl(product.link);});
     const hasProduct=hasAnyProduct&&!hasInvalidProduct;
     const type=placeTypeInput.value.trim();
     const subtype=placeSubtypeInput.value.trim();
@@ -497,7 +498,7 @@
       publishStatus.textContent="Add the place type, subtype and image URL.";
       return;
     }
-    if(hasInvalidProduct){publishStatus.textContent="Complete every product title, photo URL and page link, or remove that product.";return;}
+    if(hasInvalidProduct){publishStatus.textContent="Choose an image and complete every product title and page link, or remove that product.";return;}
     if(products.length>MAX_PRODUCTS){publishStatus.textContent="Add up to 10 products per post.";return;}
     if(hasProduct&&contentKind==="place"){publishStatus.textContent="Product attachments are available on Posts, Reels and Long-form videos.";return;}
     if((lat===null)!==(lng===null) || (contentKind==="place" && (lat===null||lng===null)) ||
@@ -513,6 +514,15 @@
       if(!sessionToken) throw new Error("Your Google session needs refreshing. Sign in again.");
       const sharedBy=window.Sho1re1SharedBy;
       const authorPicture=sharedBy&&typeof sharedBy.getPicture==="function"?String(sharedBy.getPicture()||""):"";
+      for(let i=0;i<products.length;i++){
+        publishStatus.textContent="Uploading product image "+(i+1)+" of "+products.length+"…";
+        const form=new FormData();form.append("image",products[i].imageFile,products[i].imageFile.name||"product-image");
+        const upload=await fetch(API+"/image-upload",{method:"POST",body:form});
+        const uploaded=await upload.json().catch(()=>({}));
+        if(!upload.ok||!uploaded.success||!uploaded.image||!uploaded.image.image_url)throw new Error(uploaded.error||"Product image upload failed.");
+        products[i]={title:products[i].title,image:safeUrl(uploaded.image.image_url),link:safeUrl(products[i].link)};
+        if(!products[i].image)throw new Error("BasePic returned an invalid product image URL.");
+      }
       if(!pendingPublishId)pendingPublishId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():("studio-"+Date.now()+"-"+Math.random().toString(36).slice(2));
       const response=await fetch(API+"/studio/publish",{
         method:"POST",
