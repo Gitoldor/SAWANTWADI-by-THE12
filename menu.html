@@ -748,6 +748,49 @@ html, body { background: #fff !important; }
     </a>
   </div>
 
+
+<!-- Motorola-only device section. Hidden unless the browser confirms Motorola. -->
+<div class="list-group" id="motorolaBrandGroup" hidden aria-label="Motorola device">
+  <div class="section-header" style="margin-top:8px">
+    <span class="section-label">Device brand</span>
+  </div>
+  <div class="list-item" role="status" aria-live="polite">
+    <div class="feed-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M3 18V6l5 7 4-7v12M14 18V6l7 12V6"/></svg>
+    </div>
+    <span class="item-title">Motorola</span>
+  </div>
+</div>
+<script>
+(function () {
+  "use strict";
+  const group = document.getElementById("motorolaBrandGroup");
+  if (!group) return;
+
+  function isMotorola(value) {
+    return typeof value === "string" && /motorola|\bmoto(?:rola)?\b/i.test(value);
+  }
+
+  async function detectMotorola() {
+    const ua = navigator.userAgent || "";
+    if (isMotorola(ua)) return true;
+
+    const uaData = navigator.userAgentData;
+    if (uaData && typeof uaData.getHighEntropyValues === "function") {
+      try {
+        const details = await uaData.getHighEntropyValues(["model", "platform"]);
+        if (isMotorola(details.model)) return true;
+      } catch (_) {}
+    }
+    return false;
+  }
+
+  detectMotorola().then(function (detected) {
+    group.hidden = !detected;
+  });
+})();
+</script>
+
 <!-- PRO menu uses the shared app-wide membership checker. -->
 <script>
 (function () {
