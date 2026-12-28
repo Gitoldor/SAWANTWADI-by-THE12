@@ -3,6 +3,8 @@
   "use strict";
   const root=document.getElementById("sho-account-root");
   if(!root)return;
+  const topBack=document.querySelector(".account-topbar .account-back");
+  if(topBack)topBack.addEventListener("click",event=>{event.preventDefault();location.reload()});
   let googleTimer=null,unsubscribe=null,lastState="";
   const paths={logout:'<path d="M10 17l5-5-5-5"/><path d="M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/>'};
   const icon=n=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(paths[n]||"")+'</svg>';
@@ -40,7 +42,7 @@
       </section>
       <button type="button" id="sho-account-signout" class="account-signout-button">${icon("logout")}<span>Log out</span></button>`;
     busy(false);
-    root.querySelector("#sho-account-exit").addEventListener("click",()=>history.back());
+    root.querySelector("#sho-account-exit").addEventListener("click",()=>location.reload());
     root.querySelector("#sho-account-signout").addEventListener("click",event=>{
       const button=event.currentTarget;if(button.disabled)return;
       button.disabled=true;button.setAttribute("aria-busy","true");
