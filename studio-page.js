@@ -405,6 +405,8 @@
     try{
       if(!auth||typeof auth.ensureSessionToken!=="function")throw new Error("Sign in required");
       const sessionToken=await auth.ensureSessionToken();
+      const sharedBy=window.Sho1re1SharedBy;
+      const authorPicture=sharedBy&&typeof sharedBy.getPicture==="function"?String(sharedBy.getPicture()||""):"";
       if(!sessionToken)throw new Error("Sign in required");
       const response=await fetch(API+"/pro-status",{
         method:"POST",
@@ -502,7 +504,7 @@
       const response=await fetch(API+"/studio/publish",{
         method:"POST",
         headers:{"Content-Type":"application/json","Accept":"application/json"},
-        body:JSON.stringify({sessionToken,requestId:pendingPublishId,contentKind,title,topic,hashtags,link,lat,lng,image,type,subtype,products:hasProduct?products:[]}),
+        body:JSON.stringify({sessionToken,requestId:pendingPublishId,contentKind,title,topic,hashtags,link,lat,lng,image,type,subtype,authorPicture,products:hasProduct?products:[]}),
         cache:"no-store"
       });
       const result=await response.json().catch(()=>({}));
