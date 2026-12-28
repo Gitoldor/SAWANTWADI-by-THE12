@@ -1035,8 +1035,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (path === "/media") {
-      await ensureUsersTable();
-      const columns = "id,title,topic,type,subtype,plan,lat,lng,image,link,plan2,createdOn,paymentOrderId,paymentUtr,paymentAmount,postCode,email,COALESCE((SELECT pfp FROM users WHERE users.email=posts.email COLLATE NOCASE LIMIT 1),NULL) AS author_picture,(SELECT name FROM users WHERE users.email=posts.email COLLATE NOCASE LIMIT 1) AS author_name";
+      const columns = "id,title,topic,type,subtype,plan,lat,lng,image,link,plan2,createdOn,paymentOrderId,paymentUtr,paymentAmount,postCode,email";
       const [postsResult, reelsResult, longFormsResult] = await Promise.all([
         queryD1("SELECT " + columns + " FROM posts ORDER BY id DESC"),
         queryD1("SELECT " + columns + " FROM reels ORDER BY id DESC"),
