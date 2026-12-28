@@ -153,7 +153,7 @@
         const response=await fetch(PROFILE_API+"/profile",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"save",sessionToken:token,name:nextName,pfp})});
         const data=await response.json().catch(()=>({}));
         if(!response.ok||!data.success)throw new Error(data.error||"Could not save profile.");
-        const saved={name:String(data.profile&&data.profile.name||nextName),pfp:String(data.profile&&data.profile.pfp||pfp)};
+        const saved={name:String(data.profile&&data.profile.name||nextName),pfp:String(data.profile&&data.profile.pfp||pfp),version:Number(data.profile&&data.profile.version)||Math.floor(Date.now()/1000)};
         writeProfileCache(email,saved);savedPfp=saved.pfp;
         const updatedUser=Object.assign({},user,{displayName:saved.name,picture:saved.pfp||user.picture||""});
         signedIn(auth,updatedUser,saved);
