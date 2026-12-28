@@ -892,6 +892,24 @@ function renderMapAndCarousel() {
       analyticsActions.appendChild(likeButton);
       overlay.append(analyticsActions,analyticsStats);
     }
+    // Show the post owner's public Google profile photo in the floating corner circle.
+    // Google only returns photos that the account makes publicly visible.
+    const authorGmail = String(place.gmail || place.email || place.authorEmail || '').trim();
+    if (authorGmail && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(authorGmail)) {
+      const authorAvatar = document.createElement('img');
+      authorAvatar.className = 'sho-card-author-avatar';
+      authorAvatar.alt = '';
+      authorAvatar.setAttribute('aria-hidden', 'true');
+      authorAvatar.loading = 'lazy';
+      authorAvatar.decoding = 'async';
+      authorAvatar.width = 44;
+      authorAvatar.height = 44;
+      authorAvatar.src = 'https://www.google.com/s2/photos/profile/' +
+        encodeURIComponent(authorGmail) + '?sz=96';
+      authorAvatar.addEventListener('error', () => { authorAvatar.hidden = true; }, { once: true });
+      card.appendChild(authorAvatar);
+    }
+
     card.append(saveButton, image, overlay);
 
     setupCardSave(saveButton, place);
