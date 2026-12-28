@@ -98,21 +98,37 @@
       } catch (_) { return null; }
     }
 
+    const PROFILE_CACHE_PREFIX = "sho1re1_profile_cache_v1:";
+    function readCachedProfile(email) {
+      try {
+        const raw = hostStorage().getItem(PROFILE_CACHE_PREFIX + String(email || "").trim().toLowerCase());
+        const profile = raw ? JSON.parse(raw) : null;
+        return profile && typeof profile === "object" ? profile : null;
+      } catch (_) { return null; }
+    }
+    function hostStorage() {
+      try { return getParentWindow().localStorage; } catch (_) { return localStorage; }
+    }
+
     function paint(user) {
       const signedIn = !!(user && user.email);
+      const cachedProfile = signedIn ? readCachedProfile(user.email) : null;
       const displayName = signedIn
-        ? (user.displayName || user.googleName || "Google account")
+        ? (cachedProfile && cachedProfile.name || user.displayName || user.googleName || "Google account")
         : "Sign in with Google";
+      const profilePicture = signedIn
+        ? (cachedProfile && cachedProfile.pfp || user.picture || "")
+        : "";
       title.textContent = displayName;
       secondary.textContent = signedIn ? user.email : "Your Sho1re1 account";
       icon.replaceChildren();
 
-      if (signedIn && typeof user.picture === "string" && user.picture.trim()) {
+      if (signedIn && typeof profilePicture === "string" && profilePicture.trim()) {
         const img = document.createElement("img");
         img.alt = "";
         img.referrerPolicy = "no-referrer";
         img.loading = "lazy";
-        img.src = user.picture;
+        img.src = profilePicture;
         img.addEventListener("error", () => {
           if (img.parentNode) img.remove();
           const letter = document.createElement("span");
@@ -156,7 +172,8 @@
         paint(event.detail && event.detail.user ? event.detail.user : readUser());
       });
       host.addEventListener("storage", event => {
-        if (event.key === "sho1re1_google_profile_v1") connect();
+        if (event.key === "sho1re1_google_profile_v1" ||
+            (event.key && event.key.startsWith(PROFILE_CACHE_PREFIX))) connect();
       });
     } catch (_) {}
 
