@@ -1,5 +1,6 @@
 import http from "node:http";
 import crypto from "node:crypto";
+import webpush from "web-push";
 
 const PORT = Number(process.env.PORT || 10000);
 const CF_ACCOUNT_ID = process.env.CF_ACCOUNT_ID;
@@ -7,6 +8,9 @@ const CF_DATABASE_ID = process.env.CF_DATABASE_ID;
 const CF_API_TOKEN = process.env.CF_API_TOKEN;
 const FAMGATEWAY_API_KEY = process.env.FAMGATEWAY_API_KEY2 || process.env.FAMGATEWAY_API_KEY3 || process.env.FAMGATEWAY_API_KEY;
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || "89011073863-98b4vrionc2nvimj6ffec9b99qi6qjdt.apps.googleusercontent.com";
+const VAPID_PUBLIC_KEY = String(process.env.VAPID_PUBLIC_KEY || "");
+const VAPID_PRIVATE_KEY = String(process.env.VAPID_PRIVATE_KEY || "");
+const VAPID_SUBJECT = String(process.env.VAPID_SUBJECT || "mailto:support@sawantwadi.app");
 const APP_ORIGIN = process.env.APP_ORIGIN || "https://sawantwadi-by-the12.pages.dev";
 
 const PLANS = Object.freeze({
@@ -102,6 +106,36 @@ async function queryD1(sql, params = []) {
   }
   return payload.result?.[0]?.results || [];
 }
+async function sendDotsPushOnce(eventId, email, notification) {
+  if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) return;
+  const subscriptions = await queryD1(
+    "SELECT endpoint,p256dh,auth FROM dots_push_subscriptions WHERE email=? COLLATE NOCASE",
+    [email]
+  );
+  if (!subscriptions.length) return;
+  const claimed = await queryD1(
+    "INSERT OR IGNORE INTO dots_push_events (event_id,email,created_at) VALUES (?,?,?) RETURNING event_id",
+    [eventId,email,Math.floor(Date.now()/1000)]
+  );
+  if (!claimed.length) return;
+  webpush.setVapidDetails(VAPID_SUBJECT,VAPID_PUBLIC_KEY,VAPID_PRIVATE_KEY);
+  await Promise.all(subscriptions.map(async subscription => {
+    try {
+      await webpush.sendNotification(
+        { endpoint:subscription.endpoint,keys:{p256dh:subscription.p256dh,auth:subscription.auth} },
+        JSON.stringify(notification),
+        { TTL: 86400 }
+      );
+    } catch (error) {
+      const status = Number(error.statusCode || error.status || 0);
+      if (status === 404 || status === 410) {
+        await queryD1("DELETE FROM dots_push_subscriptions WHERE endpoint=?",[subscription.endpoint]).catch(()=>{});
+      } else {
+        console.warn("Dots push delivery failed:",status || error.message);
+      }
+    }
+  }));
+}
 async function queryD1Batch(statements) {
   const endpoint = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(CF_ACCOUNT_ID)}/d1/database/${encodeURIComponent(CF_DATABASE_ID)}/query`;
   const response = await fetch(endpoint, {
@@ -163,6 +197,9 @@ async function ensureSchema() {
     ]) if (!userColumnNames.has(name)) await queryD1("ALTER TABLE users ADD COLUMN " + name + " " + definition);
     await queryD1("CREATE TABLE IF NOT EXISTS wallet_transactions (transaction_id TEXT PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE, kind TEXT NOT NULL, delta INTEGER NOT NULL, note TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, applied INTEGER NOT NULL DEFAULT 1)");
     await queryD1("CREATE INDEX IF NOT EXISTS wallet_transactions_email_created ON wallet_transactions(email,created_at DESC)");
+    await queryD1("CREATE TABLE IF NOT EXISTS dots_push_subscriptions (endpoint TEXT PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE, p256dh TEXT NOT NULL, auth TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)");
+    await queryD1("CREATE INDEX IF NOT EXISTS dots_push_subscriptions_email ON dots_push_subscriptions(email)");
+    await queryD1("CREATE TABLE IF NOT EXISTS dots_push_events (event_id TEXT PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE, created_at INTEGER NOT NULL)");
     await queryD1("DROP TABLE IF EXISTS sho1re1_payment_orders");
     await queryD1("DROP TABLE IF EXISTS sho1re1_auth_sessions");
     await queryD1("CREATE TABLE IF NOT EXISTS sho1re1_garage_vehicles (email TEXT NOT NULL COLLATE NOCASE, vehicle_id TEXT NOT NULL, unlocked_at INTEGER NOT NULL, maintenance_until INTEGER NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY(email,vehicle_id))");
@@ -334,6 +371,25 @@ const server = http.createServer(async (req, res) => {
   if (!databaseConfigured()) return send(res, 503, { success: false, error: "Wallet database is not configured" });
   try {
     await ensureSchema();
+    if (req.method === "GET" && url.pathname === "/api/dots/push/public-key") {
+      if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) return send(res,503,{success:false,error:"Dots alerts are not configured yet."});
+      return send(res,200,{success:true,publicKey:VAPID_PUBLIC_KEY});
+    }
+    if (req.method === "POST" && url.pathname === "/api/dots/push/subscribe") {
+      const body=await readBody(req),identity=await verifyGarageIdentity(body),subscription=body.subscription||{};
+      const endpoint=String(subscription.endpoint||""),p256dh=String(subscription.keys?.p256dh||""),auth=String(subscription.keys?.auth||"");
+      if(!VAPID_PUBLIC_KEY||!VAPID_PRIVATE_KEY)return send(res,503,{success:false,error:"Dots alerts are not configured yet."});
+      if(!/^https:\/\//i.test(endpoint)||endpoint.length>2048||!p256dh||!auth||p256dh.length>256||auth.length>256)return send(res,400,{success:false,error:"Invalid push subscription."});
+      const now=Math.floor(Date.now()/1000);
+      await queryD1("INSERT INTO dots_push_subscriptions (endpoint,email,p256dh,auth,created_at,updated_at) VALUES (?,?,?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET email=excluded.email,p256dh=excluded.p256dh,auth=excluded.auth,updated_at=excluded.updated_at",[endpoint,identity.email,p256dh,auth,now,now]);
+      return send(res,200,{success:true,enabled:true});
+    }
+    if (req.method === "POST" && url.pathname === "/api/dots/push/unsubscribe") {
+      const body=await readBody(req),identity=await verifyGarageIdentity(body),endpoint=String(body.endpoint||"");
+      if(!endpoint||endpoint.length>2048)return send(res,400,{success:false,error:"Invalid push subscription."});
+      await queryD1("DELETE FROM dots_push_subscriptions WHERE endpoint=? AND email=? COLLATE NOCASE",[endpoint,identity.email]);
+      return send(res,200,{success:true,enabled:false});
+    }
     if (req.method === "POST" && url.pathname === "/api/coins/app-open") {
       const body = await readBody(req), identity = await verifyGarageIdentity(body);
       await queryD1("INSERT OR IGNORE INTO balance (email,amount) VALUES (?,100)", [identity.email]);
@@ -448,6 +504,10 @@ const server = http.createServer(async (req, res) => {
       const sent=check.find(x=>x.transaction_id===outId),received=check.find(x=>x.transaction_id===inId),taxEntry=check.find(x=>x.transaction_id===taxId);
       if(!sent||!received||(tax>0&&!taxEntry)||String(sent.email).toLowerCase()!==identity.email||String(received.email).toLowerCase()!==recipientEmail||Number(sent.delta)!==-amount||Number(received.delta)!==amount||Number(sent.applied)!==1||Number(received.applied)!==1||(tax>0&&(String(taxEntry.email).toLowerCase()!==identity.email||Number(taxEntry.delta)!==-tax||Number(taxEntry.applied)!==1)))return send(res,409,{success:false,error:"Not enough Dots or transfer could not be completed. No Dots were sent."});
       const balances=await queryD1("SELECT email,amount FROM balance WHERE email IN (?,?)",[identity.email,recipientEmail]);
+      await Promise.all([
+        sendDotsPushOnce("transfer:"+transferId+":sender",identity.email,{title:"Dots sent",body:"You sent "+amount.toLocaleString()+" Dots to "+recipientEmail+".",tag:"dots-transfer-"+transferId,data:{url:"/wallet.html"}}).catch(error=>console.warn("Dots sender push skipped:",error.message)),
+        sendDotsPushOnce("transfer:"+transferId+":recipient",recipientEmail,{title:"Dots received",body:"You received "+amount.toLocaleString()+" Dots from "+identity.email+".",tag:"dots-transfer-"+transferId,data:{url:"/wallet.html"}}).catch(error=>console.warn("Dots recipient push skipped:",error.message))
+      ]);
       return send(res,200,{success:true,transferId,amount,tax,totalDeducted,senderBalance:Number(balances.find(x=>String(x.email).toLowerCase()===identity.email)?.amount)||0,recipientBalance:Number(balances.find(x=>String(x.email).toLowerCase()===recipientEmail)?.amount)||0});
     }
     if (req.method === "POST" && url.pathname === "/api/coins/orders") {
