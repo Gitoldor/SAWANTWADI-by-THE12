@@ -41,15 +41,32 @@
     const show=()=>{if(!mount.isConnected)return;if(auth.isGoogleReady&&auth.isGoogleReady()){if(googleTimer)clearInterval(googleTimer);googleTimer=null;note.hidden=true;auth.renderButton(mount);return}if(++tries>=60){clearInterval(googleTimer);googleTimer=null;note.textContent="Please try again."}};
     show();if(!auth.isGoogleReady||!auth.isGoogleReady()){if(googleTimer)clearInterval(googleTimer);googleTimer=setInterval(show,250)}
   }
-  function signedIn(auth,user){
+  const PROFILE_CACHE_PREFIX="sho1re1_profile_cache_v1:";
+  const PROFILE_API="https://sawantwadi-read-api.onrender.com";
+  function readProfileCache(email){
+    try{const value=localStorage.getItem(PROFILE_CACHE_PREFIX+String(email||"").trim().toLowerCase());if(!value)return null;const p=JSON.parse(value);return p&&typeof p==="object"?{name:String(p.name||""),pfp:String(p.pfp||"")}:null}catch(_){return null}
+  }
+  function writeProfileCache(email,profile){
+    try{localStorage.setItem(PROFILE_CACHE_PREFIX+String(email||"").trim().toLowerCase(),JSON.stringify({name:String(profile.name||""),pfp:String(profile.pfp||"")}))}catch(_){}
+  }
+  async function fetchServerProfile(auth){
+    if(!auth||typeof auth.ensureSessionToken!=="function")throw new Error("Session unavailable");
+    const token=await auth.ensureSessionToken();
+    const response=await fetch(PROFILE_API+"/profile",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"get",sessionToken:token})});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||!data.success)throw new Error(data.error||"Profile unavailable");
+    return data.profile||{};
+  }
+  function signedIn(auth,user,profile){
     if(googleTimer){clearInterval(googleTimer);googleTimer=null}
-    const name=user.displayName||user.googleName||"Member",email=user.email||"";
+    const name=profile.name||user.displayName||user.googleName||"Member",email=user.email||"";
+    const profileUser=Object.assign({},user,{displayName:name,picture:profile.pfp||user.picture||""});
     root.innerHTML=`
       <section class="account-strip">
-        <button type="button" id="sho-account-exit" class="account-exit" aria-label="Go back" title="Go back"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+        <button type="button" id="sho-account-exit" class="account-exit" aria-label="Go back" title="Go back"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6 6 6-6"/></svg></button>
         <h1 class="account-section-title">Account</h1>
         <div class="account-profile-row">
-          ${avatar(user)}
+          ${avatar(profileUser)}
           <div class="account-identity">
             <span class="account-name">${esc(name)}</span>
             <span class="account-email">${esc(email)}</span>
@@ -67,8 +84,27 @@
     const photo=root.querySelector(".account-avatar");
     if(photo&&photo.tagName==="IMG")photo.addEventListener("error",()=>{
       const el=document.createElement("span");el.className="account-avatar account-avatar-fallback";
-      el.textContent=initial(user);photo.replaceWith(el)
+      el.textContent=initial(profileUser);photo.replaceWith(el)
     },{once:true});
+  }
+  let profileLoadEmail="";
+  async function renderSignedIn(auth,user){
+    const email=String(user.email||"").trim(),fallback={name:user.displayName||user.googleName||"Member",pfp:""};
+    const cached=readProfileCache(email);
+    // Paint from local storage immediately; the server is only consulted
+    // once when this account has no profile cached on this device.
+    signedIn(auth,user,cached||fallback);
+    if(cached||profileLoadEmail===email.toLowerCase())return;
+    profileLoadEmail=email.toLowerCase();
+    try{
+      const serverProfile=await fetchServerProfile(auth);
+      const profile={name:String(serverProfile.name||fallback.name),pfp:String(serverProfile.pfp||"")};
+      writeProfileCache(email,profile);
+      if(window.Sho1re1Auth&&window.Sho1re1Auth.getUser){
+        const current=window.Sho1re1Auth.getUser();
+        if(current&&String(current.email||"").toLowerCase()===email.toLowerCase())signedIn(auth,current,profile);
+      }
+    }catch(error){console.warn("Could not refresh account profile.",error)}
   }
   function render(){
     const auth=window.Sho1re1Auth;if(!auth){loading("Starting account service");return}
@@ -76,7 +112,7 @@
     const state=user&&user.email?"in:"+user.email+":"+(user.displayName||""):"out";
     if(state===lastState&&root.dataset.rendered==="1")return;
     lastState=state;root.dataset.rendered="1";
-    if(user&&user.email)signedIn(auth,user);else signedOut(auth);
+    if(user&&user.email)renderSignedIn(auth,user);else{profileLoadEmail="";signedOut(auth);}
   }
   function start(){
     if(window.Sho1re1Auth){render();if(!unsubscribe&&window.Sho1re1Auth.onChange)unsubscribe=window.Sho1re1Auth.onChange(()=>{lastState="";render()});return}
