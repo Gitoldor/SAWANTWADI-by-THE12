@@ -67,6 +67,17 @@ test("map button editing starts from the settings URL flag, not triple-clicks", 
   assert.match(index, /map-ui-arrange\.js\?v=20261227buttonsettingsdrive2/);
 });
 
+test("leaving the map editor clears temporary edit mode before page restore", () => {
+  const editor = read("map-ui-arrange.js");
+  assert.match(editor, /window\.addEventListener\(['"]pagehide['"],\s*\(\)\s*=>\s*\{/);
+  const pagehideStart = editor.indexOf("window.addEventListener('pagehide'");
+  const pagehideEnd = editor.indexOf("window.addEventListener('resize'", pagehideStart);
+  const cleanup = editor.slice(pagehideStart, pagehideEnd);
+  assert.match(cleanup, /setEditMode\(false\)/);
+  assert.match(cleanup, /drag\s*=\s*null/);
+  assert.match(cleanup, /saveButton\.hidden\s*=\s*true/);
+});
+
 test("dragging stages positions and only Save commits them", () => {
   const editor = read("map-ui-arrange.js");
   const finishStart = editor.indexOf("function finishPointer(event)");
