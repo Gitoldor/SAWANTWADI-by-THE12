@@ -1,26 +1,28 @@
-/* Blank marker placed diagonally outside each map carousel card. */
+/* Organic top-left PFP pocket: one smooth squircle-like shoulder per card. */
 #appWrapper #carousel .card{
   overflow:visible;
+  isolation:isolate;
 }
 #appWrapper #carousel .card > img,
 #appWrapper #carousel .card > .card-overlay{
   border-radius:inherit;
 }
+
+/* The white pocket overlaps the card corner so its curved edge flows
+   into the card instead of reading as a separate circular sticker. */
 #appWrapper #carousel .card::before{
   content:"";
   position:absolute;
-  top:-25px;
-  left:-25px;
-  width:44px;
-  height:44px;
-  border-radius:50%;
+  top:-29px;
+  left:-29px;
+  width:91px;
+  height:91px;
+  border-radius:48% 52% 57% 43% / 47% 45% 55% 53%;
   background:#fff;
-  border:1px solid rgba(0,0,0,.08);
-  box-shadow:0 2px 8px rgba(0,0,0,.12);
+  box-shadow:0 3px 11px rgba(0,0,0,.13);
   z-index:5;
   pointer-events:none;
 }
-
 
 #appWrapper #carousel .card > .card-author-avatar{
   position:absolute;
@@ -32,8 +34,8 @@
   border-radius:50%;
   object-fit:cover;
   background:#fff;
-  border:1px solid rgba(0,0,0,.08);
-  box-shadow:0 2px 8px rgba(0,0,0,.12);
+  border:2px solid #fff;
+  box-shadow:0 1px 5px rgba(0,0,0,.12);
   z-index:6;
   pointer-events:none;
 }
