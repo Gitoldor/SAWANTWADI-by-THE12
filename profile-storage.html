@@ -133,8 +133,19 @@ button.clear{width:100%;border:0;border-radius:16px;background:#ededed;color:#55
     const email=String(user.email).trim().toLowerCase();
     activeEmail=email;
     const profile=readCached(email);
-    paint(user,profile);
-    if(!profile)syncFromDatabase(auth,user,email);
+    if(profile){
+      paint(user,profile);
+    }else if(skipSyncEmail===email){
+      $("email").textContent=user.email;
+      $("name").textContent=String(user.displayName||user.googleName||"Member");
+      $("avatar").hidden=true;
+      setStatus(null,"Not saved","The local copy was cleared. The app will save it again when it next syncs your profile.");
+      $("localState").textContent="Missing";
+      $("version").textContent="—";
+    }else{
+      paint(user,null);
+      syncFromDatabase(auth,user,email);
+    }
   }
   $("clearCache").addEventListener("click",()=>{
     if(!activeEmail)return;
