@@ -405,8 +405,6 @@
     try{
       if(!auth||typeof auth.ensureSessionToken!=="function")throw new Error("Sign in required");
       const sessionToken=await auth.ensureSessionToken();
-      const sharedBy=window.Sho1re1SharedBy;
-      const authorPicture=sharedBy&&typeof sharedBy.getPicture==="function"?String(sharedBy.getPicture()||""):"";
       if(!sessionToken)throw new Error("Sign in required");
       const response=await fetch(API+"/pro-status",{
         method:"POST",
@@ -500,6 +498,8 @@
     try {
       const sessionToken=await auth.ensureSessionToken();
       if(!sessionToken) throw new Error("Your Google session needs refreshing. Sign in again.");
+      const sharedBy=window.Sho1re1SharedBy;
+      const authorPicture=sharedBy&&typeof sharedBy.getPicture==="function"?String(sharedBy.getPicture()||""):"";
       if(!pendingPublishId)pendingPublishId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():("studio-"+Date.now()+"-"+Math.random().toString(36).slice(2));
       const response=await fetch(API+"/studio/publish",{
         method:"POST",
