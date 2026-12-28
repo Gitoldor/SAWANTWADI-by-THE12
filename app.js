@@ -153,16 +153,28 @@ function Sho1re1FetchMedia() {
 }
 
 function Sho1re1LoadResource(snapshot, request, label) {
-  if (snapshot && snapshot.fresh) {
-    return Promise.resolve({ items: snapshot.items, stale: false, error: null });
+  // Always render an existing local snapshot first, even when it is older
+  // than the freshness window. A slow or sleeping API must not hold the map
+  // behind a network request when this device already has usable data.
+  if (snapshot) {
+    if (!snapshot.fresh) {
+      // Refresh the saved copy in the background for the next launch.
+      // Do not make the initial app render wait for this request.
+      request().catch(function(error) {
+        console.warn("Sho1re1 " + label + " background refresh failed; keeping the saved snapshot.", error);
+      });
+    }
+    return Promise.resolve({
+      items: snapshot.items,
+      stale: !snapshot.fresh,
+      error: null
+    });
   }
+
+  // First visit / cleared storage: there is no local snapshot to render yet.
   return request().then(function(items) {
     return { items: items, stale: false, error: null };
   }).catch(function(error) {
-    if (snapshot) {
-      console.warn("Sho1re1 " + label + " refresh failed; using the last saved snapshot.", error);
-      return { items: snapshot.items, stale: true, error: error };
-    }
     // A failed media request must never discard successfully loaded places,
     // and a failed places request must never discard media.
     console.warn("Sho1re1 " + label + " could not be loaded; continuing without that resource.", error);
