@@ -84,8 +84,18 @@
     } catch (_) { return null; }
   }
 
+  const PROFILE_CACHE_PREFIX = "sho1re1_profile_cache_v1:";
+  function cachedProfile(email) {
+    try {
+      const raw = localStorage.getItem(PROFILE_CACHE_PREFIX + String(email || "").trim().toLowerCase());
+      const profile = raw ? JSON.parse(raw) : null;
+      return profile && typeof profile === "object" ? profile : null;
+    } catch (_) { return null; }
+  }
+
   function renderAccount() {
     const user = savedUser();
+    const profile = user && user.email ? cachedProfile(user.email) : null;
     const strip = document.getElementById("studio-account-strip");
     const avatar = document.getElementById("studio-account-avatar");
     const name = document.getElementById("studio-account-name");
@@ -97,9 +107,10 @@
       avatar.removeAttribute("src"); avatar.hidden = true;
       name.textContent = ""; email.textContent = ""; return;
     }
-    name.textContent = String(user.displayName || user.googleName || user.name || user.email.split("@")[0]).trim();
+    name.textContent = String(profile && profile.name || user.displayName || user.googleName || user.name || user.email.split("@")[0]).trim();
     email.textContent = user.email;
-    if (user.picture) { avatar.src = user.picture; avatar.hidden = false; }
+    const picture = String(profile && profile.pfp || user.picture || "").trim();
+    if (picture) { avatar.src = picture; avatar.hidden = false; }
     else { avatar.removeAttribute("src"); avatar.hidden = true; }
     avatar.alt = "";
   }
