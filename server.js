@@ -908,21 +908,24 @@ const server = http.createServer(async (req, res) => {
       } else if(action==="like"){
         const insertedLike=await queryD1("INSERT OR IGNORE INTO post_likes (post_id,visitor_id,created_at) VALUES (?,?,?) RETURNING post_id",[postId,likeVisitorId,Math.floor(Date.now()/1000)]);
         if(insertedLike[0]?.results?.length){
-          const likeCountRows=await queryD1("SELECT COUNT(*) AS total FROM post_likes WHERE post_id=?",[postId]);
-          if(Number(likeCountRows[0]?.results?.[0]?.total||0)===1){
-            const ownerRows=await queryD1("SELECT email,title FROM posts WHERE id=? LIMIT 1",[postId]);
-            const ownerEmail=String(ownerRows[0]?.results?.[0]?.email||"").trim().toLowerCase();
-            const postTitle=String(ownerRows[0]?.results?.[0]?.title||"your post").trim().slice(0,100);
-            const isOwnerLiking=identity?.identityType==="google" && identity.email===ownerEmail;
-            const internalSecret=String(process.env.DOTS_CREDIT_CRON_SECRET||"");
-            if(ownerEmail && !isOwnerLiking && internalSecret){
-              fetch("https://sho1re1-payments.onrender.com/api/internal/post-first-like",{
+          const ownerRows=await queryD1("SELECT email,title FROM posts WHERE id=? LIMIT 1",[postId]);
+          const ownerEmail=String(ownerRows[0]?.results?.[0]?.email||"").trim().toLowerCase();
+          const postTitle=String(ownerRows[0]?.results?.[0]?.title||"your post").trim().slice(0,100);
+          const isOwnerLiking=identity?.identityType==="google" && identity.email===ownerEmail;
+          const internalSecret=String(process.env.DOTS_CREDIT_CRON_SECRET||"");
+          if(ownerEmail && internalSecret){
+            const ownerLikeId="google:"+ownerEmail;
+            const likeCountRows=await queryD1("SELECT COUNT(*) AS total FROM post_likes WHERE post_id=? AND visitor_id<>?",[postId,ownerLikeId]);
+            const nonOwnerLikeCount=Number(likeCountRows[0]?.results?.[0]?.total||0);
+            const milestone=nonOwnerLikeCount===1?1:(nonOwnerLikeCount===3?3:0);
+            if(milestone && !isOwnerLiking){
+              fetch("https://sho1re1-payments.onrender.com/api/internal/post-like-milestone",{
                 method:"POST",
                 headers:{"Content-Type":"application/json","x-dots-cron-secret":internalSecret},
-                body:JSON.stringify({email:ownerEmail,postId,title:postTitle})
+                body:JSON.stringify({email:ownerEmail,postId,title:postTitle,milestone})
               }).then(async response=>{
-                if(!response.ok) console.warn("First-like push request was rejected:",response.status);
-              }).catch(error=>console.warn("First-like push request failed:",error?.message||"unknown error"));
+                if(!response.ok) console.warn("Post-like push request was rejected:",response.status);
+              }).catch(error=>console.warn("Post-like push request failed:",error?.message||"unknown error"));
             }
           }
         }
