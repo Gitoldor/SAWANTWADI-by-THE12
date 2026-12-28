@@ -895,7 +895,7 @@ function renderMapAndCarousel() {
     // Show the post owner's public Google profile photo in the floating corner circle.
     // Google only returns photos that the account makes publicly visible.
     const authorGmail = String(place.gmail || place.email || place.authorEmail || '').trim();
-    if (authorGmail && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(authorGmail)) {
+    if (authorGmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(authorGmail)) {
       const authorAvatar = document.createElement('img');
       authorAvatar.className = 'sho-card-author-avatar';
       authorAvatar.alt = '';
