@@ -91,9 +91,12 @@
       const signedIn=!!(u&&u.email);
       strip.hidden=!signedIn;
       if(!signedIn){avatar.removeAttribute("src");name.textContent="";email.textContent="";return;}
-      name.textContent=String(u.displayName||u.googleName||u.name||u.email.split("@")[0]).trim();
+      let cached=null;
+      try{cached=window.Sho1re1Profiles&&window.Sho1re1Profiles.read?window.Sho1re1Profiles.read(u.email):null;}catch(_){}
+      name.textContent=String(cached&&cached.name||u.displayName||u.googleName||u.name||u.email.split("@")[0]).trim();
       email.textContent=u.email;
-      if(u.picture){avatar.src=u.picture;avatar.hidden=false;}
+      const picture=String(cached&&cached.pfp||u.picture||"").trim();
+      if(picture){if(avatar.src!==picture)avatar.src=picture;avatar.hidden=false;}
       else{avatar.removeAttribute("src");avatar.hidden=false;}
       avatar.alt="";
     }
