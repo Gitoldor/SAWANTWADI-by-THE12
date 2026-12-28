@@ -100,14 +100,26 @@
 
     const PROFILE_CACHE_PREFIX = "sho1re1_profile_cache_v1:";
     const PROFILE_CACHE_V2_PREFIX = "sho1re1_profile_cache_v2:";
+    const PROFILE_CACHE_V3_PREFIX = "sho1re1_profile_cache_v3:";
     function readCachedProfile(email) {
+      const normalized = String(email || "").trim().toLowerCase();
+      if (!normalized) return null;
+      const host = getParentWindow();
       try {
-        const normalized = String(email || "").trim().toLowerCase();
-        const storage = hostStorage();
-        const raw = storage.getItem(PROFILE_CACHE_V2_PREFIX + normalized) || storage.getItem(PROFILE_CACHE_PREFIX + normalized);
-        const profile = raw ? JSON.parse(raw) : null;
-        return profile && typeof profile === "object" ? profile : null;
-      } catch (_) { return null; }
+        const shared = host.Sho1re1Profiles && typeof host.Sho1re1Profiles.read === "function"
+          ? host.Sho1re1Profiles.read(normalized) : null;
+        if (shared && (shared.name || shared.pfp)) return shared;
+      } catch (_) {}
+      const storage = hostStorage();
+      for (const prefix of [PROFILE_CACHE_V3_PREFIX, PROFILE_CACHE_V2_PREFIX, PROFILE_CACHE_PREFIX]) {
+        try {
+          const raw = storage.getItem(prefix + normalized);
+          if (!raw) continue;
+          const profile = JSON.parse(raw);
+          if (profile && typeof profile === "object" && (String(profile.name || "").trim() || String(profile.pfp || "").trim())) return profile;
+        } catch (_) {}
+      }
+      return null;
     }
     function hostStorage() {
       try { return getParentWindow().localStorage; } catch (_) { return localStorage; }
@@ -176,7 +188,9 @@
       });
       host.addEventListener("storage", event => {
         if (event.key === "sho1re1_google_profile_v1" ||
-            (event.key && event.key.startsWith(PROFILE_CACHE_PREFIX))) connect();
+            (event.key && (event.key.startsWith(PROFILE_CACHE_V3_PREFIX) ||
+              event.key.startsWith(PROFILE_CACHE_V2_PREFIX) ||
+              event.key.startsWith(PROFILE_CACHE_PREFIX)))) connect();
       });
     } catch (_) {}
 
