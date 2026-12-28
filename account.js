@@ -72,10 +72,71 @@
             <span class="account-email">${esc(email)}</span>
           </div>
         </div>
+        <button type="button" class="account-profile-edit-toggle" id="sho-profile-edit-toggle">Edit profile</button>
+        <section class="account-profile-editor" id="sho-profile-editor" hidden>
+          <label class="account-profile-label" for="sho-profile-name">Profile name</label>
+          <input class="account-profile-name" id="sho-profile-name" type="text" maxlength="32" autocomplete="name" value="${esc(name)}">
+          <input id="sho-profile-photo" type="file" accept="image/*" hidden>
+          <div class="account-profile-edit-actions">
+            <button type="button" class="account-photo-button" id="sho-profile-photo-button">Change photo</button>
+            <button type="button" class="account-profile-save" id="sho-profile-save">Save</button>
+          </div>
+          <p class="account-profile-status" id="sho-profile-status" aria-live="polite"></p>
+        </section>
       </section>
       <button type="button" id="sho-account-signout" class="account-signout-button">${icon("logout")}<span>Log out</span></button>`;
     busy(false);
     root.querySelector("#sho-account-exit").addEventListener("click",goBack);
+    const editToggle=root.querySelector("#sho-profile-edit-toggle");
+    const editor=root.querySelector("#sho-profile-editor");
+    const profileName=root.querySelector("#sho-profile-name");
+    const photoInput=root.querySelector("#sho-profile-photo");
+    const photoButton=root.querySelector("#sho-profile-photo-button");
+    const profileSave=root.querySelector("#sho-profile-save");
+    const profileStatus=root.querySelector("#sho-profile-status");
+    const currentPhoto=root.querySelector(".account-profile-row .account-avatar");
+    let savedPfp=String(profile.pfp||"");
+    editToggle.addEventListener("click",()=>{
+      editor.hidden=!editor.hidden;
+      editToggle.textContent=editor.hidden?"Edit profile":"Cancel";
+    });
+    photoButton.addEventListener("click",()=>photoInput.click());
+    photoInput.addEventListener("change",()=>{
+      const file=photoInput.files&&photoInput.files[0];if(!file)return;
+      if(file.size>16*1024*1024){profileStatus.textContent="Choose an image smaller than 16 MB.";photoInput.value="";return}
+      const preview=URL.createObjectURL(file);
+      let image=root.querySelector(".account-profile-row .account-avatar");
+      if(!image||image.tagName!=="IMG"){
+        const replacement=document.createElement("img");replacement.className="account-avatar";replacement.alt="";replacement.referrerPolicy="no-referrer";
+        if(image)image.replaceWith(replacement);image=replacement;
+      }
+      image.src=preview;profileStatus.textContent="Photo selected. Save to upload it.";
+    });
+    profileSave.addEventListener("click",async()=>{
+      const nextName=String(profileName.value||"").trim().replace(/\\s+/g," ");
+      if(!nextName){profileStatus.textContent="Enter your profile name first.";return}
+      profileSave.disabled=true;profileStatus.textContent="Saving profile…";
+      try{
+        if(typeof auth.ensureSessionToken!=="function")throw new Error("Sign in with Google again.");
+        const token=await auth.ensureSessionToken();
+        let pfp=savedPfp;
+        const file=photoInput.files&&photoInput.files[0];
+        if(file){
+          const form=new FormData();form.append("image",file,file.name||"profile-image");
+          const upload=await fetch(PROFILE_API+"/image-upload",{method:"POST",body:form});
+          const result=await upload.json().catch(()=>({}));
+          if(!upload.ok||!result.success||!result.image||!result.image.image_url)throw new Error(result.error||"Photo upload failed.");
+          pfp=result.image.image_url;
+        }
+        const response=await fetch(PROFILE_API+"/profile",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"save",sessionToken:token,name:nextName,pfp})});
+        const data=await response.json().catch(()=>({}));
+        if(!response.ok||!data.success)throw new Error(data.error||"Could not save profile.");
+        const saved={name:String(data.profile&&data.profile.name||nextName),pfp:String(data.profile&&data.profile.pfp||pfp)};
+        writeProfileCache(email,saved);savedPfp=saved.pfp;
+        const updatedUser=Object.assign({},user,{displayName:saved.name,picture:saved.pfp||user.picture||""});
+        signedIn(auth,updatedUser,saved);
+      }catch(error){profileStatus.textContent=error.message||"Could not save profile.";profileSave.disabled=false}
+    });
     root.querySelector("#sho-account-signout").addEventListener("click",event=>{
       const button=event.currentTarget;if(button.disabled)return;
       button.disabled=true;button.setAttribute("aria-busy","true");
