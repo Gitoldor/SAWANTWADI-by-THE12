@@ -3,24 +3,32 @@
 (() => {
   'use strict';
   const STORAGE_KEY = 'sho1re1_google_profile_v1';
-  function getName() {
+  function readIdentity() {
     try {
       const authUser = window.Sho1re1Auth && typeof window.Sho1re1Auth.getUser === 'function'
         ? window.Sho1re1Auth.getUser() : null;
-      if (authUser && typeof authUser.displayName === 'string' && authUser.displayName.trim()) {
-        return authUser.displayName.trim().replace(/\s+/g, ' ').slice(0, 32);
-      }
       const localUser = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-      return localUser && typeof localUser.displayName === 'string'
-        ? localUser.displayName.trim().replace(/\s+/g, ' ').slice(0, 32) : '';
-    } catch (_) { return ''; }
+      const user = authUser && authUser.email ? authUser : localUser;
+      const email = String(user && user.email || '').trim().toLowerCase();
+      let profile = null;
+      try {
+        profile = email && window.Sho1re1Profiles && typeof window.Sho1re1Profiles.read === 'function'
+          ? window.Sho1re1Profiles.read(email) : null;
+      } catch (_) {}
+      return { user: user || null, profile: profile || null };
+    } catch (_) { return { user: null, profile: null }; }
+  }
+  function getName() {
+    const identity = readIdentity();
+    const value = identity.profile && identity.profile.name ||
+      identity.user && (identity.user.displayName || identity.user.googleName) || '';
+    return String(value).trim().replace(/\s+/g, ' ').slice(0, 32);
   }
   function getPicture() {
     try {
-      const authUser = window.Sho1re1Auth && typeof window.Sho1re1Auth.getUser === 'function'
-        ? window.Sho1re1Auth.getUser() : null;
-      const localUser = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-      const picture = authUser && authUser.picture || localUser && localUser.picture || '';
+      const identity = readIdentity();
+      const picture = identity.profile && identity.profile.pfp ||
+        identity.user && identity.user.picture || '';
       const url = new URL(String(picture || ''));
       return url.protocol === 'https:' && url.href.length <= 2048 ? url.href : '';
     } catch (_) { return ''; }
