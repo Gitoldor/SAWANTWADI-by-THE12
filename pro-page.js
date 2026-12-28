@@ -10,14 +10,24 @@
     const membershipHeading = document.getElementById("membership-heading");
     const membershipDetail = document.getElementById("membership-detail");
     const currentPlans = document.getElementById("membership-current-plans");
-    const accountExit = document.getElementById("pro-account-exit");
-    if(accountExit){
-      accountExit.addEventListener("click",()=>{
-        if(accountExit.disabled)return;
-        accountExit.disabled=true;
-        window.location.reload();
-      });
+    function returnToRefreshedHome(){
+      let target=new URL("index.html",window.location.href);
+      try{
+        if(document.referrer){
+          const ref=new URL(document.referrer,window.location.href);
+          if(ref.origin===window.location.origin){
+            target=new URL("index.html",ref);
+            target.search=ref.search;
+            target.hash=ref.hash;
+          }
+        }
+      }catch(_){}
+      window.location.assign(target.href);
     }
+    const pageBack=document.getElementById("pro-page-back");
+    if(pageBack)pageBack.addEventListener("click",returnToRefreshedHome);
+    const accountExit=document.getElementById("pro-account-exit");
+    if(accountExit)accountExit.addEventListener("click",returnToRefreshedHome);
     const membershipRetry = document.getElementById("membership-retry");
     const googleRecovery = document.getElementById("membership-google-recovery");
     const googleButton = document.getElementById("membership-google-button");
