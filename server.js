@@ -30,13 +30,13 @@ async function verifyAccessCredential(credential) {
   const expectedClientId = "89011073863-98b4vrionc2nvimj6ffec9b99qi6qjdt.apps.googleusercontent.com";
   if (identity.aud !== expectedClientId || identity.email_verified !== "true" ||
       !identity.email || !identity.sub || Number(identity.exp) * 1000 <= Date.now()) return null;
-  const picture = typeof identity.picture === "string" && /^https:\/\/lh[0-9]+\.googleusercontent\.com\//i.test(identity.picture) ? identity.picture.slice(0, 2048) : "";\n  return { email: String(identity.email).trim().toLowerCase(), picture };
+  return { email: String(identity.email).trim().toLowerCase() };
 }
 
 
 function createAppSession(email) {
   if (!AUTH_SESSION_SECRET || AUTH_SESSION_SECRET.length < 32) throw new Error("App session signing is not configured");
-  const safePicture = typeof picture === "string" && /^https:\/\/lh[0-9]+\.googleusercontent\.com\//i.test(picture) ? picture.slice(0, 2048) : "";\n  const payload = Buffer.from(JSON.stringify({ email, picture: safePicture, typ: "sho1re1-session", exp: Math.floor(Date.now() / 1000) + 30 * 24 * 60 * 60 })).toString("base64url");
+  const payload = Buffer.from(JSON.stringify({ email, typ: "sho1re1-session", exp: Math.floor(Date.now() / 1000) + 30 * 24 * 60 * 60 })).toString("base64url");
   const signature = crypto.createHmac("sha256", AUTH_SESSION_SECRET).update(payload).digest("base64url");
   return payload + "." + signature;
 }
@@ -51,7 +51,7 @@ function verifyAppSession(token) {
   try {
     const payload = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));
     if (payload.typ !== "sho1re1-session" || !payload.email || Number(payload.exp) * 1000 <= Date.now()) return null;
-    const picture = typeof payload.picture === "string" && /^https:\/\/lh[0-9]+\.googleusercontent\.com\//i.test(payload.picture) ? payload.picture.slice(0, 2048) : "";\n    return { email: String(payload.email).trim().toLowerCase(), picture, exp: Number(payload.exp) };
+    return { email: String(payload.email).trim().toLowerCase(), exp: Number(payload.exp) };
   } catch (_) { return null; }
 }
 async function resolveIdentity(body) {
@@ -121,7 +121,7 @@ async function ensurePostAnalyticsSchema(){
     const info=await queryD1("PRAGMA table_info(posts)");
     const columns=new Set((info[0]?.results||[]).map(column=>column.name));
     for(const name of ["views","likes","shares"]) if(!columns.has(name)) await queryD1("ALTER TABLE posts ADD COLUMN "+name+" INTEGER NOT NULL DEFAULT 0");
-    if(!columns.has("hashtags")) await queryD1("ALTER TABLE posts ADD COLUMN hashtags TEXT");\n    if(!columns.has("author_picture")) await queryD1("ALTER TABLE posts ADD COLUMN author_picture TEXT");
+    if(!columns.has("hashtags")) await queryD1("ALTER TABLE posts ADD COLUMN hashtags TEXT");
     await queryD1("CREATE TABLE IF NOT EXISTS post_analytics_events (event_id TEXT PRIMARY KEY,post_id TEXT NOT NULL,event_type TEXT NOT NULL,visitor_id TEXT NOT NULL,created_at INTEGER NOT NULL)");
     await queryD1("CREATE INDEX IF NOT EXISTS idx_post_analytics_post ON post_analytics_events(post_id,event_type)");
     await queryD1("CREATE TABLE IF NOT EXISTS post_likes (post_id TEXT NOT NULL,visitor_id TEXT NOT NULL,created_at INTEGER NOT NULL,PRIMARY KEY(post_id,visitor_id))");
@@ -346,7 +346,7 @@ const server = http.createServer(async (req, res) => {
       if (!identity) return send(res, 401, { success: false, error: "Valid Google sign-in or app session required" });
       const guest = verifyGuestSession(body.guestSessionToken);
       await registerGoogleIdentity(identity.email, guest && guest.guestCode);
-      const existingSession = !body.credential ? verifyAppSession(body.sessionToken) : null;\n      const sessionToken = existingSession ? body.sessionToken : createAppSession(identity.email, identity.picture || "");
+      const sessionToken = verifyAppSession(body.sessionToken) ? body.sessionToken : createAppSession(identity.email);
       const payload = JSON.parse(Buffer.from(sessionToken.split(".")[0], "base64url").toString("utf8"));
       return send(res, 200, { success: true, sessionToken, expiresAt: payload.exp, identityType: "google" });
     } catch (error) {
@@ -809,16 +809,16 @@ const server = http.createServer(async (req, res) => {
       const required=["id","content_kind","title","topic","type","subtype","plan","lat","lng","image","link","plan2","createdOn","email","expiry_days","expires_at","source_table","source_id","post_code","created_at","updated_at","hashtags","product_title","product_image","product_link","products_json"];
       if(required.some(column=>!columns.has(column))) return send(res,409,{success:false,error:"Unified posts storage is missing required columns"});
       const productTransactionId="product-attach:"+id;
-      const insertSql="INSERT OR IGNORE INTO posts (id,content_kind,title,topic,hashtags,type,subtype,plan,lat,lng,image,link,plan2,createdOn,email,expiry_days,expires_at,source_table,source_id,post_code,created_at,updated_at,product_title,product_image,product_link,products_json,author_picture) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE ?=0 OR EXISTS (SELECT 1 FROM balance WHERE email=? COLLATE NOCASE AND amount>=?)";
+      const insertSql="INSERT OR IGNORE INTO posts (id,content_kind,title,topic,hashtags,type,subtype,plan,lat,lng,image,link,plan2,createdOn,email,expiry_days,expires_at,source_table,source_id,post_code,created_at,updated_at,product_title,product_image,product_link,products_json) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE ?=0 OR EXISTS (SELECT 1 FROM balance WHERE email=? COLLATE NOCASE AND amount>=?)";
       const statements=[];
       if(hasAnyProduct)statements.push({sql:"INSERT OR IGNORE INTO balance (email,amount) VALUES (?,100)",params:[identity.email]});
-      statements.push({sql:insertSql,params:[id,contentKind,title,topic,hashtags||null,postType,subtype,"FREE",lat,lng,imageUrl,mediaUrl.href,"30D",createdOn,identity.email,30,now+30*86400,isPlace?"places":"studio",id,null,now,now,productTitle||null,productImage,productLink,hasAnyProduct?JSON.stringify(products):null,identity.picture||null,hasAnyProduct?1:0,identity.email,productCost]});
+      statements.push({sql:insertSql,params:[id,contentKind,title,topic,hashtags||null,postType,subtype,"FREE",lat,lng,imageUrl,mediaUrl.href,"30D",createdOn,identity.email,30,now+30*86400,isPlace?"places":"studio",id,null,now,now,productTitle||null,productImage,productLink,hasAnyProduct?JSON.stringify(products):null,hasAnyProduct?1:0,identity.email,productCost]});
       if(hasAnyProduct){
         statements.push({sql:"UPDATE balance SET amount=amount-? WHERE email=? COLLATE NOCASE AND amount>=? AND EXISTS (SELECT 1 FROM posts WHERE id=? AND email=? COLLATE NOCASE AND products_json IS NOT NULL) AND NOT EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=?)",params:[productCost,identity.email,productCost,id,identity.email,productTransactionId]});
         statements.push({sql:"INSERT OR IGNORE INTO wallet_transactions (transaction_id,email,kind,delta,note,created_at,applied) SELECT ?,?,'product_attachment',?,?,?,1 WHERE EXISTS (SELECT 1 FROM posts WHERE id=? AND email=? COLLATE NOCASE AND products_json IS NOT NULL) AND NOT EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=?)",params:[productTransactionId,identity.email,-productCost,"Product attachments ("+products.length+") · "+title,now,id,identity.email,productTransactionId]});
       }
       await queryD1Batch(statements);
-      const saved=await queryD1("SELECT id,content_kind,title,topic,hashtags,type,subtype,image,link,lat,lng,createdOn,email,author_picture,product_title,product_image,product_link,products_json FROM posts WHERE id=? AND email=? COLLATE NOCASE LIMIT 1",[id,identity.email]);
+      const saved=await queryD1("SELECT id,content_kind,title,topic,hashtags,type,subtype,image,link,lat,lng,createdOn,email,product_title,product_image,product_link,products_json FROM posts WHERE id=? AND email=? COLLATE NOCASE LIMIT 1",[id,identity.email]);
       if(!saved.length){
         const wallet=hasAnyProduct?await queryD1("SELECT amount FROM balance WHERE email=? COLLATE NOCASE LIMIT 1",[identity.email]):[];
         if(hasAnyProduct)return send(res,402,{success:false,error:"You need "+productCost+" Dots to attach "+products.length+" product"+(products.length===1?"":"s")+".",balance:Number(wallet[0]?.amount)||0,requiredDots:productCost});
@@ -919,7 +919,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { success: true, notifications });
     }
 
-    await ensurePostAnalyticsSchema();\n    const schemaResult = await queryD1("PRAGMA table_info(posts)");
+    const schemaResult = await queryD1("PRAGMA table_info(posts)");
     const postColumns = new Set((schemaResult[0]?.results || []).map(column => column.name));
     const unifiedPosts = postColumns.has("content_kind") && postColumns.has("expires_at");
 
@@ -928,7 +928,7 @@ const server = http.createServer(async (req, res) => {
       const now = Math.floor(Date.now() / 1000);
       await queryD1("DELETE FROM posts WHERE expires_at IS NOT NULL AND expires_at <= ?", [now]);
       const productsJsonSelect=postColumns.has("products_json")?",products_json":",NULL AS products_json";
-      const columns = "id,title,topic,type,subtype,plan,lat,lng,image,link,plan2,createdOn,email,content_kind,expiry_days,expires_at,post_code,COALESCE(views,0) AS views,COALESCE(likes,0) AS likes,COALESCE(shares,0) AS shares,hashtags,author_picture,product_title,product_image,product_link"+productsJsonSelect;
+      const columns = "id,title,topic,type,subtype,plan,lat,lng,image,link,plan2,createdOn,email,content_kind,expiry_days,expires_at,post_code,COALESCE(views,0) AS views,COALESCE(likes,0) AS likes,COALESCE(shares,0) AS shares,hashtags,product_title,product_image,product_link"+productsJsonSelect;
 
       if (path === "/posts-by-email") {
         const requestedUrl = new URL(req.url || "/", "http://localhost");
