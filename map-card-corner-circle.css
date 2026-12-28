@@ -1,27 +1,11 @@
-/* The card container alone owns the white PFP pocket. */
+/* Map carousel cards: original card shape, with no PFP pocket or bulge. */
 #appWrapper #carousel .card{
   position:relative;
-  overflow:visible;
-  isolation:isolate;
+  overflow:hidden;
+  isolation:auto;
 }
 
-/* Solid, opaque squircle bulge behind the image and PFP. */
-#appWrapper #carousel .card::before{
-  content:"";
-  position:absolute;
-  top:-30px;
-  left:-30px;
-  width:88px;
-  height:88px;
-  border-radius:48% 52% 57% 43% / 47% 45% 55% 53%;
-  background:#fff;
-  box-shadow:0 3px 10px rgba(0,0,0,.13);
-  z-index:0;
-  pointer-events:none;
-}
-
-/* The image has its own normal rounded-card mask. It never stretches into
-   the pocket; the white container bulge remains visible behind its corner. */
+/* Keep the post image clipped to the normal card boundary. */
 #appWrapper #carousel .card > .card-image-mask{
   position:absolute;
   inset:0;
@@ -41,19 +25,13 @@
   border-radius:0;
 }
 
-/* Keep text/overlays inside the original card shape and above its image. */
-#appWrapper #carousel .card > .card-overlay{
-  z-index:3;
-  border-radius:inherit;
-}
-
-/* PFP is the top visual layer, centered inside the solid pocket. */
+/* Author photo remains a simple circle inside the card. */
 #appWrapper #carousel .card > .card-author-avatar{
   position:absolute;
-  top:-25px;
-  left:-25px;
-  width:44px;
-  height:44px;
+  top:12px;
+  left:12px;
+  width:40px;
+  height:40px;
   box-sizing:border-box;
   border-radius:50%;
   object-fit:cover;
@@ -64,7 +42,7 @@
   pointer-events:none;
 }
 
-/* Preserve existing centered reel and landscape video thumbnail layouts. */
+/* Preserve centered reel and landscape video thumbnail layouts. */
 #appWrapper #carousel .card.media-reel > .card-image-mask,
 #appWrapper #carousel .card.media-video > .card-image-mask{
   display:flex;
