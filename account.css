@@ -165,32 +165,48 @@ body.sho-account-page{min-height:100svh;background:#fff}
 .account-signout-button:active{background:#f5dada!important}
 
 
-/* Profile editing lives on the Account page, below the profile identity. */
+/* Compact profile editor: clear photo action, focused name field, calm actions. */
 .account-profile-edit-toggle{
-  align-self:flex-start;margin:2px 0 0 88px;padding:0;border:0;background:transparent;
-  color:#777;font:600 12px Inter,-apple-system,BlinkMacSystemFont,sans-serif;
-  text-decoration:underline;text-underline-offset:3px;cursor:pointer
+  align-self:flex-start;margin:0 0 0 88px;padding:9px 14px;border:1px solid #e9e9ed;
+  border-radius:999px;background:#f8f8f9;color:#222;font:650 12px Inter,-apple-system,BlinkMacSystemFont,sans-serif;cursor:pointer;
+  transition:background .18s,transform .18s
 }
+.account-profile-edit-toggle:active,.account-photo-picker:active,.account-profile-cancel:active{transform:scale(.98)}
 .account-profile-editor{
-  display:grid;gap:9px;margin:2px 0 0 88px;padding:13px;
-  border:1px solid #ececf0;border-radius:15px;background:#fff
+  display:grid;gap:12px;margin:2px 0 0 88px;padding:15px;
+  border:1px solid #ededf0;border-radius:18px;background:#fafafa;
+  animation:accountEditorIn .22s ease both
 }
 .account-profile-editor[hidden]{display:none!important}
-.account-profile-label{font-size:11px;font-weight:700;color:#777}
-.account-profile-name{
-  width:100%;height:42px;padding:0 11px;border:1px solid #e5e5e8;border-radius:11px;
-  background:#fafafa;color:#111;font:600 13px Inter,-apple-system,BlinkMacSystemFont,sans-serif;outline:none
+.account-editor-heading{display:grid;gap:3px;margin-bottom:1px}
+.account-editor-title{font-size:14px;font-weight:750;letter-spacing:-.2px;color:#111}
+.account-editor-subtitle{font-size:11px;color:#92929a}
+.account-photo-picker{
+  display:flex;align-items:center;gap:10px;width:100%;min-height:62px;padding:8px 9px;
+  border:1px solid #ececf0;border-radius:13px;background:#fff;text-align:left;cursor:pointer
 }
-.account-profile-name:focus{border-color:#aaa;background:#fff}
-.account-profile-edit-actions{display:flex;gap:8px}
-.account-photo-button,.account-profile-save{
-  min-height:38px;padding:0 12px;border:0;border-radius:10px;
+.account-photo-picker-avatar .account-avatar{width:44px;height:44px;border-radius:13px}
+.account-photo-picker-copy{display:grid;gap:4px;min-width:0;flex:1}
+.account-photo-picker-copy strong{font-size:11px;font-weight:700;color:#202024}
+.account-photo-picker-copy small{font-size:10px;color:#96969d}
+.account-photo-picker-action{padding:7px 10px;border-radius:9px;background:#f1f1f3;color:#333;font-size:10px;font-weight:700}
+.account-profile-label{margin-top:1px;font-size:11px;font-weight:700;color:#777}
+.account-profile-name{
+  width:100%;height:44px;padding:0 12px;border:1px solid #e5e5e9;border-radius:12px;
+  background:#fff;color:#111;font:550 13px Inter,-apple-system,BlinkMacSystemFont,sans-serif;outline:none
+}
+.account-profile-name:focus{border-color:#999;box-shadow:0 0 0 3px #1111110a}
+.account-profile-edit-actions{display:flex;gap:8px;margin-top:2px}
+.account-profile-cancel,.account-profile-save{
+  min-height:42px;padding:0 13px;border:0;border-radius:11px;
   font:650 11px Inter,-apple-system,BlinkMacSystemFont,sans-serif;cursor:pointer
 }
-.account-photo-button{background:#f0f0f0;color:#222}
+.account-profile-cancel{background:#ededf0;color:#333}
 .account-profile-save{flex:1;background:#111;color:#fff}
 .account-profile-save:disabled{opacity:.55;cursor:wait}
 .account-profile-status{min-height:13px;margin:0;color:#777;font-size:10px;line-height:1.4}
+.account-profile-status:empty{display:none}
+@keyframes accountEditorIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:420px){
-  .account-profile-edit-toggle,.account-profile-editor{margin-left:88px}
+  .account-profile-edit-toggle,.account-profile-editor{margin-left:0}
 }
