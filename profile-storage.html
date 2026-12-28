@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fff"><title>Profile on this device</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./interactive-controls.css?v=20261226controlmono2">
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#fff;color:#111;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+body{padding:max(16px,env(safe-area-inset-top)) 18px max(24px,env(safe-area-inset-bottom))}
+main{max-width:560px;margin:auto}.head{display:flex;align-items:center;gap:14px;margin-bottom:28px;min-height:48px}
+.back{width:42px;height:42px;border:0;border-radius:14px;background:#f3f3f3;display:grid;place-items:center;color:#111;text-decoration:none}.back svg{width:20px;stroke:currentColor;fill:none;stroke-width:2}
+h1{font-size:24px;letter-spacing:-.7px;margin:0;font-weight:750}.sub{margin:6px 0 22px;color:#888;font-size:13px;line-height:1.5}
+.card{padding:18px;border-radius:22px;background:#f6f6f6;margin-bottom:12px}.profile{display:flex;align-items:center;gap:14px}.avatar{width:64px;height:64px;border-radius:20px;object-fit:cover;background:#e8e8e8}.initial{display:grid;place-items:center;font-size:23px;font-weight:700;color:#666}.name{font-size:17px;font-weight:700;letter-spacing:-.3px}.email{font-size:12px;color:#888;margin-top:5px;overflow-wrap:anywhere}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#888;margin:0 0 9px}.status{display:flex;align-items:center;justify-content:space-between;gap:12px}.status strong{font-size:14px}.pill{padding:6px 9px;border-radius:99px;background:#e7eee8;color:#376447;font-size:10px;font-weight:800}.muted{color:#888;font-size:12px;line-height:1.5;margin:8px 0 0}.row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #e9e9e9;font-size:12px}.row:last-child{border:0}.row span:first-child{color:#888}.row span:last-child{font-weight:650;text-align:right;overflow-wrap:anywhere}
+button.clear{width:100%;border:0;border-radius:16px;background:#ededed;color:#555;padding:14px;font:700 13px Inter;cursor:pointer;margin-top:8px}button.clear:active{transform:scale(.985)}.note{font-size:11px;color:#999;line-height:1.5;margin:14px 4px}
+</style></head><body><main>
+<header class="head"><a class="back" href="settings.html" aria-label="Back to settings"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></a><h1>Profile on this device</h1></header>
+<p class="sub">Your profile is saved on this device after its first database sync. The app reuses this copy instead of repeatedly requesting your name and photo.</p>
+<section class="card"><p class="kicker">Saved profile</p><div class="profile"><img class="avatar" id="avatar" alt="Profile photo"><div><div class="name" id="name">Loading…</div><div class="email" id="email"></div></div></div></section>
+<section class="card"><div class="status"><strong>Local profile cache</strong><span class="pill" id="cacheStatus">Checking</span></div><p class="muted" id="cacheDescription">Checking whether your profile is saved on this device.</p></section>
+<section class="card"><p class="kicker">Storage details</p><div class="row"><span>Profile source</span><span>Database</span></div><div class="row"><span>Local copy</span><span id="localState">—</span></div><div class="row"><span>Last saved version</span><span id="version">—</span></div><div class="row"><span>API behaviour</span><span>Only fetches if missing</span></div></section>
+<button class="clear" id="clearCache" type="button">Clear local profile copy</button>
+<p class="note">Clearing this copy does not delete your database profile. The app will fetch it again the next time your Account page needs it.</p>
+</main>
+<script src="./shared-profile-cache.js?v=20261228cache4" defer></script><script src="./google-login.js?v=20261227sessioncookie1" defer></script>
+<script>
+(()=>{const $=id=>document.getElementById(id);function draw(){const auth=window.Sho1re1Auth,user=auth&&auth.getUser?auth.getUser():null;if(!user||!user.email){$("name").textContent="Sign in to view your profile";$("email").textContent="";$("cacheStatus").textContent="Not signed in";$("cacheDescription").textContent="Sign in with Google to see the profile saved on this device.";$("localState").textContent="Unavailable";$("version").textContent="—";$("avatar").hidden=true;return}
+const email=String(user.email).trim().toLowerCase(),profile=window.Sho1re1Profiles&&window.Sho1re1Profiles.read(email);$("email").textContent=user.email;$("name").textContent=profile&&profile.name||user.displayName||user.googleName||"Member";$("avatar").hidden=!(profile&&profile.pfp);if(profile&&profile.pfp){$("avatar").src=profile.pfp}else{$("avatar").hidden=true}
+$("cacheStatus").textContent=profile?"Saved locally":"Not saved";$("cacheStatus").style.background=profile?"#e7eee8":"#eee";$("cacheStatus").style.color=profile?"#376447":"#777";$("cacheDescription").textContent=profile?"This device has a saved copy. The app can reuse it without another profile request.":"No local copy found. The Account page will fetch your profile once and save it here.";$("localState").textContent=profile?"Available":"Missing";$("version").textContent=profile&&profile.version?String(profile.version):"Not recorded";}
+function start(){draw();if(window.Sho1re1Auth&&window.Sho1re1Auth.onChange)window.Sho1re1Auth.onChange(draw)}
+$("clearCache").addEventListener("click",()=>{const auth=window.Sho1re1Auth,user=auth&&auth.getUser?auth.getUser():null;if(!user||!user.email)return;try{localStorage.removeItem("sho1re1_profile_cache_v2:"+String(user.email).trim().toLowerCase());localStorage.removeItem("sho1re1_profile_cache_v1:"+String(user.email).trim().toLowerCase())}catch(_){}draw()});
+if(window.Sho1re1Auth)start();else{let n=0;const t=setInterval(()=>{if(window.Sho1re1Auth){clearInterval(t);start()}else if(++n>50){clearInterval(t);draw()}},100)}
+})();
+</script></body></html>
