@@ -1,0 +1,22 @@
+/* Small blank marker placed diagonally outside each map carousel card. */
+#appWrapper #carousel .card{
+  overflow:visible;
+}
+#appWrapper #carousel .card > img,
+#appWrapper #carousel .card > .card-overlay{
+  border-radius:inherit;
+}
+#appWrapper #carousel .card::before{
+  content:"";
+  position:absolute;
+  top:-11px;
+  left:-11px;
+  width:24px;
+  height:24px;
+  border-radius:50%;
+  background:#fff;
+  border:1px solid rgba(0,0,0,.08);
+  box-shadow:0 2px 8px rgba(0,0,0,.12);
+  z-index:5;
+  pointer-events:none;
+}
