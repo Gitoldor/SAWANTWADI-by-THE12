@@ -350,6 +350,15 @@
       window.location.replace('./settings.html?locked=1');
     }
   }
+  // Browsers may restore this page from the back/forward cache. Clear the
+  // temporary editor state before leaving so returning to the map is normal.
+  window.addEventListener('pagehide', () => {
+    setEditMode(false);
+    drag = null;
+    if (saveButton) saveButton.hidden = true;
+    if (hint) hint.textContent = '';
+  });
+
   window.addEventListener('resize', () => {
     // Percentage-based saved positions stay in the same relative screen area.
     registerTargets();
