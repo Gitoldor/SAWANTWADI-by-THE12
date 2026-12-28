@@ -51,8 +51,8 @@
       "authorName", "username", "user_name", "displayName", "name"
     ], "Creator");
     var creatorAvatar = firstValue(row, [
-      "creatorAvatar", "creator_avatar", "creatorAvatarUrl", "avatar",
-      "avatar_url", "avatarUrl", "profile_image", "profileImage"
+      "author_picture", "creatorAvatar", "creator_avatar", "creatorAvatarUrl",
+      "avatar", "avatar_url", "avatarUrl", "profile_image", "profileImage"
     ]);
     var title = firstValue(row, ["title", "caption", "description", "name"], "Untitled");
     return Object.assign({}, row, {
