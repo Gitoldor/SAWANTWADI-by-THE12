@@ -44,7 +44,7 @@
   const PROFILE_CACHE_PREFIX="sho1re1_profile_cache_v1:";
   const PROFILE_API="https://sawantwadi-read-api.onrender.com";
   function readProfileCache(email){
-    try{const value=localStorage.getItem(PROFILE_CACHE_PREFIX+String(email||"").trim().toLowerCase());if(!value)return null;const p=JSON.parse(value);return p&&typeof p==="object"?{name:String(p.name||""),pfp:String(p.pfp||"")}:null}catch(_){return null}
+    try{const value=localStorage.getItem(PROFILE_CACHE_PREFIX+String(email||"").trim().toLowerCase());if(value){const p=JSON.parse(value);if(p&&typeof p==="object")return {name:String(p.name||""),pfp:String(p.pfp||""),version:Number(p.version)||0};}return window.Sho1re1Profiles?window.Sho1re1Profiles.read(email):null}catch(_){return window.Sho1re1Profiles?window.Sho1re1Profiles.read(email):null}
   }
   function writeProfileCache(email,profile){
     try{localStorage.setItem(PROFILE_CACHE_PREFIX+String(email||"").trim().toLowerCase(),JSON.stringify({name:String(profile.name||""),pfp:String(profile.pfp||"")}))}catch(_){}
