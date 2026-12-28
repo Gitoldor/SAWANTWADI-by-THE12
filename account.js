@@ -49,25 +49,29 @@
     const normalized=String(email||"").trim().toLowerCase();
     if(!normalized)return null;
     // Read the direct Account cache first. This is the canonical per-user copy.
-    try{const raw=localStorage.getItem(profileCacheKey(normalized));if(raw){const p=JSON.parse(raw);if(p&&typeof p==="object")return {name:String(p.name||""),pfp:String(p.pfp||""),version:Number(p.version)||0,savedAt:Number(p.savedAt)||0}}}catch(_){}
+    try{const raw=localStorage.getItem(profileCacheKey(normalized));if(raw){const p=JSON.parse(raw);if(p&&typeof p==="object"&&(String(p.name||"").trim()||String(p.pfp||"").trim()))return {name:String(p.name||""),pfp:String(p.pfp||""),version:Number(p.version)||0,savedAt:Number(p.savedAt)||0}}}catch(_){}
     try{const shared=window.Sho1re1Profiles&&window.Sho1re1Profiles.read(normalized);if(shared){writeProfileCache(normalized,shared);return shared}}catch(_){}
-    try{const raw=localStorage.getItem(PROFILE_CACHE_PREFIX+normalized);if(raw){const p=JSON.parse(raw);if(p&&typeof p==="object"){const value={name:String(p.name||""),pfp:String(p.pfp||""),version:Number(p.version)||0};writeProfileCache(normalized,value);return value}}}catch(_){}
+    try{const raw=localStorage.getItem(PROFILE_CACHE_PREFIX+normalized);if(raw){const p=JSON.parse(raw);if(p&&typeof p==="object"&&(String(p.name||"").trim()||String(p.pfp||"").trim())){const value={name:String(p.name||""),pfp:String(p.pfp||""),version:Number(p.version)||0};writeProfileCache(normalized,value);return value}}}catch(_){}
     return null;
   }
   function writeProfileCache(email,profile){
     const normalized=String(email||"").trim().toLowerCase();
     if(!normalized||!profile)return false;
-    const value={name:String(profile.name||""),pfp:String(profile.pfp||""),version:Number(profile.version)||0,savedAt:Date.now()};
+    let value={name:String(profile.name||"").trim(),pfp:String(profile.pfp||"").trim(),version:Number(profile.version)||0,savedAt:Date.now()};
+    // Let the shared cache merge incomplete responses before writing the canonical v3 copy.
+    try{
+      if(window.Sho1re1Profiles&&typeof window.Sho1re1Profiles.write==="function"){
+        value=window.Sho1re1Profiles.write(normalized,value)||value;
+      }
+    }catch(_){}
     let stored=false;
     try{
       const key=profileCacheKey(normalized);
       localStorage.setItem(key,JSON.stringify(value));
       const check=JSON.parse(localStorage.getItem(key)||"null");
-      stored=!!(check&&check.name===value.name&&check.pfp===value.pfp);
+      stored=!!(check&&(check.name||check.pfp));
     }catch(error){console.warn("Direct profile cache write failed.",error)}
-    // Keep older pages compatible, but neither is needed to read the canonical copy.
     try{localStorage.setItem(PROFILE_CACHE_PREFIX+normalized,JSON.stringify(value))}catch(_){}
-    try{if(window.Sho1re1Profiles&&typeof window.Sho1re1Profiles.write==="function")window.Sho1re1Profiles.write(normalized,value)}catch(_){}
     return stored;
   }
   async function fetchServerProfile(auth){
