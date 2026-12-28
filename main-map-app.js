@@ -898,7 +898,8 @@ function renderMapAndCarousel() {
       const authorAvatar = document.createElement('img');
       authorAvatar.className = 'card-author-avatar';
       authorAvatar.src = authorPicture;
-      authorAvatar.alt = '';
+      authorAvatar.alt = String(place.author_name || 'Post author');
+      authorAvatar.title = String(place.author_name || '');
       authorAvatar.loading = 'lazy';
       authorAvatar.decoding = 'async';
       authorAvatar.referrerPolicy = 'no-referrer';
