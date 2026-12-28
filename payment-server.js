@@ -358,7 +358,7 @@ async function applyDueMonthlyDots(email = null, now = Math.floor(Date.now()/100
         {sql:"UPDATE users SET dots_next_credit_at=?,dots_credit_cycle=?,updated_at=? WHERE email=? COLLATE NOCASE AND dots_last_order_id=? AND dots_next_credit_at=? AND EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND applied=0)",params:[next+604800,cycle+1,now,row.email,row.last_order_id,next,transactionId]},
         {sql:"UPDATE wallet_transactions SET applied=1 WHERE transaction_id=? AND applied=0",params:[transactionId]}
       ]);
-      await sendDotsPushOnce(transactionId,row.email,{title:"Monthly Dots credit",body:dots.toLocaleString()+" Dots have been added to your wallet.",tag:"dots-credit-"+transactionId,data:{url:"/wallet.html"}}).catch(error=>console.warn("Dots package push skipped:",error.message));
+      await sendDotsPushOnce(transactionId,row.email,{title:"+"+dots.toLocaleString()+" Dots",body:"Your monthly package credit is ready. Your wallet balance has been updated.",tag:"dots-credit-"+transactionId,data:{url:"/wallet.html"}}).catch(error=>console.warn("Dots package push skipped:",error.message));
       next+=604800;cycle++;
     }
   }
@@ -465,7 +465,7 @@ const server = http.createServer(async (req, res) => {
           {sql:"UPDATE balance SET amount=amount+(SELECT delta FROM wallet_transactions WHERE transaction_id=? AND applied=0) WHERE email=? COLLATE NOCASE AND EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND applied=0)",params:["dots:"+orderId+":0",identity.email,"dots:"+orderId+":0"]},
           {sql:"UPDATE wallet_transactions SET applied=1 WHERE transaction_id=? AND applied=0",params:["dots:"+orderId+":0"]}
         ]);
-        await sendDotsPushOnce("dots:"+orderId+":0",identity.email,{title:"Dots package activated",body:Number(order.dots).toLocaleString()+" Dots have been added to your wallet.",tag:"dots-package-"+orderId,data:{url:"/wallet.html"}}).catch(error=>console.warn("Dots package push skipped:",error.message));
+        await sendDotsPushOnce("dots:"+orderId+":0",identity.email,{title:"+"+Number(order.dots).toLocaleString()+" Dots added",body:"Your Dots package is active. Your wallet balance has been updated.",tag:"dots-package-"+orderId,data:{url:"/wallet.html"}}).catch(error=>console.warn("Dots package push skipped:",error.message));
       }
       await applyDueMonthlyDots(identity.email);
       const finalOrder=await queryD1("SELECT status,dots,package_id FROM dots_package_orders WHERE order_id=? AND email=? COLLATE NOCASE LIMIT 1",[orderId,identity.email]);
@@ -507,8 +507,8 @@ const server = http.createServer(async (req, res) => {
       if(!sent||!received||(tax>0&&!taxEntry)||String(sent.email).toLowerCase()!==identity.email||String(received.email).toLowerCase()!==recipientEmail||Number(sent.delta)!==-amount||Number(received.delta)!==amount||Number(sent.applied)!==1||Number(received.applied)!==1||(tax>0&&(String(taxEntry.email).toLowerCase()!==identity.email||Number(taxEntry.delta)!==-tax||Number(taxEntry.applied)!==1)))return send(res,409,{success:false,error:"Not enough Dots or transfer could not be completed. No Dots were sent."});
       const balances=await queryD1("SELECT email,amount FROM balance WHERE email IN (?,?)",[identity.email,recipientEmail]);
       await Promise.all([
-        sendDotsPushOnce("transfer:"+transferId+":sender",identity.email,{title:"Dots sent",body:"You sent "+amount.toLocaleString()+" Dots to "+recipientEmail+".",tag:"dots-transfer-"+transferId,data:{url:"/wallet.html"}}).catch(error=>console.warn("Dots sender push skipped:",error.message)),
-        sendDotsPushOnce("transfer:"+transferId+":recipient",recipientEmail,{title:"Dots received",body:"You received "+amount.toLocaleString()+" Dots from "+identity.email+".",tag:"dots-transfer-"+transferId,data:{url:"/wallet.html"}}).catch(error=>console.warn("Dots recipient push skipped:",error.message))
+        sendDotsPushOnce("transfer:"+transferId+":sender",identity.email,{title:"−"+amount.toLocaleString()+" Dots sent",body:"Transfer complete. Sent to "+recipientEmail.split("@")[0]+". Your wallet has been updated.",tag:"dots-transfer-sent-"+transferId,data:{url:"/wallet.html"}}).catch(error=>console.warn("Dots sender push skipped:",error.message)),
+        sendDotsPushOnce("transfer:"+transferId+":recipient",recipientEmail,{title:"+"+amount.toLocaleString()+" Dots received",body:"You received a Dots transfer. Your wallet balance has been updated.",tag:"dots-transfer-received-"+transferId,data:{url:"/wallet.html"}}).catch(error=>console.warn("Dots recipient push skipped:",error.message))
       ]);
       return send(res,200,{success:true,transferId,amount,tax,totalDeducted,senderBalance:Number(balances.find(x=>String(x.email).toLowerCase()===identity.email)?.amount)||0,recipientBalance:Number(balances.find(x=>String(x.email).toLowerCase()===recipientEmail)?.amount)||0});
     }
@@ -542,7 +542,7 @@ const server = http.createServer(async (req, res) => {
         { sql: "INSERT INTO balance (email,amount) SELECT email,coins FROM orders WHERE order_id=? AND status='pending' AND credited=0 ON CONFLICT(email) DO UPDATE SET amount=amount+excluded.amount", params: [orderId] },
         { sql: "UPDATE orders SET status='paid',credited=1 WHERE order_id=? AND status='pending' AND credited=0", params: [orderId] }
       ]);
-      await sendDotsPushOnce("topup:"+orderId,identity.email,{title:"Dots added",body:Number(order.coins).toLocaleString()+" Dots have been added to your wallet.",tag:"dots-topup-"+orderId,data:{url:"/wallet.html"}}).catch(error=>console.warn("Dots top-up push skipped:",error.message));
+      await sendDotsPushOnce("topup:"+orderId,identity.email,{title:"+"+Number(order.coins).toLocaleString()+" Dots added",body:"Payment confirmed. Your wallet balance has been updated.",tag:"dots-topup-"+orderId,data:{url:"/wallet.html"}}).catch(error=>console.warn("Dots top-up push skipped:",error.message));
       return send(res, 200, { success: true, status: "paid", coinsAdded: Number(order.coins) });
     }
 
@@ -577,7 +577,7 @@ const server = http.createServer(async (req, res) => {
       }
       const wallet = await queryD1("SELECT amount AS balance FROM balance WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
       const owned = await queryD1("SELECT maintenance_until FROM sho1re1_garage_vehicles WHERE email=? COLLATE NOCASE AND vehicle_id=? LIMIT 1", [identity.email,vehicleId]);
-      await sendDotsPushOnce("garage:"+orderId,identity.email,{title:"Dots spent",body:amount.toLocaleString()+" Dots spent on "+vehicle.name+".",tag:"dots-garage-"+orderId,data:{url:"/wallet.html"}}).catch(error=>console.warn("Dots garage push skipped:",error.message));
+      await sendDotsPushOnce("garage:"+orderId,identity.email,{title:"−"+amount.toLocaleString()+" Dots spent",body:"Used for "+vehicle.name+". Your wallet balance has been updated.",tag:"dots-garage-"+orderId,data:{url:"/wallet.html"}}).catch(error=>console.warn("Dots garage push skipped:",error.message));
       return send(res, 200, { success: true, vehicleId, action, coinsSpent: amount, balance: Number(wallet[0]?.balance) || 0, maintenanceUntil: Number(owned[0]?.maintenance_until) || 0 });
     }
 
@@ -652,7 +652,7 @@ const server = http.createServer(async (req, res) => {
       }
       const wallet = await queryD1("SELECT amount AS balance FROM balance WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
       const current = await queryD1("SELECT expires_at FROM users WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
-      await sendDotsPushOnce("plan:"+purchaseId,identity.email,{title:"Dots spent",body:plan.coins.toLocaleString()+" Dots spent on "+plan.label+" membership.",tag:"dots-membership-"+purchaseId,data:{url:"/wallet.html"}}).catch(error=>console.warn("Dots membership push skipped:",error.message));
+      await sendDotsPushOnce("plan:"+purchaseId,identity.email,{title:"−"+plan.coins.toLocaleString()+" Dots spent",body:plan.label+" membership purchased. Your wallet balance has been updated.",tag:"dots-membership-"+purchaseId,data:{url:"/wallet.html"}}).catch(error=>console.warn("Dots membership push skipped:",error.message));
       return send(res, 200, { success: true, planId, coinsSpent: plan.coins, balance: Number(wallet[0]?.balance)||0, expiresAt: current[0]?.expires_at ? new Date(Number(current[0].expires_at)*1000).toISOString() : null });
     }
 
