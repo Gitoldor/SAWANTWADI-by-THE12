@@ -173,7 +173,10 @@ async function refreshDotsPushUI(){
  try{
    let reg=await getDotsPushRegistration(false);
    let sub=reg?await reg.pushManager.getSubscription():null;
-   const savedPreference=localStorage.getItem(DOTS_PUSH_PREF)==="1";
+   let savedPreference=localStorage.getItem(DOTS_PUSH_PREF)==="1";
+   if(!sub&&!savedPreference&&Notification.permission==="granted"){
+     try{const previous=await dotsPushRequest("/api/dots/push/status",{});savedPreference=!!previous.enabled;if(savedPreference)localStorage.setItem(DOTS_PUSH_PREF,"1");}catch(_){}
+   }
    if(!sub&&savedPreference&&Notification.permission==="granted"){
      reg=reg||await getDotsPushRegistration(true);
      if(reg){sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:await getDotsPushPublicKey()});}
