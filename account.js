@@ -154,7 +154,7 @@
         const data=await response.json().catch(()=>({}));
         if(!response.ok||!data.success)throw new Error(data.error||"Could not save profile.");
         const saved={name:String(data.profile&&data.profile.name||nextName),pfp:String(data.profile&&data.profile.pfp||pfp)};
-        writeProfileCache(email,saved);savedPfp=saved.pfp;name=saved.name;
+        writeProfileCache(email,saved);savedPfp=saved.pfp;
         const updatedUser=Object.assign({},user,{displayName:saved.name,picture:saved.pfp||user.picture||""});
         signedIn(auth,updatedUser,saved);
       }catch(error){profileStatus.textContent=error.message||"Could not save profile.";profileSave.disabled=false}
