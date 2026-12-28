@@ -1,29 +1,31 @@
-/* Organic top-left PFP pocket: one smooth squircle-like shoulder per card. */
+/* Integrated squircle corner pocket for the author PFP.
+   The card's silhouette itself grows around the PFP; this is not a
+   detached circle sitting outside a normal rounded card. */
 #appWrapper #carousel .card{
   overflow:visible;
   isolation:isolate;
+  clip-path:path("M 54 0 C 46 0 41 -2 35 -7 C 27 -14 19 -24 8 -29 C -5 -35 -19 -31 -29 -21 C -39 -11 -40 5 -33 18 C -27 31 -9 41 -3 51 C -1 55 0 60 0 68 L 0 146 C 0 176 24 200 54 200 L 146 200 C 176 200 200 176 200 146 L 200 54 C 200 24 176 0 146 0 Z");
 }
 #appWrapper #carousel .card > img,
 #appWrapper #carousel .card > .card-overlay{
   border-radius:inherit;
 }
 
-/* The white pocket overlaps the card corner so its curved edge flows
-   into the card instead of reading as a separate circular sticker. */
+/* Superellipse seat centered on the author avatar inside the expanded corner. */
 #appWrapper #carousel .card::before{
   content:"";
   position:absolute;
-  top:-29px;
-  left:-29px;
-  width:91px;
-  height:91px;
-  border-radius:48% 52% 57% 43% / 47% 45% 55% 53%;
+  top:-31px;
+  left:-31px;
+  width:56px;
+  height:56px;
+  border-radius:42% 48% 44% 52% / 46% 42% 54% 50%;
   background:#fff;
-  box-shadow:0 3px 11px rgba(0,0,0,.13);
-  z-index:5;
+  border:1px solid rgba(0,0,0,.055);
+  box-shadow:0 2px 8px rgba(0,0,0,.12);
+  z-index:8;
   pointer-events:none;
 }
-
 #appWrapper #carousel .card > .card-author-avatar{
   position:absolute;
   top:-25px;
@@ -35,7 +37,7 @@
   object-fit:cover;
   background:#fff;
   border:2px solid #fff;
-  box-shadow:0 1px 5px rgba(0,0,0,.12);
-  z-index:6;
+  box-shadow:0 1px 5px rgba(0,0,0,.14);
+  z-index:9;
   pointer-events:none;
 }
