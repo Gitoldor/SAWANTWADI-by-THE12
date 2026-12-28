@@ -257,3 +257,11 @@
 .coin-request-note{margin-top:15px}
 .coin-request-message{min-height:14px;text-align:center}
 @media(max-width:360px){.coin-request-panel{padding:18px;border-radius:24px}.coin-request-dots{width:36px;height:36px}}
+
+/* Only the live balance amount and transaction list use skeleton loading. */
+@keyframes coin-wallet-shimmer{to{background-position:-220% 0}}
+.coin-loading-skeleton{display:inline-block!important;min-width:82px;min-height:42px;border-radius:8px;color:transparent!important;vertical-align:middle;background:linear-gradient(105deg,#e7e8ea 25%,#f7f7f8 40%,#e7e8ea 55%);background-size:220% 100%;animation:coin-wallet-shimmer 1.2s linear infinite}
+.coin-history.coin-history-loading{position:relative;min-height:126px;overflow:hidden;border:0;border-radius:13px;background:linear-gradient(105deg,#e7e8ea 25%,#f7f7f8 40%,#e7e8ea 55%);background-size:220% 100%;animation:coin-wallet-shimmer 1.2s linear infinite}
+.coin-history.coin-history-loading>*{visibility:hidden!important}
+.coin-history.coin-history-loading:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,transparent 0 39px,#fff 39px 42px,transparent 42px 81px,#fff 81px 84px,transparent 84px)}
+@media(prefers-reduced-motion:reduce){.coin-loading-skeleton,.coin-history.coin-history-loading{animation:none}}
