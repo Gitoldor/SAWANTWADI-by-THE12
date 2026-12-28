@@ -157,6 +157,7 @@ async function ensureUsersTable() {
     if (!userColumns.has("hash_recom")) await queryD1("ALTER TABLE users ADD COLUMN hash_recom TEXT NOT NULL DEFAULT '[]'");
     if (!userColumns.has("name")) await queryD1("ALTER TABLE users ADD COLUMN name TEXT");
     if (!userColumns.has("pfp")) await queryD1("ALTER TABLE users ADD COLUMN pfp TEXT");
+    if (!userColumns.has("profile_updated_at")) await queryD1("ALTER TABLE users ADD COLUMN profile_updated_at INTEGER NOT NULL DEFAULT 0");
 
     await queryD1("CREATE TABLE IF NOT EXISTS dots_weekly_packages (package_id TEXT PRIMARY KEY, dots_per_week INTEGER NOT NULL CHECK(dots_per_week>0), price_paise INTEGER NOT NULL DEFAULT 0 CHECK(price_paise>=0), features_json TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1)");
     await queryD1("CREATE TABLE IF NOT EXISTS dots_weekly_subscriptions (email TEXT NOT NULL PRIMARY KEY COLLATE NOCASE, package_id TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'active', started_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, last_order_id TEXT NOT NULL, updated_at INTEGER NOT NULL)");
@@ -375,9 +376,9 @@ const server = http.createServer(async (req, res) => {
       await ensureUsersTable();
       const email = String(identity.email).trim().toLowerCase();
       if (body.action === "get") {
-        const result = await queryD1("SELECT name,pfp FROM users WHERE email=? COLLATE NOCASE LIMIT 1", [email]);
+        const result = await queryD1("SELECT name,pfp,profile_updated_at FROM users WHERE email=? COLLATE NOCASE LIMIT 1", [email]);
         const row = result[0]?.results?.[0] || {};
-        return send(res, 200, { success: true, profile: { name: row.name || "", pfp: row.pfp || "" } });
+        return send(res, 200, { success: true, profile: { name: row.name || "", pfp: row.pfp || "", version: Number(row.profile_updated_at) || 0 } });
       }
       const name = String(body.name || "").trim().replace(/\s+/g, " ").slice(0, 32);
       if (!name) return send(res, 400, { success: false, error: "Enter a profile name" });
@@ -394,8 +395,8 @@ const server = http.createServer(async (req, res) => {
         }
       }
       const now = Math.floor(Date.now() / 1000);
-      await queryD1("UPDATE users SET name=?,pfp=?,updated_at=? WHERE email=? COLLATE NOCASE", [name, pfp, now, email]);
-      return send(res, 200, { success: true, profile: { name, pfp: pfp || "" } });
+      await queryD1("UPDATE users SET name=?,pfp=?,updated_at=?,profile_updated_at=? WHERE email=? COLLATE NOCASE", [name, pfp, now, now, email]);
+      return send(res, 200, { success: true, profile: { name, pfp: pfp || "", version: now } });
     } catch (error) {
       if (error instanceof SyntaxError) return send(res, 400, { success: false, error: "Invalid request body" });
       console.error("Profile update failed", error?.message || "Unknown error");
@@ -982,7 +983,7 @@ const server = http.createServer(async (req, res) => {
       const now = Math.floor(Date.now() / 1000);
       await queryD1("DELETE FROM posts WHERE expires_at IS NOT NULL AND expires_at <= ?", [now]);
       const productsJsonSelect=postColumns.has("products_json")?",products_json":",NULL AS products_json";
-      const columns = "id,title,topic,type,subtype,plan,lat,lng,image,link,plan2,createdOn,email,content_kind,expiry_days,expires_at,post_code,COALESCE(views,0) AS views,COALESCE(likes,0) AS likes,COALESCE(shares,0) AS shares,hashtags,product_title,product_image,product_link,COALESCE((SELECT pfp FROM users WHERE users.email=posts.email COLLATE NOCASE LIMIT 1),author_picture) AS author_picture,(SELECT name FROM users WHERE users.email=posts.email COLLATE NOCASE LIMIT 1) AS author_name"+productsJsonSelect;
+      const columns = "id,title,topic,type,subtype,plan,lat,lng,image,link,plan2,createdOn,email,content_kind,expiry_days,expires_at,post_code,COALESCE(views,0) AS views,COALESCE(likes,0) AS likes,COALESCE(shares,0) AS shares,hashtags,product_title,product_image,product_link,COALESCE((SELECT pfp FROM users WHERE users.email=posts.email COLLATE NOCASE LIMIT 1),author_picture) AS author_picture,(SELECT name FROM users WHERE users.email=posts.email COLLATE NOCASE LIMIT 1) AS author_name,(SELECT profile_updated_at FROM users WHERE users.email=posts.email COLLATE NOCASE LIMIT 1) AS author_profile_updated_at"+productsJsonSelect;
 
       if (path === "/posts-by-email") {
         const requestedUrl = new URL(req.url || "/", "http://localhost");
