@@ -15,11 +15,7 @@
       accountExit.addEventListener("click",()=>{
         if(accountExit.disabled)return;
         accountExit.disabled=true;
-        if(window.history.length>1){
-          window.history.back();
-        }else{
-          accountExit.disabled=false;
-        }
+        window.location.reload();
       });
     }
     const membershipRetry = document.getElementById("membership-retry");
