@@ -86,9 +86,9 @@
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 
     /* Account-style membership layout. Keep all existing controls and JS hooks intact. */
-    html{background:#f1f2f4}
-    body{padding:28px 16px 42px;background:#f1f2f4;color:#09090b}
-    .page{display:flex;flex-direction:column;width:min(100%,528px);min-height:calc(100dvh - 70px);margin:0 auto;padding:26px 22px 34px;background:#fff;box-shadow:0 16px 42px rgba(20,24,32,.07)}
+    html{min-height:100%;background:#fff}
+    body{min-height:100dvh;padding:0;background:#fff;color:#09090b}
+    .page{display:flex;flex-direction:column;width:min(100%,528px);min-height:100dvh;margin:0 auto;padding:26px 22px 34px;background:#fff;box-shadow:none}
     .account-strip{order:0;justify-content:flex-end;gap:12px;margin:0 0 32px}
     .account-photo-stack{gap:5px}
     .account-exit{width:38px;height:38px;border:0;border-radius:50%;background:#f3f4f6;color:#777}
@@ -171,8 +171,8 @@
     .message{order:5;border-radius:16px}
     .note{order:6;margin-top:16px;color:#a0a3a8}
     @media(max-width:420px){
-      body{padding:16px 0 24px}
-      .page{width:100%;min-height:calc(100dvh - 40px);padding:24px 17px 30px;border-radius:0;box-shadow:none}
+      body{padding:0}
+      .page{width:100%;min-height:100dvh;padding:24px 17px 30px;border-radius:0;box-shadow:none}
       .pro-page-back{top:18px;left:17px}
       .account-strip{margin-bottom:24px;padding-top:38px;gap:16px}
       .account-exit{top:-9px;left:17px}
