@@ -577,6 +577,7 @@ const server = http.createServer(async (req, res) => {
       }
       const wallet = await queryD1("SELECT amount AS balance FROM balance WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
       const owned = await queryD1("SELECT maintenance_until FROM sho1re1_garage_vehicles WHERE email=? COLLATE NOCASE AND vehicle_id=? LIMIT 1", [identity.email,vehicleId]);
+      await sendDotsPushOnce("garage:"+orderId,identity.email,{title:"Dots spent",body:amount.toLocaleString()+" Dots spent on "+vehicle.name+".",tag:"dots-garage-"+orderId,data:{url:"/wallet.html"}}).catch(error=>console.warn("Dots garage push skipped:",error.message));
       return send(res, 200, { success: true, vehicleId, action, coinsSpent: amount, balance: Number(wallet[0]?.balance) || 0, maintenanceUntil: Number(owned[0]?.maintenance_until) || 0 });
     }
 
@@ -651,6 +652,7 @@ const server = http.createServer(async (req, res) => {
       }
       const wallet = await queryD1("SELECT amount AS balance FROM balance WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
       const current = await queryD1("SELECT expires_at FROM users WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
+      await sendDotsPushOnce("plan:"+purchaseId,identity.email,{title:"Dots spent",body:plan.coins.toLocaleString()+" Dots spent on "+plan.label+" membership.",tag:"dots-membership-"+purchaseId,data:{url:"/wallet.html"}}).catch(error=>console.warn("Dots membership push skipped:",error.message));
       return send(res, 200, { success: true, planId, coinsSpent: plan.coins, balance: Number(wallet[0]?.balance)||0, expiresAt: current[0]?.expires_at ? new Date(Number(current[0].expires_at)*1000).toISOString() : null });
     }
 
