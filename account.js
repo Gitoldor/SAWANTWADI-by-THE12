@@ -47,7 +47,7 @@
     try{const shared=window.Sho1re1Profiles&&window.Sho1re1Profiles.read(email);if(shared)return shared;const value=localStorage.getItem(PROFILE_CACHE_PREFIX+String(email||"").trim().toLowerCase());if(!value)return null;const p=JSON.parse(value);return p&&typeof p==="object"?{name:String(p.name||""),pfp:String(p.pfp||""),version:Number(p.version)||0}:null}catch(_){return null}
   }
   function writeProfileCache(email,profile){
-    try{localStorage.setItem(PROFILE_CACHE_PREFIX+String(email||"").trim().toLowerCase(),JSON.stringify({name:String(profile.name||""),pfp:String(profile.pfp||"")}))}catch(_){}
+    try{localStorage.setItem(PROFILE_CACHE_PREFIX+String(email||"").trim().toLowerCase(),JSON.stringify({name:String(profile.name||""),pfp:String(profile.pfp||""),version:Number(profile.version)||0}));if(window.Sho1re1Profiles)window.Sho1re1Profiles.write(email,profile)}catch(_){}
   }
   async function fetchServerProfile(auth){
     if(!auth||typeof auth.ensureSessionToken!=="function")throw new Error("Session unavailable");
