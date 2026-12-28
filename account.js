@@ -63,7 +63,7 @@
     const profileUser=Object.assign({},user,{displayName:name,picture:profile.pfp||user.picture||""});
     root.innerHTML=`
       <section class="account-strip">
-        <button type="button" id="sho-account-exit" class="account-exit" aria-label="Go back" title="Go back"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6 6 6-6"/></svg></button>
+        <button type="button" id="sho-account-exit" class="account-exit" aria-label="Go back" title="Go back"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
         <h1 class="account-section-title">Account</h1>
         <div class="account-profile-row">
           ${avatar(profileUser)}
