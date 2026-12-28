@@ -858,6 +858,9 @@ function renderMapAndCarousel() {
     image.decoding = 'async';
     image.fetchPriority = 'low';
     image.alt = title;
+    const imageMask = document.createElement('div');
+    imageMask.className = 'card-image-mask';
+    imageMask.appendChild(image);
 
     const overlay = document.createElement('div');
     overlay.className = 'card-overlay';
@@ -892,7 +895,7 @@ function renderMapAndCarousel() {
       analyticsActions.appendChild(likeButton);
       overlay.append(analyticsActions,analyticsStats);
     }
-    card.append(saveButton, image, overlay);
+    card.append(saveButton, imageMask, overlay);
     const authorPicture = sho1re1SafeImageUrl(place && place.author_picture);
     if (authorPicture && /^https:\/\//i.test(authorPicture)) {
       const authorAvatar = document.createElement('img');
