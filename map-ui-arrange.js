@@ -357,6 +357,14 @@
     drag = null;
     if (saveButton) saveButton.hidden = true;
     if (hint) hint.textContent = '';
+    // Remove the one-time editor launch flag from this history entry.
+    // Otherwise a restored/reloaded editor URL immediately enables edit mode again.
+    try {
+      const cleanUrl = new URL(window.location.href);
+      cleanUrl.searchParams.delete('mapUiEdit');
+      cleanUrl.searchParams.delete('mapUiMode');
+      window.history.replaceState(window.history.state, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+    } catch (_) {}
   });
 
   window.addEventListener('resize', () => {
