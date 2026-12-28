@@ -376,6 +376,25 @@ const server = http.createServer(async (req, res) => {
       if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) return send(res,503,{success:false,error:"Dots alerts are not configured yet."});
       return send(res,200,{success:true,publicKey:VAPID_PUBLIC_KEY});
     }
+    if (req.method === "POST" && url.pathname === "/api/internal/post-first-like") {
+      const supplied=String(req.headers["x-dots-cron-secret"]||"");
+      const expected=String(process.env.DOTS_CREDIT_CRON_SECRET||"");
+      if(!expected || supplied.length!==expected.length || !crypto.timingSafeEqual(Buffer.from(supplied),Buffer.from(expected))){
+        return send(res,401,{success:false,error:"Unauthorized"});
+      }
+      const body=await readBody(req);
+      const email=String(body.email||"").trim().toLowerCase();
+      const postId=String(body.postId||"").trim();
+      const title=String(body.title||"your post").trim().slice(0,100);
+      if(!email || email.length>320 || !postId || postId.length>180) return send(res,400,{success:false,error:"Invalid first-like event"});
+      await sendDotsPushOnce("post:first-like:"+postId,email,{
+        title:"Your post got its first like!",
+        body:'Someone liked "'+title+'" for the first time.',
+        url:"/?post="+encodeURIComponent(postId),
+        tag:"post-first-like:"+postId
+      });
+      return send(res,200,{success:true});
+    }
     if (req.method === "POST" && url.pathname === "/api/dots/push/status") {
       const body=await readBody(req),identity=await verifyGarageIdentity(body);
       const rows=await queryD1("SELECT COUNT(*) AS total FROM dots_push_subscriptions WHERE email=? COLLATE NOCASE",[identity.email]);
