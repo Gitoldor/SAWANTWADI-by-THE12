@@ -195,10 +195,14 @@
     #membership-status.pro-skeleton{min-height:190px;background:#fff;border:1px solid #eceef0;border-radius:24px}
     #membership-status.pro-skeleton::after{inset:18px;border-radius:15px}
     .pro-plan-skeleton{height:440px;flex:0 0 min(84%,350px);border-radius:30px;background:#fff;border:1px solid #eceef0}
+    .pro-plan-skeleton{min-height:440px;flex:0 0 min(84%,350px);padding:0;border:1px solid #eceef0;background:#fff}
     .pro-plan-skeleton::after{inset:0;border-radius:inherit}
-    @media(max-width:420px){.pro-plan-skeleton{flex-basis:88%;height:430px}}
+    #membership-plans-loading{order:4;display:block}
+    #membership-plans-loading[hidden]{display:none!important}
+    @media(max-width:420px){.pro-plan-skeleton{flex-basis:88%;min-height:430px;height:430px}}
     @media(prefers-reduced-motion:reduce){.pro-skeleton::after{animation:none}}
-\n  </style>
+
+  </style>
 <script src="./page-theme.js?v=20261226controlmono1" defer id="the12-page-theme-loader"></script>
 <link rel="stylesheet" href="./interactive-controls.css?v=20261226controlmono2">
 <style>html body .account-exit{background:#111!important;color:#fff!important;border-color:#111!important}html body .account-exit svg{color:#fff!important;stroke:#fff!important}html body #pro-page-back{top:20px!important;left:22px!important;background:#f1f3f5!important;color:#111!important;border:0!important;box-shadow:0 2px 8px rgba(20,24,32,.06)!important}html body #pro-page-back svg{color:#111!important;stroke:#111!important}@media(max-width:420px){html body #pro-page-back{top:18px!important;left:17px!important}}</style>
@@ -235,7 +239,8 @@
     </header>
     <section class="pro-wallet" aria-label="Dot balance"><div><span class="pro-wallet-label">YOUR DOT BALANCE</span><strong class="pro-wallet-balance pro-skeleton" id="pro-coin-balance" aria-label="Loading Dots balance">Loading…</strong></div><a href="./wallet.html">Add coins ↗</a></section>
 
-    <section class="plans" id="membership-plans" aria-label="Sho1re1 membership plans" hidden><div class="plan-grid pro-plan-loading" aria-hidden="true"><div class="pro-plan-skeleton pro-skeleton"></div><div class="pro-plan-skeleton pro-skeleton"></div></div>
+    <div class="plans pro-plan-loading" id="membership-plans-loading" aria-hidden="true"><div class="plan-group"><div class="plan-group-heading"><h2>Choose your plan</h2><span>Loading plans</span></div><div class="plan-grid"><article class="plan pro-plan-skeleton pro-skeleton"></article><article class="plan pro-plan-skeleton pro-skeleton"></article></div></div></div>
+    <section class="plans" id="membership-plans" aria-label="Sho1re1 membership plans" hidden>
       <div class="plan-group">
         <div class="plan-group-heading"><h2>Choose your plan</h2><span>Personal &amp; business</span></div>
         <div class="plan-grid all-plans-carousel">
