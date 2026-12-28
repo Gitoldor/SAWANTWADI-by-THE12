@@ -5,8 +5,18 @@
   if(!root)return;
   const topBack=document.querySelector(".account-topbar .account-back");
   function goBack(){
-    // Let browser history handle the back navigation; if there is no prior
-    // page in this tab, reload the app as a safe fallback.
+    // Return to the page that opened Account and request it afresh.
+    // This preserves the back destination while avoiding a stale cached page.
+    const previous=document.referrer;
+    if(previous){
+      try{
+        const target=new URL(previous,window.location.href);
+        if(target.origin===window.location.origin){
+          window.location.replace(target.href);
+          return;
+        }
+      }catch(_){}
+    }
     if(window.history.length>1)window.history.back();
     else window.location.reload();
   }
