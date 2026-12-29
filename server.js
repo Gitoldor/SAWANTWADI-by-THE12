@@ -426,7 +426,9 @@ const server = http.createServer(async (req, res) => {
         const listType = body.listType === "following" ? "following" : "followers";
         const sql = listType === "followers"
           ? "SELECT u.id,COALESCE(u.name,'Sawantwadi user') AS name,COALESCE(u.pfp,'') AS pfp FROM user_follows f JOIN users u ON u.id=f.follower_id WHERE f.following_id=? ORDER BY f.created_at DESC LIMIT 100"
-          : "SELECT u.id,COALESCE(u.name,'Sawantwadi user') AS name,COALESCE(u.pfp,'') AS pfp FROM user_follows f JOIN users u ON u.id=f.following_id WHERE f.follower_id=? ORDER BY f.created_at DESC LIMIT 100";
+          : (viewerId && viewerId === target.id
+            ? "SELECT u.id,COALESCE(u.name,'Sawantwadi user') AS name,COALESCE(u.pfp,'') AS pfp,LOWER(u.email) AS email FROM user_follows f JOIN users u ON u.id=f.following_id WHERE f.follower_id=? ORDER BY f.created_at DESC LIMIT 100"
+            : "SELECT u.id,COALESCE(u.name,'Sawantwadi user') AS name,COALESCE(u.pfp,'') AS pfp FROM user_follows f JOIN users u ON u.id=f.following_id WHERE f.follower_id=? ORDER BY f.created_at DESC LIMIT 100");
         const listResult = await queryD1(sql, [target.id]);
         return send(res, 200, { success: true, stats, listType, users: listResult[0]?.results || [] });
       }
