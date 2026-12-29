@@ -27,6 +27,121 @@
   const topNameNode = document.getElementById("profileTopUsername");
   const avatar = document.getElementById("profileAvatar");
   const fallback = document.getElementById("profileAvatarFallback");
+  const followersButton = document.getElementById("profileFollowers");
+  const followingButton = document.getElementById("profileFollowing");
+  const followButton = document.getElementById("profileFollowButton");
+  const followModal = document.getElementById("followModal");
+  const followModalTitle = document.getElementById("followModalTitle");
+  const followList = document.getElementById("followList");
+  const followModalClose = document.getElementById("followModalClose");
+  const auth = window.Sho1re1Auth;
+  let followStats = { followers: 0, following: 0, isFollowing: 0 };
+  let followBusy = false;
+
+  function sessionToken() {
+    return auth && auth.getSessionToken ? String(auth.getSessionToken() || "") : "";
+  }
+  function paintFollowStats(stats) {
+    followStats = stats || followStats;
+    followersButton.querySelector("strong").textContent = Number(followStats.followers || 0).toLocaleString();
+    followingButton.querySelector("strong").textContent = Number(followStats.following || 0).toLocaleString();
+    const following = !!Number(followStats.isFollowing || 0);
+    followButton.textContent = following ? "Following" : "Follow";
+    followButton.classList.toggle("is-following", following);
+  }
+  async function followRequest(action, extra = {}) {
+    const response = await fetch(API + "/follow", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      cache: "no-store",
+      body: JSON.stringify({ action, targetEmail: email, sessionToken: sessionToken(), ...extra })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || data.success !== true) throw new Error(data.error || "Follow request failed");
+    return data;
+  }
+  async function loadFollowStats() {
+    try {
+      const data = await followRequest("status");
+      paintFollowStats(data.stats);
+      if (data.isOwnProfile) followButton.hidden = true;
+    } catch (_) {
+      followButton.disabled = true;
+      followButton.textContent = "Unavailable";
+    }
+  }
+  async function toggleFollow() {
+    if (followBusy) return;
+    const token = sessionToken();
+    if (!token) {
+      followButton.textContent = "Sign in first";
+      setTimeout(() => { if (!followBusy) followButton.textContent = Number(followStats.isFollowing) ? "Following" : "Follow"; }, 1400);
+      return;
+    }
+    followBusy = true;
+    followButton.disabled = true;
+    const action = Number(followStats.isFollowing || 0) ? "unfollow" : "follow";
+    try {
+      const data = await followRequest(action);
+      paintFollowStats(data.stats);
+    } catch (error) {
+      followButton.textContent = error.message === "Sign in with Google to follow people" ? "Sign in first" : "Try again";
+    } finally {
+      followBusy = false;
+      followButton.disabled = false;
+    }
+  }
+  function closeFollowModal() { followModal.hidden = true; }
+  async function openFollowList(type) {
+    followModal.hidden = false;
+    followModalTitle.textContent = type === "following" ? "Following" : "Followers";
+    followList.replaceChildren();
+    const loading = document.createElement("div");
+    loading.className = "follow-empty";
+    loading.textContent = "Loading…";
+    followList.appendChild(loading);
+    try {
+      const data = await followRequest("list", { listType: type });
+      followList.replaceChildren();
+      if (!data.users.length) {
+        const empty = document.createElement("div");
+        empty.className = "follow-empty";
+        empty.textContent = type === "following" ? "Not following anyone yet." : "No followers yet.";
+        followList.appendChild(empty);
+        return;
+      }
+      for (const person of data.users) {
+        const row = document.createElement("div");
+        row.className = "follow-person";
+        const imageUrl = safeUrl(person.pfp);
+        if (imageUrl && /^https:\/\//i.test(imageUrl)) {
+          const image = document.createElement("img");
+          image.alt = "";
+          image.loading = "lazy";
+          image.src = imageUrl;
+          row.appendChild(image);
+        } else {
+          const fallbackPerson = document.createElement("div");
+          fallbackPerson.className = "follow-person-fallback";
+          fallbackPerson.textContent = String(person.name || "S").charAt(0).toUpperCase();
+          row.appendChild(fallbackPerson);
+        }
+        const name = document.createElement("span");
+        name.className = "follow-person-name";
+        name.textContent = String(person.name || "Sawantwadi user");
+        row.appendChild(name);
+        followList.appendChild(row);
+      }
+    } catch (_) {
+      followList.textContent = "Couldn't load this list. Try again.";
+    }
+  }
+  followButton.addEventListener("click", toggleFollow);
+  followersButton.addEventListener("click", () => openFollowList("followers"));
+  followingButton.addEventListener("click", () => openFollowList("following"));
+  followModalClose.addEventListener("click", closeFollowModal);
+  followModal.addEventListener("click", event => { if (event.target === followModal) closeFollowModal(); });
+
   const BATCH_SIZE = 12;
   let posts = [];
   let nextIndex = 0;
@@ -230,6 +345,7 @@
       first.author_picture || first.authorPicture || first.creator_avatar || ""
     );
     if (authorName) setName(authorName);
+    loadFollowStats();
     if (!params.get("picture") && postPicture) setAvatar(postPicture);
     count.textContent = posts.length.toLocaleString();
     root.replaceChildren();
