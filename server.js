@@ -583,6 +583,53 @@ const server = http.createServer(async (req, res) => {
     `);
   }
 
+  if (path === "/video-upload" && req.method === "POST") {
+    const apiKey = String(process.env.YOURIMAGESHARE_UPLOAD_KEY || "").trim();
+    if (!apiKey) return send(res, 503, { success: false, error: "Video uploads are not configured yet. Add the YourImageShare upload-only key to Render." });
+    try {
+      const contentType = String(req.headers["content-type"] || "");
+      if (!contentType.toLowerCase().startsWith("multipart/form-data")) return send(res, 415, { success: false, error: "Send a video as multipart form data" });
+      const raw = await readLimitedBody(req, 100 * 1024 * 1024 + 256 * 1024);
+      const incoming = new Response(raw, { headers: { "Content-Type": contentType } });
+      const incomingForm = await incoming.formData();
+      const identity = await resolveIdentity({ sessionToken: String(incomingForm.get("sessionToken") || "") });
+      if (!identity || identity.identityType !== "google" || !identity.email) return send(res, 401, { success: false, error: "Sign in with Google to upload a video" });
+      const file = incomingForm.get("video");
+      if (!file || typeof file.arrayBuffer !== "function") return send(res, 400, { success: false, error: "Choose a video file first" });
+      if (file.size < 1 || file.size > 100 * 1024 * 1024) return send(res, 413, { success: false, error: "Videos must be 100 MB or smaller" });
+      const fileName = String(file.name || "studio-video").replaceAll("/", "_").slice(0, 180) || "studio-video";
+      const mimeType = String(file.type || "").toLowerCase();
+      if (!/\.(mp4|webm|avi)$/i.test(fileName) || !["video/mp4", "video/webm", "video/x-msvideo", "application/octet-stream"].includes(mimeType)) {
+        return send(res, 415, { success: false, error: "Use an MP4, WebM or AVI video" });
+      }
+      const bytes = Buffer.from(await file.arrayBuffer());
+      const uploadForm = new FormData();
+      uploadForm.append("uploads", new Blob([bytes], { type: mimeType || "application/octet-stream" }), fileName);
+      const upstream = await fetch("https://yourimageshare.com/api", {
+        method: "POST", headers: { "X-API-Key": apiKey }, body: uploadForm, signal: AbortSignal.timeout(120000)
+      });
+      const data = await upstream.json().catch(() => ({}));
+      const uploaded = data.data || {};
+      const videoUrl = String(uploaded.path || uploaded.direct || uploaded.src || "");
+      let parsedVideo;
+      try { parsedVideo = new URL(videoUrl); } catch (_) { parsedVideo = null; }
+      const videoHost = parsedVideo && parsedVideo.hostname.toLowerCase();
+      if (!upstream.ok || data.type !== "success" || !parsedVideo || parsedVideo.protocol !== "https:" || !(videoHost === "yourimageshare.com" || videoHost.endsWith(".yourimageshare.com"))) {
+        console.warn("YourImageShare video upload failed", { status: upstream.status, error: data.errors || data.msg || "Invalid upload response" });
+        return send(res, upstream.status === 429 ? 429 : 502, { success: false, error: data.errors || data.msg || "YourImageShare could not complete the video upload" });
+      }
+      let thumbnail = "";
+      try {
+        const candidate = new URL(String(uploaded.thumb || ""));
+        if (candidate.protocol === "https:" && (candidate.hostname === "yourimageshare.com" || candidate.hostname.endsWith(".yourimageshare.com"))) thumbnail = candidate.href;
+      } catch (_) {}
+      return send(res, 201, { success: true, video: { id: String(uploaded.id || ""), url: parsedVideo.href, thumbnail, fileName, sizeBytes: file.size } });
+    } catch (error) {
+      console.error("YourImageShare video upload failed", error?.message || "Unknown error");
+      return send(res, error.statusCode || 500, { success: false, error: error.statusCode === 413 ? "Videos must be 100 MB or smaller" : "Unable to upload this video" });
+    }
+  }
+
   if (path === "/image-upload" && req.method === "POST") {
     if (!CF_ACCOUNT_ID || !CF_DATABASE_ID || !CF_API_TOKEN) {
       return send(res, 503, { success: false, error: "D1 connection is not configured" });
@@ -954,12 +1001,18 @@ const server = http.createServer(async (req, res) => {
         const host=rawHost.startsWith("www.")?rawHost.slice(4):rawHost;
         const isBasepic=host==="basepic.com"||host==="i.basepic.com";
         const isYoutube=host==="youtube.com"||host==="youtu.be"||host==="m.youtube.com";
-        const isCloudinaryVideo=host==="res.cloudinary.com"&&mediaUrl.pathname.startsWith("/xsmiwpsl/video/upload/")&&/\.(mp4|mov|webm|m4v)$/i.test(mediaUrl.pathname);
-        if(!isBasepic && !isYoutube && !isCloudinaryVideo) return send(res,400,{success:false,error:"Use a YouTube, BasePic or uploaded Cloudinary video link"});
-        postType=isCloudinaryVideo?(contentKind==="post"?"cloudinary":contentKind):(isBasepic?(contentKind==="post"?"basepic":contentKind):"youtube");
-        subtype=isCloudinaryVideo?"cloudinary_video":(isBasepic?(contentKind==="post"?"image_post":"basepic"):(contentKind==="post"?"video_post":(contentKind==="reel"?"youtube_short":"long_form")));
+        const isYourImageShareVideo=(host==="yourimageshare.com"||host.endsWith(".yourimageshare.com"))&&/\.(mp4|webm|avi)$/i.test(mediaUrl.pathname);
+        if(!isBasepic && !isYoutube && !isYourImageShareVideo) return send(res,400,{success:false,error:"Use a YouTube, BasePic or uploaded YourImageShare video link"});
+        postType=isYourImageShareVideo?(contentKind==="post"?"yourimageshare":contentKind):(isBasepic?(contentKind==="post"?"basepic":contentKind):"youtube");
+        subtype=isYourImageShareVideo?"yourimageshare_video":(isBasepic?(contentKind==="post"?"image_post":"basepic"):(contentKind==="post"?"video_post":(contentKind==="reel"?"youtube_short":"long_form")));
         if(isBasepic) imageUrl=mediaUrl.href;
-        else if(isCloudinaryVideo) imageUrl=mediaUrl.href.replace("/video/upload/","/video/upload/so_0/").replace(/\.(mp4|mov|webm|m4v)$/i,".jpg");
+        else if(isYourImageShareVideo){
+          try {
+            const candidate=new URL(String(body.videoThumbnail||""));
+            const thumbHost=candidate.hostname.toLowerCase();
+            if(candidate.protocol==="https:"&&(thumbHost==="yourimageshare.com"||thumbHost.endsWith(".yourimageshare.com"))) imageUrl=candidate.href;
+          } catch (_) {}
+        }
         else {
           const segments=mediaUrl.pathname.split("/").filter(Boolean);
           const videoId=mediaUrl.hostname.toLowerCase().includes("youtu.be")?segments[0]:
