@@ -904,6 +904,7 @@ function renderMapAndCarousel() {
         (window.Sho1re1NearbySort && window.Sho1re1NearbySort.isFollowed &&
           window.Sho1re1NearbySort.isFollowed(place) ? ' is-followed' : '');
       authorAvatar.src = authorPicture;
+      authorAvatar.dataset.authorEmail = authorEmail.toLowerCase();
       authorAvatar.alt = String(place.author_name || place.authorName || 'Post author');
       authorAvatar.title = String(place.author_name || place.authorName || '');
       authorAvatar.loading = 'lazy';
