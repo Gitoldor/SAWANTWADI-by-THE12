@@ -900,7 +900,9 @@ function renderMapAndCarousel() {
     const authorEmail = String(place && (place.email || place.author_email || place.authorEmail || place.user_email || place.userEmail || place.creator_email || place.creatorEmail) || '').trim();
     if (authorPicture && /^https:\/\//i.test(authorPicture)) {
       const authorAvatar = document.createElement('img');
-      authorAvatar.className = 'card-author-avatar';
+      authorAvatar.className = 'card-author-avatar' +
+        (window.Sho1re1NearbySort && window.Sho1re1NearbySort.isFollowed &&
+          window.Sho1re1NearbySort.isFollowed(place) ? ' is-followed' : '');
       authorAvatar.src = authorPicture;
       authorAvatar.alt = String(place.author_name || place.authorName || 'Post author');
       authorAvatar.title = String(place.author_name || place.authorName || '');
