@@ -405,6 +405,26 @@ const server = http.createServer(async (req, res) => {
       });
       return send(res,200,{success:true});
     }
+    if (req.method === "POST" && url.pathname === "/api/internal/new-follower") {
+      const supplied=String(req.headers["x-dots-cron-secret"]||"");
+      const expected=String(process.env.DOTS_CREDIT_CRON_SECRET||"");
+      if(!expected || supplied.length!==expected.length || !crypto.timingSafeEqual(Buffer.from(supplied),Buffer.from(expected))){
+        return send(res,401,{success:false,error:"Unauthorized"});
+      }
+      const body=await readBody(req);
+      const email=String(body.email||"").trim().toLowerCase();
+      const followerName=String(body.followerName||"Someone").trim().slice(0,32)||"Someone";
+      const eventId=String(body.eventId||"").trim();
+      if(!email || email.length>320 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) ||
+         !/^[a-f0-9-]{36}$/i.test(eventId)) return send(res,400,{success:false,error:"Invalid new-follower event"});
+      await sendDotsPushOnce("user:follow:"+eventId,email,{
+        title:"You have a new follower",
+        body:followerName+" started following you.",
+        data:{url:"/user-profile.html?email="+encodeURIComponent(email)},
+        tag:"user-follow:"+eventId
+      });
+      return send(res,200,{success:true});
+    }
     if (req.method === "POST" && url.pathname === "/api/dots/push/status") {
       const body=await readBody(req),identity=await verifyGarageIdentity(body);
       const rows=await queryD1("SELECT COUNT(*) AS total FROM dots_push_subscriptions WHERE email=? COLLATE NOCASE",[identity.email]);
