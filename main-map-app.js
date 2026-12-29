@@ -897,24 +897,50 @@ function renderMapAndCarousel() {
     }
     card.append(saveButton, imageMask, overlay);
     const authorPicture = sho1re1SafeImageUrl(place && place.author_picture);
+    const authorEmail = String(place && (place.email || place.author_email || place.user_email) || '').trim();
     if (authorPicture && /^https:\/\//i.test(authorPicture)) {
       const authorAvatar = document.createElement('img');
       authorAvatar.className = 'card-author-avatar';
       authorAvatar.src = authorPicture;
-      authorAvatar.alt = String(place.author_name || 'Post author');
-      authorAvatar.title = String(place.author_name || '');
+      authorAvatar.alt = String(place.author_name || place.authorName || 'Post author');
+      authorAvatar.title = String(place.author_name || place.authorName || '');
       authorAvatar.loading = 'lazy';
       authorAvatar.decoding = 'async';
       authorAvatar.referrerPolicy = 'no-referrer';
-      authorAvatar.addEventListener('error', () => authorAvatar.remove(), { once: true });
-      card.appendChild(authorAvatar);
+      authorAvatar.addEventListener('error', () => {
+        const button = authorAvatar.closest('.card-author-avatar-button');
+        if (button) button.remove();
+        else authorAvatar.remove();
+      }, { once: true });
+
+      // Keep profile navigation separate from the map card's normal selection.
+      if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(authorEmail)) {
+        const profileButton = document.createElement('button');
+        profileButton.type = 'button';
+        profileButton.className = 'card-author-avatar-button';
+        profileButton.setAttribute('aria-label', 'Open profile for ' + String(place.author_name || place.authorName || 'post author'));
+        profileButton.appendChild(authorAvatar);
+        profileButton.addEventListener('click', event => {
+          event.preventDefault();
+          event.stopPropagation();
+          const profileUrl = new URL('./user-profile.html', window.location.href);
+          profileUrl.searchParams.set('email', authorEmail);
+          const authorName = String(place.author_name || place.authorName || '').trim();
+          if (authorName) profileUrl.searchParams.set('name', authorName);
+          profileUrl.searchParams.set('picture', authorPicture);
+          window.location.href = profileUrl.href;
+        });
+        card.appendChild(profileButton);
+      } else {
+        card.appendChild(authorAvatar);
+      }
     }
 
     setupCardSave(saveButton, place);
 
     // A single click selects/focuses every card just like a place card.
     card.onclick = (e) => {
-      if (e.target.closest('.card-save-btn,.card-like-btn')) return;
+      if (e.target.closest('.card-save-btn,.card-like-btn,.card-author-avatar-button')) return;
       setActive(idx);
 
       if (place.contentKind) {
@@ -949,7 +975,7 @@ function renderMapAndCarousel() {
     // Media opens only on a deliberate double click.
     if (place.contentKind) {
       card.ondblclick = (e) => {
-        if (e.target.closest('.card-save-btn,.card-like-btn')) return;
+        if (e.target.closest('.card-save-btn,.card-like-btn,.card-author-avatar-button')) return;
         e.preventDefault();
         e.stopPropagation();
         openPlaceLink(place);
