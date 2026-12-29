@@ -526,18 +526,21 @@
         if(videoFile.size<1||videoFile.size>100*1024*1024)throw new Error("Videos must be 100 MB or smaller.");
         publishStatus.textContent="Uploading video to FileDitch…";
         const fileName=videoFile.name||"studio-video.mp4";
-        const uploadUrl="https://new.fileditch.com/upload.php?filename="+encodeURIComponent(fileName);
+        const uploadUrl=API+"/video-upload?filename="+encodeURIComponent(fileName);
         let uploadResponse;
         try {
-          // Match FileDitch's documented browser request: do not add a custom
-          // Content-Type header, which can cause an unnecessary CORS preflight.
-          uploadResponse=await fetch(uploadUrl,{method:"PUT",body:videoFile,cache:"no-store"});
+          uploadResponse=await fetch(uploadUrl,{
+            method:"POST",
+            headers:{"Content-Type":videoFile.type||"application/octet-stream","Accept":"application/json"},
+            body:videoFile,
+            cache:"no-store"
+          });
         } catch (_) {
-          throw new Error("FileDitch could not be reached. Check your connection and try again.");
+          throw new Error("Sawantwadi could not receive the video. Check your connection and try again.");
         }
         const uploadedVideo=await uploadResponse.json().catch(()=>({}));
         if(!uploadResponse.ok||uploadedVideo.success!==true||!uploadedVideo.url) {
-          throw new Error(uploadedVideo.error||"FileDitch rejected the video upload (HTTP "+uploadResponse.status+").");
+          throw new Error(uploadedVideo.error||"Video upload failed (HTTP "+uploadResponse.status+").");
         }
         link=safeUrl(uploadedVideo.url);
         videoThumbnail="";
