@@ -383,7 +383,7 @@ const server = http.createServer(async (req, res) => {
       const body = JSON.parse(raw || "{}");
       const action = String(body.action || "status");
       const targetEmail = String(body.targetEmail || "").trim().toLowerCase();
-      if (!targetEmail || targetEmail.length > 320 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(targetEmail)) {
+      if (!targetEmail || targetEmail.length > 320 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(targetEmail)) {
         return send(res, 400, { success: false, error: "Valid profile email required" });
       }
       await ensureUsersTable();
