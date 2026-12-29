@@ -25,6 +25,26 @@
     .profile-identity{min-width:0;flex:1;display:grid;gap:6px}
     .profile-name{margin:0;color:#08080a;font-size:23px;line-height:1.15;font-weight:800;letter-spacing:-.6px;white-space:nowrap;overflow:hidden;text-overflow:clip;max-width:100%}
     .profile-caption{margin:0;color:#888d94;font-size:12px;line-height:1.4;font-weight:550}
+    .follow-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-8px 0 22px;padding:0 0 18px;border-bottom:1px solid var(--line)}
+    .follow-stats{display:flex;align-items:center;gap:20px;min-width:0}
+    .follow-stat{display:flex;align-items:baseline;gap:5px;padding:5px 0;border:0;background:transparent;color:#222;font:inherit;cursor:pointer}
+    .follow-stat strong{font-size:14px;font-weight:800}
+    .follow-stat span{font-size:11px;color:#858585;font-weight:550}
+    .follow-button{min-width:92px;height:36px;padding:0 17px;border:1px solid #171717;border-radius:12px;background:#171717;color:#fff;font:650 12px Inter,system-ui,sans-serif;cursor:pointer}
+    .follow-button.is-following{background:#fff;color:#171717;border-color:#dedede}
+    .follow-button:disabled{opacity:.55;cursor:default}
+    .follow-modal[hidden]{display:none}
+    .follow-modal{position:fixed;inset:0;z-index:80;display:grid;place-items:end center;padding:16px;background:#0005}
+    .follow-sheet{width:min(100%,520px);max-height:min(70vh,560px);overflow:auto;border-radius:22px 22px 16px 16px;background:#fff;padding:18px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 12px 50px #0002}
+    .follow-sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+    .follow-sheet-title{font-size:16px;font-weight:750}
+    .follow-sheet-close{width:32px;height:32px;border:0;border-radius:50%;background:#f3f3f3;color:#222;font-size:20px}
+    .follow-list{display:grid;gap:10px}
+    .follow-person{display:flex;align-items:center;gap:11px;min-height:42px}
+    .follow-person img,.follow-person-fallback{width:38px;height:38px;flex:0 0 38px;object-fit:cover;border-radius:13px;background:#f1f1f1}
+    .follow-person-fallback{display:grid;place-items:center;color:#777;font-weight:750}
+    .follow-person-name{font-size:13px;font-weight:650;color:#222}
+    .follow-empty{padding:28px 8px;text-align:center;color:#888;font-size:12px}
     .published-section{width:100vw;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);margin-top:0}
     .section-head{display:flex;align-items:center;justify-content:space-between;margin:0 20px 12px}
     .section-title{font-size:13px;font-weight:650;letter-spacing:-.02em}
@@ -66,6 +86,13 @@
         <p class="profile-caption">Sawantwadi member</p>
       </div>
     </section>
+    <section class="follow-row" aria-label="Followers and following">
+      <div class="follow-stats">
+        <button class="follow-stat" id="profileFollowers" type="button"><strong>0</strong><span>Followers</span></button>
+        <button class="follow-stat" id="profileFollowing" type="button"><strong>0</strong><span>Following</span></button>
+      </div>
+      <button class="follow-button" id="profileFollowButton" type="button">Follow</button>
+    </section>
     <section class="published-section" aria-label="User posts">
       <div class="section-head">
         <span class="section-title">Posts</span>
@@ -76,8 +103,17 @@
       </div>
     </section>
   </main>
+  <div class="follow-modal" id="followModal" hidden>
+    <section class="follow-sheet" role="dialog" aria-modal="true" aria-labelledby="followModalTitle">
+      <div class="follow-sheet-head">
+        <span class="follow-sheet-title" id="followModalTitle">Followers</span>
+        <button class="follow-sheet-close" id="followModalClose" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="follow-list" id="followList"><div class="follow-empty">Loading…</div></div>
+    </section>
+  </div>
   <script src="./google-login.js?v=20261227sessioncookie1" defer></script>
-  <script src="./user-profile.js?v=20261229ownaccount1" defer></script>
+  <script src="./user-profile.js?v=20261229follow1" defer></script>
   <script src="./interaction-feedback.js?v=20261130retention1" defer></script>
 </body>
 </html>
