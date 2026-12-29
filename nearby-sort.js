@@ -41,7 +41,7 @@
     followListRequest = fetch(FOLLOW_API, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-      body: JSON.stringify({ action: 'list', listType: 'following', sessionToken: token }),
+      body: JSON.stringify({ action: 'list', listType: 'following', targetEmail: targetEmail, sessionToken: token }),
       cache: 'no-store'
     }).then(function (response) {
       return response.json().then(function (data) {
