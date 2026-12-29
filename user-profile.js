@@ -178,7 +178,7 @@
 
   function render(rows) {
     posts = rows.filter(post =>
-      String(post.email || post.author_email || post.user_email || "").trim().toLowerCase() === email
+      String(post.email || post.author_email || post.authorEmail || post.user_email || post.userEmail || post.creator_email || post.creatorEmail || "").trim().toLowerCase() === email
     );
     posts.sort((a, b) => {
       const da = Date.parse(a.createdOn || a.created_at || a.createdAt || 0) || 0;
