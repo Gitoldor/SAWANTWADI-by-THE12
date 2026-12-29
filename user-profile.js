@@ -149,9 +149,16 @@
   }
 
   function setName(value) {
-    const name = String(value || "").trim().slice(0, 48) || "Sawantwadi user";
+    const name = String(value || "").trim() || "Sawantwadi user";
     nameNode.textContent = name;
     fallback.textContent = name.charAt(0).toUpperCase() || "S";
+    // Keep the full username visible; reduce the font only as much as needed.
+    let size = 23;
+    nameNode.style.fontSize = size + "px";
+    while (nameNode.clientWidth > 0 && nameNode.scrollWidth > nameNode.clientWidth && size > 11) {
+      size -= 0.5;
+      nameNode.style.fontSize = size + "px";
+    }
   }
 
   function setAvatar(value) {
