@@ -522,21 +522,22 @@
       const sharedBy=window.Sho1re1SharedBy;
       const authorPicture=sharedBy&&typeof sharedBy.getPicture==="function"?String(sharedBy.getPicture()||""):"";
       if(videoFile){
-        publishStatus.textContent="Uploading video to Cloudinary…";
-        const cloudinaryForm=new FormData();
-        cloudinaryForm.append("file",videoFile,videoFile.name||"studio-video");
-        cloudinaryForm.append("upload_preset","Discuss");
+        if(videoFile.size<1||videoFile.size>100*1024*1024)throw new Error("Videos must be 100 MB or smaller.");
+        publishStatus.textContent="Uploading video…";
+        const videoForm=new FormData();
+        videoForm.append("video",videoFile,videoFile.name||"studio-video");
+        videoForm.append("sessionToken",sessionToken);
         const uploadedVideo=await new Promise(function(resolve,reject){
           const xhr=new XMLHttpRequest();
-          xhr.open("POST","https://api.cloudinary.com/v1_1/xsmiwpsl/video/upload");
+          xhr.open("POST",API+"/video-upload");
           xhr.upload.addEventListener("progress",function(event){if(event.lengthComputable){const percent=Math.round(event.loaded/event.total*100);publishStatus.textContent="Uploading video · "+percent+"%";}});
-          xhr.addEventListener("load",function(){let data={};try{data=JSON.parse(xhr.responseText||"{}");}catch(_){}if(xhr.status>=200&&xhr.status<300&&data.secure_url&&data.resource_type==="video")resolve(data);else reject(new Error(data.error&&data.error.message||"Cloudinary video upload failed."));});
+          xhr.addEventListener("load",function(){let data={};try{data=JSON.parse(xhr.responseText||"{}");}catch(_){}if(xhr.status>=200&&xhr.status<300&&data.success&&data.video&&data.video.url)resolve(data.video);else reject(new Error(data.error||"YourImageShare video upload failed."));});
           xhr.addEventListener("error",function(){reject(new Error("Video upload failed. Check your connection and try again."));});
           xhr.addEventListener("abort",function(){reject(new Error("Video upload was cancelled."));});
-          xhr.send(cloudinaryForm);
+          xhr.send(videoForm);
         });
-        link=safeUrl(uploadedVideo.secure_url);
-        if(!link)throw new Error("Cloudinary returned an invalid video URL.");
+        link=safeUrl(uploadedVideo.url);
+        if(!link)throw new Error("YourImageShare returned an invalid video URL.");
       }
       for(let i=0;i<products.length;i++){
         publishStatus.textContent="Uploading product image "+(i+1)+" of "+products.length+"…";
