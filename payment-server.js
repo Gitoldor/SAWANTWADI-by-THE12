@@ -200,6 +200,7 @@ async function ensureSchema() {
     ]) if (!userColumnNames.has(name)) await queryD1("ALTER TABLE users ADD COLUMN " + name + " " + definition);
     await queryD1("CREATE TABLE IF NOT EXISTS wallet_transactions (transaction_id TEXT PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE, kind TEXT NOT NULL, delta INTEGER NOT NULL, note TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, applied INTEGER NOT NULL DEFAULT 1)");
     await queryD1("CREATE INDEX IF NOT EXISTS wallet_transactions_email_created ON wallet_transactions(email,created_at DESC)");
+    await queryD1("CREATE TABLE IF NOT EXISTS ads_purchases (purchase_id TEXT PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE, title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', image_url TEXT NOT NULL, destination_url TEXT NOT NULL, placement TEXT NOT NULL, duration_days INTEGER NOT NULL, paid_dots INTEGER NOT NULL, starts_at TEXT NOT NULL, ends_at TEXT NOT NULL, sync_status TEXT NOT NULL DEFAULT 'pending', created_at INTEGER NOT NULL)");
     await queryD1("CREATE TABLE IF NOT EXISTS dots_push_subscriptions (endpoint TEXT PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE, p256dh TEXT NOT NULL, auth TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)");
     await queryD1("CREATE INDEX IF NOT EXISTS dots_push_subscriptions_email ON dots_push_subscriptions(email)");
     await queryD1("CREATE TABLE IF NOT EXISTS dots_push_events (event_id TEXT PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE, created_at INTEGER NOT NULL)");
@@ -430,6 +431,52 @@ const server = http.createServer(async (req, res) => {
       await queryD1("UPDATE balance SET amount=amount+10 WHERE email=? COLLATE NOCASE", [identity.email]);
       const rows = await queryD1("SELECT amount AS balance FROM balance WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
       return send(res, 200, { success: true, awarded: true, coinsAwarded: 10, balance: Number(rows[0]?.balance) || 0 });
+    }
+
+
+    if (req.method === "POST" && url.pathname === "/api/ads/purchase") {
+      const body = await readBody(req), identity = await verifyGarageIdentity(body);
+      const purchaseId = String(body.purchaseId || "");
+      const title = String(body.title || "").trim();
+      const description = String(body.description || "").trim();
+      const imageUrl = String(body.imageUrl || "").trim();
+      const destinationUrl = String(body.destinationUrl || "").trim();
+      const placement = String(body.placement || "menu_top");
+      const durationDays = Number(body.durationDays);
+      if (!/^[a-f0-9-]{36}$/i.test(purchaseId) || !title || title.length > 100 ||
+          description.length > 240 || !Number.isInteger(durationDays) || durationDays < 1 || durationDays > 30 ||
+          placement !== "menu_top") return send(res,400,{success:false,error:"Check the campaign details."});
+      let image,destination;
+      try { image=new URL(imageUrl); destination=new URL(destinationUrl); } catch (_) { return send(res,400,{success:false,error:"Add a valid image and destination link."}); }
+      if (image.protocol !== "https:" || !["https:","http:"].includes(destination.protocol)) return send(res,400,{success:false,error:"Use a secure image link and a valid destination."});
+      const existing = (await queryD1("SELECT purchase_id,email,paid_dots,sync_status FROM ads_purchases WHERE purchase_id=? LIMIT 1",[purchaseId]))[0];
+      if (existing && String(existing.email).toLowerCase() !== identity.email) return send(res,409,{success:false,error:"This purchase reference is already used."});
+      if (!existing) {
+        const now = Math.floor(Date.now()/1000), price = durationDays * 5;
+        const startsAt = new Date(now*1000).toISOString(), endsAt = new Date((now+durationDays*86400)*1000).toISOString();
+        await queryD1Batch([
+          {sql:"INSERT OR IGNORE INTO wallet_transactions (transaction_id,email,kind,delta,note,created_at,applied) SELECT ?,?,'ad_campaign',?,?,?,0 FROM balance WHERE email=? COLLATE NOCASE AND amount>=?",params:["ad:"+purchaseId,identity.email,-price,"Sawantwadi ad campaign · "+title,now,identity.email,price]},
+          {sql:"UPDATE balance SET amount=amount+(SELECT delta FROM wallet_transactions WHERE transaction_id=? AND applied=0) WHERE email=? COLLATE NOCASE AND EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND applied=0)",params:["ad:"+purchaseId,identity.email,"ad:"+purchaseId]},
+          {sql:"UPDATE wallet_transactions SET applied=1 WHERE transaction_id=? AND applied=0",params:["ad:"+purchaseId]},
+          {sql:"INSERT OR IGNORE INTO ads_purchases (purchase_id,email,title,description,image_url,destination_url,placement,duration_days,paid_dots,starts_at,ends_at,sync_status,created_at) SELECT ?,?,?,?,?,?,?,?,?,?,'pending',? WHERE EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND email=? COLLATE NOCASE)",params:[purchaseId,identity.email,title,description,imageUrl,destinationUrl,placement,durationDays,price,startsAt,endsAt,now,"ad:"+purchaseId,identity.email]}
+        ]);
+      }
+      const purchase=(await queryD1("SELECT purchase_id,email,paid_dots,sync_status FROM ads_purchases WHERE purchase_id=? AND email=? COLLATE NOCASE LIMIT 1",[purchaseId,identity.email]))[0];
+      if(!purchase) return send(res,402,{success:false,error:"Not enough Dots. Your balance was not changed."});
+      const full=(await queryD1("SELECT * FROM ads_purchases WHERE purchase_id=? LIMIT 1",[purchaseId]))[0];
+      const secret=String(process.env.ADS_INTERNAL_SECRET||"");
+      if(secret) {
+        const payload={id:full.purchase_id,title:full.title,description:full.description,image_url:full.image_url,destination_url:full.destination_url,cta:"Learn more",city:"Sawantwadi",placement:full.placement,starts_at:full.starts_at,ends_at:full.ends_at,advertiser_email:full.email,payment_ref:"ad:"+full.purchase_id,paid_dots:Number(full.paid_dots)};
+        const stamp=String(Math.floor(Date.now()/1000)),raw=JSON.stringify(payload);
+        const signature=crypto.createHmac("sha256",secret).update(stamp+"."+raw).digest("hex");
+        try {
+          const response=await fetch("https://sawantwadi-ads.onrender.com/api/internal/campaigns",{method:"POST",headers:{"Content-Type":"application/json","X-Ads-Timestamp":stamp,"X-Ads-Signature":signature},body:raw,signal:AbortSignal.timeout(8000)});
+          if(response.ok) await queryD1("UPDATE ads_purchases SET sync_status='synced' WHERE purchase_id=?",[purchaseId]);
+        } catch (_) {}
+      }
+      const final=(await queryD1("SELECT sync_status FROM ads_purchases WHERE purchase_id=? LIMIT 1",[purchaseId]))[0];
+      await sendDotsPushOnce("ad-purchase:"+purchaseId,identity.email,{title:"Ad campaign payment complete",body:Number(purchase.paid_dots)+" Dots paid. Your campaign is awaiting review.",url:"/menu.html",tag:"ad-purchase:"+purchaseId}).catch(()=>{});
+      return send(res,200,{success:true,purchaseId,paidDots:Number(purchase.paid_dots),status:"pending_review",syncStatus:final?.sync_status||"pending"});
     }
 
     if (req.method === "POST" && url.pathname === "/api/coins") {
