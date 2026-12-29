@@ -339,6 +339,12 @@
       if (loaded && activeOrigin) renderSorted();
     });
   });
+  window.addEventListener('load', function () {
+    if (followListLoaded || followListRequest) return;
+    loadFollowing().then(function (loaded) {
+      if (loaded && activeOrigin) renderSorted();
+    });
+  }, { once: true });
 
   // Load this user's real like-derived interests once. The first map render
   // stays immediate and GPS-only; a second render applies the boost if tags exist.
