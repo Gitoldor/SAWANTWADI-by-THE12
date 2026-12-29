@@ -395,10 +395,12 @@ const server = http.createServer(async (req, res) => {
       if (body.sessionToken || body.guestSessionToken || body.credential) identity = await resolveIdentity(body);
       let viewerId = "";
       let viewerName = "Someone";
+      let viewerPfp = "";
       if (identity?.identityType === "google" && identity.email) {
-        const viewerResult = await queryD1("SELECT id,COALESCE(name,'Sawantwadi user') AS name FROM users WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
+        const viewerResult = await queryD1("SELECT id,COALESCE(name,'Sawantwadi user') AS name,COALESCE(pfp,'') AS pfp FROM users WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
         viewerId = String(viewerResult[0]?.results?.[0]?.id || "");
         viewerName = String(viewerResult[0]?.results?.[0]?.name || "Sawantwadi user").trim().slice(0, 32) || "Sawantwadi user";
+         viewerPfp = String(viewerResult[0]?.results?.[0]?.pfp || "").trim();
       }
 
       if (action === "follow" || action === "unfollow") {
@@ -422,6 +424,8 @@ const server = http.createServer(async (req, res) => {
                   body: JSON.stringify({
                     email: targetEmail,
                     followerName: viewerName,
+                    followerEmail: String(identity.email).trim().toLowerCase(),
+                    followerPfp: viewerPfp,
                     eventId: crypto.randomUUID()
                   })
                 });
