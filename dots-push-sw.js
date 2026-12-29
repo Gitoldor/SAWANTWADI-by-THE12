@@ -4,19 +4,20 @@ self.addEventListener("push",event=>{
   try{data=event.data?event.data.json():{}}catch(_){data={body:event.data?event.data.text():""}}
   const title=String(data.title||"Dots transaction");
   const follower=!!(data.data&&data.data.type==="new-follower");
+  const followedPost=!!(data.data&&data.data.type==="followed-post");
   const appIcon="https://i.ibb.co/1tSKsPXB/SAWANT-WADI-20260916-010211-0000.png";
-  const profileIcon=follower&&data.icon?String(data.icon):"";
+  const eventImage=(follower?data.icon:(followedPost?(data.image||data.icon):""))?String(follower?data.icon:(data.image||data.icon)):"";
   const options={
     body:String(data.body||"Your Dots wallet has been updated."),
-    icon:profileIcon||appIcon,
+    icon:eventImage||appIcon,
     badge:appIcon,
-    ...(follower&&profileIcon?{image:profileIcon}:{}),
+    ...(eventImage?{image:eventImage}:{}),
     tag:String(data.tag||"sawantwadi-dots"),
     renotify:false,
     silent:false,
     vibrate:[80,40,80],
-    ...(follower?{}:{actions:[{action:"open-wallet",title:"View wallet"}]}),
-    data:{url:String(data.data&&data.data.url||(follower?"/user-profile.html":"/wallet.html"))}
+    ...(follower||followedPost?{}:{actions:[{action:"open-wallet",title:"View wallet"}]}),
+    data:{url:String(data.data&&data.data.url||(follower?"/user-profile.html":(followedPost?"/":"/wallet.html")))}
   };
   event.waitUntil(self.registration.showNotification(title,options));
 });
