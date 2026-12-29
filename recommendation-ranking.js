@@ -27,7 +27,7 @@
   function rank(items, interests, baseScore) {
     var source = Array.isArray(items) ? items : [];
     var wanted = normalizeTags(interests);
-    if (!wanted.length) return source.slice();
+    if (!wanted.length && typeof baseScore !== 'function') return source.slice();
     return source.map(function (item, index) {
       var base = typeof baseScore === 'function' ? Number(baseScore(item, index)) : index;
       if (Number.isNaN(base)) base = Infinity;
