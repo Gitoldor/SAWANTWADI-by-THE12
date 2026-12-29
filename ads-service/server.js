@@ -69,9 +69,9 @@ app.post("/api/internal/campaigns", async (req, res) => {
   if(!names.has("advertiser_email")) await query("ALTER TABLE ads ADD COLUMN advertiser_email TEXT");
   if(!names.has("payment_ref")) await query("ALTER TABLE ads ADD COLUMN payment_ref TEXT");
   if(!names.has("paid_dots")) await query("ALTER TABLE ads ADD COLUMN paid_dots INTEGER NOT NULL DEFAULT 0");
-  await query("INSERT INTO ads (id,title,description,image_url,destination_url,cta,city,placement,starts_at,ends_at,status,priority,advertiser_email,payment_ref,paid_dots) VALUES (?,?,?,?,?,?,?,?,?,?,'pending',0,?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title,description=excluded.description,image_url=excluded.image_url,destination_url=excluded.destination_url,ends_at=excluded.ends_at,advertiser_email=excluded.advertiser_email,payment_ref=excluded.payment_ref,paid_dots=excluded.paid_dots WHERE ads.payment_ref=excluded.payment_ref",
+  await query("INSERT INTO ads (id,title,description,image_url,destination_url,cta,city,placement,starts_at,ends_at,status,priority,advertiser_email,payment_ref,paid_dots) VALUES (?,?,?,?,?,?,?,?,?,?,'active',0,?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title,description=excluded.description,image_url=excluded.image_url,destination_url=excluded.destination_url,ends_at=excluded.ends_at,advertiser_email=excluded.advertiser_email,payment_ref=excluded.payment_ref,paid_dots=excluded.paid_dots WHERE ads.payment_ref=excluded.payment_ref",
     [body.id,String(body.title).slice(0,100),String(body.description||"").slice(0,240),String(body.image_url),String(body.destination_url),String(body.cta||"Learn more").slice(0,40),"Sawantwadi","menu_top",String(body.starts_at),String(body.ends_at),String(body.advertiser_email).toLowerCase(),String(body.payment_ref),Number(body.paid_dots)]);
-  res.status(200).json({success:true,id:body.id,status:"pending"});
+  res.status(200).json({success:true,id:body.id,status:"active"});
 });
 
 app.get("/api/ads/serve", async (req, res) => {
