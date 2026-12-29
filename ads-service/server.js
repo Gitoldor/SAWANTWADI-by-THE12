@@ -1,0 +1,94 @@
+import express from "express";
+import helmet from "helmet";
+import crypto from "node:crypto";
+
+const app = express();
+app.disable("x-powered-by");
+app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
+app.use(express.json({ limit: "32kb" }));
+app.use((req, res, next) => {
+  res.setHeader("Access-Control-Allow-Origin", process.env.APP_ORIGIN || "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type,X-Ads-Admin-Key");
+  if (req.method === "OPTIONS") return res.sendStatus(204);
+  next();
+});
+
+const PORT = Number(process.env.PORT || 10000);
+const CF_ACCOUNT_ID = process.env.CF_ACCOUNT_ID;
+const D1_DATABASE_ID = process.env.D1_DATABASE_ID;
+const CF_API_TOKEN = process.env.CF_API_TOKEN;
+const ADMIN_KEY = process.env.ADS_ADMIN_KEY;
+
+async function query(sql, params = []) {
+  if (!CF_ACCOUNT_ID || !D1_DATABASE_ID || !CF_API_TOKEN) {
+    const error = new Error("Ads database is not configured");
+    error.status = 503;
+    throw error;
+  }
+  const response = await fetch(
+    `https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/d1/database/${D1_DATABASE_ID}/query`,
+    {
+      method: "POST",
+      headers: { Authorization: `Bearer ${CF_API_TOKEN}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ sql, params })
+    }
+  );
+  const body = await response.json();
+  if (!response.ok || !body.success) throw new Error("Ads database request failed");
+  return body.result?.[0]?.results || [];
+}
+
+function admin(req, res, next) {
+  if (!ADMIN_KEY || !req.get("X-Ads-Admin-Key") ||
+      !crypto.timingSafeEqual(Buffer.from(String(req.get("X-Ads-Admin-Key"))), Buffer.from(String(ADMIN_KEY)))) {
+    return res.status(401).json({ error: "Unauthorized" });
+  }
+  next();
+}
+
+app.get("/healthz", (_req, res) => res.json({ ok: true, service: "sawantwadi-ads" }));
+
+app.get("/api/ads/serve", async (req, res) => {
+  try {
+    const placement = String(req.query.placement || "menu_top").slice(0, 40);
+    const city = String(req.query.city || "Sawantwadi").slice(0, 80);
+    const rows = await query(
+      "SELECT id,title,description,image_url,destination_url,cta FROM ads WHERE status='active' AND placement=? AND (city=? OR city='All') AND starts_at<=CURRENT_TIMESTAMP AND ends_at>=CURRENT_TIMESTAMP ORDER BY priority DESC, created_at ASC LIMIT 1",
+      [placement, city]
+    );
+    res.setHeader("Cache-Control", "no-store");
+    res.json({ ad: rows[0] || null });
+  } catch (error) {
+    res.status(error.status || 503).json({ ad: null, error: "Ads temporarily unavailable" });
+  }
+});
+
+app.post("/api/ads/:id/click", async (req, res) => {
+  try {
+    await query("UPDATE ads SET clicks=clicks+1 WHERE id=? AND status='active'", [String(req.params.id).slice(0, 64)]);
+    res.status(204).end();
+  } catch (_) { res.status(204).end(); }
+});
+
+app.post("/api/admin/ads", admin, async (req, res) => {
+  const body = req.body || {};
+  const required = ["title", "image_url", "destination_url", "starts_at", "ends_at"];
+  if (required.some(key => typeof body[key] !== "string" || !body[key].trim())) {
+    return res.status(400).json({ error: "Missing required fields" });
+  }
+  for (const key of ["image_url", "destination_url"]) {
+    try { if (!["https:", "http:"].includes(new URL(body[key]).protocol)) throw new Error(); }
+    catch { return res.status(400).json({ error: "Invalid URL" }); }
+  }
+  const id = crypto.randomUUID();
+  try {
+    await query(
+      "INSERT INTO ads (id,title,description,image_url,destination_url,cta,city,placement,starts_at,ends_at,status,priority) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+      [id, body.title.slice(0,100), String(body.description || "").slice(0,240), body.image_url, body.destination_url, String(body.cta || "Learn more").slice(0,40), String(body.city || "Sawantwadi").slice(0,80), String(body.placement || "menu_top").slice(0,40), body.starts_at, body.ends_at, "pending", Math.max(0, Math.min(100, Number(body.priority || 0)))]
+    );
+    res.status(201).json({ id, status: "pending" });
+  } catch (error) { res.status(error.status || 500).json({ error: "Could not create campaign" }); }
+});
+
+app.listen(PORT, "0.0.0.0", () => console.log(`Sawantwadi Ads listening on ${PORT}`));
