@@ -925,8 +925,6 @@ function renderMapAndCarousel() {
           event.stopPropagation();
           const profileUrl = new URL('./user-profile.html', window.location.href);
           profileUrl.searchParams.set('email', authorEmail);
-          const authorName = String(place.author_name || place.authorName || '').trim();
-          if (authorName) profileUrl.searchParams.set('name', authorName);
           profileUrl.searchParams.set('picture', authorPicture);
           window.location.href = profileUrl.href;
         });
