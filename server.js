@@ -583,6 +583,46 @@ const server = http.createServer(async (req, res) => {
     `);
   }
 
+  // Video upload proxy: the browser sends the file to this API, and the
+  // server forwards it to FileDitch so browser CORS restrictions do not apply.
+  if (path === "/video-upload" && req.method === "POST") {
+    if (!allowAnonymousUpload(req)) return send(res, 429, { success: false, error: "Upload limit reached. Try again later." });
+    try {
+      const fileName = String(new URL(req.url || "/", "http://localhost").searchParams.get("filename") || "studio-video.mp4")
+        .replaceAll("/", "_").replaceAll("\\\\", "_").replaceAll("\\0", "").slice(0, 180) || "studio-video.mp4";
+      const mimeType = String(req.headers["content-type"] || "application/octet-stream").toLowerCase().slice(0, 120);
+      if (!/^video\\/(mp4|webm|quicktime|x-matroska)|^application\\/octet-stream$/.test(mimeType)) {
+        return send(res, 415, { success: false, error: "Choose an MP4, WebM or MOV video." });
+      }
+      const bytes = await readLimitedBody(req, 100 * 1024 * 1024);
+      if (!bytes.length) return send(res, 400, { success: false, error: "Choose a video file first." });
+      const upstream = await fetch("https://new.fileditch.com/upload.php?filename=" + encodeURIComponent(fileName), {
+        method: "PUT",
+        headers: { "Content-Type": mimeType },
+        body: bytes
+      });
+      const data = await upstream.json().catch(() => ({}));
+      if (!upstream.ok || data.success !== true || typeof data.url !== "string") {
+        console.error("FileDitch video upload failed", { status: upstream.status, error: data.error || "Unknown error" });
+        return send(res, 502, { success: false, error: data.error || "Video host could not complete the upload." });
+      }
+      let parsed;
+      try { parsed = new URL(data.url); } catch (_) {}
+      const host = parsed?.hostname?.toLowerCase();
+      if (!parsed || parsed.protocol !== "https:" || !["fileditchvids.st", "itsfileditchfiles.st"].includes(host) ||
+          !/\\.(mp4|webm)$/i.test(parsed.pathname)) {
+        return send(res, 502, { success: false, error: "Video host returned an invalid video link." });
+      }
+      return send(res, 200, { success: true, url: parsed.href, filename: fileName, size: bytes.length });
+    } catch (error) {
+      console.error("Video upload proxy failed", error?.message || "Unknown error");
+      return send(res, error.statusCode || 502, {
+        success: false,
+        error: error.statusCode === 413 ? "Videos must be 100 MB or smaller." : "Could not send the video to the video host."
+      });
+    }
+  }
+
   if (path === "/image-upload" && req.method === "POST") {
     if (!CF_ACCOUNT_ID || !CF_DATABASE_ID || !CF_API_TOKEN) {
       return send(res, 503, { success: false, error: "D1 connection is not configured" });
