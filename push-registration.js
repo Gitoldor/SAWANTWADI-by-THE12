@@ -216,6 +216,8 @@
       return;
     }
     if (Notification.permission === "granted") {
+      if (busy) return;
+      busy = true;
       try {
         await syncSubscription(user);
         removeBanner();
@@ -224,6 +226,8 @@
         createBanner();
         if (messageNode) messageNode.textContent = "Alerts need reconnecting. Tap Connect to retry.";
         if (enableButton) enableButton.textContent = "Connect";
+      } finally {
+        busy = false;
       }
       return;
     }
