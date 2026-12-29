@@ -118,6 +118,7 @@ shareFind.addEventListener("click",async()=>{
 });
 shareEmail.addEventListener("blur",()=>{const amount=Number(shareAmount.value),email=String(shareEmail.value||"").trim().toLowerCase();if(Number.isSafeInteger(amount)&&amount>0&&amount<=1000000&&/^[^\\s@]+@gmail\\.com$/i.test(email)&&!shareFind.disabled&&shareLookupKey!==amount+"|"+email){shareLookupKey=amount+"|"+email;shareFind.click();}});
 shareAmount.addEventListener("input",()=>{shareLookupKey="";});
+shareEmail.addEventListener("input",()=>{shareLookupKey="";});
 function shareCost(amount){const tax=amount>100?Math.ceil(amount*0.03):0;return{tax,total:amount+tax}}
 function updateShareEstimate(){
  const amount=Number(shareAmount.value),valid=Number.isSafeInteger(amount)&&amount>0&&amount<=1000000;
