@@ -83,7 +83,7 @@ body{min-height:100vh}
 <script src="./shared-by.js?v=20261228avatar1" defer></script>
 <script src="./post-analytics.js?v=20261225analytics2" defer></script>
 <script src="./shared-profile-cache.js?v=20261228profilelocal2" defer></script>
-<script src="./studio-page.js?v=20261228profilecache4" defer></script>
+<script src="./studio-page.js?v=20261230cloudinaryvideo1" defer></script>
 <link rel="stylesheet" href="./interactive-controls.css?v=20261226controlmono2">
 
 <style>
@@ -157,7 +157,8 @@ body.studio-form-open{overflow:hidden}
    <label class="field"><span class="field-label">Title <span class="field-help">Keep it clear and specific</span></span><input id="studio-title" type="text" maxlength="180" placeholder="Give your post a title" required></label>
    <label class="field"><span class="field-label">Topic <span class="field-help">Helps people discover it</span></span><input id="studio-topic" type="text" maxlength="100" placeholder="e.g. Food, Nature, Local updates" required></label>
    <label class="field" id="studio-hashtags-field" hidden><span class="field-label">Hashtags <span class="field-help">Up to 10 · separate with spaces or commas</span></span><input id="studio-hashtags" type="text" maxlength="400" placeholder="#Sawantwadi #Food #Nature" autocomplete="off" spellcheck="false"></label>
-   <label class="field"><span class="field-label" id="studio-link-label">Media link</span><input id="studio-link" type="url" inputmode="url" placeholder="Paste a YouTube or Basepic link" required></label>
+   <label class="field" id="studio-video-upload-field"><span class="field-label">Upload video <span class="field-help">Or paste a link below</span></span><input id="studio-video-file" type="file" accept="video/mp4,video/quicktime,video/webm,video/x-m4v"></label>
+   <label class="field"><span class="field-label" id="studio-link-label">Media link <span class="field-help">Optional when uploading a video</span></span><input id="studio-link" type="url" inputmode="url" placeholder="Paste a YouTube or BasePic link"></label>
    <div id="studio-place-fields" hidden>
     <label class="field"><span class="field-label">Place type</span><input id="studio-place-type" type="text" maxlength="80" placeholder="e.g. Landmark, Shop, Restaurant"></label>
     <label class="field"><span class="field-label">Place category</span><input id="studio-place-subtype" type="text" maxlength="120" placeholder="e.g. Lake, Clothing, Konkani food"></label>
