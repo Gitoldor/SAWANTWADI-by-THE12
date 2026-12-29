@@ -158,7 +158,7 @@ function fromBase64Url(value){
 }
 function toBase64Url(buffer){
  const bytes=new Uint8Array(buffer);let binary="";for(let i=0;i<bytes.length;i++)binary+=String.fromCharCode(bytes[i]);
- return btoa(binary).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"");
+ return btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 }
 function creationOptionsFromJSON(options){
  return {...options,challenge:fromBase64Url(options.challenge),user:{...options.user,id:fromBase64Url(options.user.id)},excludeCredentials:(options.excludeCredentials||[]).map(item=>({...item,id:fromBase64Url(item.id)}))};
@@ -207,7 +207,7 @@ async function registerSharePasskey(){
    const setup=await shareWebAuthnRequest("/api/dots/webauthn/register/options");
    const credential=await navigator.credentials.create({publicKey:creationOptionsFromJSON(setup.options)});
    if(!credential)throw new Error("Phone setup was cancelled. No Dots were sent.");
-   await shareWebAuthnRequest("/api/dots/webauthn/register/verify",{challengeId:setup.challengeId,credential:serializeWebAuthnCredential(credential,true)});
+   await shareWebAuthnRequest("/api/dots/webauthn/register/verify",{challengeId:setup.challengeId,webauthnRegistration:serializeWebAuthnCredential(credential,true)});
    shareBiometricReady=true;shareForceRegistration=false;
    shareBiometricNote.textContent="Phone verification is ready. Tap again to approve this transfer.";
    shareMessage.textContent="Phone verification set up. Tap again to send your Dots.";
