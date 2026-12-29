@@ -204,7 +204,8 @@
       profileUser.username || profileUser.user_name || profileUser.handle ||
       profileData.username || profileData.user_name || profileData.handle ||
       first.username || first.author_username || first.authorUsername ||
-      first.user_name || first.userName || first.creator_username || first.creatorUsername || ""
+      first.user_name || first.userName || first.creator_username || first.creatorUsername ||
+      first.author_name || first.authorName || first.creator_name || first.creatorName || ""
     ).trim();
     const postPicture = safeUrl(
       profileUser.pfp || profileUser.picture || profileUser.avatar ||
@@ -254,7 +255,7 @@
     }
   });
 
-  setName("Loading…");
+  setName("Profile");
   const initialPicture = params.get("picture") || "";
   if (initialPicture) setAvatar(initialPicture);
 
