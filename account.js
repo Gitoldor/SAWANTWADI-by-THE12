@@ -135,8 +135,7 @@
     const followList=root.querySelector("#accountFollowList");
     const closeFollow=root.querySelector("#accountFollowClose");
     async function ownFollowRequest(action,listType){
-      let token=auth.getSessionToken?auth.getSessionToken():"";
-      if(!token&&auth.ensureSessionToken)token=await auth.ensureSessionToken();
+      const token=auth.getSessionToken?auth.getSessionToken():"";
       const response=await fetch(PROFILE_API+"/follow",{method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",body:JSON.stringify({action,targetEmail:email,sessionToken:token||"",listType:listType||""})});
       const data=await response.json().catch(()=>({}));
       if(!response.ok||!data.success)throw new Error(data.error||"Follow data unavailable");
