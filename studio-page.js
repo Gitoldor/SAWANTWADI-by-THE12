@@ -525,20 +525,20 @@
       if(videoFile){
         if(videoFile.size<1||videoFile.size>100*1024*1024)throw new Error("Videos must be 100 MB or smaller.");
         publishStatus.textContent="Uploading video to FileDitch…";
-        const videoForm=new FormData();
-        videoForm.append("video",videoFile,videoFile.name||"studio-video");
-        videoForm.append("sessionToken",sessionToken);
+        const fileName=videoFile.name||"studio-video.mp4";
+        const uploadUrl="https://new.fileditch.com/upload.php?filename="+encodeURIComponent(fileName);
         const uploadedVideo=await new Promise(function(resolve,reject){
           const xhr=new XMLHttpRequest();
-          xhr.open("POST",API+"/video-upload");
+          xhr.open("PUT",uploadUrl);
+          xhr.setRequestHeader("Content-Type",videoFile.type||"application/octet-stream");
           xhr.upload.addEventListener("progress",function(event){if(event.lengthComputable){const percent=Math.round(event.loaded/event.total*100);publishStatus.textContent="Uploading video · "+percent+"%";}});
-          xhr.addEventListener("load",function(){let data={};try{data=JSON.parse(xhr.responseText||"{}");}catch(_){}if(xhr.status>=200&&xhr.status<300&&data.success&&data.video&&data.video.url)resolve(data.video);else reject(new Error(data.error||"FileDitch video upload failed."));});
+          xhr.addEventListener("load",function(){let data={};try{data=JSON.parse(xhr.responseText||"{}");}catch(_){}if(xhr.status>=200&&xhr.status<300&&data.success&&data.url)resolve(data);else reject(new Error(data.error||"FileDitch video upload failed."));});
           xhr.addEventListener("error",function(){reject(new Error("Video upload failed. Check your connection and try again."));});
           xhr.addEventListener("abort",function(){reject(new Error("Video upload was cancelled."));});
-          xhr.send(videoForm);
+          xhr.send(videoFile);
         });
         link=safeUrl(uploadedVideo.url);
-        videoThumbnail=safeUrl(uploadedVideo.thumbnail);
+        videoThumbnail="";
         if(!link)throw new Error("FileDitch returned an invalid video URL.");
       }
       for(let i=0;i<products.length;i++){
