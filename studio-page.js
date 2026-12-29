@@ -527,16 +527,18 @@
         publishStatus.textContent="Uploading video to FileDitch…";
         const fileName=videoFile.name||"studio-video.mp4";
         const uploadUrl="https://new.fileditch.com/upload.php?filename="+encodeURIComponent(fileName);
-        const uploadedVideo=await new Promise(function(resolve,reject){
-          const xhr=new XMLHttpRequest();
-          xhr.open("PUT",uploadUrl);
-          xhr.setRequestHeader("Content-Type",videoFile.type||"application/octet-stream");
-          xhr.upload.addEventListener("progress",function(event){if(event.lengthComputable){const percent=Math.round(event.loaded/event.total*100);publishStatus.textContent="Uploading video · "+percent+"%";}});
-          xhr.addEventListener("load",function(){let data={};try{data=JSON.parse(xhr.responseText||"{}");}catch(_){}if(xhr.status>=200&&xhr.status<300&&data.success&&data.url)resolve(data);else reject(new Error(data.error||"FileDitch video upload failed."));});
-          xhr.addEventListener("error",function(){reject(new Error("Video upload failed. Check your connection and try again."));});
-          xhr.addEventListener("abort",function(){reject(new Error("Video upload was cancelled."));});
-          xhr.send(videoFile);
-        });
+        let uploadResponse;
+        try {
+          // Match FileDitch's documented browser request: do not add a custom
+          // Content-Type header, which can cause an unnecessary CORS preflight.
+          uploadResponse=await fetch(uploadUrl,{method:"PUT",body:videoFile,cache:"no-store"});
+        } catch (_) {
+          throw new Error("FileDitch could not be reached. Check your connection and try again.");
+        }
+        const uploadedVideo=await uploadResponse.json().catch(()=>({}));
+        if(!uploadResponse.ok||uploadedVideo.success!==true||!uploadedVideo.url) {
+          throw new Error(uploadedVideo.error||"FileDitch rejected the video upload (HTTP "+uploadResponse.status+").");
+        }
         link=safeUrl(uploadedVideo.url);
         videoThumbnail="";
         if(!link)throw new Error("FileDitch returned an invalid video URL.");
