@@ -468,6 +468,94 @@ const server = http.createServer(async (req, res) => {
       console.log("New-follower push result",{email,subscriptions:subscriptions.length,delivered,failed});
       return send(res,failed?502:200,{success:failed===0,subscriptions:subscriptions.length,delivered,failed});
     }
+    if (req.method === "POST" && url.pathname === "/api/internal/followed-post") {
+      const supplied=String(req.headers["x-dots-cron-secret"]||"");
+      const expected=String(process.env.DOTS_CREDIT_CRON_SECRET||"");
+      if(!expected || supplied.length!==expected.length || !crypto.timingSafeEqual(Buffer.from(supplied),Buffer.from(expected))){
+        console.warn("Followed-post push rejected: shared secret mismatch or missing");
+        return send(res,401,{success:false,error:"Unauthorized"});
+      }
+      const body=await readBody(req);
+      const postId=String(body.postId||"").trim();
+      const creatorName=String(body.creatorName||"Creator").trim().slice(0,64)||"Creator";
+      const rawThumbnail=String(body.thumbnail||"").trim();
+      const emails=Array.from(new Set((Array.isArray(body.emails)?body.emails:[])
+        .map(value=>String(value||"").trim().toLowerCase())
+        .filter(email=>email.length<=320 && email.includes("@") && !/\\s/.test(email))))
+        .slice(0,100);
+      let thumbnail="";
+      if(rawThumbnail){
+        try{
+          const parsed=new URL(rawThumbnail);
+          if(parsed.protocol==="https:" && parsed.hostname && rawThumbnail.length<=2048)thumbnail=parsed.href;
+        }catch(_){}
+      }
+      if(!postId || postId.length>180 || !emails.length) return send(res,400,{success:false,error:"Invalid followed-post event"});
+      if(!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY){
+        console.error("Followed-post push unavailable: VAPID keys are not configured");
+        return send(res,503,{success:false,error:"Push service is not configured"});
+      }
+      const placeholders=emails.map(()=>"?").join(",");
+      const subscriptions=await queryD1(
+        "SELECT endpoint,email,p256dh,auth FROM dots_push_subscriptions WHERE email IN ("+placeholders+")",
+        emails
+      );
+      if(!subscriptions.length) return send(res,200,{success:true,delivered:0,reason:"no_registered_devices"});
+      const byEmail=new Map();
+      subscriptions.forEach(subscription=>{
+        const email=String(subscription.email||"").trim().toLowerCase();
+        if(!byEmail.has(email))byEmail.set(email,[]);
+        byEmail.get(email).push(subscription);
+      });
+      const subscribedEmails=emails.filter(email=>byEmail.has(email));
+      const eventIds=subscribedEmails.map(email=>"followed-post:"+postId+":"+crypto.createHash("sha256").update(email).digest("hex"));
+      const claims=await queryD1Batch(subscribedEmails.map((email,index)=>({
+        sql:"INSERT OR IGNORE INTO dots_push_events (event_id,email,created_at) VALUES (?,?,?) RETURNING event_id",
+        params:[eventIds[index],email,Math.floor(Date.now()/1000)]
+      })));
+      const claimedEmails=subscribedEmails.filter((email,index)=>Array.isArray(claims[index]?.results)&&claims[index].results.length>0);
+      if(!claimedEmails.length) return send(res,200,{success:true,delivered:0,reason:"duplicate_event"});
+      webpush.setVapidDetails(VAPID_SUBJECT,VAPID_PUBLIC_KEY,VAPID_PRIVATE_KEY);
+      let delivered=0,failed=0;
+      await Promise.all(claimedEmails.map(async email=>{
+        const emailIndex=subscribedEmails.indexOf(email);
+        const eventId=eventIds[emailIndex];
+        const devices=byEmail.get(email)||[];
+        let accountDelivered=0,accountFailed=0;
+        await Promise.all(devices.map(async subscription=>{
+          try{
+            await webpush.sendNotification(
+              {endpoint:subscription.endpoint,keys:{p256dh:subscription.p256dh,auth:subscription.auth}},
+              JSON.stringify({
+                title:creatorName,
+                body:"Uploaded a new post",
+                icon:thumbnail||undefined,
+                image:thumbnail||undefined,
+                data:{url:"/?post="+encodeURIComponent(postId),type:"followed-post",postId},
+                tag:"followed-post:"+postId
+              }),
+              {TTL:60,urgency:"high"}
+            );
+            delivered++;
+            accountDelivered++;
+          }catch(error){
+            failed++;
+            accountFailed++;
+            const status=Number(error.statusCode||error.status||0);
+            if(status===404||status===410){
+              await queryD1("DELETE FROM dots_push_subscriptions WHERE endpoint=?",[subscription.endpoint]).catch(()=>{});
+            }else{
+              console.warn("Followed-post push delivery failed:",status||error.message);
+            }
+          }
+        }));
+        if(accountFailed && !accountDelivered){
+          await queryD1("DELETE FROM dots_push_events WHERE event_id=? AND email=? COLLATE NOCASE",[eventId,email]).catch(()=>{});
+        }
+      }));
+      console.log("Followed-post push result",{postId,recipients:claimedEmails.length,delivered,failed});
+      return send(res,failed?502:200,{success:failed===0,recipients:claimedEmails.length,delivered,failed});
+    }
     if (req.method === "POST" && url.pathname === "/api/dots/push/status") {
       const body=await readBody(req),identity=await verifyGarageIdentity(body);
       const rows=await queryD1("SELECT COUNT(*) AS total FROM dots_push_subscriptions WHERE email=? COLLATE NOCASE",[identity.email]);
