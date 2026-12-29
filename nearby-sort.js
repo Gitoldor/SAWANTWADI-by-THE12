@@ -15,6 +15,54 @@
   var nearbyMotionTimer = null;
   var originalRender = window.renderMapAndCarousel;
   var recommendationInterests = [];
+  var followedEmails = new Set();
+  var followListLoaded = false;
+  var followListRequest = null;
+  var FOLLOW_API = 'https://sawantwadi-read-api.onrender.com/follow';
+
+  function postAuthorEmail(place) {
+    return String(place && (place.email || place.author_email || place.authorEmail ||
+      place.user_email || place.userEmail || place.creator_email || place.creatorEmail) || '')
+      .trim().toLocaleLowerCase();
+  }
+
+  function isFollowed(place) {
+    var email = postAuthorEmail(place);
+    return !!email && followedEmails.has(email);
+  }
+
+  function loadFollowing() {
+    if (followListRequest) return followListRequest;
+    var auth = window.Sho1re1Auth;
+    var token = '';
+    try { token = auth && auth.getSessionToken ? auth.getSessionToken() || '' : ''; } catch (_) {}
+    // Never create or refresh a login session just to personalize the feed.
+    if (!token) return Promise.resolve(false);
+    followListRequest = fetch(FOLLOW_API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({ action: 'list', listType: 'following', sessionToken: token }),
+      cache: 'no-store'
+    }).then(function (response) {
+      return response.json().then(function (data) {
+        if (!response.ok || !data || data.success === false) throw new Error('Following list unavailable');
+        var users = Array.isArray(data.users) ? data.users :
+          (Array.isArray(data.following) ? data.following :
+          (Array.isArray(data.results) ? data.results : []));
+        followedEmails = new Set(users.map(function (user) {
+          return String(user && (user.email || user.author_email || user.authorEmail) || '')
+            .trim().toLocaleLowerCase();
+        }).filter(Boolean));
+        followListLoaded = true;
+        return true;
+      });
+    }).catch(function (error) {
+      followListRequest = null;
+      console.info('[Sho1re1 Nearby] Following boost unavailable; keeping other ranking.', error);
+      return false;
+    });
+    return followListRequest;
+  }
 
   if (typeof originalRender !== 'function') {
     console.warn('[Sho1re1 Nearby] Map renderer was not found.');
@@ -70,8 +118,13 @@
     // subtracts 12 km-equivalent ranking points (maximum 36), so relevant
     // posts move substantially earlier without hiding unmatched nearby posts.
     var ranking = window.Sho1re1RecommendationRanking;
-    activePlaces = recommendationInterests.length && ranking
-      ? ranking.rank(distanceOrdered, recommendationInterests, distanceInKm)
+    // Followed creators receive a strong but non-exclusive boost. Hashtag
+    // relevance is still applied by the shared ranker and GPS/manual distance
+    // remains the baseline for every other post.
+    activePlaces = (recommendationInterests.length || followedEmails.size) && ranking
+      ? ranking.rank(distanceOrdered, recommendationInterests, function (place) {
+          return distanceInKm(place) - (isFollowed(place) ? 60 : 0);
+        })
       : distanceOrdered;
   }
 
@@ -243,11 +296,19 @@
     return true;
   }
 
+  if (!document.getElementById('sho1re1-followed-avatar-style')) {
+    var followedStyle = document.createElement('style');
+    followedStyle.id = 'sho1re1-followed-avatar-style';
+    followedStyle.textContent = "\n      .card-author-avatar.is-followed {\n        box-shadow: 0 0 0 2px rgba(54, 166, 103, .72), 0 0 0 4px rgba(54, 166, 103, .10) !important;\n      }\n";
+    document.head.appendChild(followedStyle);
+  }
+
   window.Sho1re1NearbySort = {
     updateGps: updateGps,
     setManualOrigin: setManualOrigin,
     resetToGps: resetToGps,
     getOriginMode: function () { return originMode; },
+    isFollowed: isFollowed,
     getOrigin: function () {
       return activeOrigin ? {
         latitude: activeOrigin.latitude,
@@ -255,6 +316,18 @@
       } : null;
     }
   };
+
+  // Load this user's followed creators without touching the login/session flow.
+  // Once loaded, rerender the same carousel data with the follow boost.
+  loadFollowing().then(function (loaded) {
+    if (loaded && activeOrigin) renderSorted();
+  });
+  window.addEventListener('sho1re1:authchange', function () {
+    if (followListLoaded || followListRequest) return;
+    loadFollowing().then(function (loaded) {
+      if (loaded && activeOrigin) renderSorted();
+    });
+  });
 
   // Load this user's real like-derived interests once. The first map render
   // stays immediate and GPS-only; a second render applies the boost if tags exist.
