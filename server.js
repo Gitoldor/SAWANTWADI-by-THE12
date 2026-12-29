@@ -591,7 +591,7 @@ const server = http.createServer(async (req, res) => {
       const fileName = String(new URL(req.url || "/", "http://localhost").searchParams.get("filename") || "studio-video.mp4")
         .replaceAll("/", "_").replaceAll("\\\\", "_").replaceAll("\\0", "").slice(0, 180) || "studio-video.mp4";
       const mimeType = String(req.headers["content-type"] || "application/octet-stream").toLowerCase().slice(0, 120);
-      if (!/^video\\/(mp4|webm|quicktime|x-matroska)|^application\\/octet-stream$/.test(mimeType)) {
+      if (!/^video\/(mp4|webm|quicktime|x-matroska)|^application\/octet-stream$/.test(mimeType)) {
         return send(res, 415, { success: false, error: "Choose an MP4, WebM or MOV video." });
       }
       const bytes = await readLimitedBody(req, 100 * 1024 * 1024);
