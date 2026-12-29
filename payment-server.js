@@ -451,7 +451,7 @@ const server = http.createServer(async (req, res) => {
               data:{url:"/user-profile.html?email="+encodeURIComponent(followerEmail || email),type:"new-follower",icon:followerPfp || ""},
               tag:"user-follow:"+eventId
             }),
-            {TTL:86400}
+            {TTL:60,urgency:"high"}
           );
           delivered++;
         }catch(error){
