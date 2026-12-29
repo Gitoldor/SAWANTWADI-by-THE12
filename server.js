@@ -583,45 +583,6 @@ const server = http.createServer(async (req, res) => {
     `);
   }
 
-  if (path === "/video-upload" && req.method === "POST") {
-    try {
-      const contentType = String(req.headers["content-type"] || "");
-      if (!contentType.toLowerCase().startsWith("multipart/form-data")) return send(res, 415, { success: false, error: "Send a video as multipart form data" });
-      const raw = await readLimitedBody(req, 100 * 1024 * 1024 + 256 * 1024);
-      const incoming = new Response(raw, { headers: { "Content-Type": contentType } });
-      const incomingForm = await incoming.formData();
-      const identity = await resolveIdentity({ sessionToken: String(incomingForm.get("sessionToken") || "") });
-      if (!identity || identity.identityType !== "google" || !identity.email) return send(res, 401, { success: false, error: "Sign in with Google to upload a video" });
-      const file = incomingForm.get("video");
-      if (!file || typeof file.arrayBuffer !== "function") return send(res, 400, { success: false, error: "Choose a video file first" });
-      if (file.size < 1 || file.size > 100 * 1024 * 1024) return send(res, 413, { success: false, error: "Videos must be 100 MB or smaller" });
-      const fileName = String(file.name || "studio-video").replaceAll("/", "_").slice(0, 180) || "studio-video";
-      const mimeType = String(file.type || "").toLowerCase();
-      if (!/\.(mp4|webm)$/i.test(fileName) || !["video/mp4", "video/webm", "application/octet-stream"].includes(mimeType)) {
-        return send(res, 415, { success: false, error: "Use an MP4 or WebM video" });
-      }
-      const bytes = Buffer.from(await file.arrayBuffer());
-      const upstream = await fetch("https://new.fileditch.com/upload.php?filename=" + encodeURIComponent(fileName), {
-        method: "PUT",
-        headers: { "Content-Type": mimeType || "application/octet-stream" },
-        body: bytes,
-        signal: AbortSignal.timeout(120000)
-      });
-      const data = await upstream.json().catch(() => ({}));
-      let parsedVideo;
-      try { parsedVideo = new URL(String(data.url || "")); } catch (_) { parsedVideo = null; }
-      const videoHost = parsedVideo && parsedVideo.hostname.toLowerCase();
-      if (!upstream.ok || data.success !== true || !parsedVideo || parsedVideo.protocol !== "https:" || !["fileditchvids.st", "itsfileditchfiles.st"].includes(videoHost) || !/\.(mp4|webm)$/i.test(parsedVideo.pathname)) {
-        console.warn("FileDitch video upload failed", { status: upstream.status, error: data.error || "Invalid upload response" });
-        return send(res, upstream.status === 429 ? 429 : 502, { success: false, error: data.error || "FileDitch could not complete the video upload" });
-      }
-      return send(res, 201, { success: true, video: { id: parsedVideo.pathname, url: parsedVideo.href, thumbnail: "", fileName, sizeBytes: file.size } });
-    } catch (error) {
-      console.error("FileDitch video upload failed", error?.message || "Unknown error");
-      return send(res, error.statusCode || 500, { success: false, error: error.statusCode === 413 ? "Videos must be 100 MB or smaller" : "Unable to upload this video" });
-    }
-  }
-
   if (path === "/image-upload" && req.method === "POST") {
     if (!CF_ACCOUNT_ID || !CF_DATABASE_ID || !CF_API_TOKEN) {
       return send(res, 503, { success: false, error: "D1 connection is not configured" });
