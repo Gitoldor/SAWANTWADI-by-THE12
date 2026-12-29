@@ -610,11 +610,11 @@ const server = http.createServer(async (req, res) => {
       });
       const data = await upstream.json().catch(() => ({}));
       const uploaded = data.data || {};
-      const videoUrl = String(uploaded.path || uploaded.direct || uploaded.src || "");
+      const videoUrl = String(uploaded.src || uploaded.path || "");
       let parsedVideo;
       try { parsedVideo = new URL(videoUrl); } catch (_) { parsedVideo = null; }
       const videoHost = parsedVideo && parsedVideo.hostname.toLowerCase();
-      if (!upstream.ok || data.type !== "success" || !parsedVideo || parsedVideo.protocol !== "https:" || !(videoHost === "yourimageshare.com" || videoHost.endsWith(".yourimageshare.com"))) {
+      if (!upstream.ok || data.type !== "success" || uploaded.type !== "video" || !parsedVideo || parsedVideo.protocol !== "https:" || !(videoHost === "yourimageshare.com" || videoHost.endsWith(".yourimageshare.com"))) {
         console.warn("YourImageShare video upload failed", { status: upstream.status, error: data.errors || data.msg || "Invalid upload response" });
         return send(res, upstream.status === 429 ? 429 : 502, { success: false, error: data.errors || data.msg || "YourImageShare could not complete the video upload" });
       }
