@@ -609,10 +609,13 @@ html, body { background: #fff !important; }
 <!-- =======================================================
      SAWANTWADI ADS — reserved menu placement
 ======================================================= -->
-<section id="sawantwadiAdSlot" class="sawantwadi-ad-slot" aria-label="Sponsored" hidden>
+<section id="sawantwadiAdSlot" class="sawantwadi-ad-slot" aria-label="Sponsored">
   <div class="sawantwadi-ad-label">Sponsored</div>
-  <a id="sawantwadiAdLink" class="sawantwadi-ad-card" href="#" target="_blank" rel="noopener noreferrer">
-    <img id="sawantwadiAdImage" alt="" loading="lazy">
+  <div id="sawantwadiAdSkeleton" class="sawantwadi-ad-skeleton" aria-hidden="true">
+    <div class="sawantwadi-ad-skeleton-shimmer"></div>
+  </div>
+  <a id="sawantwadiAdLink" class="sawantwadi-ad-card" href="#" target="_blank" rel="noopener noreferrer" hidden>
+    <img id="sawantwadiAdImage" alt="" decoding="async">
     <div class="sawantwadi-ad-copy">
       <strong id="sawantwadiAdTitle"></strong>
       <span id="sawantwadiAdDescription"></span>
@@ -622,14 +625,20 @@ html, body { background: #fff !important; }
 </section>
 <style>
 .sawantwadi-ad-slot{margin:12px 0 22px;}
-.sawantwadi-ad-slot[hidden]{display:none!important}
+.sawantwadi-ad-slot[hidden],.sawantwadi-ad-card[hidden]{display:none!important}
 .sawantwadi-ad-label{font-size:11px;font-weight:700;letter-spacing:.04em;color:#888;margin:0 0 7px 2px;text-transform:uppercase}
-.sawantwadi-ad-card{display:flex;align-items:center;gap:12px;padding:10px;border:1px solid #ededed;border-radius:18px;background:#fff;color:#111;text-decoration:none;min-height:92px;overflow:hidden}
-.sawantwadi-ad-card img{width:76px;height:76px;object-fit:cover;border-radius:13px;background:#f4f4f4;flex-shrink:0}
-.sawantwadi-ad-copy{display:flex;flex-direction:column;gap:4px;min-width:0}
-.sawantwadi-ad-copy strong{font-size:14px;line-height:1.2;font-weight:800}
-.sawantwadi-ad-copy span{font-size:12px;line-height:1.35;color:#666}
-.sawantwadi-ad-copy .sawantwadi-ad-cta{color:#111;font-weight:800;margin-top:2px}
+.sawantwadi-ad-skeleton,.sawantwadi-ad-card{position:relative;width:100%;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:#ededed}
+.sawantwadi-ad-skeleton{display:block}
+.sawantwadi-ad-skeleton-shimmer{position:absolute;inset:0;background:linear-gradient(105deg,#ededed 20%,#f8f8f8 38%,#ededed 56%);background-size:220% 100%;animation:adShimmer 1.25s linear infinite}
+@keyframes adShimmer{to{background-position-x:-220%}}
+.sawantwadi-ad-card{display:block;color:#fff;text-decoration:none}
+.sawantwadi-ad-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#eee}
+.sawantwadi-ad-card::after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(transparent,rgba(0,0,0,.78))}
+.sawantwadi-ad-copy{position:absolute;z-index:1;left:15px;right:15px;bottom:13px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.sawantwadi-ad-copy strong{font-size:15px;line-height:1.2;font-weight:800;text-shadow:0 1px 5px #0008}
+.sawantwadi-ad-copy span{font-size:11px;line-height:1.3;color:#fff;text-shadow:0 1px 5px #0008;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sawantwadi-ad-copy .sawantwadi-ad-cta{font-weight:800;margin-top:3px}
+@media(prefers-reduced-motion:reduce){.sawantwadi-ad-skeleton-shimmer{animation:none}}
 </style>
 <script src="./ads-slot.js?v=20261229a1" defer></script>
 
