@@ -8,7 +8,7 @@
 *{box-sizing:border-box}body{margin:0;background:#fff;color:#111;font-family:Inter, sans-serif}.shell{max-width:560px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 18px 40px}.top{display:flex;align-items:center;gap:12px;margin-bottom:24px}.back{width:38px;height:38px;border:0;border-radius:13px;background:#f4f4f4;color:#111;font-size:22px}.top strong{font-size:17px}.intro{margin:0 0 20px}.intro h1{font-size:27px;letter-spacing:-1px;margin:0 0 7px}.intro p{font-size:13px;color:#777;line-height:1.5;margin:0}.account{padding:13px 14px;border:1px solid #eee;border-radius:16px;margin-bottom:16px;font-size:12px;color:#777}.account strong{display:block;color:#111;font-size:13px;margin-bottom:4px}.form{display:grid;gap:13px}.field{display:grid;gap:7px}.field label{font-size:12px;font-weight:700}.field input,.field textarea,.field select{width:100%;border:1px solid #e7e7e7;border-radius:13px;padding:13px;background:#fff;color:#111;font:500 14px Inter;outline:none}.field textarea{min-height:76px;resize:vertical}.field input:focus,.field textarea:focus{border-color:#999}.upload{border:1px dashed #ccc;border-radius:14px;padding:14px;font-size:12px;color:#666}.preview{display:flex;align-items:center;gap:10px}.preview img{width:64px;height:64px;object-fit:cover;border-radius:11px;background:#f5f5f5}.price{display:flex;justify-content:space-between;align-items:center;border-radius:15px;background:#f6f6f6;padding:15px}.price span{font-size:12px;color:#666}.price strong{font-size:20px}.submit{height:50px;border:0;border-radius:15px;background:#111;color:#fff;font:700 14px Inter}.submit:disabled{opacity:.45}.note{font-size:11px;line-height:1.5;color:#888;margin:0}.status{font-size:12px;line-height:1.5;color:#555;min-height:18px}.signin{padding:14px;border:1px solid #eee;border-radius:16px}.signin p{font-size:12px;color:#777}
 </style></head><body><main class="shell">
 <header class="top"><button class="back" onclick="history.length>1?history.back():location.href='menu.html'" aria-label="Back">‹</button><strong>Advertise on Sawantwadi</strong></header>
-<section class="intro"><h1>Reach local people.</h1><p>Create a sponsored card in the Sawantwadi menu. Your campaign is reviewed before it goes live.</p></section>
+<section class="intro"><h1>Reach local people.</h1><p>Create a sponsored card in the Sawantwadi menu. Your ad appears in the Suggested feed as soon as payment succeeds.</p></section>
 <div class="account" id="account"><strong>Checking account…</strong>Your Google account will be used for payment.</div>
 <div class="signin" id="signin" hidden><p>Sign in with Google to create and pay for a campaign.</p><div data-sho-google-button></div></div>
 <form class="form" id="campaign" hidden>
@@ -18,7 +18,7 @@
 <div class="field"><label for="destination">Website or WhatsApp link</label><input id="destination" type="url" required placeholder="https://…"></div>
 <div class="field"><label for="duration">Campaign duration</label><select id="duration"><option value="1">1 day</option><option value="3">3 days</option><option value="7" selected>7 days</option><option value="14">14 days</option><option value="30">30 days</option></select></div>
 <div class="price"><span>Menu placement · 5 Dots per day</span><strong id="price">35 Dots</strong></div>
-<p class="note">Dots are deducted from your existing Sawantwadi wallet when you confirm. Campaigns stay pending until approved.</p>
+<p class="note">Dots are deducted from your existing Sawantwadi wallet when you confirm. Your ad goes live immediately after successful payment.</p>
 <button class="submit" id="submit" type="submit">Pay and submit campaign</button><div class="status" id="status" aria-live="polite"></div>
 </form></main>
 <script src="./google-login.js?v=20261227sessioncookie1" defer></script>
@@ -46,7 +46,7 @@ localStorage.setItem(PENDING_KEY,JSON.stringify(details));
 setStatus("Confirming payment…");
 const r=await fetch(API+"/api/ads/purchase",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({...authBody,...details}),cache:"no-store"});
 const d=await r.json().catch(()=>({}));if(!r.ok||!d.success)throw new Error(d.error||"Campaign payment failed.");
-localStorage.removeItem(PENDING_KEY);setStatus("Payment complete. "+d.paidDots+" Dots paid. Your campaign is pending review.");button.textContent="Campaign submitted";$("campaign").reset();uploadedImage="";$("preview").hidden=true;price();
+localStorage.removeItem(PENDING_KEY);setStatus("Payment complete. "+d.paidDots+" Dots paid. Your ad is now live.");button.textContent="Campaign submitted";$("campaign").reset();uploadedImage="";$("preview").hidden=true;price();
 }catch(error){setStatus(error.message||"Could not submit campaign. Try again.");}finally{button.disabled=false;}
 });
 let attempts=0;const timer=setInterval(()=>{render();if(user()&&user().email||++attempts>40)clearInterval(timer)},250);render();
