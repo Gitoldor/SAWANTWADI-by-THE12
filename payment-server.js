@@ -415,6 +415,8 @@ const server = http.createServer(async (req, res) => {
       const body=await readBody(req);
       const email=String(body.email||"").trim().toLowerCase();
       const followerName=String(body.followerName||"Someone").trim().slice(0,32)||"Someone";
+      const followerEmail=String(body.followerEmail||"").trim().toLowerCase();
+      const followerPfp=String(body.followerPfp||"").trim();
       const eventId=String(body.eventId||"").trim();
       if(!email || email.length>320 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
          !/^[a-f0-9-]{36}$/i.test(eventId)) return send(res,400,{success:false,error:"Invalid new-follower event"});
@@ -442,9 +444,11 @@ const server = http.createServer(async (req, res) => {
           await webpush.sendNotification(
             {endpoint:subscription.endpoint,keys:{p256dh:subscription.p256dh,auth:subscription.auth}},
             JSON.stringify({
-              title:"You have a new follower",
+              title:"New follower",
               body:followerName+" started following you.",
-              data:{url:"/user-profile.html?email="+encodeURIComponent(email)},
+              icon:followerPfp || undefined,
+              image:followerPfp || undefined,
+              data:{url:"/user-profile.html?email="+encodeURIComponent(followerEmail || email),type:"new-follower",icon:followerPfp || ""},
               tag:"user-follow:"+eventId
             }),
             {TTL:86400}
