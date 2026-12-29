@@ -134,7 +134,10 @@
     // remains the baseline for every other post.
     activePlaces = (recommendationInterests.length || followedEmails.size) && ranking
       ? ranking.rank(distanceOrdered, recommendationInterests, function (place) {
-          return distanceInKm(place) - (isFollowed(place) ? 60 : 0);
+          var distance = distanceInKm(place);
+          // Followed creators lead the mixed feed even when their post has no
+          // coordinates; nearby and liked-tag relevance still rank everyone else.
+          return isFollowed(place) ? -1000 + Math.min(Number.isFinite(distance) ? distance : 100, 100) : distance;
         })
       : distanceOrdered;
   }
@@ -331,7 +334,7 @@
   // Load this user's followed creators without touching the login/session flow.
   // Once loaded, rerender the same carousel data with the follow boost.
   loadFollowing().then(function (loaded) {
-    if (loaded && activeOrigin) renderSorted();
+    if (loaded) renderSorted();
   });
   window.addEventListener('sho1re1:authchange', function () {
     if (followListLoaded || followListRequest) return;
