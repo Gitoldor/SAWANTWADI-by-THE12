@@ -97,6 +97,16 @@
             <span class="account-email">${esc(email)}</span>
           </div>
         </div>
+        <div class="account-follow-stats" aria-label="Followers and following">
+          <button type="button" id="accountFollowers"><strong>0</strong><span>Followers</span></button>
+          <button type="button" id="accountFollowing"><strong>0</strong><span>Following</span></button>
+        </div>
+        <div class="account-follow-modal" id="accountFollowModal" hidden>
+          <section class="account-follow-sheet" role="dialog" aria-modal="true" aria-labelledby="accountFollowTitle">
+            <header><strong id="accountFollowTitle">Followers</strong><button type="button" id="accountFollowClose" aria-label="Close">×</button></header>
+            <div id="accountFollowList"><p>Loading…</p></div>
+          </section>
+        </div>
         <button type="button" class="account-profile-edit-toggle" id="sho-profile-edit-toggle">Edit profile</button>
         <section class="account-profile-editor" id="sho-profile-editor" hidden>
           <div class="account-editor-heading"><span class="account-editor-title">Edit your profile</span><span class="account-editor-subtitle">Make it yours</span></div>
@@ -118,6 +128,46 @@
       <button type="button" id="sho-account-signout" class="account-signout-button">${icon("logout")}<span>Log out</span></button>`;
     busy(false);
     root.querySelector("#sho-account-exit").addEventListener("click",goBack);
+    const ownFollowers=root.querySelector("#accountFollowers");
+    const ownFollowing=root.querySelector("#accountFollowing");
+    const followModal=root.querySelector("#accountFollowModal");
+    const followTitle=root.querySelector("#accountFollowTitle");
+    const followList=root.querySelector("#accountFollowList");
+    const closeFollow=root.querySelector("#accountFollowClose");
+    async function ownFollowRequest(action,listType){
+      let token=auth.getSessionToken?auth.getSessionToken():"";
+      if(!token&&auth.ensureSessionToken)token=await auth.ensureSessionToken();
+      const response=await fetch(PROFILE_API+"/follow",{method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",body:JSON.stringify({action,targetEmail:email,sessionToken:token||"",listType:listType||""})});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok||!data.success)throw new Error(data.error||"Follow data unavailable");
+      return data;
+    }
+    ownFollowRequest("status").then(data=>{
+      ownFollowers.querySelector("strong").textContent=Number(data.stats.followers||0).toLocaleString();
+      ownFollowing.querySelector("strong").textContent=Number(data.stats.following||0).toLocaleString();
+    }).catch(()=>{});
+    async function showOwnFollowList(type){
+      followModal.hidden=false;
+      followTitle.textContent=type==="following"?"Following":"Followers";
+      followList.textContent="Loading…";
+      try{
+        const data=await ownFollowRequest("list",type);
+        followList.replaceChildren();
+        if(!data.users.length){const empty=document.createElement("p");empty.className="account-follow-empty";empty.textContent=type==="following"?"Not following anyone yet.":"No followers yet.";followList.appendChild(empty);return}
+        for(const person of data.users){
+          const row=document.createElement("div");row.className="account-follow-person";
+          const photo=String(person.pfp||"");
+          if(photo&&/^https:\/\//i.test(photo)){const img=document.createElement("img");img.src=photo;img.alt="";img.loading="lazy";row.appendChild(img)}
+          else{const initials=document.createElement("span");initials.className="account-follow-fallback";initials.textContent=String(person.name||"S").charAt(0).toUpperCase();row.appendChild(initials)}
+          const name=document.createElement("span");name.textContent=String(person.name||"Sawantwadi user");row.appendChild(name);followList.appendChild(row);
+        }
+      }catch(_){followList.textContent="Couldn't load this list. Try again."}
+    }
+    ownFollowers.addEventListener("click",()=>showOwnFollowList("followers"));
+    ownFollowing.addEventListener("click",()=>showOwnFollowList("following"));
+    closeFollow.addEventListener("click",()=>{followModal.hidden=true});
+    followModal.addEventListener("click",event=>{if(event.target===followModal)followModal.hidden=true});
+
     const editToggle=root.querySelector("#sho-profile-edit-toggle");
     const editor=root.querySelector("#sho-profile-editor");
     const profileName=root.querySelector("#sho-profile-name");
