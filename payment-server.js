@@ -453,7 +453,7 @@ const server = http.createServer(async (req, res) => {
       if (existing && String(existing.email).toLowerCase() !== identity.email) return send(res,409,{success:false,error:"This purchase reference is already used."});
       if (!existing) {
         const now = Math.floor(Date.now()/1000), price = durationDays * 5;
-        const startsAt = new Date(now*1000).toISOString(), endsAt = new Date((now+durationDays*86400)*1000).toISOString();
+        const startsAt = new Date(now*1000).toISOString().slice(0,19).replace("T"," "), endsAt = new Date((now+durationDays*86400)*1000).toISOString().slice(0,19).replace("T"," ");
         await queryD1Batch([
           {sql:"INSERT OR IGNORE INTO wallet_transactions (transaction_id,email,kind,delta,note,created_at,applied) SELECT ?,?,'ad_campaign',?,?,?,0 FROM balance WHERE email=? COLLATE NOCASE AND amount>=?",params:["ad:"+purchaseId,identity.email,-price,"Sawantwadi ad campaign · "+title,now,identity.email,price]},
           {sql:"UPDATE balance SET amount=amount+(SELECT delta FROM wallet_transactions WHERE transaction_id=? AND applied=0) WHERE email=? COLLATE NOCASE AND EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND applied=0)",params:["ad:"+purchaseId,identity.email,"ad:"+purchaseId]},
