@@ -59,8 +59,8 @@ finally{verifyingWeekly=false;}
 
 const shareModal=$("coin-share-modal"),shareAmount=$("coin-share-amount"),shareEmail=$("coin-share-email"),shareFind=$("coin-share-find"),shareMatch=$("coin-share-match"),shareSelect=$("coin-share-select"),shareConfirm=$("coin-share-confirm"),sharePay=$("coin-share-pay"),shareMessage=$("coin-share-message"),shareBiometricNote=$("coin-share-biometric-note");
 const requestModal=$("coin-request-modal"),requestAmount=$("coin-request-amount"),requestResult=$("coin-request-result"),requestMessage=$("coin-request-message");let requestAutoConfirm=false,requestLinkHandled=false;
-let shareRecipient="",shareTransferId="",shareBiometricSupported=false,shareBiometricReady=false,shareBiometricChecking=false,shareForceRegistration=false;
-function resetShare(){shareAmount.value="";shareEmail.value="";updateShareEstimate();shareRecipient="";shareTransferId="";shareMatch.hidden=true;shareConfirm.hidden=true;shareMessage.textContent="";shareBiometricSupported=false;shareBiometricReady=false;shareBiometricChecking=false;shareForceRegistration=false;shareBiometricNote.textContent="Use your phone\'s fingerprint or screen lock to approve this transfer.";sharePay.disabled=true;sharePay.textContent="Check phone security";shareFind.disabled=false;$("coin-share-step-find").hidden=false}
+let shareRecipient="",shareTransferId="",shareBiometricSupported=false,shareBiometricReady=false,shareBiometricChecking=false,shareForceRegistration=false,shareLookupKey="";
+function resetShare(){shareAmount.value="";shareEmail.value="";updateShareEstimate();shareRecipient="";shareTransferId="";shareLookupKey="";shareMatch.hidden=true;shareConfirm.hidden=true;shareMessage.textContent="";shareBiometricSupported=false;shareBiometricReady=false;shareBiometricChecking=false;shareForceRegistration=false;shareBiometricNote.textContent="Use your phone\'s fingerprint or screen lock to approve this transfer.";sharePay.disabled=true;sharePay.textContent="Check phone security";shareFind.disabled=false;$("coin-share-step-find").hidden=false}
 function openShare(){resetShare();shareModal.hidden=false;setTimeout(()=>shareAmount.focus(),30)}
 function openRequest(){requestAmount.value="";requestResult.hidden=true;$("coin-request-form").hidden=false;requestMessage.textContent="";requestModal.hidden=false;setTimeout(()=>requestAmount.focus(),30)}
 function closeRequest(){requestModal.hidden=true}
@@ -114,8 +114,10 @@ shareFind.addEventListener("click",async()=>{
  if(!d.found)throw new Error("This Gmail is not registered in Sawantwadi.");
  if(String(d.email).toLowerCase()===String(u.email).toLowerCase())throw new Error("You can't send Dots to your own account.");
  shareRecipient=d.email;shareSelect.textContent=d.email;shareMatch.hidden=false;shareMessage.textContent="Account found. Review the transfer details.";requestAutoConfirm=false;shareSelect.click();
- }catch(e){shareMessage.textContent=e.message||"Account lookup failed."}finally{shareFind.disabled=false}
+ }catch(e){shareLookupKey="";shareMessage.textContent=e.message||"Account lookup failed."}finally{shareFind.disabled=false}
 });
+shareEmail.addEventListener("blur",()=>{const amount=Number(shareAmount.value),email=String(shareEmail.value||"").trim().toLowerCase();if(Number.isSafeInteger(amount)&&amount>0&&amount<=1000000&&/^[^\\s@]+@gmail\\.com$/i.test(email)&&!shareFind.disabled&&shareLookupKey!==amount+"|"+email){shareLookupKey=amount+"|"+email;shareFind.click();}});
+shareAmount.addEventListener("input",()=>{shareLookupKey="";});
 function shareCost(amount){const tax=amount>100?Math.ceil(amount*0.03):0;return{tax,total:amount+tax}}
 function updateShareEstimate(){
  const amount=Number(shareAmount.value),valid=Number.isSafeInteger(amount)&&amount>0&&amount<=1000000;
@@ -224,8 +226,10 @@ async function sendDotsWithPhoneApproval(){
    if(!assertion)throw new Error("Phone verification was cancelled. No Dots were sent.");
    shareMessage.textContent="Verifying approval and sending Dots…";
    const result=await shareWebAuthnRequest("/api/dots/transfer",{recipientEmail:shareRecipient,amount,transferId:shareTransferId,webauthnChallengeId:authOptions.challengeId,webauthnResponse:serializeWebAuthnCredential(assertion,false)});
-   shareMessage.textContent="Transfer complete. "+amount.toLocaleString()+" Dots sent; "+Number(result.tax||0).toLocaleString()+" tax; "+Number(result.totalDeducted||amount).toLocaleString()+" Dots deducted.";
-   shareTransferId="";$("coin-balance").textContent=Number(result.senderBalance).toLocaleString();await load();setTimeout(closeShare,900);
+   shareMessage.textContent="";
+   const successOverlay=$("coin-transfer-success");if(successOverlay){successOverlay.hidden=false;successOverlay.setAttribute("aria-hidden","false");}
+   shareTransferId="";$("coin-balance").textContent=Number(result.senderBalance).toLocaleString();await load();
+   setTimeout(()=>{if(successOverlay){successOverlay.hidden=true;successOverlay.setAttribute("aria-hidden","true");}closeShare();},1600);
  }catch(error){
    if(error&&error.name==="NotAllowedError"){
      shareForceRegistration=true;shareBiometricReady=false;
