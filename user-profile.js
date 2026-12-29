@@ -1,0 +1,239 @@
+(function () {
+  "use strict";
+
+  const API = "https://sawantwadi-read-api.onrender.com";
+  const params = new URLSearchParams(location.search);
+  const email = String(params.get("email") || "").trim().toLowerCase();
+  const root = document.getElementById("profilePosts");
+  const count = document.getElementById("profileCount");
+  const nameNode = document.getElementById("profileName");
+  const avatar = document.getElementById("profileAvatar");
+  const fallback = document.getElementById("profileAvatarFallback");
+  const BATCH_SIZE = 12;
+  let posts = [];
+  let nextIndex = 0;
+  let batchObserver = null;
+  let requestId = 0;
+
+  function safeUrl(value) {
+    const raw = String(value || "").trim();
+    if (!raw) return "";
+    try {
+      const url = new URL(raw, location.href);
+      return url.protocol === "https:" || url.protocol === "http:" ? url.href : "";
+    } catch (_) { return ""; }
+  }
+
+  function showState(message) {
+    root.replaceChildren();
+    const state = document.createElement("div");
+    state.className = "profile-state";
+    state.textContent = message;
+    root.appendChild(state);
+  }
+
+  function showSkeletons() {
+    root.replaceChildren();
+    for (let i = 0; i < 9; i++) {
+      const skeleton = document.createElement("div");
+      skeleton.className = "profile-skeleton";
+      root.appendChild(skeleton);
+    }
+  }
+
+  function kindOf(post) {
+    const value = String(post.content_kind || post.contentKind || post.kind || post.type || "").toLowerCase();
+    if (value.includes("reel") || value.includes("short")) return "Reel";
+    if (value.includes("long")) return "Long form";
+    if (value.includes("place")) return "Place";
+    return "Post";
+  }
+
+  function ratioClass(post) {
+    const value = String(post.content_kind || post.contentKind || post.kind || post.type || "").toLowerCase();
+    if (value.includes("reel") || value.includes("short")) return "post-card--reel";
+    if (value.includes("long")) return "post-card--long-form";
+    if (value.includes("place")) return "post-card--place";
+    return "post-card--post";
+  }
+
+  function createCard(post) {
+    const card = document.createElement("a");
+    card.className = "post-card " + ratioClass(post);
+    const target = safeUrl(post.link);
+    card.href = target || "#";
+    if (target) {
+      card.target = "_blank";
+      card.rel = "noopener noreferrer";
+    } else {
+      card.setAttribute("aria-disabled", "true");
+      card.addEventListener("click", event => event.preventDefault());
+    }
+
+    const wrap = document.createElement("div");
+    wrap.className = "post-image-wrap";
+    const imageUrl = safeUrl(post.image);
+    if (imageUrl) {
+      wrap.classList.add("is-loading");
+      const image = document.createElement("img");
+      image.className = "post-image";
+      image.loading = "lazy";
+      image.decoding = "async";
+      image.alt = String(post.title || "Post");
+      image.onload = function () {
+        image.classList.add("is-ready");
+        wrap.classList.remove("is-loading");
+      };
+      image.onerror = function () {
+        image.remove();
+        wrap.classList.remove("is-loading");
+      };
+      image.src = imageUrl;
+      if (image.complete && image.naturalWidth) {
+        image.classList.add("is-ready");
+        wrap.classList.remove("is-loading");
+      }
+      wrap.appendChild(image);
+    }
+
+    const kind = document.createElement("span");
+    kind.className = "post-kind";
+    kind.textContent = kindOf(post);
+    wrap.appendChild(kind);
+
+    const title = document.createElement("span");
+    title.className = "post-title";
+    title.textContent = String(post.title || "Untitled");
+    const analytics = document.createElement("span");
+    analytics.className = "post-analytics-summary";
+    analytics.textContent = Number(post.views || 0).toLocaleString() + " views · " +
+      Number(post.likes || 0).toLocaleString() + " likes · " +
+      Number(post.shares || 0).toLocaleString() + " shares";
+    card.append(wrap, title, analytics);
+    return card;
+  }
+
+  function appendBatch() {
+    if (nextIndex >= posts.length) return;
+    if (batchObserver) batchObserver.disconnect();
+    const sentinel = root.querySelector(".profile-batch-sentinel");
+    if (sentinel) sentinel.remove();
+
+    const end = Math.min(nextIndex + BATCH_SIZE, posts.length);
+    const fragment = document.createDocumentFragment();
+    for (; nextIndex < end; nextIndex++) fragment.appendChild(createCard(posts[nextIndex]));
+    root.appendChild(fragment);
+
+    if (nextIndex < posts.length) {
+      const next = document.createElement("div");
+      next.className = "profile-batch-sentinel";
+      next.style.gridColumn = "1 / -1";
+      next.style.height = "1px";
+      root.appendChild(next);
+      if ("IntersectionObserver" in window) {
+        batchObserver = new IntersectionObserver(entries => {
+          if (entries.some(entry => entry.isIntersecting)) appendBatch();
+        }, { root: null, rootMargin: "500px 0px", threshold: 0 });
+        batchObserver.observe(next);
+      } else {
+        const onScroll = () => {
+          if (next.isConnected && next.getBoundingClientRect().top < window.innerHeight + 500) {
+            window.removeEventListener("scroll", onScroll);
+            appendBatch();
+          }
+        };
+        window.addEventListener("scroll", onScroll, { passive: true });
+        onScroll();
+      }
+    }
+  }
+
+  function setAvatar(value) {
+    const picture = safeUrl(value);
+    if (!picture || !/^https:\/\//i.test(picture)) {
+      avatar.hidden = true;
+      fallback.hidden = false;
+      return;
+    }
+    avatar.onload = function () {
+      avatar.hidden = false;
+      fallback.hidden = true;
+    };
+    avatar.onerror = function () {
+      avatar.hidden = true;
+      fallback.hidden = false;
+    };
+    avatar.src = picture;
+    if (avatar.complete && avatar.naturalWidth) {
+      avatar.hidden = false;
+      fallback.hidden = true;
+    }
+  }
+
+  function render(rows) {
+    posts = rows.filter(post =>
+      String(post.email || post.author_email || post.user_email || "").trim().toLowerCase() === email
+    );
+    posts.sort((a, b) => {
+      const da = Date.parse(a.createdOn || a.created_at || a.createdAt || 0) || 0;
+      const db = Date.parse(b.createdOn || b.created_at || b.createdAt || 0) || 0;
+      return db - da;
+    });
+    const first = posts[0] || {};
+    const postName = String(first.author_name || first.authorName || first.creator_name || "").trim();
+    const postPicture = safeUrl(first.author_picture || first.authorPicture || first.creator_avatar || "");
+    if (!params.get("name") && postName) nameNode.textContent = postName;
+    if (!params.get("picture") && postPicture) setAvatar(postPicture);
+    count.textContent = posts.length.toLocaleString();
+    root.replaceChildren();
+    nextIndex = 0;
+    if (batchObserver) batchObserver.disconnect();
+    if (!posts.length) {
+      showState("No posts yet.");
+      return;
+    }
+    appendBatch();
+  }
+
+  async function load() {
+    const thisRequest = ++requestId;
+    showSkeletons();
+    count.textContent = "";
+    try {
+      const response = await fetch(API + "/posts-by-email?email=" + encodeURIComponent(email), {
+        method: "GET",
+        headers: { "Accept": "application/json" },
+        cache: "no-store"
+      });
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      const data = await response.json();
+      if (thisRequest !== requestId) return;
+      const rows = Array.isArray(data.posts) ? data.posts : Array.isArray(data.places) ? data.places : [];
+      render(rows);
+    } catch (_) {
+      if (thisRequest !== requestId) return;
+      count.textContent = "";
+      showState("Couldn't load posts. Check your connection and try again.");
+    }
+  }
+
+  document.getElementById("profileClose").addEventListener("click", function () {
+    if (history.length > 1 && document.referrer && new URL(document.referrer).origin === location.origin) {
+      history.back();
+    } else {
+      location.href = "./index.html";
+    }
+  });
+
+  const initialName = String(params.get("name") || "").trim().slice(0, 48);
+  nameNode.textContent = initialName || (email ? email.split("@")[0] : "Profile");
+  const initialPicture = params.get("picture") || "";
+  if (initialPicture) setAvatar(initialPicture);
+
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    showState("This profile link is not valid.");
+    count.textContent = "";
+    return;
+  }
+  load();
+})();
