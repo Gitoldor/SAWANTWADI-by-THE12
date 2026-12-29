@@ -415,7 +415,7 @@ const server = http.createServer(async (req, res) => {
       const email=String(body.email||"").trim().toLowerCase();
       const followerName=String(body.followerName||"Someone").trim().slice(0,32)||"Someone";
       const eventId=String(body.eventId||"").trim();
-      if(!email || email.length>320 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) ||
+      if(!email || email.length>320 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
          !/^[a-f0-9-]{36}$/i.test(eventId)) return send(res,400,{success:false,error:"Invalid new-follower event"});
       await sendDotsPushOnce("user:follow:"+eventId,email,{
         title:"You have a new follower",
