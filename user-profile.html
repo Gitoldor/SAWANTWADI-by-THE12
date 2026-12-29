@@ -23,7 +23,7 @@
     .profile-avatar[hidden],.profile-avatar-fallback[hidden]{display:none}
     .profile-avatar-fallback{width:76px;height:76px;flex:0 0 76px;display:grid;place-items:center;border-radius:20px;background:#f2f2f2;color:#666;font-size:26px;font-weight:750}
     .profile-identity{min-width:0;display:grid;gap:6px}
-    .profile-name{margin:0;color:#08080a;font-size:23px;line-height:1.15;font-weight:800;letter-spacing:-.6px;overflow-wrap:anywhere}
+    .profile-name{margin:0;color:#08080a;font-size:23px;line-height:1.15;font-weight:800;letter-spacing:-.6px;white-space:nowrap;overflow:hidden;text-overflow:clip;max-width:100%}
     .profile-caption{margin:0;color:#888d94;font-size:12px;line-height:1.4;font-weight:550}
     .published-section{width:100vw;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);margin-top:0}
     .section-head{display:flex;align-items:center;justify-content:space-between;margin:0 20px 12px}
