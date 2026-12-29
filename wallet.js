@@ -60,6 +60,26 @@ finally{verifyingWeekly=false;}
 const shareModal=$("coin-share-modal"),shareAmount=$("coin-share-amount"),shareEmail=$("coin-share-email"),shareFind=$("coin-share-find"),shareMatch=$("coin-share-match"),shareSelect=$("coin-share-select"),shareConfirm=$("coin-share-confirm"),sharePay=$("coin-share-pay"),shareMessage=$("coin-share-message"),shareBiometricNote=$("coin-share-biometric-note");
 const requestModal=$("coin-request-modal"),requestAmount=$("coin-request-amount"),requestResult=$("coin-request-result"),requestMessage=$("coin-request-message");let requestAutoConfirm=false,requestLinkHandled=false;
 let shareRecipient="",shareTransferId="",shareBiometricSupported=false,shareBiometricReady=false,shareBiometricChecking=false,shareForceRegistration=false,shareLookupKey="";
+let transferSuccessAudio=null;
+function prepareTransferSuccessAudio(){
+ try{
+  const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+  if(!AudioContextClass)return;
+  if(!transferSuccessAudio)transferSuccessAudio=new AudioContextClass();
+  if(transferSuccessAudio.state==="suspended")transferSuccessAudio.resume().catch(()=>{});
+ }catch(_){}
+}
+function playTransferSuccessSound(){
+ const ctx=transferSuccessAudio;if(!ctx)return;
+ try{
+  if(ctx.state==="suspended")ctx.resume().catch(()=>{});
+  const now=ctx.currentTime;
+  const master=ctx.createGain();master.gain.setValueAtTime(0.0001,now);master.gain.exponentialRampToValueAtTime(0.48,now+0.035);master.gain.exponentialRampToValueAtTime(0.0001,now+1.35);master.connect(ctx.destination);
+  const notes=[{f:523.25,t:0,d:.42},{f:659.25,t:.09,d:.48},{f:783.99,t:.18,d:.62},{f:1046.5,t:.32,d:.78}];
+  notes.forEach(n=>{const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type="sine";osc.frequency.setValueAtTime(n.f,now+n.t);gain.gain.setValueAtTime(.0001,now+n.t);gain.gain.exponentialRampToValueAtTime(.72,now+n.t+.025);gain.gain.exponentialRampToValueAtTime(.0001,now+n.t+n.d);osc.connect(gain);gain.connect(master);osc.start(now+n.t);osc.stop(now+n.t+n.d+.03);});
+  const sparkle=ctx.createOscillator(),sparkleGain=ctx.createGain();sparkle.type="triangle";sparkle.frequency.setValueAtTime(1567.98,now+.38);sparkleGain.gain.setValueAtTime(.0001,now+.38);sparkleGain.gain.exponentialRampToValueAtTime(.22,now+.42);sparkleGain.gain.exponentialRampToValueAtTime(.0001,now+1.05);sparkle.connect(sparkleGain);sparkleGain.connect(master);sparkle.start(now+.38);sparkle.stop(now+1.08);
+ }catch(_){}
+}
 function resetShare(){shareAmount.value="";shareEmail.value="";updateShareEstimate();shareRecipient="";shareTransferId="";shareLookupKey="";shareMatch.hidden=true;shareConfirm.hidden=true;shareMessage.textContent="";shareBiometricSupported=false;shareBiometricReady=false;shareBiometricChecking=false;shareForceRegistration=false;shareBiometricNote.textContent="Use your phone\'s fingerprint or screen lock to approve this transfer.";sharePay.disabled=true;sharePay.textContent="Check phone security";shareFind.disabled=false;$("coin-share-step-find").hidden=false}
 function openShare(){resetShare();shareModal.hidden=false;setTimeout(()=>shareAmount.focus(),30)}
 function openRequest(){requestAmount.value="";requestResult.hidden=true;$("coin-request-form").hidden=false;requestMessage.textContent="";requestModal.hidden=false;setTimeout(()=>requestAmount.focus(),30)}
@@ -228,6 +248,7 @@ async function sendDotsWithPhoneApproval(){
    shareMessage.textContent="Verifying approval and sending Dots…";
    const result=await shareWebAuthnRequest("/api/dots/transfer",{recipientEmail:shareRecipient,amount,transferId:shareTransferId,webauthnChallengeId:authOptions.challengeId,webauthnResponse:serializeWebAuthnCredential(assertion,false)});
    shareMessage.textContent="";
+   playTransferSuccessSound();
    const successOverlay=$("coin-transfer-success");if(successOverlay){successOverlay.hidden=false;successOverlay.setAttribute("aria-hidden","false");}
    shareTransferId="";$("coin-balance").textContent=Number(result.senderBalance).toLocaleString();await load();
    setTimeout(()=>{if(successOverlay){successOverlay.hidden=true;successOverlay.setAttribute("aria-hidden","true");}closeShare();},1600);
@@ -242,6 +263,7 @@ async function sendDotsWithPhoneApproval(){
 sharePay.addEventListener("click",async()=>{
  const u=user(),amount=Number(shareAmount.value);
  if(!u||!shareRecipient||!Number.isSafeInteger(amount)||amount<1||amount>1000000||!shareBiometricSupported||shareBiometricChecking)return;
+ prepareTransferSuccessAudio();
  try{
    if(!shareBiometricReady||shareForceRegistration)await registerSharePasskey();
    await sendDotsWithPhoneApproval();
