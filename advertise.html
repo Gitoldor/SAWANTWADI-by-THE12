@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fff">
+<title>Advertise · Sawantwadi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./google-login.css"><link rel="stylesheet" href="./interactive-controls.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#111;font-family:Inter, sans-serif}.shell{max-width:560px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 18px 40px}.top{display:flex;align-items:center;gap:12px;margin-bottom:24px}.back{width:38px;height:38px;border:0;border-radius:13px;background:#f4f4f4;color:#111;font-size:22px}.top strong{font-size:17px}.intro{margin:0 0 20px}.intro h1{font-size:27px;letter-spacing:-1px;margin:0 0 7px}.intro p{font-size:13px;color:#777;line-height:1.5;margin:0}.account{padding:13px 14px;border:1px solid #eee;border-radius:16px;margin-bottom:16px;font-size:12px;color:#777}.account strong{display:block;color:#111;font-size:13px;margin-bottom:4px}.form{display:grid;gap:13px}.field{display:grid;gap:7px}.field label{font-size:12px;font-weight:700}.field input,.field textarea,.field select{width:100%;border:1px solid #e7e7e7;border-radius:13px;padding:13px;background:#fff;color:#111;font:500 14px Inter;outline:none}.field textarea{min-height:76px;resize:vertical}.field input:focus,.field textarea:focus{border-color:#999}.upload{border:1px dashed #ccc;border-radius:14px;padding:14px;font-size:12px;color:#666}.preview{display:flex;align-items:center;gap:10px}.preview img{width:64px;height:64px;object-fit:cover;border-radius:11px;background:#f5f5f5}.price{display:flex;justify-content:space-between;align-items:center;border-radius:15px;background:#f6f6f6;padding:15px}.price span{font-size:12px;color:#666}.price strong{font-size:20px}.submit{height:50px;border:0;border-radius:15px;background:#111;color:#fff;font:700 14px Inter}.submit:disabled{opacity:.45}.note{font-size:11px;line-height:1.5;color:#888;margin:0}.status{font-size:12px;line-height:1.5;color:#555;min-height:18px}.signin{padding:14px;border:1px solid #eee;border-radius:16px}.signin p{font-size:12px;color:#777}
+</style></head><body><main class="shell">
+<header class="top"><button class="back" onclick="history.length>1?history.back():location.href='menu.html'" aria-label="Back">‹</button><strong>Advertise on Sawantwadi</strong></header>
+<section class="intro"><h1>Reach local people.</h1><p>Create a sponsored card in the Sawantwadi menu. Your campaign is reviewed before it goes live.</p></section>
+<div class="account" id="account"><strong>Checking account…</strong>Your Google account will be used for payment.</div>
+<div class="signin" id="signin" hidden><p>Sign in with Google to create and pay for a campaign.</p><div data-sho-google-button></div></div>
+<form class="form" id="campaign" hidden>
+<div class="field"><label for="title">Ad title</label><input id="title" maxlength="100" required placeholder="Your shop or offer"></div>
+<div class="field"><label for="description">Short description</label><textarea id="description" maxlength="240" placeholder="What should people know?"></textarea></div>
+<div class="field"><label for="image">Ad image</label><input class="upload" id="image" type="file" accept="image/*" required><div class="preview" id="preview" hidden><img id="previewImage" alt=""><span id="imageName"></span></div></div>
+<div class="field"><label for="destination">Website or WhatsApp link</label><input id="destination" type="url" required placeholder="https://…"></div>
+<div class="field"><label for="duration">Campaign duration</label><select id="duration"><option value="1">1 day</option><option value="3">3 days</option><option value="7" selected>7 days</option><option value="14">14 days</option><option value="30">30 days</option></select></div>
+<div class="price"><span>Menu placement · 5 Dots per day</span><strong id="price">35 Dots</strong></div>
+<p class="note">Dots are deducted from your existing Sawantwadi wallet when you confirm. Campaigns stay pending until approved.</p>
+<button class="submit" id="submit" type="submit">Pay and submit campaign</button><div class="status" id="status" aria-live="polite"></div>
+</form></main>
+<script src="./google-login.js?v=20261227sessioncookie1" defer></script>
+<script>
+(function(){
+"use strict";
+const API="https://sho1re1-payments.onrender.com",PROFILE_API="https://sawantwadi-read-api.onrender.com",PENDING_KEY="sawantwadi_ad_purchase_pending_v1";
+const $=id=>document.getElementById(id);let signedUser=null,uploadedImage="";
+function auth(){return window.Sho1re1Auth||null}
+function user(){try{return auth()&&auth().getUser?auth().getUser():JSON.parse(localStorage.getItem("sho1re1_google_profile_v1")||"null")}catch(_){return null}}
+function setStatus(v){$("status").textContent=v||""}
+async function identity(){const a=auth(),u=user();if(!a||!u||!u.email)return null;const sessionToken=await a.ensureSessionToken();let credential="";try{credential=a.getCredential?a.getCredential():""}catch(_){}return {email:u.email,sub:u.sub||"",name:u.displayName||u.googleName||"",sessionToken,credential:credential||undefined}}
+function render(){const u=user();signedUser=u&&u.email?u:null;$("account").innerHTML=signedUser?"<strong>"+String(signedUser.email).replace(/[&<>"]/g,"")+"</strong>Payment will use this signed-in account.":"<strong>Not signed in</strong>Sign in with Google to continue."; $("signin").hidden=!!signedUser;$("campaign").hidden=!signedUser;if(!signedUser){const a=auth();if(a&&a.renderButton)a.renderButton($("signin").querySelector("[data-sho-google-button]"));}}
+function price(){ $("price").textContent=(Number($("duration").value)*5)+" Dots"}
+$("duration").addEventListener("change",price);price();
+$("image").addEventListener("change",()=>{const f=$("image").files&&$("image").files[0];if(!f)return;$("imageName").textContent=f.name;$("previewImage").src=URL.createObjectURL(f);$("preview").hidden=false;uploadedImage=""});
+async function uploadImage(){if(uploadedImage)return uploadedImage;const file=$("image").files&&$("image").files[0];if(!file)throw new Error("Choose an ad image.");if(file.size>8*1024*1024)throw new Error("Image must be under 8 MB.");const form=new FormData();form.append("image",file,file.name||"advertisement");const r=await fetch(PROFILE_API+"/image-upload",{method:"POST",body:form});const d=await r.json().catch(()=>({}));if(!r.ok||!d.success||!d.image||!d.image.image_url)throw new Error(d.error||"Image upload failed.");uploadedImage=d.image.image_url;return uploadedImage}
+$("campaign").addEventListener("submit",async e=>{e.preventDefault();const button=$("submit");button.disabled=true;setStatus("Preparing campaign…");try{
+const authBody=await identity();if(!authBody)throw new Error("Sign in with Google first.");
+const destination=$("destination").value.trim();const url=new URL(destination);if(!["https:","http:"].includes(url.protocol))throw new Error("Enter a valid website or WhatsApp link.");
+const imageUrl=await uploadImage();
+let pending;try{pending=JSON.parse(localStorage.getItem(PENDING_KEY)||"null")}catch(_){}
+const details={purchaseId:pending&&pending.title===$("title").value.trim()&&pending.imageUrl===imageUrl&&pending.destinationUrl===destination&&pending.durationDays===Number($("duration").value)?pending.purchaseId:crypto.randomUUID(),title:$("title").value.trim(),description:$("description").value.trim(),imageUrl,destinationUrl:destination,placement:"menu_top",durationDays:Number($("duration").value)};
+localStorage.setItem(PENDING_KEY,JSON.stringify(details));
+setStatus("Confirming payment…");
+const r=await fetch(API+"/api/ads/purchase",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({...authBody,...details}),cache:"no-store"});
+const d=await r.json().catch(()=>({}));if(!r.ok||!d.success)throw new Error(d.error||"Campaign payment failed.");
+localStorage.removeItem(PENDING_KEY);setStatus("Payment complete. "+d.paidDots+" Dots paid. Your campaign is pending review.");button.textContent="Campaign submitted";$("campaign").reset();uploadedImage="";$("preview").hidden=true;price();
+}catch(error){setStatus(error.message||"Could not submit campaign. Try again.");}finally{button.disabled=false;}
+});
+let attempts=0;const timer=setInterval(()=>{render();if(user()&&user().email||++attempts>40)clearInterval(timer)},250);render();
+})();
+</script></body></html>
