@@ -394,19 +394,40 @@ const server = http.createServer(async (req, res) => {
       let identity = null;
       if (body.sessionToken || body.guestSessionToken || body.credential) identity = await resolveIdentity(body);
       let viewerId = "";
+      let viewerName = "Someone";
       if (identity?.identityType === "google" && identity.email) {
-        const viewerResult = await queryD1("SELECT id FROM users WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
+        const viewerResult = await queryD1("SELECT id,COALESCE(name,'Sawantwadi user') AS name FROM users WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
         viewerId = String(viewerResult[0]?.results?.[0]?.id || "");
+        viewerName = String(viewerResult[0]?.results?.[0]?.name || "Sawantwadi user").trim().slice(0, 32) || "Sawantwadi user";
       }
 
       if (action === "follow" || action === "unfollow") {
         if (!viewerId) return send(res, 401, { success: false, error: "Sign in with Google to follow people" });
         if (viewerId === target.id) return send(res, 400, { success: false, error: "You cannot follow your own profile" });
         if (action === "follow") {
-          await queryD1(
-            "INSERT OR IGNORE INTO user_follows(follower_id,following_id,created_at) VALUES(?,?,?)",
-            [viewerId, target.id, Math.floor(Date.now() / 1000)]
+          const createdAt = Math.floor(Date.now() / 1000);
+          const inserted = await queryD1(
+            "INSERT OR IGNORE INTO user_follows(follower_id,following_id,created_at) VALUES(?,?,?) RETURNING follower_id",
+            [viewerId, target.id, createdAt]
           );
+          // Only a genuinely new follow sends a push; repeated taps/status refreshes
+          // never notify, and the existing notification sender reaches every device.
+          if (inserted[0]?.results?.length) {
+            const internalSecret = String(process.env.DOTS_CREDIT_CRON_SECRET || "");
+            if (internalSecret) {
+              fetch("https://sho1re1-payments.onrender.com/api/internal/new-follower", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "x-dots-cron-secret": internalSecret },
+                body: JSON.stringify({
+                  email: targetEmail,
+                  followerName: viewerName,
+                  eventId: crypto.randomUUID()
+                })
+              }).then(async response => {
+                if (!response.ok) console.warn("New-follower push request was rejected:", response.status);
+              }).catch(error => console.warn("New-follower push request failed:", error?.message || "unknown error"));
+            }
+          }
         } else {
           await queryD1("DELETE FROM user_follows WHERE follower_id=? AND following_id=?", [viewerId, target.id]);
         }
