@@ -540,7 +540,7 @@ const server = http.createServer(async (req, res) => {
       if(!pending)return send(res,401,{success:false,error:"Phone setup expired. Tap set up again."});
       let verification;
       try{
-        verification=await verifyRegistrationResponse({response:body.credential,expectedChallenge:pending.challenge,expectedOrigin:WEBAUTHN_ORIGIN,expectedRPID:WEBAUTHN_RP_ID,requireUserVerification:true});
+        verification=await verifyRegistrationResponse({response:body.webauthnRegistration,expectedChallenge:pending.challenge,expectedOrigin:WEBAUTHN_ORIGIN,expectedRPID:WEBAUTHN_RP_ID,requireUserVerification:true});
       }catch(error){
         console.warn("Dots passkey registration verification failed:",error.message);
         return send(res,400,{success:false,error:"Phone verification could not be registered. Try again on this device."});
