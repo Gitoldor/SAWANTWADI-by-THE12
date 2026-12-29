@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sawantwadi Ads</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:24px 16px 48px;background:#fff;color:#111;font:15px Inter,system-ui,sans-serif;max-width:760px;margin-inline:auto}
+h1{font-size:27px;letter-spacing:-1px;margin:8px 0 4px}.muted{color:#777;font-size:13px}
+.card{border:1px solid #eee;border-radius:18px;padding:16px;margin-top:18px}
+label{display:block;font-size:12px;font-weight:700;color:#666;margin:12px 0 6px}
+input,textarea,select{width:100%;padding:12px;border:1px solid #e5e5e5;border-radius:12px;font:inherit;background:#fff;color:#111}
+textarea{min-height:76px;resize:vertical}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{border:0;border-radius:12px;padding:12px 16px;background:#111;color:#fff;font-weight:700;cursor:pointer;margin-top:12px}
+button.secondary{background:#f1f1f1;color:#111;margin-left:6px}.campaign{border-top:1px solid #eee;padding:14px 0}.campaign strong{display:block}.status{font-size:12px;color:#777;margin-top:5px}
+#message{margin-top:12px;font-size:13px;color:#555}
+</style></head><body>
+<h1>Sawantwadi Ads</h1><p class="muted">Private campaign manager · ads are created as pending and need approval.</p>
+<section class="card"><h2 style="font-size:17px;margin:0">Admin access</h2><label for="key">Admin key</label><input id="key" type="password" autocomplete="off" placeholder="Enter ads admin key"><button id="saveKey">Unlock manager</button></section>
+<section class="card"><h2 style="font-size:17px;margin:0">Create campaign</h2>
+<form id="create">
+<label>Business / ad title</label><input name="title" required maxlength="100" placeholder="Business name or offer">
+<label>Description</label><textarea name="description" maxlength="240" placeholder="Short description"></textarea>
+<label>Image URL (HTTPS)</label><input name="image_url" type="url" required placeholder="https://...">
+<label>Destination URL (HTTPS)</label><input name="destination_url" type="url" required placeholder="https://...">
+<div class="grid"><div><label>City</label><input name="city" value="Sawantwadi" required></div><div><label>Button text</label><input name="cta" value="Learn more"></div></div>
+<div class="grid"><div><label>Starts</label><input name="starts_at" type="datetime-local" required></div><div><label>Ends</label><input name="ends_at" type="datetime-local" required></div></div>
+<button type="submit">Submit for approval</button></form><div id="message" role="status"></div></section>
+<section class="card"><h2 style="font-size:17px;margin:0 0 8px">Campaigns</h2><button id="refresh" class="secondary">Refresh campaigns</button><div id="campaigns" class="muted">Unlock manager to view campaigns.</div></section>
+<script>
+(function(){
+const $=id=>document.getElementById(id), key=$("key"), message=$("message"), list=$("campaigns");
+let adminKey="";
+function headers(){return {"Content-Type":"application/json","X-Ads-Admin-Key":adminKey};}
+async function api(path,options={}){const r=await fetch(path,{...options,headers:{...headers(),...(options.headers||{})}});const data= r.status===204?{}:await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.error||"Request failed");return data;}
+async function refresh(){list.textContent="Loading…";try{const data=await api("/api/admin/ads");list.innerHTML="";if(!data.ads.length){list.textContent="No campaigns yet.";return;}data.ads.forEach(ad=>{const item=document.createElement("div");item.className="campaign";const name=document.createElement("strong");name.textContent=ad.title;const meta=document.createElement("div");meta.className="status";meta.textContent=ad.city+" · "+ad.placement+" · "+ad.status+" · "+ad.impressions+" views · "+ad.clicks+" clicks";item.append(name,meta);if(ad.status==="pending"){const approve=document.createElement("button");approve.textContent="Approve & publish";approve.onclick=()=>change(ad.id,"active");const reject=document.createElement("button");reject.textContent="Reject";reject.className="secondary";reject.onclick=()=>change(ad.id,"rejected");item.append(approve,reject);}else if(ad.status==="active"){const pause=document.createElement("button");pause.textContent="Pause";pause.onclick=()=>change(ad.id,"paused");item.append(pause);}list.append(item);});}catch(e){list.textContent=e.message;}}
+async function change(id,status){try{await api("/api/admin/ads/"+encodeURIComponent(id)+"/status",{method:"PATCH",body:JSON.stringify({status})});await refresh();}catch(e){message.textContent=e.message;}}
+$("saveKey").onclick=async()=>{adminKey=key.value.trim();try{await refresh();message.textContent="Manager unlocked for this tab.";}catch(e){adminKey="";message.textContent=e.message;}};
+$("refresh").onclick=refresh;
+$("create").addEventListener("submit",async e=>{e.preventDefault();const form=new FormData(e.currentTarget),body=Object.fromEntries(form.entries());body.starts_at=new Date(body.starts_at).toISOString();body.ends_at=new Date(body.ends_at).toISOString();try{const result=await api("/api/admin/ads",{method:"POST",body:JSON.stringify(body)});message.textContent="Campaign submitted: "+result.id+" (pending approval).";e.currentTarget.reset();e.currentTarget.elements.city.value="Sawantwadi";e.currentTarget.elements.cta.value="Learn more";await refresh();}catch(err){message.textContent=err.message;}});
+})();
+</script></body></html>
