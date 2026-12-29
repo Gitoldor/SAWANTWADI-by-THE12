@@ -319,11 +319,13 @@ async function toggleDotsPush(){
      await dotsPushRequest("/api/dots/push/unsubscribe",{endpoint:sub.endpoint});
      await sub.unsubscribe();
      localStorage.removeItem(DOTS_PUSH_PREF);
+     localStorage.setItem("sho1re1_push_optout_v1","1");
      setDotsPushUI(false,"Dots transaction alerts are off.");
      return;
    }
    sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:await getDotsPushPublicKey()});
    localStorage.setItem(DOTS_PUSH_PREF,"1");
+   localStorage.removeItem("sho1re1_push_optout_v1");
    await dotsPushRequest("/api/dots/push/subscribe",{subscription:sub.toJSON()});
    setDotsPushUI(true,"Alerts are on for Dots sent and received.");
  }catch(e){setDotsPushUI(false,e.message||"Dots alerts could not be enabled.");}
