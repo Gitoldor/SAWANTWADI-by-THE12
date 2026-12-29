@@ -40,8 +40,10 @@ async function query(sql, params = []) {
 }
 
 function admin(req, res, next) {
-  if (!ADMIN_KEY || !req.get("X-Ads-Admin-Key") ||
-      !crypto.timingSafeEqual(Buffer.from(String(req.get("X-Ads-Admin-Key"))), Buffer.from(String(ADMIN_KEY)))) {
+  const supplied = Buffer.from(String(req.get("X-Ads-Admin-Key") || ""));
+  const expected = Buffer.from(String(ADMIN_KEY || ""));
+  if (!ADMIN_KEY || supplied.length !== expected.length ||
+      !crypto.timingSafeEqual(supplied, expected)) {
     return res.status(401).json({ error: "Unauthorized" });
   }
   next();
