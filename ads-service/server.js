@@ -6,6 +6,7 @@ const app = express();
 app.disable("x-powered-by");
 app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
 app.use(express.json({ limit: "32kb" }));
+app.use(express.static("public", { index: "admin.html" }));
 app.use((req, res, next) => {
   res.setHeader("Access-Control-Allow-Origin", process.env.APP_ORIGIN || "*");
   res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
@@ -91,6 +92,24 @@ app.post("/api/admin/ads", admin, async (req, res) => {
     );
     res.status(201).json({ id, status: "pending" });
   } catch (error) { res.status(error.status || 500).json({ error: "Could not create campaign" }); }
+});
+
+
+app.get("/api/admin/ads", admin, async (_req, res) => {
+  try {
+    const rows = await query("SELECT id,title,city,placement,starts_at,ends_at,status,impressions,clicks,created_at FROM ads ORDER BY created_at DESC LIMIT 100");
+    res.json({ ads: rows });
+  } catch (error) { res.status(error.status || 503).json({ error: "Could not load campaigns" }); }
+});
+
+app.patch("/api/admin/ads/:id/status", admin, async (req, res) => {
+  const allowed = ["active", "paused", "rejected"];
+  const status = String(req.body?.status || "");
+  if (!allowed.includes(status)) return res.status(400).json({ error: "Invalid campaign status" });
+  try {
+    await query("UPDATE ads SET status=? WHERE id=?", [status, String(req.params.id).slice(0,64)]);
+    res.json({ ok: true, status });
+  } catch (error) { res.status(error.status || 500).json({ error: "Could not update campaign" }); }
 });
 
 app.listen(PORT, "0.0.0.0", () => console.log(`Sawantwadi Ads listening on ${PORT}`));
