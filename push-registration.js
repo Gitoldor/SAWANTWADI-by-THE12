@@ -88,12 +88,16 @@
     return registration;
   }
 
-  async function syncSubscription(user) {
+  async function syncSubscription(user, forceRenew) {
     if (!("Notification" in window) || Notification.permission !== "granted") {
       throw new Error("Allow notifications to continue.");
     }
     const registration = await getPushRegistration();
     let subscription = await registration.pushManager.getSubscription();
+    if (forceRenew && subscription) {
+      try { await subscription.unsubscribe(); } catch (_) {}
+      subscription = null;
+    }
     if (!subscription) {
       subscription = await registration.pushManager.subscribe({
         userVisibleOnly: true,
@@ -189,7 +193,7 @@
       }
       const user = getUser();
       if (!user || !user.email) throw new Error("Sign in with Google first.");
-      await syncSubscription(user);
+      await syncSubscription(user, true);
       localStorage.removeItem(OPTOUT_KEY);
       removeBanner();
     } catch (error) {
