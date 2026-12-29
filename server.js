@@ -599,7 +599,7 @@ const server = http.createServer(async (req, res) => {
       if (file.size < 1 || file.size > 100 * 1024 * 1024) return send(res, 413, { success: false, error: "Videos must be 100 MB or smaller" });
       const fileName = String(file.name || "studio-video").replaceAll("/", "_").slice(0, 180) || "studio-video";
       const mimeType = String(file.type || "").toLowerCase();
-      if (!/\.(mp4|webm|avi)$/i.test(fileName) || !["video/mp4", "video/webm", "video/x-msvideo", "application/octet-stream"].includes(mimeType)) {
+      if (!/\.(mp4|webm)$/i.test(fileName) || !["video/mp4", "video/webm", "application/octet-stream"].includes(mimeType)) {
         return send(res, 415, { success: false, error: "Use an MP4, WebM or AVI video" });
       }
       const bytes = Buffer.from(await file.arrayBuffer());
