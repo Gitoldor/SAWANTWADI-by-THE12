@@ -80,3 +80,14 @@
   border-radius:30px;
   object-fit:cover;
 }
+
+/* Followed creators: draw the green ring on the avatar BUTTON itself.
+   The image inside has border:0, so styling the image alone is hidden. */
+#appWrapper #carousel .card > .card-author-avatar-button.is-followed{
+  border:2px solid rgba(48,164,99,.95) !important;
+  box-shadow:0 0 0 2px rgba(48,164,99,.18),0 1px 5px rgba(0,0,0,.14) !important;
+}
+#appWrapper #carousel .card > .card-author-avatar.is-followed{
+  border:2px solid rgba(48,164,99,.95) !important;
+  box-shadow:0 0 0 2px rgba(48,164,99,.18),0 1px 5px rgba(0,0,0,.14) !important;
+}
