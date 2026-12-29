@@ -954,11 +954,12 @@ const server = http.createServer(async (req, res) => {
         const host=rawHost.startsWith("www.")?rawHost.slice(4):rawHost;
         const isBasepic=host==="basepic.com"||host==="i.basepic.com";
         const isYoutube=host==="youtube.com"||host==="youtu.be"||host==="m.youtube.com";
-        if(!isBasepic && !isYoutube) return send(res,400,{success:false,error:"Use a YouTube or Basepic HTTPS link"});
-        if(contentKind!=="post" && !isYoutube && !isBasepic) return send(res,400,{success:false,error:"Use a YouTube or Basepic HTTPS link"});
-        postType=isBasepic?(contentKind==="post"?"basepic":contentKind):"youtube";
-        subtype=isBasepic?(contentKind==="post"?"image_post":"basepic"):(contentKind==="post"?"video_post":(contentKind==="reel"?"youtube_short":"long_form"));
+        const isCloudinaryVideo=host==="res.cloudinary.com"&&mediaUrl.pathname.startsWith("/xsmiwpsl/video/upload/")&&/\.(mp4|mov|webm|m4v)$/i.test(mediaUrl.pathname);
+        if(!isBasepic && !isYoutube && !isCloudinaryVideo) return send(res,400,{success:false,error:"Use a YouTube, BasePic or uploaded Cloudinary video link"});
+        postType=isCloudinaryVideo?(contentKind==="post"?"cloudinary":contentKind):(isBasepic?(contentKind==="post"?"basepic":contentKind):"youtube");
+        subtype=isCloudinaryVideo?"cloudinary_video":(isBasepic?(contentKind==="post"?"image_post":"basepic"):(contentKind==="post"?"video_post":(contentKind==="reel"?"youtube_short":"long_form")));
         if(isBasepic) imageUrl=mediaUrl.href;
+        else if(isCloudinaryVideo) imageUrl=mediaUrl.href.replace("/video/upload/","/video/upload/so_0/").replace(/\.(mp4|mov|webm|m4v)$/i,".jpg");
         else {
           const segments=mediaUrl.pathname.split("/").filter(Boolean);
           const videoId=mediaUrl.hostname.toLowerCase().includes("youtu.be")?segments[0]:
