@@ -409,6 +409,7 @@ const server = http.createServer(async (req, res) => {
       const supplied=String(req.headers["x-dots-cron-secret"]||"");
       const expected=String(process.env.DOTS_CREDIT_CRON_SECRET||"");
       if(!expected || supplied.length!==expected.length || !crypto.timingSafeEqual(Buffer.from(supplied),Buffer.from(expected))){
+        console.warn("New-follower push rejected: shared secret mismatch or missing");
         return send(res,401,{success:false,error:"Unauthorized"});
       }
       const body=await readBody(req);
@@ -417,13 +418,51 @@ const server = http.createServer(async (req, res) => {
       const eventId=String(body.eventId||"").trim();
       if(!email || email.length>320 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
          !/^[a-f0-9-]{36}$/i.test(eventId)) return send(res,400,{success:false,error:"Invalid new-follower event"});
-      await sendDotsPushOnce("user:follow:"+eventId,email,{
-        title:"You have a new follower",
-        body:followerName+" started following you.",
-        data:{url:"/user-profile.html?email="+encodeURIComponent(email)},
-        tag:"user-follow:"+eventId
-      });
-      return send(res,200,{success:true});
+      if(!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY){
+        console.error("New-follower push unavailable: VAPID keys are not configured");
+        return send(res,503,{success:false,error:"Push service is not configured"});
+      }
+      const subscriptions=await queryD1(
+        "SELECT endpoint,p256dh,auth FROM dots_push_subscriptions WHERE email=? COLLATE NOCASE",
+        [email]
+      );
+      if(!subscriptions.length){
+        console.warn("New-follower push has no registered devices for account",email);
+        return send(res,200,{success:true,delivered:0,reason:"no_registered_devices"});
+      }
+      const claimed=await queryD1(
+        "INSERT OR IGNORE INTO dots_push_events (event_id,email,created_at) VALUES (?,?,?) RETURNING event_id",
+        ["user:follow:"+eventId,email,Math.floor(Date.now()/1000)]
+      );
+      if(!claimed.length) return send(res,200,{success:true,delivered:0,reason:"duplicate_event"});
+      webpush.setVapidDetails(VAPID_SUBJECT,VAPID_PUBLIC_KEY,VAPID_PRIVATE_KEY);
+      let delivered=0,failed=0;
+      await Promise.all(subscriptions.map(async subscription=>{
+        try{
+          await webpush.sendNotification(
+            {endpoint:subscription.endpoint,keys:{p256dh:subscription.p256dh,auth:subscription.auth}},
+            JSON.stringify({
+              title:"You have a new follower",
+              body:followerName+" started following you.",
+              data:{url:"/user-profile.html?email="+encodeURIComponent(email)},
+              tag:"user-follow:"+eventId
+            }),
+            {TTL:86400}
+          );
+          delivered++;
+        }catch(error){
+          failed++;
+          const status=Number(error.statusCode||error.status||0);
+          if(status===404||status===410){
+            await queryD1("DELETE FROM dots_push_subscriptions WHERE endpoint=?",[subscription.endpoint]).catch(()=>{});
+          }else{
+            console.warn("New-follower push delivery failed:",status||error.message);
+          }
+        }
+      }));
+      if(failed) await queryD1("DELETE FROM dots_push_events WHERE event_id=? AND email=? COLLATE NOCASE",["user:follow:"+eventId,email]).catch(()=>{});
+      console.log("New-follower push result",{email,subscriptions:subscriptions.length,delivered,failed});
+      return send(res,failed?502:200,{success:failed===0,subscriptions:subscriptions.length,delivered,failed});
     }
     if (req.method === "POST" && url.pathname === "/api/dots/push/status") {
       const body=await readBody(req),identity=await verifyGarageIdentity(body);
