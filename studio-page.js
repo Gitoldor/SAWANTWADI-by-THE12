@@ -357,6 +357,10 @@
   const placeSubtypeInput=document.getElementById("studio-place-subtype");
   const imageInput=document.getElementById("studio-image");
   const linkInput=document.getElementById("studio-link");
+  const videoInput=document.getElementById("studio-video-file");
+  const videoUploadField=document.getElementById("studio-video-upload-field");
+  let selectedVideoFile=null;
+  if(videoInput)videoInput.addEventListener("change",function(){selectedVideoFile=videoInput.files&&videoInput.files[0]?videoInput.files[0]:null;if(selectedVideoFile)linkInput.value="";});
   const productSection=document.getElementById("studio-product-section"),productPaywall=document.getElementById("studio-product-paywall"),productFields=document.getElementById("studio-product-fields"),productUnlock=document.getElementById("studio-product-unlock"),productList=document.getElementById("studio-product-list"),productAdd=document.getElementById("studio-product-add");
   const MAX_PRODUCTS=10;
   function addProductRow(){
@@ -444,8 +448,10 @@
     placeFields.hidden=!isPlace;
     productSection.hidden=isPlace||!productFeatureReady;
     if(isPlace){productPaywall.hidden=false;productFields.hidden=true;productList.replaceChildren();renumberProducts();}
-    linkInput.placeholder=isPlace?"Google Maps or website link":"YouTube or Basepic link";
-    imageInput.required=isPlace;
+    linkInput.placeholder=isPlace?"Google Maps or website link":"Paste a YouTube or BasePic link";
+    linkInput.required=isPlace;
+    if(videoUploadField)videoUploadField.hidden=isPlace;
+    if(videoInput&&isPlace){videoInput.value="";selectedVideoFile=null;}
     placeTypeInput.required=isPlace;
     placeSubtypeInput.required=isPlace;
     latitudeInput.required=isPlace;
@@ -477,7 +483,8 @@
     const title=document.getElementById("studio-title").value.trim();
     const topic=topicInput.value.trim();
     const hashtags=hashtagsInput.value.trim();
-    const link=safeUrl(linkInput.value);
+    let link=safeUrl(linkInput.value);
+    const videoFile=contentKind!=="place"?selectedVideoFile:null;
     const latText=latitudeInput.value.trim();
     const lngText=longitudeInput.value.trim();
     const lat=latText===""?null:Number(latText);
@@ -490,8 +497,8 @@
     const hasProduct=hasAnyProduct&&!hasInvalidProduct;
     const type=placeTypeInput.value.trim();
     const subtype=placeSubtypeInput.value.trim();
-    if(!title || !topic || !link) {
-      publishStatus.textContent="Add a title, topic and valid link.";
+    if(!title || !topic || (!link&&!videoFile)) {
+      publishStatus.textContent="Add a title, topic and either a media link or video file."; 
       return;
     }
     if(contentKind==="place" && (!image || !type || !subtype)) {
@@ -514,6 +521,23 @@
       if(!sessionToken) throw new Error("Your Google session needs refreshing. Sign in again.");
       const sharedBy=window.Sho1re1SharedBy;
       const authorPicture=sharedBy&&typeof sharedBy.getPicture==="function"?String(sharedBy.getPicture()||""):"";
+      if(videoFile){
+        publishStatus.textContent="Uploading video to Cloudinary…";
+        const cloudinaryForm=new FormData();
+        cloudinaryForm.append("file",videoFile,videoFile.name||"studio-video");
+        cloudinaryForm.append("upload_preset","Discuss");
+        const uploadedVideo=await new Promise(function(resolve,reject){
+          const xhr=new XMLHttpRequest();
+          xhr.open("POST","https://api.cloudinary.com/v1_1/xsmiwpsl/video/upload");
+          xhr.upload.addEventListener("progress",function(event){if(event.lengthComputable){const percent=Math.round(event.loaded/event.total*100);publishStatus.textContent="Uploading video · "+percent+"%";}});
+          xhr.addEventListener("load",function(){let data={};try{data=JSON.parse(xhr.responseText||"{}");}catch(_){}if(xhr.status>=200&&xhr.status<300&&data.secure_url&&data.resource_type==="video")resolve(data);else reject(new Error(data.error&&data.error.message||"Cloudinary video upload failed."));});
+          xhr.addEventListener("error",function(){reject(new Error("Video upload failed. Check your connection and try again."));});
+          xhr.addEventListener("abort",function(){reject(new Error("Video upload was cancelled."));});
+          xhr.send(cloudinaryForm);
+        });
+        link=safeUrl(uploadedVideo.secure_url);
+        if(!link)throw new Error("Cloudinary returned an invalid video URL.");
+      }
       for(let i=0;i<products.length;i++){
         publishStatus.textContent="Uploading product image "+(i+1)+" of "+products.length+"…";
         const form=new FormData();form.append("image",products[i].imageFile,products[i].imageFile.name||"product-image");
@@ -533,6 +557,7 @@
       const result=await response.json().catch(()=>({}));
       if(!response.ok || result.success!==true) throw new Error(result.error||"Could not publish this item.");
       publishForm.reset();
+      selectedVideoFile=null;
       pendingPublishId="";
       clearMapLocation();
       productList.replaceChildren();productPaywall.hidden=false;productFields.hidden=true;
