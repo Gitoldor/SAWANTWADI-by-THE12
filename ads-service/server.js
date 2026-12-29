@@ -10,7 +10,7 @@ app.use(express.static("public", { index: "admin.html" }));
 app.use((req, res, next) => {
   res.setHeader("Access-Control-Allow-Origin", process.env.APP_ORIGIN || "*");
   res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type,X-Ads-Admin-Key");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type,X-Ads-Admin-Key,X-Ads-Timestamp,X-Ads-Signature");
   if (req.method === "OPTIONS") return res.sendStatus(204);
   next();
 });
@@ -51,6 +51,28 @@ function admin(req, res, next) {
 }
 
 app.get("/healthz", (_req, res) => res.json({ ok: true, service: "sawantwadi-ads" }));
+
+
+app.post("/api/internal/campaigns", async (req, res) => {
+  const secret=String(process.env.ADS_INTERNAL_SECRET||"");
+  const stamp=String(req.get("X-Ads-Timestamp")||"");
+  const supplied=String(req.get("X-Ads-Signature")||"");
+  const age=Math.abs(Math.floor(Date.now()/1000)-Number(stamp));
+  const raw=JSON.stringify(req.body||{});
+  const expected=secret?crypto.createHmac("sha256",secret).update(stamp+"."+raw).digest("hex"):"";
+  const a=Buffer.from(supplied),b=Buffer.from(expected);
+  if(!secret||!/^\d{10}$/.test(stamp)||age>300||a.length!==b.length||!crypto.timingSafeEqual(a,b)) return res.status(401).json({error:"Unauthorized"});
+  const body=req.body||{};
+  if(!/^[a-f0-9-]{36}$/i.test(String(body.id||""))||!String(body.advertiser_email||"").includes("@")||!String(body.payment_ref||"").startsWith("ad:")||Number(body.paid_dots)<1) return res.status(400).json({error:"Invalid paid campaign"});
+  const cols=await query("PRAGMA table_info(ads)");
+  const names=new Set(cols.map(x=>x.name));
+  if(!names.has("advertiser_email")) await query("ALTER TABLE ads ADD COLUMN advertiser_email TEXT");
+  if(!names.has("payment_ref")) await query("ALTER TABLE ads ADD COLUMN payment_ref TEXT");
+  if(!names.has("paid_dots")) await query("ALTER TABLE ads ADD COLUMN paid_dots INTEGER NOT NULL DEFAULT 0");
+  await query("INSERT INTO ads (id,title,description,image_url,destination_url,cta,city,placement,starts_at,ends_at,status,priority,advertiser_email,payment_ref,paid_dots) VALUES (?,?,?,?,?,?,?,?,?,?,'pending',0,?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title,description=excluded.description,image_url=excluded.image_url,destination_url=excluded.destination_url,ends_at=excluded.ends_at,advertiser_email=excluded.advertiser_email,payment_ref=excluded.payment_ref,paid_dots=excluded.paid_dots WHERE ads.payment_ref=excluded.payment_ref",
+    [body.id,String(body.title).slice(0,100),String(body.description||"").slice(0,240),String(body.image_url),String(body.destination_url),String(body.cta||"Learn more").slice(0,40),"Sawantwadi","menu_top",String(body.starts_at),String(body.ends_at),String(body.advertiser_email).toLowerCase(),String(body.payment_ref),Number(body.paid_dots)]);
+  res.status(200).json({success:true,id:body.id,status:"pending"});
+});
 
 app.get("/api/ads/serve", async (req, res) => {
   try {
