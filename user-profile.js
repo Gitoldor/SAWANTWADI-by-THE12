@@ -4,6 +4,23 @@
   const API = "https://sawantwadi-read-api.onrender.com";
   const params = new URLSearchParams(location.search);
   const email = String(params.get("email") || "").trim().toLowerCase();
+
+  // If this profile belongs to the currently signed-in Google account,
+  // open the private account page instead of the public profile.
+  function openOwnAccount() {
+    const auth = window.Sho1re1Auth;
+    const current = auth && auth.getUser ? auth.getUser() : null;
+    const loginEmail = String(current && current.email || "").trim().toLowerCase();
+    if (email && loginEmail && email === loginEmail) {
+      location.replace("./account.html");
+      return true;
+    }
+    return false;
+  }
+  if (openOwnAccount()) return;
+  if (window.Sho1re1Auth && window.Sho1re1Auth.onChange) {
+    window.Sho1re1Auth.onChange(() => openOwnAccount());
+  }
   const root = document.getElementById("profilePosts");
   const count = document.getElementById("profileCount");
   const nameNode = document.getElementById("profileName");
