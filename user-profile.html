@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Sawantwadi user profile and posts">
+  <title>Profile · Sawantwadi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *{box-sizing:border-box}
+    :root{color-scheme:light;--ink:#171717;--muted:#858585;--line:#ededed}
+    html,body{margin:0;min-height:100%;background:#fff;color:var(--ink);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+    body{min-height:100vh}
+    .studio{width:min(100%,760px);min-height:100vh;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 20px calc(34px + env(safe-area-inset-bottom))}
+    .top{position:relative;height:46px;display:flex;align-items:center;justify-content:space-between}
+    .close{position:fixed;left:14px;top:14px;z-index:40;width:38px;height:38px;border:1px solid #eee;border-radius:50%;background:#fff;color:#222;font-size:24px;line-height:1;cursor:pointer}
+    .studio-page-label{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-family:Inter,system-ui,sans-serif;font-size:30px;font-weight:650;letter-spacing:-1.5px;line-height:1;color:#171717;pointer-events:none}
+    .profile-strip{display:flex;align-items:center;gap:16px;min-width:0;margin:28px 0 24px;padding:0 0 20px;border-bottom:1px solid var(--line)}
+    .profile-avatar{display:block;width:76px;height:76px;flex:0 0 76px;object-fit:cover;border:0;border-radius:20px;background:#f0f0f0}
+    .profile-avatar[hidden],.profile-avatar-fallback[hidden]{display:none}
+    .profile-avatar-fallback{width:76px;height:76px;flex:0 0 76px;display:grid;place-items:center;border-radius:20px;background:#f2f2f2;color:#666;font-size:26px;font-weight:750}
+    .profile-identity{min-width:0;display:grid;gap:6px}
+    .profile-name{margin:0;color:#08080a;font-size:23px;line-height:1.15;font-weight:800;letter-spacing:-.6px;overflow-wrap:anywhere}
+    .profile-caption{margin:0;color:#888d94;font-size:12px;line-height:1.4;font-weight:550}
+    .published-section{width:100vw;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);margin-top:0}
+    .section-head{display:flex;align-items:center;justify-content:space-between;margin:0 20px 12px}
+    .section-title{font-size:13px;font-weight:650;letter-spacing:-.02em}
+    .count{font-size:11px;color:#888}
+    .posts-grid{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
+    .post-card{min-width:0;display:block;text-decoration:none;color:inherit;opacity:0;animation:profile-card-in .24s ease forwards}
+    .post-image-wrap{position:relative;overflow:hidden;width:100%;aspect-ratio:1/1;border-radius:0;background:#f0f0f0}
+    .post-image-wrap.is-loading:after,.profile-skeleton:after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,#ffffff99,transparent);animation:profile-shimmer 1.25s infinite}
+    .post-image{display:block;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .22s ease}
+    .post-image.is-ready{opacity:1}
+    .post-kind{position:absolute;left:9px;top:9px;padding:5px 8px;border-radius:20px;background:#ffffffdf;color:#333;font-size:9px;font-weight:650;letter-spacing:.04em;text-transform:uppercase}
+    .post-card:first-child .post-image-wrap{border-top-left-radius:20px}
+    .post-card:nth-child(3) .post-image-wrap{border-top-right-radius:20px}
+    .post-card--reel .post-image-wrap{aspect-ratio:9/16}
+    .post-card--long-form .post-image-wrap{aspect-ratio:16/9}
+    .post-title,.post-analytics-summary{display:none!important}
+    .profile-skeleton{position:relative;min-width:0;overflow:hidden;aspect-ratio:1/1;background:#f0f0f0}
+    .profile-state{grid-column:1/-1;min-height:150px;display:grid;place-items:center;padding:30px 18px;color:#888;font-size:13px;line-height:1.6;text-align:center}
+    @media(min-width:640px){.studio{padding-left:28px;padding-right:28px}.posts-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.post-card:nth-child(3) .post-image-wrap{border-top-right-radius:0}.post-card:nth-child(4) .post-image-wrap{border-top-right-radius:20px}.section-head{margin-left:28px;margin-right:28px}}
+    @media(max-width:380px){.studio{padding-left:15px;padding-right:15px}.profile-name{font-size:21px}.section-head{margin-left:15px;margin-right:15px}}
+    @keyframes profile-shimmer{to{transform:translateX(100%)}}
+    @keyframes profile-card-in{to{opacity:1}}
+    @media(prefers-reduced-motion:reduce){.post-card,.post-image{animation:none;transition:none;opacity:1}.post-image-wrap.is-loading:after,.profile-skeleton:after{animation:none}}
+  </style>
+  <script src="./page-theme.js?v=20261207palette3" defer></script>
+</head>
+<body>
+  <main class="studio">
+    <header class="top">
+      <button class="close" id="profileClose" type="button" aria-label="Go back">×</button>
+      <span class="studio-page-label">Profile</span>
+      <div></div>
+    </header>
+    <section class="profile-strip" aria-label="User profile">
+      <img class="profile-avatar" id="profileAvatar" alt="" referrerpolicy="no-referrer" hidden>
+      <div class="profile-avatar-fallback" id="profileAvatarFallback" aria-hidden="true">S</div>
+      <div class="profile-identity">
+        <h1 class="profile-name" id="profileName">Loading profile…</h1>
+        <p class="profile-caption">Sawantwadi member</p>
+      </div>
+    </section>
+    <section class="published-section" aria-label="User posts">
+      <div class="section-head">
+        <span class="section-title">Posts</span>
+        <span class="count" id="profileCount"></span>
+      </div>
+      <div class="posts-grid" id="profilePosts" aria-live="polite">
+        <div class="profile-state">Loading posts…</div>
+      </div>
+    </section>
+  </main>
+  <script src="./user-profile.js?v=20261229profile1" defer></script>
+  <script src="./interaction-feedback.js?v=20261130retention1" defer></script>
+</body>
+</html>
