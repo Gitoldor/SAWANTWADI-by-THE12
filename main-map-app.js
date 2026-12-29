@@ -897,7 +897,7 @@ function renderMapAndCarousel() {
     }
     card.append(saveButton, imageMask, overlay);
     const authorPicture = sho1re1SafeImageUrl(place && place.author_picture);
-    const authorEmail = String(place && (place.email || place.author_email || place.user_email) || '').trim();
+    const authorEmail = String(place && (place.email || place.author_email || place.authorEmail || place.user_email || place.userEmail || place.creator_email || place.creatorEmail) || '').trim();
     if (authorPicture && /^https:\/\//i.test(authorPicture)) {
       const authorAvatar = document.createElement('img');
       authorAvatar.className = 'card-author-avatar';
