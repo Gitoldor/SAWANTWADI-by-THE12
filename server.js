@@ -1004,7 +1004,7 @@ const server = http.createServer(async (req, res) => {
             "SELECT follower.email AS email FROM user_follows follow JOIN users creator ON creator.id=follow.following_id JOIN users follower ON follower.id=follow.follower_id WHERE creator.email=? COLLATE NOCASE AND follower.email IS NOT NULL AND trim(follower.email)<>'' ORDER BY follow.created_at DESC",
             [identity.email]
           );
-          const followerEmails=Array.from(new Set((followerRows[0]?.results||[]).map(row=>String(row.email||"").trim().toLowerCase()).filter(email=>email&&email!==identity.email&&/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))));
+          const followerEmails=Array.from(new Set((followerRows[0]?.results||[]).map(row=>String(row.email||"").trim().toLowerCase()).filter(email=>email&&email!==identity.email&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))));
           const secret=String(process.env.DOTS_CREDIT_CRON_SECRET||"");
           if(!secret||!followerEmails.length)return;
           const batches=[];
