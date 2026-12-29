@@ -57,10 +57,10 @@ else if(!r.ok)say(d.error||"Monthly package payment is not verified yet.");
 finally{verifyingWeekly=false;}
 }
 
-const shareModal=$("coin-share-modal"),shareAmount=$("coin-share-amount"),shareEmail=$("coin-share-email"),shareFind=$("coin-share-find"),shareMatch=$("coin-share-match"),shareSelect=$("coin-share-select"),shareConfirm=$("coin-share-confirm"),shareYes=$("coin-share-yes"),sharePay=$("coin-share-pay"),shareMessage=$("coin-share-message");
+const shareModal=$("coin-share-modal"),shareAmount=$("coin-share-amount"),shareEmail=$("coin-share-email"),shareFind=$("coin-share-find"),shareMatch=$("coin-share-match"),shareSelect=$("coin-share-select"),shareConfirm=$("coin-share-confirm"),sharePay=$("coin-share-pay"),shareMessage=$("coin-share-message"),shareBiometricNote=$("coin-share-biometric-note");
 const requestModal=$("coin-request-modal"),requestAmount=$("coin-request-amount"),requestResult=$("coin-request-result"),requestMessage=$("coin-request-message");let requestAutoConfirm=false,requestLinkHandled=false;
-let shareRecipient="",shareTransferId="";
-function resetShare(){shareAmount.value="";shareEmail.value="";updateShareEstimate();shareYes.value="";shareRecipient="";shareTransferId="";shareMatch.hidden=true;shareConfirm.hidden=true;shareMessage.textContent="";sharePay.disabled=true;sharePay.textContent="Confirm transfer";shareFind.disabled=false;$("coin-share-step-find").hidden=false}
+let shareRecipient="",shareTransferId="",shareBiometricSupported=false,shareBiometricReady=false,shareBiometricChecking=false,shareForceRegistration=false;
+function resetShare(){shareAmount.value="";shareEmail.value="";updateShareEstimate();shareRecipient="";shareTransferId="";shareMatch.hidden=true;shareConfirm.hidden=true;shareMessage.textContent="";shareBiometricSupported=false;shareBiometricReady=false;shareBiometricChecking=false;shareForceRegistration=false;shareBiometricNote.textContent="Use your phone\'s fingerprint or screen lock to approve this transfer.";sharePay.disabled=true;sharePay.textContent="Check phone security";shareFind.disabled=false;$("coin-share-step-find").hidden=false}
 function openShare(){resetShare();shareModal.hidden=false;setTimeout(()=>shareAmount.focus(),30)}
 function openRequest(){requestAmount.value="";requestResult.hidden=true;$("coin-request-form").hidden=false;requestMessage.textContent="";requestModal.hidden=false;setTimeout(()=>requestAmount.focus(),30)}
 function closeRequest(){requestModal.hidden=true}
@@ -130,12 +130,14 @@ function updateSharePayState(){
  const cost=valid?shareCost(amount):{tax:0,total:0};
  const balance=Number(String($("coin-balance").textContent).replace(/,/g,""));
  const enough=Number.isFinite(balance)&&balance>=cost.total;
- sharePay.disabled=shareYes.value.trim().toUpperCase()!=="YES PAY"||!enough||!valid;
+ sharePay.disabled=!shareBiometricSupported||shareBiometricChecking||!enough||!valid;
  const remaining=$("coin-share-remaining");
  if(valid&&Number.isFinite(balance)){
    if(!enough){remaining.textContent="You need "+(cost.total-balance).toLocaleString()+" more Dots to make this transfer.";remaining.classList.add("is-short");}
    else{remaining.textContent="Balance after transfer: "+(balance-cost.total).toLocaleString()+" Dots";remaining.classList.remove("is-short");}
  }else{remaining.textContent="";remaining.classList.remove("is-short")}
+ const action=shareForceRegistration||!shareBiometricReady?"Set up phone verification":"Verify & send";
+ sharePay.textContent=valid?action+" · "+amount.toLocaleString()+" Dots":"Set up phone verification";
 }
 shareAmount.addEventListener("input",updateShareEstimate);
 shareSelect.addEventListener("click",()=>{
@@ -147,11 +149,98 @@ shareSelect.addEventListener("click",()=>{
  $("coin-share-tax").textContent=cost.tax.toLocaleString()+" Dots";
  $("coin-share-total").textContent=cost.total.toLocaleString()+" Dots";
  $("coin-share-explain").textContent=cost.tax?"The recipient receives the full amount. The "+cost.tax.toLocaleString()+"-Dot tax is removed from circulation.":"No tax applies to transfers of 100 Dots or less.";
- shareYes.value="";shareMessage.textContent="";sharePay.textContent="Send "+amount.toLocaleString()+" · Pay "+cost.total.toLocaleString()+" Dots";updateSharePayState();
+ shareMessage.textContent="";shareBiometricNote.textContent="Checking this phone for secure biometric verification…";updateSharePayState();refreshShareBiometricStatus();
 });
-shareYes.addEventListener("input",updateSharePayState);
-sharePay.addEventListener("click",async()=>{const u=user(),amount=Number(shareAmount.value);if(!u||!shareRecipient||!Number.isSafeInteger(amount)||amount<1||shareYes.value.trim().toUpperCase()!=="YES PAY")return;sharePay.disabled=true;shareMessage.textContent="Sending Dots securely…";
-try{if(!shareTransferId)shareTransferId=crypto.randomUUID();const sessionToken=await token(),r=await fetch(API+"/api/dots/transfer",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({...bodyFor(u,sessionToken),recipientEmail:shareRecipient,amount,transferId:shareTransferId}),cache:"no-store"}),d=await r.json();if(!r.ok||!d.success)throw new Error(d.error||"Dots transfer failed.");shareMessage.textContent="Transfer complete. "+amount.toLocaleString()+" Dots sent; "+Number(d.tax||0).toLocaleString()+" tax; "+Number(d.totalDeducted||amount).toLocaleString()+" Dots deducted.";shareTransferId="";$("coin-balance").textContent=Number(d.senderBalance).toLocaleString();await load();setTimeout(closeShare,900)}catch(e){shareMessage.textContent=e.message||"Transfer failed. Your balance was not changed.";sharePay.disabled=false}
+function fromBase64Url(value){
+ const text=String(value||"").replace(/-/g,"+").replace(/_/g,"/");
+ const raw=atob(text+"=".repeat((4-text.length%4)%4));
+ return Uint8Array.from(raw,char=>char.charCodeAt(0));
+}
+function toBase64Url(buffer){
+ const bytes=new Uint8Array(buffer);let binary="";for(let i=0;i<bytes.length;i++)binary+=String.fromCharCode(bytes[i]);
+ return btoa(binary).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"");
+}
+function creationOptionsFromJSON(options){
+ return {...options,challenge:fromBase64Url(options.challenge),user:{...options.user,id:fromBase64Url(options.user.id)},excludeCredentials:(options.excludeCredentials||[]).map(item=>({...item,id:fromBase64Url(item.id)}))};
+}
+function requestOptionsFromJSON(options){
+ return {...options,challenge:fromBase64Url(options.challenge),allowCredentials:(options.allowCredentials||[]).map(item=>({...item,id:fromBase64Url(item.id)}))};
+}
+function serializeWebAuthnCredential(credential,registration){
+ const response=credential.response,packed={clientDataJSON:toBase64Url(response.clientDataJSON)};
+ if(registration){
+   packed.attestationObject=toBase64Url(response.attestationObject);
+   if(typeof response.getTransports==="function")packed.transports=response.getTransports();
+ }else{
+   packed.authenticatorData=toBase64Url(response.authenticatorData);
+   packed.signature=toBase64Url(response.signature);
+   packed.userHandle=response.userHandle?toBase64Url(response.userHandle):null;
+ }
+ return {id:credential.id,rawId:toBase64Url(credential.rawId),type:credential.type,response:packed,clientExtensionResults:credential.getClientExtensionResults?credential.getClientExtensionResults():{},authenticatorAttachment:credential.authenticatorAttachment||null};
+}
+async function shareWebAuthnRequest(path,payload={}){
+ const u=user();if(!u||!u.email)throw new Error("Sign in with Google first.");
+ const sessionToken=await token();
+ const r=await fetch(API+path,{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({...bodyFor(u,sessionToken),...payload}),cache:"no-store"});
+ const d=await r.json().catch(()=>({}));
+ if(!r.ok||!d.success)throw new Error(d.error||"Phone verification could not be completed.");
+ return d;
+}
+async function refreshShareBiometricStatus(){
+ shareBiometricChecking=true;shareBiometricSupported=false;shareBiometricReady=false;shareForceRegistration=false;
+ shareBiometricNote.textContent="Checking this phone for biometric security…";updateSharePayState();
+ try{
+   if(!window.isSecureContext||!window.PublicKeyCredential||!navigator.credentials||typeof PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable!=="function")throw new Error("This browser does not support phone biometric approval. Open Sawantwadi in Chrome on a device with screen lock enabled.");
+   const available=await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+   if(!available)throw new Error("No phone fingerprint or secure screen-lock authenticator is available on this device.");
+   shareBiometricSupported=true;
+   const status=await shareWebAuthnRequest("/api/dots/webauthn/status");
+   shareBiometricReady=!!status.hasPasskey;
+   shareBiometricNote.textContent=shareBiometricReady?"Your phone will ask for fingerprint or screen-lock verification before sending.":"Set up phone verification on this device first. Your fingerprint stays on your phone.";
+ }catch(error){
+   shareBiometricSupported=false;shareBiometricNote.textContent=error.message||"Phone biometric verification is unavailable.";
+ }finally{shareBiometricChecking=false;updateSharePayState();}
+}
+async function registerSharePasskey(){
+ shareBiometricChecking=true;sharePay.disabled=true;shareMessage.textContent="Setting up phone verification…";
+ try{
+   const setup=await shareWebAuthnRequest("/api/dots/webauthn/register/options");
+   const credential=await navigator.credentials.create({publicKey:creationOptionsFromJSON(setup.options)});
+   if(!credential)throw new Error("Phone setup was cancelled. No Dots were sent.");
+   await shareWebAuthnRequest("/api/dots/webauthn/register/verify",{challengeId:setup.challengeId,credential:serializeWebAuthnCredential(credential,true)});
+   shareBiometricReady=true;shareForceRegistration=false;
+   shareBiometricNote.textContent="Phone verification is ready. Tap again to approve this transfer.";
+   shareMessage.textContent="Phone verification set up. Tap again to send your Dots.";
+ }finally{shareBiometricChecking=false;updateSharePayState();}
+}
+async function sendDotsWithPhoneApproval(){
+ const u=user(),amount=Number(shareAmount.value);
+ if(!u||!shareRecipient||!Number.isSafeInteger(amount)||amount<1||amount>1000000)return;
+ if(!shareTransferId)shareTransferId=crypto.randomUUID();
+ shareBiometricChecking=true;sharePay.disabled=true;shareMessage.textContent="Confirm with your phone…";
+ try{
+   const authOptions=await shareWebAuthnRequest("/api/dots/transfer/auth-options",{recipientEmail:shareRecipient,amount,transferId:shareTransferId});
+   const assertion=await navigator.credentials.get({publicKey:requestOptionsFromJSON(authOptions.options)});
+   if(!assertion)throw new Error("Phone verification was cancelled. No Dots were sent.");
+   shareMessage.textContent="Verifying approval and sending Dots…";
+   const result=await shareWebAuthnRequest("/api/dots/transfer",{recipientEmail:shareRecipient,amount,transferId:shareTransferId,webauthnChallengeId:authOptions.challengeId,webauthnResponse:serializeWebAuthnCredential(assertion,false)});
+   shareMessage.textContent="Transfer complete. "+amount.toLocaleString()+" Dots sent; "+Number(result.tax||0).toLocaleString()+" tax; "+Number(result.totalDeducted||amount).toLocaleString()+" Dots deducted.";
+   shareTransferId="";$("coin-balance").textContent=Number(result.senderBalance).toLocaleString();await load();setTimeout(closeShare,900);
+ }catch(error){
+   if(error&&error.name==="NotAllowedError"){
+     shareForceRegistration=true;shareBiometricReady=false;
+     shareBiometricNote.textContent="No Dots were sent. This phone may not have the saved passkey. Set up phone verification on this device to continue.";
+   }
+   throw error;
+ }finally{shareBiometricChecking=false;updateSharePayState();}
+}
+sharePay.addEventListener("click",async()=>{
+ const u=user(),amount=Number(shareAmount.value);
+ if(!u||!shareRecipient||!Number.isSafeInteger(amount)||amount<1||amount>1000000||!shareBiometricSupported||shareBiometricChecking)return;
+ try{
+   if(!shareBiometricReady||shareForceRegistration)await registerSharePasskey();
+   else await sendDotsWithPhoneApproval();
+ }catch(error){shareMessage.textContent=error.message||"Phone approval failed. No Dots were sent.";updateSharePayState();}
 });
 
 const dotsPushButton=$("coin-dots-push-toggle"),dotsPushStatus=$("coin-push-status");
