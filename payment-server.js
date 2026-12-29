@@ -1,6 +1,7 @@
 import http from "node:http";
 import crypto from "node:crypto";
 import webpush from "web-push";
+import { generateAuthenticationOptions, generateRegistrationOptions, verifyAuthenticationResponse, verifyRegistrationResponse } from "@simplewebauthn/server";
 
 const PORT = Number(process.env.PORT || 10000);
 const CF_ACCOUNT_ID = process.env.CF_ACCOUNT_ID;
@@ -12,6 +13,8 @@ const VAPID_PUBLIC_KEY = String(process.env.VAPID_PUBLIC_KEY || "");
 const VAPID_PRIVATE_KEY = String(process.env.VAPID_PRIVATE_KEY || "");
 const VAPID_SUBJECT = String(process.env.VAPID_SUBJECT || "mailto:support@sawantwadi.app");
 const APP_ORIGIN = process.env.APP_ORIGIN || "https://sawantwadi-by-the12.pages.dev";
+const WEBAUTHN_ORIGIN = String(process.env.WEBAUTHN_ORIGIN || new URL(APP_ORIGIN).origin);
+const WEBAUTHN_RP_ID = String(process.env.WEBAUTHN_RP_ID || new URL(WEBAUTHN_ORIGIN).hostname);
 
 const PLANS = Object.freeze({
   PRO_7D:       { coins: 50,  days: 7,  label: "PRO" },
@@ -200,6 +203,10 @@ async function ensureSchema() {
     await queryD1("CREATE TABLE IF NOT EXISTS dots_push_subscriptions (endpoint TEXT PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE, p256dh TEXT NOT NULL, auth TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)");
     await queryD1("CREATE INDEX IF NOT EXISTS dots_push_subscriptions_email ON dots_push_subscriptions(email)");
     await queryD1("CREATE TABLE IF NOT EXISTS dots_push_events (event_id TEXT PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE, created_at INTEGER NOT NULL)");
+    await queryD1("CREATE TABLE IF NOT EXISTS dots_webauthn_credentials (credential_id TEXT PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE, public_key TEXT NOT NULL, counter INTEGER NOT NULL DEFAULT 0, transports TEXT NOT NULL DEFAULT '[]', device_type TEXT NOT NULL DEFAULT 'singleDevice', backed_up INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, last_used_at INTEGER)");
+    await queryD1("CREATE INDEX IF NOT EXISTS dots_webauthn_credentials_email ON dots_webauthn_credentials(email)");
+    await queryD1("CREATE TABLE IF NOT EXISTS dots_webauthn_challenges (challenge_id TEXT PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE, purpose TEXT NOT NULL, challenge TEXT NOT NULL, recipient_email TEXT, amount INTEGER, transfer_id TEXT, expires_at INTEGER NOT NULL, consumed_at INTEGER)");
+    await queryD1("CREATE INDEX IF NOT EXISTS dots_webauthn_challenges_expiry ON dots_webauthn_challenges(expires_at)");
     await queryD1("DROP TABLE IF EXISTS sho1re1_payment_orders");
     await queryD1("DROP TABLE IF EXISTS sho1re1_auth_sessions");
     await queryD1("CREATE TABLE IF NOT EXISTS sho1re1_garage_vehicles (email TEXT NOT NULL COLLATE NOCASE, vehicle_id TEXT NOT NULL, unlocked_at INTEGER NOT NULL, maintenance_until INTEGER NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY(email,vehicle_id))");
@@ -501,6 +508,67 @@ const server = http.createServer(async (req, res) => {
     }
 
 
+
+    if (req.method === "POST" && url.pathname === "/api/dots/webauthn/status") {
+      const body=await readBody(req),identity=await verifyGarageIdentity(body);
+      const rows=await queryD1("SELECT COUNT(*) AS total FROM dots_webauthn_credentials WHERE email=? COLLATE NOCASE",[identity.email]);
+      return send(res,200,{success:true,hasPasskey:Number(rows[0]?.total||0)>0,passkeyCount:Number(rows[0]?.total||0)});
+    }
+    if (req.method === "POST" && url.pathname === "/api/dots/webauthn/register/options") {
+      const body=await readBody(req),identity=await verifyGarageIdentity(body);
+      const existing=await queryD1("SELECT credential_id,transports FROM dots_webauthn_credentials WHERE email=? COLLATE NOCASE",[identity.email]);
+      const options=await generateRegistrationOptions({
+        rpName:"Sawantwadi",
+        rpID:WEBAUTHN_RP_ID,
+        userID:new Uint8Array(crypto.createHash("sha256").update(identity.email).digest()),
+        userName:identity.email,
+        userDisplayName:String(identity.name||identity.email.split("@")[0]).slice(0,80),
+        attestationType:"none",
+        excludeCredentials:existing.map(row=>({id:row.credential_id,transports:JSON.parse(row.transports||"[]")})),
+        authenticatorSelection:{residentKey:"preferred",userVerification:"required",authenticatorAttachment:"platform"},
+        supportedAlgorithmIDs:[-7,-257]
+      });
+      const now=Math.floor(Date.now()/1000),challengeId=crypto.randomUUID();
+      await queryD1("DELETE FROM dots_webauthn_challenges WHERE expires_at<? OR consumed_at IS NOT NULL",[now]);
+      await queryD1("INSERT INTO dots_webauthn_challenges (challenge_id,email,purpose,challenge,expires_at) VALUES (?,?,'register',?,?)",[challengeId,identity.email,options.challenge,now+300]);
+      return send(res,200,{success:true,challengeId,options});
+    }
+    if (req.method === "POST" && url.pathname === "/api/dots/webauthn/register/verify") {
+      const body=await readBody(req),identity=await verifyGarageIdentity(body),challengeId=String(body.challengeId||"");
+      const now=Math.floor(Date.now()/1000);
+      const pending=(await queryD1("SELECT challenge FROM dots_webauthn_challenges WHERE challenge_id=? AND email=? COLLATE NOCASE AND purpose='register' AND expires_at>? AND consumed_at IS NULL LIMIT 1",[challengeId,identity.email,now]))[0];
+      if(!pending)return send(res,401,{success:false,error:"Phone setup expired. Tap set up again."});
+      let verification;
+      try{
+        verification=await verifyRegistrationResponse({response:body.credential,expectedChallenge:pending.challenge,expectedOrigin:WEBAUTHN_ORIGIN,expectedRPID:WEBAUTHN_RP_ID,requireUserVerification:true});
+      }catch(error){
+        console.warn("Dots passkey registration verification failed:",error.message);
+        return send(res,400,{success:false,error:"Phone verification could not be registered. Try again on this device."});
+      }
+      const info=verification.registrationInfo,credential=info?.credential;
+      if(!verification.verified||!credential?.id||!credential.publicKey||!info.userVerified)return send(res,401,{success:false,error:"Your phone did not complete biometric verification."});
+      const consumed=await queryD1("UPDATE dots_webauthn_challenges SET consumed_at=? WHERE challenge_id=? AND email=? COLLATE NOCASE AND consumed_at IS NULL AND expires_at>? RETURNING challenge_id",[now,challengeId,identity.email,now]);
+      if(!consumed.length)return send(res,409,{success:false,error:"Phone setup was already used. Tap set up again."});
+      const publicKey=Buffer.from(credential.publicKey).toString("base64url"),transports=JSON.stringify(credential.transports||[]);
+      await queryD1("INSERT OR IGNORE INTO dots_webauthn_credentials (credential_id,email,public_key,counter,transports,device_type,backed_up,created_at) VALUES (?,?,?,?,?,?,?,?)",[credential.id,identity.email,publicKey,Number(credential.counter)||0,transports,String(info.credentialDeviceType||"singleDevice"),info.credentialBackedUp?1:0,now]);
+      const saved=await queryD1("SELECT credential_id FROM dots_webauthn_credentials WHERE credential_id=? AND email=? COLLATE NOCASE LIMIT 1",[credential.id,identity.email]);
+      if(!saved.length)return send(res,409,{success:false,error:"This phone key is already linked to another account."});
+      return send(res,200,{success:true,registered:true});
+    }
+    if (req.method === "POST" && url.pathname === "/api/dots/transfer/auth-options") {
+      const body=await readBody(req),identity=await verifyGarageIdentity(body),recipientEmail=String(body.recipientEmail||"").trim().toLowerCase(),amount=Number(body.amount),transferId=String(body.transferId||"");
+      if(!/^[^\s@]+@gmail\.com$/i.test(recipientEmail)||recipientEmail===identity.email||!Number.isSafeInteger(amount)||amount<1||amount>1000000||! /^[0-9a-f-]{36}$/i.test(transferId))return send(res,400,{success:false,error:"Invalid transfer details. Review the recipient and amount."});
+      const recipient=await queryD1("SELECT email FROM users WHERE email=? COLLATE NOCASE AND identity_type='google' LIMIT 1",[recipientEmail]);
+      if(!recipient.length)return send(res,404,{success:false,error:"This Gmail is not registered in Sawantwadi."});
+      const credentials=await queryD1("SELECT credential_id,transports FROM dots_webauthn_credentials WHERE email=? COLLATE NOCASE",[identity.email]);
+      if(!credentials.length)return send(res,412,{success:false,error:"Set up phone verification before sending Dots."});
+      const options=await generateAuthenticationOptions({rpID:WEBAUTHN_RP_ID,allowCredentials:credentials.map(row=>({id:row.credential_id,transports:JSON.parse(row.transports||"[]")})),userVerification:"required"});
+      const now=Math.floor(Date.now()/1000),challengeId=crypto.randomUUID();
+      await queryD1("DELETE FROM dots_webauthn_challenges WHERE expires_at<? OR consumed_at IS NOT NULL",[now]);
+      await queryD1("INSERT INTO dots_webauthn_challenges (challenge_id,email,purpose,challenge,recipient_email,amount,transfer_id,expires_at) VALUES (?,?,'transfer',?,?,?,?,?)",[challengeId,identity.email,options.challenge,recipientEmail,amount,transferId,now+180]);
+      return send(res,200,{success:true,challengeId,options});
+    }
+
     if (req.method === "POST" && url.pathname === "/api/dots/transfer/lookup") {
       const body=await readBody(req),identity=await verifyGarageIdentity(body),recipientEmail=String(body.recipientEmail||"").trim().toLowerCase();
       if(!/^[^\s@]+@gmail\.com$/i.test(recipientEmail))return send(res,400,{success:false,error:"Enter a valid Gmail address."});
@@ -513,6 +581,30 @@ const server = http.createServer(async (req, res) => {
       if(!/^[^\s@]+@gmail\.com$/i.test(recipientEmail))return send(res,400,{success:false,error:"Enter a valid Gmail address."});
       if(recipientEmail===identity.email)return send(res,400,{success:false,error:"You can't send Dots to your own account."});
       if(!Number.isSafeInteger(amount)||amount<1||amount>1000000)return send(res,400,{success:false,error:"Enter a valid Dots amount."});
+      const challengeId=String(body.webauthnChallengeId||""),assertion=body.webauthnResponse||{},assertionId=String(assertion.id||"");
+      const pending=(await queryD1("SELECT challenge,recipient_email,amount,transfer_id FROM dots_webauthn_challenges WHERE challenge_id=? AND email=? COLLATE NOCASE AND purpose='transfer' AND expires_at>? AND consumed_at IS NULL LIMIT 1",[challengeId,identity.email,Math.floor(Date.now()/1000)]))[0];
+      if(!pending||String(pending.recipient_email||"").toLowerCase()!==recipientEmail||Number(pending.amount)!==amount||pending.transfer_id!==String(body.transferId||""))return send(res,401,{success:false,error:"Phone approval expired or does not match this transfer. Try again."});
+      const savedCredential=(await queryD1("SELECT credential_id,public_key,counter,transports FROM dots_webauthn_credentials WHERE credential_id=? AND email=? COLLATE NOCASE LIMIT 1",[assertionId,identity.email]))[0];
+      if(!savedCredential)return send(res,401,{success:false,error:"This phone key is not registered to your account."});
+      let phoneApproval;
+      try{
+        phoneApproval=await verifyAuthenticationResponse({
+          response:assertion,
+          expectedChallenge:pending.challenge,
+          expectedOrigin:WEBAUTHN_ORIGIN,
+          expectedRPID:WEBAUTHN_RP_ID,
+          credential:{id:savedCredential.credential_id,publicKey:new Uint8Array(Buffer.from(savedCredential.public_key,"base64url")),counter:Number(savedCredential.counter)||0,transports:JSON.parse(savedCredential.transports||"[]")},
+          requireUserVerification:true
+        });
+      }catch(error){
+        console.warn("Dots transfer phone verification failed:",error.message);
+        return send(res,401,{success:false,error:"Phone verification failed. No Dots were sent."});
+      }
+      if(!phoneApproval.verified||!phoneApproval.authenticationInfo?.userVerified)return send(res,401,{success:false,error:"Phone verification was not completed. No Dots were sent."});
+      const approvedAt=Math.floor(Date.now()/1000);
+      const consumed=await queryD1("UPDATE dots_webauthn_challenges SET consumed_at=? WHERE challenge_id=? AND email=? COLLATE NOCASE AND consumed_at IS NULL AND expires_at>? RETURNING challenge_id",[approvedAt,challengeId,identity.email,approvedAt]);
+      if(!consumed.length)return send(res,409,{success:false,error:"This phone approval was already used. Verify again."});
+      await queryD1("UPDATE dots_webauthn_credentials SET counter=?,last_used_at=? WHERE credential_id=? AND email=? COLLATE NOCASE",[Number(phoneApproval.authenticationInfo.newCounter)||0,approvedAt,assertionId,identity.email]);
       const recipient=await queryD1("SELECT email FROM users WHERE email=? COLLATE NOCASE AND identity_type='google' LIMIT 1",[recipientEmail]);
       if(!recipient.length)return send(res,404,{success:false,error:"This Gmail is not registered in Sawantwadi."});
       await queryD1("INSERT OR IGNORE INTO balance (email,amount) VALUES (?,0)",[recipientEmail]);
