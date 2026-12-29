@@ -31,6 +31,16 @@
     return !!email && followedEmails.has(email);
   }
 
+  function applyFollowedAvatarHighlights() {
+    document.querySelectorAll('#carousel .card-author-avatar[data-author-email]').forEach(function (avatar) {
+      var email = String(avatar.getAttribute('data-author-email') || '').trim().toLowerCase();
+      var followed = !!email && followedEmails.has(email);
+      avatar.classList.toggle('is-followed', followed);
+      var button = avatar.closest('.card-author-avatar-button');
+      if (button) button.classList.toggle('is-followed', followed);
+    });
+  }
+
   function loadFollowing() {
     if (followListRequest) return followListRequest;
     var auth = window.Sho1re1Auth;
@@ -65,6 +75,7 @@
             .trim().toLocaleLowerCase();
         }).filter(Boolean));
         followListLoaded = true;
+        applyFollowedAvatarHighlights();
         return true;
       });
     }).catch(function (error) {
@@ -313,7 +324,7 @@
   if (!document.getElementById('sho1re1-followed-avatar-style')) {
     var followedStyle = document.createElement('style');
     followedStyle.id = 'sho1re1-followed-avatar-style';
-    followedStyle.textContent = "\n      .card-author-avatar.is-followed {\n        box-shadow: 0 0 0 2px rgba(54, 166, 103, .72), 0 0 0 4px rgba(54, 166, 103, .10) !important;\n      }\n";
+    followedStyle.textContent = "\n      .card-author-avatar.is-followed { border: 2px solid rgba(48, 164, 99, .95) !important; outline: 1px solid rgba(48, 164, 99, .24) !important; outline-offset: 1px !important; box-shadow: 0 0 0 2px rgba(48, 164, 99, .12) !important; }\n      .card-author-avatar-button.is-followed { border-radius: 50% !important; }\n";
     document.head.appendChild(followedStyle);
   }
 
@@ -339,7 +350,7 @@
   window.addEventListener('sho1re1:authchange', function () {
     if (followListLoaded || followListRequest) return;
     loadFollowing().then(function (loaded) {
-      if (loaded && activeOrigin) renderSorted();
+      if (loaded) renderSorted();
     });
   });
   window.addEventListener('load', function () {
