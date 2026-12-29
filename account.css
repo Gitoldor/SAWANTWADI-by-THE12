@@ -210,3 +210,22 @@ body.sho-account-page{min-height:100svh;background:#fff}
 @media(max-width:420px){
   .account-profile-edit-toggle,.account-profile-editor{margin-left:0}
 }
+
+
+/* Followers and following on the signed-in account page. */
+.account-follow-stats{display:flex;align-items:center;gap:22px;margin:2px 0 0 88px}
+.account-follow-stats button{display:flex;align-items:baseline;gap:5px;padding:5px 0;border:0;background:transparent;color:#222;font:inherit;cursor:pointer}
+.account-follow-stats strong{font-size:14px;font-weight:800}
+.account-follow-stats span{font-size:11px;font-weight:550;color:#858585}
+.account-follow-modal[hidden]{display:none!important}
+.account-follow-modal{position:fixed;inset:0;z-index:90;display:grid;place-items:end center;padding:14px;background:#0005}
+.account-follow-sheet{width:min(100%,520px);max-height:70vh;overflow:auto;padding:18px;border-radius:22px 22px 16px 16px;background:#fff;box-shadow:0 12px 50px #0002}
+.account-follow-sheet header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.account-follow-sheet header strong{font-size:16px}
+.account-follow-sheet header button{width:32px;height:32px;border:0;border-radius:50%;background:#f2f2f2;font-size:20px}
+#accountFollowList{display:grid;gap:10px}
+.account-follow-person{display:flex;align-items:center;gap:10px;min-height:40px;font-size:13px;font-weight:650}
+.account-follow-person img,.account-follow-fallback{width:38px;height:38px;flex:0 0 38px;object-fit:cover;border-radius:13px;background:#f1f1f1}
+.account-follow-fallback{display:grid;place-items:center;color:#777}
+.account-follow-empty{padding:22px 6px;text-align:center;color:#888;font-size:12px}
+@media(max-width:420px){.account-follow-stats{margin-left:0}}
