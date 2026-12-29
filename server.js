@@ -159,6 +159,18 @@ async function ensureUsersTable() {
     if (!userColumns.has("pfp")) await queryD1("ALTER TABLE users ADD COLUMN pfp TEXT");
     if (!userColumns.has("profile_updated_at")) await queryD1("ALTER TABLE users ADD COLUMN profile_updated_at INTEGER NOT NULL DEFAULT 0");
 
+    await queryD1(
+      "CREATE TABLE IF NOT EXISTS user_follows (" +
+      "follower_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE," +
+      "following_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE," +
+      "created_at INTEGER NOT NULL," +
+      "PRIMARY KEY(follower_id,following_id)," +
+      "CHECK(follower_id<>following_id)" +
+      ")"
+    );
+    await queryD1("CREATE INDEX IF NOT EXISTS idx_user_follows_following ON user_follows(following_id,created_at DESC)");
+    await queryD1("CREATE INDEX IF NOT EXISTS idx_user_follows_follower ON user_follows(follower_id,created_at DESC)");
+
     await queryD1("CREATE TABLE IF NOT EXISTS dots_weekly_packages (package_id TEXT PRIMARY KEY, dots_per_week INTEGER NOT NULL CHECK(dots_per_week>0), price_paise INTEGER NOT NULL DEFAULT 0 CHECK(price_paise>=0), features_json TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1)");
     await queryD1("CREATE TABLE IF NOT EXISTS dots_weekly_subscriptions (email TEXT NOT NULL PRIMARY KEY COLLATE NOCASE, package_id TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'active', started_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, last_order_id TEXT NOT NULL, updated_at INTEGER NOT NULL)");
     const now = Math.floor(Date.now() / 1000);
@@ -360,6 +372,71 @@ const server = http.createServer(async (req, res) => {
   }
 
 
+
+  if (req.method === "POST" && path === "/follow") {
+    try {
+      let raw = "";
+      for await (const chunk of req) {
+        raw += chunk;
+        if (raw.length > 12000) return send(res, 413, { success: false, error: "Request too large" });
+      }
+      const body = JSON.parse(raw || "{}");
+      const action = String(body.action || "status");
+      const targetEmail = String(body.targetEmail || "").trim().toLowerCase();
+      if (!targetEmail || targetEmail.length > 320 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(targetEmail)) {
+        return send(res, 400, { success: false, error: "Valid profile email required" });
+      }
+      await ensureUsersTable();
+      const targetResult = await queryD1("SELECT id,name,pfp FROM users WHERE email=? COLLATE NOCASE LIMIT 1", [targetEmail]);
+      const target = targetResult[0]?.results?.[0];
+      if (!target) return send(res, 404, { success: false, error: "Profile account not found" });
+
+      let identity = null;
+      if (body.sessionToken || body.guestSessionToken || body.credential) identity = await resolveIdentity(body);
+      let viewerId = "";
+      if (identity?.identityType === "google" && identity.email) {
+        const viewerResult = await queryD1("SELECT id FROM users WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
+        viewerId = String(viewerResult[0]?.results?.[0]?.id || "");
+      }
+
+      if (action === "follow" || action === "unfollow") {
+        if (!viewerId) return send(res, 401, { success: false, error: "Sign in with Google to follow people" });
+        if (viewerId === target.id) return send(res, 400, { success: false, error: "You cannot follow your own profile" });
+        if (action === "follow") {
+          await queryD1(
+            "INSERT OR IGNORE INTO user_follows(follower_id,following_id,created_at) VALUES(?,?,?)",
+            [viewerId, target.id, Math.floor(Date.now() / 1000)]
+          );
+        } else {
+          await queryD1("DELETE FROM user_follows WHERE follower_id=? AND following_id=?", [viewerId, target.id]);
+        }
+      } else if (action !== "status" && action !== "list") {
+        return send(res, 400, { success: false, error: "Unknown follow action" });
+      }
+
+      const statsResult = await queryD1(
+        "SELECT " +
+        "(SELECT COUNT(*) FROM user_follows WHERE following_id=?) AS followers," +
+        "(SELECT COUNT(*) FROM user_follows WHERE follower_id=?) AS following," +
+        "EXISTS(SELECT 1 FROM user_follows WHERE follower_id=? AND following_id=?) AS isFollowing",
+        [target.id, target.id, viewerId || "__anonymous__", target.id]
+      );
+      const stats = statsResult[0]?.results?.[0] || { followers: 0, following: 0, isFollowing: 0 };
+      if (action === "list") {
+        const listType = body.listType === "following" ? "following" : "followers";
+        const sql = listType === "followers"
+          ? "SELECT u.id,COALESCE(u.name,'Sawantwadi user') AS name,COALESCE(u.pfp,'') AS pfp FROM user_follows f JOIN users u ON u.id=f.follower_id WHERE f.following_id=? ORDER BY f.created_at DESC LIMIT 100"
+          : "SELECT u.id,COALESCE(u.name,'Sawantwadi user') AS name,COALESCE(u.pfp,'') AS pfp FROM user_follows f JOIN users u ON u.id=f.following_id WHERE f.follower_id=? ORDER BY f.created_at DESC LIMIT 100";
+        const listResult = await queryD1(sql, [target.id]);
+        return send(res, 200, { success: true, stats, listType, users: listResult[0]?.results || [] });
+      }
+      return send(res, 200, { success: true, stats, isOwnProfile: !!viewerId && viewerId === target.id });
+    } catch (error) {
+      if (error instanceof SyntaxError) return send(res, 400, { success: false, error: "Invalid request body" });
+      console.error("Follow request failed", error?.message || "Unknown error");
+      return send(res, 503, { success: false, error: "Follow service is temporarily unavailable" });
+    }
+  }
 
   if (req.method === "POST" && path === "/profile") {
     try {
