@@ -200,19 +200,19 @@
     const first = posts[0] || {};
     const profileData = responseData && typeof responseData === "object" ? responseData : {};
     const profileUser = profileData.user || profileData.profile || profileData.account || {};
-    const username = String(
-      profileUser.username || profileUser.user_name || profileUser.handle ||
-      profileData.username || profileData.user_name || profileData.handle ||
-      first.username || first.author_username || first.authorUsername ||
-      first.user_name || first.userName || first.creator_username || first.creatorUsername ||
-      first.author_name || first.authorName || first.creator_name || first.creatorName || ""
+    // This endpoint provides the post author's display name, not an account username.
+    // Use that same author_name for both visible profile labels.
+    const authorName = String(
+      first.author_name || first.authorName ||
+      first.creator_name || first.creatorName ||
+      profileData.author_name || profileData.authorName || ""
     ).trim();
     const postPicture = safeUrl(
       profileUser.pfp || profileUser.picture || profileUser.avatar ||
       profileData.pfp || profileData.picture || profileData.avatar ||
       first.author_picture || first.authorPicture || first.creator_avatar || ""
     );
-    if (username) setName(username);
+    if (authorName) setName(authorName);
     if (!params.get("picture") && postPicture) setAvatar(postPicture);
     count.textContent = posts.length.toLocaleString();
     root.replaceChildren();
