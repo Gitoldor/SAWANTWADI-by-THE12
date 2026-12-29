@@ -977,7 +977,7 @@ const server = http.createServer(async (req, res) => {
       const required=["id","content_kind","title","topic","type","subtype","plan","lat","lng","image","link","plan2","createdOn","email","expiry_days","expires_at","source_table","source_id","post_code","created_at","updated_at","hashtags","product_title","product_image","product_link","products_json","author_picture"];
       if(required.some(column=>!columns.has(column))) return send(res,409,{success:false,error:"Unified posts storage is missing required columns"});
       const productTransactionId="product-attach:"+id;
-      const insertSql="INSERT OR IGNORE INTO posts (id,content_kind,title,topic,hashtags,type,subtype,plan,lat,lng,image,link,plan2,createdOn,email,expiry_days,expires_at,source_table,source_id,post_code,created_at,updated_at,product_title,product_image,product_link,products_json,author_picture) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE ?=0 OR EXISTS (SELECT 1 FROM balance WHERE email=? COLLATE NOCASE AND amount>=?)";
+      const insertSql="INSERT OR IGNORE INTO posts (id,content_kind,title,topic,hashtags,type,subtype,plan,lat,lng,image,link,plan2,createdOn,email,expiry_days,expires_at,source_table,source_id,post_code,created_at,updated_at,product_title,product_image,product_link,products_json,author_picture) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE ?=0 OR EXISTS (SELECT 1 FROM balance WHERE email=? COLLATE NOCASE AND amount>=?) RETURNING id";
       const statements=[];
       if(hasAnyProduct)statements.push({sql:"INSERT OR IGNORE INTO balance (email,amount) VALUES (?,100)",params:[identity.email]});
       statements.push({sql:insertSql,params:[id,contentKind,title,topic,hashtags||null,postType,subtype,"FREE",lat,lng,imageUrl,mediaUrl.href,"30D",createdOn,identity.email,30,now+30*86400,isPlace?"places":"studio",id,null,now,now,productTitle||null,productImage,productLink,hasAnyProduct?JSON.stringify(products):null,authorPicture,hasAnyProduct?1:0,identity.email,productCost]});
@@ -985,12 +985,42 @@ const server = http.createServer(async (req, res) => {
         statements.push({sql:"UPDATE balance SET amount=amount-? WHERE email=? COLLATE NOCASE AND amount>=? AND EXISTS (SELECT 1 FROM posts WHERE id=? AND email=? COLLATE NOCASE AND products_json IS NOT NULL) AND NOT EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=?)",params:[productCost,identity.email,productCost,id,identity.email,productTransactionId]});
         statements.push({sql:"INSERT OR IGNORE INTO wallet_transactions (transaction_id,email,kind,delta,note,created_at,applied) SELECT ?,?,'product_attachment',?,?,?,1 WHERE EXISTS (SELECT 1 FROM posts WHERE id=? AND email=? COLLATE NOCASE AND products_json IS NOT NULL) AND NOT EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=?)",params:[productTransactionId,identity.email,-productCost,"Product attachments ("+products.length+") · "+title,now,id,identity.email,productTransactionId]});
       }
-      await queryD1Batch(statements);
+      const batchResults=await queryD1Batch(statements);
+      const insertResult=batchResults[hasAnyProduct?1:0];
+      const insertedRows=Array.isArray(insertResult?.results)?insertResult.results:[];
+      const isNewPost=insertedRows.some(row=>String(row.id||"")===id);
       const saved=await queryD1("SELECT id,content_kind,title,topic,hashtags,type,subtype,image,link,lat,lng,createdOn,email,product_title,product_image,product_link,products_json,author_picture FROM posts WHERE id=? AND email=? COLLATE NOCASE LIMIT 1",[id,identity.email]);
       if(!saved.length){
         const wallet=hasAnyProduct?await queryD1("SELECT amount FROM balance WHERE email=? COLLATE NOCASE LIMIT 1",[identity.email]):[];
         if(hasAnyProduct)return send(res,402,{success:false,error:"You need "+productCost+" Dots to attach "+products.length+" product"+(products.length===1?"":"s")+".",balance:Number(wallet[0]?.amount)||0,requiredDots:productCost});
         return send(res,409,{success:false,error:"This publish request could not be saved. Please retry."});
+      }
+      if(isNewPost){
+        void (async()=>{
+          await ensureUsersTable();
+          const profileRows=await queryD1("SELECT COALESCE(NULLIF(trim(name),''),substr(email,1,instr(email,'@')-1)) AS creator_name FROM users WHERE email=? COLLATE NOCASE LIMIT 1",[identity.email]);
+          const creatorName=String(profileRows[0]?.results?.[0]?.creator_name||identity.email.split("@")[0]||"Creator").trim().slice(0,64);
+          const followerRows=await queryD1(
+            "SELECT follower.email AS email FROM user_follows follow JOIN users creator ON creator.id=follow.following_id JOIN users follower ON follower.id=follow.follower_id WHERE creator.email=? COLLATE NOCASE AND follower.email IS NOT NULL AND trim(follower.email)<>'' ORDER BY follow.created_at DESC",
+            [identity.email]
+          );
+          const followerEmails=Array.from(new Set((followerRows[0]?.results||[]).map(row=>String(row.email||"").trim().toLowerCase()).filter(email=>email&&email!==identity.email&&/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))));
+          const secret=String(process.env.DOTS_CREDIT_CRON_SECRET||"");
+          if(!secret||!followerEmails.length)return;
+          const batches=[];
+          for(let i=0;i<followerEmails.length;i+=100)batches.push(followerEmails.slice(i,i+100));
+          await Promise.all(batches.map(async emails=>{
+            const response=await fetch("https://sho1re1-payments.onrender.com/api/internal/followed-post",{
+              method:"POST",
+              headers:{"Content-Type":"application/json","x-dots-cron-secret":secret},
+              body:JSON.stringify({postId:id,creatorName,thumbnail:imageUrl||"",emails}),
+              signal:AbortSignal.timeout(15000)
+            });
+            const result=await response.json().catch(()=>({}));
+            if(!response.ok||result.success!==true)console.warn("Followed-post push batch failed",{postId:id,status:response.status,delivered:result.delivered||0});
+            else console.log("Followed-post push batch",{postId:id,recipients:emails.length,delivered:result.delivered||0});
+          }));
+        })().catch(error=>console.warn("Followed-post push dispatch failed",{postId:id,error:error?.message||"unknown"}));
       }
       return send(res,201,{success:true,chargedDots:hasAnyProduct?productCost:0,post:saved[0]});
     } catch(error) {
