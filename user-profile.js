@@ -176,7 +176,7 @@
     }
   }
 
-  function render(rows) {
+  function render(rows, responseData) {
     posts = rows.filter(post =>
       String(post.email || post.author_email || post.authorEmail || post.user_email || post.userEmail || post.creator_email || post.creatorEmail || "").trim().toLowerCase() === email
     );
@@ -186,9 +186,21 @@
       return db - da;
     });
     const first = posts[0] || {};
-    const postName = String(first.author_name || first.authorName || first.creator_name || "").trim();
-    const postPicture = safeUrl(first.author_picture || first.authorPicture || first.creator_avatar || "");
-    if (!params.get("name") && postName) setName(postName);
+    const profileData = responseData && typeof responseData === "object" ? responseData : {};
+    const profileUser = profileData.user || profileData.profile || profileData.account || {};
+    const username = String(
+      profileUser.username || profileUser.user_name || profileUser.handle ||
+      profileData.username || profileData.user_name || profileData.handle ||
+      first.username || first.author_username || first.authorUsername ||
+      first.user_name || first.userName || first.creator_username || first.creatorUsername ||
+      first.author_name || first.authorName || first.creator_name || ""
+    ).trim();
+    const postPicture = safeUrl(
+      profileUser.pfp || profileUser.picture || profileUser.avatar ||
+      profileData.pfp || profileData.picture || profileData.avatar ||
+      first.author_picture || first.authorPicture || first.creator_avatar || ""
+    );
+    if (username) setName(username);
     if (!params.get("picture") && postPicture) setAvatar(postPicture);
     count.textContent = posts.length.toLocaleString();
     root.replaceChildren();
@@ -215,7 +227,7 @@
       const data = await response.json();
       if (thisRequest !== requestId) return;
       const rows = Array.isArray(data.posts) ? data.posts : Array.isArray(data.places) ? data.places : [];
-      render(rows);
+      render(rows, data);
     } catch (_) {
       if (thisRequest !== requestId) return;
       count.textContent = "";
@@ -231,8 +243,7 @@
     }
   });
 
-  const initialName = String(params.get("name") || "").trim().slice(0, 48);
-  setName(initialName || (email ? email.split("@")[0] : "Profile"));
+  setName(email ? email.split("@")[0] : "Profile");
   const initialPicture = params.get("picture") || "";
   if (initialPicture) setAvatar(initialPicture);
 
