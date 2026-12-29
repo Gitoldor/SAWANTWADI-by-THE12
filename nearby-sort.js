@@ -136,21 +136,41 @@
         (a.sourceIndex - b.sourceIndex) || (a.index - b.index);
     }).map(function (item) { return item.place; });
 
-    // GPS/manual-origin distance remains the baseline. Each matching hashtag
-    // subtracts 12 km-equivalent ranking points (maximum 36), so relevant
-    // posts move substantially earlier without hiding unmatched nearby posts.
+    // Rank every post using GPS distance plus liked-hashtag relevance.
+    // Following is a modest signal, not a takeover: after ranking, followed
+    // creators are distributed at roughly one in every three carousel slots.
     var ranking = window.Sho1re1RecommendationRanking;
-    // Followed creators receive a strong but non-exclusive boost. Hashtag
-    // relevance is still applied by the shared ranker and GPS/manual distance
-    // remains the baseline for every other post.
-    activePlaces = (recommendationInterests.length || followedEmails.size) && ranking
+    var ranked = (recommendationInterests.length || followedEmails.size) && ranking
       ? ranking.rank(distanceOrdered, recommendationInterests, function (place) {
           var distance = distanceInKm(place);
-          // Followed creators lead the mixed feed even when their post has no
-          // coordinates; nearby and liked-tag relevance still rank everyone else.
-          return isFollowed(place) ? -1000 + Math.min(Number.isFinite(distance) ? distance : 100, 100) : distance;
+          if (!Number.isFinite(distance)) distance = 100;
+          return distance - (isFollowed(place) ? 8 : 0);
         })
       : distanceOrdered;
+
+    if (followedEmails.size) {
+      var followed = [];
+      var other = [];
+      ranked.forEach(function (place) {
+        (isFollowed(place) ? followed : other).push(place);
+      });
+      var mixed = [];
+      var otherIndex = 0;
+      var followedIndex = 0;
+      // Two other relevant posts, then one followed post. Preserve each
+      // group's own GPS/hashtag ranking and append leftovers without dropping
+      // anything when either group is small.
+      while (otherIndex < other.length && followedIndex < followed.length) {
+        mixed.push(other[otherIndex++]);
+        if (otherIndex < other.length) mixed.push(other[otherIndex++]);
+        mixed.push(followed[followedIndex++]);
+      }
+      while (otherIndex < other.length) mixed.push(other[otherIndex++]);
+      while (followedIndex < followed.length) mixed.push(followed[followedIndex++]);
+      activePlaces = mixed;
+    } else {
+      activePlaces = ranked;
+    }
   }
 
   var lastAutoFocusedPlaceId = null;
