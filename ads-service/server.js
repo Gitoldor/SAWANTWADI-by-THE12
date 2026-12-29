@@ -74,6 +74,27 @@ app.post("/api/ads/:id/click", async (req, res) => {
   } catch (_) { res.status(204).end(); }
 });
 
+app.post("/api/admin/image-upload", admin, express.raw({ type: () => true, limit: "8mb" }), async (req, res) => {
+  try {
+    const contentType = String(req.get("Content-Type") || "");
+    if (!contentType.toLowerCase().startsWith("multipart/form-data;") || !Buffer.isBuffer(req.body) || !req.body.length) {
+      return res.status(400).json({ error: "Choose an image to upload." });
+    }
+    const upload = await fetch("https://sawantwadi-read-api.onrender.com/image-upload", {
+      method: "POST",
+      headers: { "Content-Type": contentType },
+      body: req.body
+    });
+    const result = await upload.json().catch(() => ({}));
+    if (!upload.ok || result.success !== true || !result.image?.image_url) {
+      return res.status(502).json({ error: result.error || "BasePic image upload failed." });
+    }
+    res.status(200).json({ success: true, image: { image_url: result.image.image_url } });
+  } catch (_) {
+    res.status(502).json({ error: "BasePic upload is temporarily unavailable." });
+  }
+});
+
 app.post("/api/admin/ads", admin, async (req, res) => {
   const body = req.body || {};
   const required = ["title", "image_url", "destination_url", "starts_at", "ends_at"];
