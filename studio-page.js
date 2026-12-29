@@ -485,6 +485,7 @@
     const hashtags=hashtagsInput.value.trim();
     let link=safeUrl(linkInput.value);
     const videoFile=contentKind!=="place"?selectedVideoFile:null;
+    let videoThumbnail="";
     const latText=latitudeInput.value.trim();
     const lngText=longitudeInput.value.trim();
     const lat=latText===""?null:Number(latText);
@@ -537,6 +538,7 @@
           xhr.send(videoForm);
         });
         link=safeUrl(uploadedVideo.url);
+        videoThumbnail=safeUrl(uploadedVideo.thumbnail);
         if(!link)throw new Error("YourImageShare returned an invalid video URL.");
       }
       for(let i=0;i<products.length;i++){
@@ -552,7 +554,7 @@
       const response=await fetch(API+"/studio/publish",{
         method:"POST",
         headers:{"Content-Type":"application/json","Accept":"application/json"},
-        body:JSON.stringify({sessionToken,requestId:pendingPublishId,contentKind,title,topic,hashtags,link,lat,lng,image,type,subtype,authorPicture,products:hasProduct?products:[]}),
+        body:JSON.stringify({sessionToken,requestId:pendingPublishId,contentKind,title,topic,hashtags,link,lat,lng,image,type,subtype,authorPicture,videoThumbnail,products:hasProduct?products:[]}),
         cache:"no-store"
       });
       const result=await response.json().catch(()=>({}));
