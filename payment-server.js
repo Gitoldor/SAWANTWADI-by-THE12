@@ -481,7 +481,7 @@ const server = http.createServer(async (req, res) => {
       const rawThumbnail=String(body.thumbnail||"").trim();
       const emails=Array.from(new Set((Array.isArray(body.emails)?body.emails:[])
         .map(value=>String(value||"").trim().toLowerCase())
-        .filter(email=>email.length<=320 && email.includes("@") && !/\\s/.test(email))))
+        .filter(email=>email.length<=320 && email.includes("@") && !/\s/.test(email))))
         .slice(0,100);
       let thumbnail="";
       if(rawThumbnail){
