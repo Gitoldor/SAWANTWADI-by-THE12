@@ -415,17 +415,20 @@ const server = http.createServer(async (req, res) => {
           if (inserted[0]?.results?.length) {
             const internalSecret = String(process.env.DOTS_CREDIT_CRON_SECRET || "");
             if (internalSecret) {
-              fetch("https://sho1re1-payments.onrender.com/api/internal/new-follower", {
-                method: "POST",
-                headers: { "Content-Type": "application/json", "x-dots-cron-secret": internalSecret },
-                body: JSON.stringify({
-                  email: targetEmail,
-                  followerName: viewerName,
-                  eventId: crypto.randomUUID()
-                })
-              }).then(async response => {
-                if (!response.ok) console.warn("New-follower push request was rejected:", response.status);
-              }).catch(error => console.warn("New-follower push request failed:", error?.message || "unknown error"));
+              try {
+                const pushResponse = await fetch("https://sho1re1-payments.onrender.com/api/internal/new-follower", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json", "x-dots-cron-secret": internalSecret },
+                  body: JSON.stringify({
+                    email: targetEmail,
+                    followerName: viewerName,
+                    eventId: crypto.randomUUID()
+                  })
+                });
+                if (!pushResponse.ok) console.warn("New-follower push request was rejected:", pushResponse.status);
+              } catch (error) {
+                console.warn("New-follower push request failed:", error?.message || "unknown error");
+              }
             }
           }
         } else {
