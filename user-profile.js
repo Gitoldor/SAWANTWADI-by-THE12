@@ -7,6 +7,7 @@
   const root = document.getElementById("profilePosts");
   const count = document.getElementById("profileCount");
   const nameNode = document.getElementById("profileName");
+  const topNameNode = document.getElementById("profileTopUsername");
   const avatar = document.getElementById("profileAvatar");
   const fallback = document.getElementById("profileAvatarFallback");
   const BATCH_SIZE = 12;
@@ -151,13 +152,17 @@
   function setName(value) {
     const name = String(value || "").trim() || "Sawantwadi user";
     nameNode.textContent = name;
+    if (topNameNode) topNameNode.textContent = name;
     fallback.textContent = name.charAt(0).toUpperCase() || "S";
-    // Keep the full username visible; reduce the font only as much as needed.
-    let size = 23;
-    nameNode.style.fontSize = size + "px";
-    while (nameNode.clientWidth > 0 && nameNode.scrollWidth > nameNode.clientWidth && size > 11) {
-      size -= 0.5;
-      nameNode.style.fontSize = size + "px";
+    // Fit the full username in both the profile header and the page top title.
+    for (const node of [nameNode, topNameNode]) {
+      if (!node) continue;
+      let size = 23;
+      node.style.fontSize = size + "px";
+      while (node.clientWidth > 0 && node.scrollWidth > node.clientWidth && size > 10) {
+        size -= 0.5;
+        node.style.fontSize = size + "px";
+      }
     }
   }
 
