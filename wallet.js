@@ -113,7 +113,7 @@ shareFind.addEventListener("click",async()=>{
  if(!r.ok||!d.success)throw new Error(d.error||"Could not check this account.");
  if(!d.found)throw new Error("This Gmail is not registered in Sawantwadi.");
  if(String(d.email).toLowerCase()===String(u.email).toLowerCase())throw new Error("You can't send Dots to your own account.");
- shareRecipient=d.email;shareSelect.textContent=d.email;shareMatch.hidden=false;shareMessage.textContent=requestAutoConfirm?"Request loaded. Review the recipient and total, then pay.":"Tap the account to continue.";if(requestAutoConfirm){requestAutoConfirm=false;shareSelect.click();}
+ shareRecipient=d.email;shareSelect.textContent=d.email;shareMatch.hidden=false;shareMessage.textContent="Account found. Review the transfer details.";requestAutoConfirm=false;shareSelect.click();
  }catch(e){shareMessage.textContent=e.message||"Account lookup failed."}finally{shareFind.disabled=false}
 });
 function shareCost(amount){const tax=amount>100?Math.ceil(amount*0.03):0;return{tax,total:amount+tax}}
@@ -136,8 +136,8 @@ function updateSharePayState(){
    if(!enough){remaining.textContent="You need "+(cost.total-balance).toLocaleString()+" more Dots to make this transfer.";remaining.classList.add("is-short");}
    else{remaining.textContent="Balance after transfer: "+(balance-cost.total).toLocaleString()+" Dots";remaining.classList.remove("is-short");}
  }else{remaining.textContent="";remaining.classList.remove("is-short")}
- const action=shareForceRegistration||!shareBiometricReady?"Set up phone verification":"Verify & send";
- sharePay.textContent=valid?action+" · "+amount.toLocaleString()+" Dots":"Set up phone verification";
+ const action=shareForceRegistration||!shareBiometricReady?"Set up & send":"Send";
+ sharePay.textContent=valid?action+" "+amount.toLocaleString()+" Dots":"Enter an amount";
 }
 shareAmount.addEventListener("input",updateShareEstimate);
 shareSelect.addEventListener("click",()=>{
@@ -196,7 +196,7 @@ async function refreshShareBiometricStatus(){
    shareBiometricSupported=true;
    const status=await shareWebAuthnRequest("/api/dots/webauthn/status");
    shareBiometricReady=!!status.hasPasskey;
-   shareBiometricNote.textContent=shareBiometricReady?"Your phone will ask for fingerprint or screen-lock verification before sending.":"Set up phone verification on this device first. Your fingerprint stays on your phone.";
+   shareBiometricNote.textContent=shareBiometricReady?"Your phone will confirm before Dots are sent. Your fingerprint stays on this device.":"First transfer on this phone? Set up takes a moment, then your phone confirms the payment.";
  }catch(error){
    shareBiometricSupported=false;shareBiometricNote.textContent=error.message||"Phone biometric verification is unavailable.";
  }finally{shareBiometricChecking=false;updateSharePayState();}
@@ -209,8 +209,8 @@ async function registerSharePasskey(){
    if(!credential)throw new Error("Phone setup was cancelled. No Dots were sent.");
    await shareWebAuthnRequest("/api/dots/webauthn/register/verify",{challengeId:setup.challengeId,webauthnRegistration:serializeWebAuthnCredential(credential,true)});
    shareBiometricReady=true;shareForceRegistration=false;
-   shareBiometricNote.textContent="Phone verification is ready. Tap again to approve this transfer.";
-   shareMessage.textContent="Phone verification set up. Tap again to send your Dots.";
+   shareBiometricNote.textContent="Phone verified. Approve the transfer on your phone.";
+   shareMessage.textContent="Confirm this transfer on your phone…";
  }finally{shareBiometricChecking=false;updateSharePayState();}
 }
 async function sendDotsWithPhoneApproval(){
@@ -239,7 +239,7 @@ sharePay.addEventListener("click",async()=>{
  if(!u||!shareRecipient||!Number.isSafeInteger(amount)||amount<1||amount>1000000||!shareBiometricSupported||shareBiometricChecking)return;
  try{
    if(!shareBiometricReady||shareForceRegistration)await registerSharePasskey();
-   else await sendDotsWithPhoneApproval();
+   await sendDotsWithPhoneApproval();
  }catch(error){shareMessage.textContent=error.message||"Phone approval failed. No Dots were sent.";updateSharePayState();}
 });
 
