@@ -148,6 +148,12 @@
     }
   }
 
+  function setName(value) {
+    const name = String(value || "").trim().slice(0, 48) || "Sawantwadi user";
+    nameNode.textContent = name;
+    fallback.textContent = name.charAt(0).toUpperCase() || "S";
+  }
+
   function setAvatar(value) {
     const picture = safeUrl(value);
     if (!picture || !/^https:\/\//i.test(picture)) {
@@ -182,7 +188,7 @@
     const first = posts[0] || {};
     const postName = String(first.author_name || first.authorName || first.creator_name || "").trim();
     const postPicture = safeUrl(first.author_picture || first.authorPicture || first.creator_avatar || "");
-    if (!params.get("name") && postName) nameNode.textContent = postName;
+    if (!params.get("name") && postName) setName(postName);
     if (!params.get("picture") && postPicture) setAvatar(postPicture);
     count.textContent = posts.length.toLocaleString();
     root.replaceChildren();
@@ -226,7 +232,7 @@
   });
 
   const initialName = String(params.get("name") || "").trim().slice(0, 48);
-  nameNode.textContent = initialName || (email ? email.split("@")[0] : "Profile");
+  setName(initialName || (email ? email.split("@")[0] : "Profile"));
   const initialPicture = params.get("picture") || "";
   if (initialPicture) setAvatar(initialPicture);
 
