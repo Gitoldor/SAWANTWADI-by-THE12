@@ -17,7 +17,7 @@ button.secondary{background:#f1f1f1;color:#111;margin-left:6px}.campaign{border-
 <form id="create">
 <label>Business / ad title</label><input name="title" required maxlength="100" placeholder="Business name or offer">
 <label>Description</label><textarea name="description" maxlength="240" placeholder="Short description"></textarea>
-<label>Image URL (HTTPS)</label><input name="image_url" type="url" required placeholder="https://...">
+<label>Ad image</label><input id="adImageFile" type="file" accept="image/*" required><input name="image_url" type="hidden" required><p class="muted" id="imageStatus">Choose an image; it will upload to BasePic when you submit.</p>
 <label>Destination URL (HTTPS)</label><input name="destination_url" type="url" required placeholder="https://...">
 <div class="grid"><div><label>City</label><input name="city" value="Sawantwadi" required></div><div><label>Button text</label><input name="cta" value="Learn more"></div></div>
 <div class="grid"><div><label>Starts</label><input name="starts_at" type="datetime-local" required></div><div><label>Ends</label><input name="ends_at" type="datetime-local" required></div></div>
@@ -26,6 +26,7 @@ button.secondary{background:#f1f1f1;color:#111;margin-left:6px}.campaign{border-
 <script>
 (function(){
 const $=id=>document.getElementById(id), key=$("key"), message=$("message"), list=$("campaigns");
+const imageFile=$("adImageFile"), imageStatus=$("imageStatus");
 let adminKey="";
 function headers(){return {"Content-Type":"application/json","X-Ads-Admin-Key":adminKey};}
 async function api(path,options={}){const r=await fetch(path,{...options,headers:{...headers(),...(options.headers||{})}});const data= r.status===204?{}:await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.error||"Request failed");return data;}
@@ -33,6 +34,6 @@ async function refresh(){list.textContent="Loading…";try{const data=await api(
 async function change(id,status){try{await api("/api/admin/ads/"+encodeURIComponent(id)+"/status",{method:"PATCH",body:JSON.stringify({status})});await refresh();}catch(e){message.textContent=e.message;}}
 $("saveKey").onclick=async()=>{adminKey=key.value.trim();try{await refresh();message.textContent="Manager unlocked for this tab.";}catch(e){adminKey="";message.textContent=e.message;}};
 $("refresh").onclick=refresh;
-$("create").addEventListener("submit",async e=>{e.preventDefault();const form=new FormData(e.currentTarget),body=Object.fromEntries(form.entries());body.starts_at=new Date(body.starts_at).toISOString();body.ends_at=new Date(body.ends_at).toISOString();try{const result=await api("/api/admin/ads",{method:"POST",body:JSON.stringify(body)});message.textContent="Campaign submitted: "+result.id+" (pending approval).";e.currentTarget.reset();e.currentTarget.elements.city.value="Sawantwadi";e.currentTarget.elements.cta.value="Learn more";await refresh();}catch(err){message.textContent=err.message;}});
+$("create").addEventListener("submit",async e=>{e.preventDefault();const form=new FormData(e.currentTarget),body=Object.fromEntries(form.entries());body.starts_at=new Date(body.starts_at).toISOString();body.ends_at=new Date(body.ends_at).toISOString();try{if(!imageFile.files[0])throw new Error("Choose an ad image.");imageStatus.textContent="Uploading image to BasePic…";const uploadForm=new FormData();uploadForm.append("image",imageFile.files[0],imageFile.files[0].name||"ad-image");const uploaded=await api("/api/admin/image-upload",{method:"POST",body:uploadForm});body.image_url=uploaded.image.image_url;if(!body.image_url)throw new Error("BasePic did not return an image URL.");imageStatus.textContent="Image uploaded to BasePic.";const result=await api("/api/admin/ads",{method:"POST",body:JSON.stringify(body)});message.textContent="Campaign submitted: "+result.id+" (pending approval).";e.currentTarget.reset();imageStatus.textContent="Choose an image; it will upload to BasePic when you submit.";e.currentTarget.elements.city.value="Sawantwadi";e.currentTarget.elements.cta.value="Learn more";await refresh();}catch(err){message.textContent=err.message;}});
 })();
 </script></body></html>
