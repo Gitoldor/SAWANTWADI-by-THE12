@@ -475,8 +475,8 @@ const server = http.createServer(async (req, res) => {
         } catch (_) {}
       }
       const final=(await queryD1("SELECT sync_status FROM ads_purchases WHERE purchase_id=? LIMIT 1",[purchaseId]))[0];
-      await sendDotsPushOnce("ad-purchase:"+purchaseId,identity.email,{title:"Ad campaign payment complete",body:Number(purchase.paid_dots)+" Dots paid. Your campaign is awaiting review.",url:"/menu.html",tag:"ad-purchase:"+purchaseId}).catch(()=>{});
-      return send(res,200,{success:true,purchaseId,paidDots:Number(purchase.paid_dots),status:"pending_review",syncStatus:final?.sync_status||"pending"});
+      await sendDotsPushOnce("ad-purchase:"+purchaseId,identity.email,{title:"Ad campaign payment complete",body:Number(purchase.paid_dots)+" Dots paid. Your ad is now live.",url:"/menu.html",tag:"ad-purchase:"+purchaseId}).catch(()=>{});
+      return send(res,200,{success:true,purchaseId,paidDots:Number(purchase.paid_dots),status:"active",syncStatus:final?.sync_status||"pending"});
     }
 
     if (req.method === "POST" && url.pathname === "/api/coins") {
