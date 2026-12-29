@@ -35,9 +35,20 @@
     if (followListRequest) return followListRequest;
     var auth = window.Sho1re1Auth;
     var token = '';
+    var targetEmail = '';
     try { token = auth && auth.getSessionToken ? auth.getSessionToken() || '' : ''; } catch (_) {}
+    try {
+      var user = auth && auth.getUser ? auth.getUser() : null;
+      targetEmail = String(user && user.email || '').trim().toLowerCase();
+    } catch (_) {}
+    if (!targetEmail && auth && auth.getIdentity) {
+      try {
+        var identity = auth.getIdentity();
+        targetEmail = String(identity && identity.email || '').trim().toLowerCase();
+      } catch (_) {}
+    }
     // Never create or refresh a login session just to personalize the feed.
-    if (!token) return Promise.resolve(false);
+    if (!token || !targetEmail) return Promise.resolve(false);
     followListRequest = fetch(FOLLOW_API, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
