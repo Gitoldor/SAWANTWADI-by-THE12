@@ -88,6 +88,18 @@
     return registration;
   }
 
+  async function isRegisteredOnServer(user) {
+    const response = await fetch(API + "/api/dots/push/status", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify(await authBody(user)),
+      cache: "no-store"
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.success) throw new Error(data.error || "Could not check alert connection.");
+    return data.enabled === true;
+  }
+
   async function syncSubscription(user, forceRenew) {
     if (!("Notification" in window) || Notification.permission !== "granted") {
       throw new Error("Allow notifications to continue.");
@@ -223,7 +235,13 @@
       if (busy) return;
       busy = true;
       try {
-        await syncSubscription(user);
+        let serverHasSubscription = null;
+        try {
+          serverHasSubscription = await isRegisteredOnServer(user);
+        } catch (statusError) {
+          console.warn("Sawantwadi push connection check failed:", statusError && statusError.message ? statusError.message : statusError);
+        }
+        await syncSubscription(user, serverHasSubscription === false);
         removeBanner();
       } catch (error) {
         console.warn("Sawantwadi push subscription sync failed:", error && error.message ? error.message : error);
