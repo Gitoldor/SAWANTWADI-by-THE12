@@ -600,7 +600,7 @@ const server = http.createServer(async (req, res) => {
       const fileName = String(file.name || "studio-video").replaceAll("/", "_").slice(0, 180) || "studio-video";
       const mimeType = String(file.type || "").toLowerCase();
       if (!/\.(mp4|webm)$/i.test(fileName) || !["video/mp4", "video/webm", "application/octet-stream"].includes(mimeType)) {
-        return send(res, 415, { success: false, error: "Use an MP4, WebM or AVI video" });
+        return send(res, 415, { success: false, error: "Use an MP4 or WebM video" });
       }
       const bytes = Buffer.from(await file.arrayBuffer());
       const uploadForm = new FormData();
