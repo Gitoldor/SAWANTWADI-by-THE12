@@ -109,6 +109,28 @@ async function queryD1(sql, params = []) {
   }
   return payload.result?.[0]?.results || [];
 }
+function createWalletId() {
+  return "SW" + crypto.randomBytes(10).toString("hex").toUpperCase();
+}
+async function ensureWalletId(email) {
+  const current = await queryD1(
+    "SELECT wallet_id FROM balance WHERE email=? COLLATE NOCASE LIMIT 1",
+    [email]
+  );
+  if (current[0]?.wallet_id) return String(current[0].wallet_id);
+  const candidate = createWalletId();
+  await queryD1(
+    "UPDATE balance SET wallet_id=? WHERE email=? COLLATE NOCASE AND (wallet_id IS NULL OR wallet_id='')",
+    [candidate, email]
+  );
+  const saved = await queryD1(
+    "SELECT wallet_id FROM balance WHERE email=? COLLATE NOCASE LIMIT 1",
+    [email]
+  );
+  const walletId = String(saved[0]?.wallet_id || "");
+  if (!walletId) throw new Error("Wallet ID could not be created.");
+  return walletId;
+}
 async function sendDotsPushOnce(eventId, email, notification) {
   if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) return;
   const subscriptions = await queryD1(
@@ -222,6 +244,11 @@ async function ensureSchema() {
       await queryD1("DROP TABLE balance");
       await queryD1("ALTER TABLE balance_next RENAME TO balance");
     }
+    const migratedBalanceColumns = await queryD1("PRAGMA table_info(balance)");
+    if (!migratedBalanceColumns.some(column => column.name === "wallet_id")) {
+      await queryD1("ALTER TABLE balance ADD COLUMN wallet_id TEXT");
+    }
+    await queryD1("CREATE UNIQUE INDEX IF NOT EXISTS balance_wallet_id_unique ON balance(wallet_id) WHERE wallet_id IS NOT NULL AND wallet_id <> ''");
     const legacyLedger = await queryD1("SELECT name FROM sqlite_master WHERE type='table' AND name='sho1re1_coin_ledger' LIMIT 1");
     if (legacyLedger.length) await queryD1("INSERT OR IGNORE INTO balance (email,amount) SELECT email,COALESCE(SUM(delta),0) FROM sho1re1_coin_ledger GROUP BY email");
     await queryD1("CREATE TABLE IF NOT EXISTS orders (order_id TEXT PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE, pack_id TEXT NOT NULL, coins INTEGER NOT NULL, amount INTEGER NOT NULL, issued_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending', credited INTEGER NOT NULL DEFAULT 0)");
@@ -580,7 +607,8 @@ const server = http.createServer(async (req, res) => {
       const body = await readBody(req), identity = await verifyGarageIdentity(body);
       await queryD1("INSERT OR IGNORE INTO balance (email,amount) VALUES (?,100)", [identity.email]);
       await queryD1("UPDATE balance SET amount=amount+10 WHERE email=? COLLATE NOCASE", [identity.email]);
-      const rows = await queryD1("SELECT amount AS balance FROM balance WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
+      const walletId = await ensureWalletId(identity.email);
+      const rows = await queryD1("SELECT amount AS balance,wallet_id AS walletId FROM balance WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
       return send(res, 200, { success: true, awarded: true, coinsAwarded: 10, balance: Number(rows[0]?.balance) || 0 });
     }
 
@@ -650,7 +678,7 @@ const server = http.createServer(async (req, res) => {
       const weeklyRows = await queryD1("SELECT dots_package_id AS package_id,dots_package_started_at AS started_at,dots_package_expires_at AS expires_at,dots_next_credit_at AS next_credit_at FROM users WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
       const weekly = weeklyRows[0] || null;
       const weeklyActive = !!(weekly && weekly.package_id && Number(weekly.expires_at) > now); if (weekly) weekly.status = weeklyActive ? "active" : "expired";
-      return send(res, 200, { success: true, email: identity.email, balance: Number(rows[0]?.balance) || 0, transactions: transactions.map(row => ({ delta: Number(row.delta), kind: row.kind, note: row.note, createdAt: Number(row.created_at) })), weeklyPackage: weekly ? { packageId: weekly.package_id, dotsPerWeek: Number(DOTS_MONTHLY_PACKAGES[weekly.package_id]?.dotsPerWeek)||0, status: String(weekly.status||"expired"), active: weeklyActive, startedAt: Number(weekly.started_at)||0, expiresAt: Number(weekly.expires_at)||0, billingPeriodDays: 30, features: [], nextCreditAt: Number(weekly.next_credit_at)||0, billingProvider: "famgateway", autoRenew: false } : null, topupsEnabled: process.env.COIN_TOPUPS_ENABLED === "true" && gatewayConfigured() });
+      return send(res, 200, { success: true, email: identity.email, walletId: String(rows[0]?.walletId || walletId), balance: Number(rows[0]?.balance) || 0, transactions: transactions.map(row => ({ delta: Number(row.delta), kind: row.kind, note: row.note, createdAt: Number(row.created_at) })), weeklyPackage: weekly ? { packageId: weekly.package_id, dotsPerWeek: Number(DOTS_MONTHLY_PACKAGES[weekly.package_id]?.dotsPerWeek)||0, status: String(weekly.status||"expired"), active: weeklyActive, startedAt: Number(weekly.started_at)||0, expiresAt: Number(weekly.expires_at)||0, billingPeriodDays: 30, features: [], nextCreditAt: Number(weekly.next_credit_at)||0, billingProvider: "famgateway", autoRenew: false } : null, topupsEnabled: process.env.COIN_TOPUPS_ENABLED === "true" && gatewayConfigured() });
     }
 
     if (req.method === "POST" && url.pathname === "/api/dots/packages/credit-due") {
