@@ -835,3 +835,60 @@ to{transform:translateX(0)}}
 .wallet-scan-start{width:100%;height:40px;margin-top:9px;border:0;border-radius:12px;background:#171719;color:#fff;font:750 11px Inter,sans-serif}
 .wallet-scan-start:disabled{opacity:.5}
 @media(max-width:360px){.wallet-qr-code{width:158px;height:158px}.wallet-qr-code img,.wallet-qr-code canvas{width:142px!important;height:142px!important}}
+
+
+/* Compact wallet QR areas: keep the drawers focused on the payment controls. */
+.coin-share-panel,.coin-request-panel{
+ overflow-y:auto!important;
+ overscroll-behavior:contain;
+ scrollbar-width:none;
+}
+.coin-share-panel::-webkit-scrollbar,.coin-request-panel::-webkit-scrollbar{display:none}
+.wallet-qr-hero,.wallet-scan-hero{
+ margin:0 0 13px!important;
+ padding:10px 12px!important;
+ border-radius:16px!important;
+ background:#f7f7f8!important;
+}
+.wallet-qr-kicker{margin-bottom:7px!important;font-size:8px!important;letter-spacing:1.1px!important}
+.wallet-qr-code{
+ width:128px!important;height:128px!important;
+ padding:5px!important;margin:0 auto 5px!important;
+ border-radius:11px!important;
+}
+.wallet-qr-code img,.wallet-qr-code canvas{
+ width:118px!important;height:118px!important;
+}
+.wallet-qr-caption{
+ font-size:9px!important;line-height:1.25!important;
+ max-width:230px;margin:0 auto;
+}
+.wallet-scan-frame{
+ height:116px!important;
+ border-radius:12px!important;
+}
+.wallet-scan-guide{width:88px!important;height:88px!important;border-radius:12px!important}
+.wallet-scan-placeholder{gap:3px!important;font-size:10px!important}
+.wallet-scan-icon{font-size:30px!important}
+.wallet-scan-placeholder small{font-size:8px!important}
+.wallet-scan-status{min-height:12px!important;margin:5px 0 0!important;font-size:9px!important}
+.wallet-scan-start{
+ width:auto!important;min-width:132px;height:34px!important;
+ padding:0 16px!important;margin-top:7px!important;
+ border-radius:10px!important;font-size:10px!important;
+}
+.coin-share-head{margin-bottom:12px!important}
+.coin-share-head h2{font-size:21px!important}
+.coin-share-panel #coin-share-step-find,
+.coin-request-panel #coin-request-form,
+.coin-request-panel #coin-request-result{margin-top:0!important}
+.coin-share-panel label,.coin-request-panel label{margin-bottom:6px!important}
+.coin-share-panel input,.coin-request-panel input{min-height:44px!important}
+.coin-share-panel .coin-share-recipient-modes{margin:10px 0!important}
+.coin-request-note{font-size:9px!important;line-height:1.4!important;margin:10px 0 0!important}
+@media(max-height:700px){
+ .coin-share-panel,.coin-request-panel{max-height:84dvh!important;padding-top:17px!important}
+ .wallet-qr-code{width:112px!important;height:112px!important}
+ .wallet-qr-code img,.wallet-qr-code canvas{width:102px!important;height:102px!important}
+ .wallet-scan-frame{height:100px!important}
+}
