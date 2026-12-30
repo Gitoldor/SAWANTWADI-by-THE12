@@ -374,10 +374,9 @@ if(swipeCard){
  swipeCard.addEventListener("pointerdown",event=>{
   if(event.pointerType!=="touch"&&event.pointerType!=="pen")return;
   if(event.target.closest("button,a,input,select,textarea,[role=button]"))return;
-  const rect=swipeCard.getBoundingClientRect();
   startX=lastX=event.clientX;startY=lastY=event.clientY;lastAt=performance.now();
   dragging=false;axis="";pointerId=event.pointerId;createCueShown=false;
-  swipeCard.dataset.createSwipeEligible=String(event.clientY>=rect.top+rect.height*.62);
+  swipeCard.dataset.createSwipeEligible=String(walletCards.length>0&&activeCardIndex===walletCards.length-1);
  },{passive:true});
  swipeCard.addEventListener("pointermove",event=>{
   if(pointerId===null||event.pointerId!==pointerId)return;
@@ -390,8 +389,16 @@ if(swipeCard){
   }
   if(!dragging)return;
   event.preventDefault();
-  if(dy>42&&swipeCard.dataset.createSwipeEligible==="true"&&!createCueShown){createCueShown=true;say("Hold to create new card");}
-  if(dy<12&&createCueShown){createCueShown=false;say("");}
+  if(dy>32&&swipeCard.dataset.createSwipeEligible==="true"&&!createCueShown){
+   createCueShown=true;
+   const cue=swipeCard.querySelector(".wallet-create-card-prompt");if(cue){cue.classList.add("is-visible");}
+   say("");
+   try{if(navigator.vibrate)navigator.vibrate(24);}catch(_){}
+  }
+  if(dy<12&&createCueShown){
+   createCueShown=false;
+   const cue=swipeCard.querySelector(".wallet-create-card-prompt");if(cue)cue.classList.remove("is-visible");
+  }
   const offset=Math.max(-112,Math.min(112,dy*.68));
   swipeCard.style.transform="translate3d(0,"+offset+"px,0) scale("+(1-Math.min(Math.abs(offset),112)/112*.018)+")";
   swipeCard.style.opacity=String(1-Math.min(Math.abs(offset),112)/112*.14);
@@ -405,10 +412,11 @@ if(swipeCard){
   const completedAxis=axis,wasDragging=dragging,createEligible=swipeCard.dataset.createSwipeEligible==="true";
   resetDrag();
   delete swipeCard.dataset.createSwipeEligible;
+  const cue=swipeCard.querySelector(".wallet-create-card-prompt");if(cue)cue.classList.remove("is-visible");
   if(!wasDragging||completedAxis!=="vertical")return;
   if(Math.abs(dy)<48&&velocityY<.45)return;
   if(dy>0&&createEligible){
-   if(!createBusy){createBusy=true;try{if(navigator.vibrate)navigator.vibrate(28);}catch(_){}createWalletCard().finally(()=>{createBusy=false;});}
+   if(!createBusy){createBusy=true;createWalletCard().finally(()=>{createBusy=false;});}
   }else if(dy<0){
    if(activeCardIndex<walletCards.length-1)switchWalletCard(activeCardIndex+1,"next");
   }else if(dy>0&&activeCardIndex>0){
