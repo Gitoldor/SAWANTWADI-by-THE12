@@ -1,6 +1,7 @@
 (function () {
   "use strict";
   const API = "https://sawantwadi-read-api.onrender.com";
+  const THEME_API = "https://sho1re1-payments.onrender.com";
   const BATCH_SIZE = 8;
   const SKELETON_COUNT = 6;
   const root = document.getElementById("studio-posts");
@@ -9,12 +10,87 @@
   const publishForm = document.getElementById("studio-publish-form");
   const publishButton = document.getElementById("studio-publish");
   const publishStatus = document.getElementById("studio-publish-status");
+  const postPublisher = document.getElementById("studio-post-publisher");
+  const themePublisher = document.getElementById("studio-theme-publisher");
+  const postModeButton = document.getElementById("studio-post-mode");
+  const themeModeButton = document.getElementById("studio-theme-mode");
+  const themeForm = document.getElementById("studio-theme-form");
+  const themeNameInput = document.getElementById("studio-theme-name");
+  const themeImageInput = document.getElementById("studio-theme-image");
+  const themeSubmitButton = document.getElementById("studio-theme-submit");
+  const themeStatus = document.getElementById("studio-theme-status");
+  const studioFormHeading = document.getElementById("studio-form-heading");
   const latitudeInput = document.getElementById("studio-lat");
   const longitudeInput = document.getElementById("studio-lng");
   const locationButton = document.getElementById("studio-get-location");
   const mapElement = document.getElementById("studio-location-map");
   let locationMap = null;
   let locationMarker = null;
+
+  function setStudioMode(mode) {
+    const showTheme = mode === "theme";
+    if (postPublisher) postPublisher.hidden = showTheme;
+    if (themePublisher) themePublisher.hidden = !showTheme;
+    if (postModeButton) postModeButton.setAttribute("aria-pressed", String(!showTheme));
+    if (themeModeButton) themeModeButton.setAttribute("aria-pressed", String(showTheme));
+    if (studioFormHeading) studioFormHeading.textContent = showTheme ? "Wallet theme" : "Create";
+  }
+  if (postModeButton) postModeButton.addEventListener("click", () => setStudioMode("post"));
+  if (themeModeButton) themeModeButton.addEventListener("click", () => setStudioMode("theme"));
+  setStudioMode("post");
+
+  if (themeForm) themeForm.addEventListener("submit", async function(event) {
+    event.preventDefault();
+    const user = savedUser();
+    const file = themeImageInput && themeImageInput.files && themeImageInput.files[0];
+    const themeName = String(themeNameInput && themeNameInput.value || "").trim();
+    if (!user || !user.email) { if (themeStatus) themeStatus.textContent = "Sign in with Google before uploading a theme."; return; }
+    if (themeName.length < 2 || themeName.length > 32) { if (themeStatus) themeStatus.textContent = "Theme names must be 2–32 characters."; return; }
+    if (!file) { if (themeStatus) themeStatus.textContent = "Choose a background image to upload."; return; }
+    if (!/^image\/(jpeg|png|webp)$/i.test(file.type || "") || file.size < 1 || file.size > 8 * 1024 * 1024) {
+      if (themeStatus) themeStatus.textContent = "Use a JPG, PNG or WebP image up to 8 MB.";
+      return;
+    }
+    const auth = window.Sho1re1Auth;
+    if (!auth || typeof auth.ensureSessionToken !== "function") { if (themeStatus) themeStatus.textContent = "Your sign-in is still loading. Try again."; return; }
+    if (themeSubmitButton) themeSubmitButton.disabled = true;
+    if (themeStatus) themeStatus.textContent = "Uploading image to BasePic…";
+    try {
+      const sessionToken = await auth.ensureSessionToken();
+      if (!sessionToken) throw new Error("Your Google session needs refreshing. Sign in again.");
+      const uploadForm = new FormData();
+      uploadForm.append("image", file, file.name || "wallet-theme");
+      const uploadResponse = await fetch(API + "/image-upload", { method:"POST", body:uploadForm, cache:"no-store" });
+      const uploaded = await uploadResponse.json().catch(() => ({}));
+      if (!uploadResponse.ok || uploaded.success !== true || !uploaded.image || !uploaded.image.image_url) throw new Error(uploaded.error || "BasePic image upload failed.");
+      const imageUrl = safeUrl(uploaded.image.image_url);
+      if (!imageUrl || !imageUrl.startsWith("https://")) throw new Error("BasePic returned an invalid image URL.");
+      if (themeStatus) themeStatus.textContent = "Saving your theme…";
+      const response = await fetch(THEME_API + "/api/wallet/themes", {
+        method:"POST",
+        headers:{"Content-Type":"application/json","Accept":"application/json"},
+        body:JSON.stringify({
+          email:user.email,
+          sub:user.sub || "",
+          name:user.displayName || user.googleName || user.name || user.email.split("@")[0],
+          sessionToken,
+          action:"submit",
+          themeName,
+          imageUrl
+        }),
+        cache:"no-store"
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || result.success !== true) throw new Error(result.error || "Your theme could not be saved.");
+      themeForm.reset();
+      if (themeStatus) themeStatus.textContent = "Theme added to the community store.";
+    } catch (error) {
+      if (themeStatus) themeStatus.textContent = error.message || "Theme upload failed. Try again.";
+    } finally {
+      if (themeSubmitButton) themeSubmitButton.disabled = false;
+    }
+  });
+
 
   function setMapLocation(lat, lng) {
     latitudeInput.value = Number(lat.toFixed(7));
