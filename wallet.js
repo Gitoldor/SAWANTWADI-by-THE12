@@ -256,56 +256,85 @@ function renderWalletCardNav(){}
 let walletThemeSwipeSlides=[],walletThemeSwipeIndex=-1,walletThemeSwipeReady=false,walletThemeSwipeLoading=false;
 function buildWalletThemeSwipeSlides(){
  const currentId=walletThemeState.appliedTheme||"classic";
- const all=[...WALLET_THEMES,...walletCommunityThemes].filter((theme,index,array)=>theme&&theme.id&&theme.id!==currentId&&theme.image&&array.findIndex(item=>item.id===theme.id)===index);
+ // The showcase must use only active community themes returned by the database.
+ const all=walletCommunityThemes.filter((theme,index,array)=>theme&&theme.id&&theme.id!==currentId&&/^https:\/\//i.test(String(theme.image||""))&&array.findIndex(item=>item.id===theme.id)===index);
  for(let i=all.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[all[i],all[j]]=[all[j],all[i]];}
  const current=WALLET_THEMES.find(theme=>theme.id===currentId)||walletCommunityThemes.find(theme=>theme.id===currentId)||{id:"classic",name:"Classic",image:""};
- walletThemeSwipeSlides=[...all.slice(0,3),current];walletThemeSwipeReady=true;
+ walletThemeSwipeSlides=[...all.slice(0,3),current];
+ walletThemeSwipeReady=true;
 }
 function showWalletThemeSwipeSlide(index){
- const card=document.querySelector(".coin-balance-card");if(!card||index<0||index>=walletThemeSwipeSlides.length)return;
- walletThemeSwipeIndex=index;const theme=walletThemeSwipeSlides[index];
+ const card=document.querySelector(".coin-balance-card");
+ if(!card||index<0||index>=walletThemeSwipeSlides.length)return;
+ walletThemeSwipeIndex=index;
+ const theme=walletThemeSwipeSlides[index];
  card.querySelectorAll(".wallet-theme-slide-next").forEach(layer=>layer.remove());
  const oldLayer=card.querySelector(".wallet-theme-swipe-layer");
- if(index===walletThemeSwipeSlides.length-1){
-  if(oldLayer)oldLayer.remove();
-  delete card.dataset.walletThemeSwipe;
-  applyWalletCardTheme(walletThemeState.appliedTheme);
-  return;
- }
  const next=document.createElement("div");
  next.className="wallet-theme-swipe-layer wallet-theme-slide-next";
  next.setAttribute("aria-hidden","true");
- next.style.backgroundImage="url("+JSON.stringify(theme.image)+")";
+ if(theme&&theme.image)next.style.backgroundImage="url("+JSON.stringify(theme.image)+")";
+ else next.style.background="linear-gradient(135deg,#f7f7f7 0%,#eeeeef 100%)";
  card.insertBefore(next,card.firstChild);
- card.dataset.cardTheme=theme.id;
+ card.dataset.cardTheme=theme&&theme.id?theme.id:"classic";
  card.dataset.walletThemeSwipe="preview";
- inspectWalletThemeImage(card,theme);
- // Commit the off-card starting position before applying the slide transition.
+ if(theme&&theme.image)inspectWalletThemeImage(card,theme);
+ else setWalletCardTone(card,"light");
+ // Force layout, then slide the new theme over the current card background.
  void next.offsetWidth;
- requestAnimationFrame(()=>{
-  requestAnimationFrame(()=>{
-   if(!next.isConnected)return;
-   next.classList.add("wallet-theme-slide-active");
-   if(oldLayer&&oldLayer.isConnected)oldLayer.classList.add("wallet-theme-slide-out");
-  });
- });
- const finish=()=>{
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
   if(!next.isConnected)return;
+  next.classList.add("wallet-theme-slide-active");
+  if(oldLayer&&oldLayer.isConnected)oldLayer.classList.add("wallet-theme-slide-out");
+ }));
+ let finished=false;
+ const finish=()=>{
+  if(finished||!next.isConnected)return;
+  finished=true;
   if(oldLayer&&oldLayer.parentNode===card)oldLayer.remove();
-  next.classList.remove("wallet-theme-slide-next","wallet-theme-slide-active");
-  next.classList.add("wallet-theme-swipe-layer");
+  if(index===walletThemeSwipeSlides.length-1){
+   next.remove();
+   delete card.dataset.walletThemeSwipe;
+   applyWalletCardTheme(walletThemeState.appliedTheme);
+  }else{
+   next.classList.remove("wallet-theme-slide-next","wallet-theme-slide-active");
+   next.classList.add("wallet-theme-swipe-layer");
+  }
  };
- next.addEventListener("transitionend",finish,{once:true});
- setTimeout(finish,420);
+ next.addEventListener("transitionend",event=>{if(event.target===next&&event.propertyName==="transform")finish();},{once:true});
+ setTimeout(finish,500);
 }
 async function advanceWalletThemeSwipe(){
- if(walletThemeSwipeLoading)return;walletThemeSwipeLoading=true;
- try{if(!walletThemeSwipeReady){await walletThemeRequest("state");buildWalletThemeSwipeSlides();}if(walletThemeSwipeSlides.length)showWalletThemeSwipeSlide(0);}
- catch(error){say(error.message||"Themes could not be loaded.");}finally{walletThemeSwipeLoading=false;}
+ if(walletThemeSwipeLoading)return;
+ walletThemeSwipeLoading=true;
+ try{
+  if(!walletThemeSwipeReady){
+   await walletThemeRequest("state");
+   buildWalletThemeSwipeSlides();
+  }
+  if(walletThemeSwipeSlides.length>1){
+   const first=walletThemeSwipeSlides[0];
+   if(first&&first.image){
+    await new Promise(resolve=>{
+     const image=new Image();let done=false;
+     const finish=()=>{if(done)return;done=true;resolve();};
+     image.onload=finish;image.onerror=finish;image.src=first.image;
+     setTimeout(finish,3500);
+    });
+   }
+   showWalletThemeSwipeSlide(0);
+  }
+ }catch(error){say(error.message||"Themes could not be loaded.");}
+ finally{walletThemeSwipeLoading=false;}
 }
 function leaveWalletThemeSwipe(){
- walletThemeSwipeIndex=-1;const card=document.querySelector(".coin-balance-card");
- if(card){card.querySelectorAll(".wallet-theme-swipe-layer,.wallet-theme-slide-next").forEach(layer=>layer.remove());delete card.dataset.walletThemeSwipe;applyWalletCardTheme(walletThemeState.appliedTheme);}
+ walletThemeSwipeIndex=-1;
+ const card=document.querySelector(".coin-balance-card");
+ if(card){
+  card.querySelectorAll(".wallet-theme-swipe-layer,.wallet-theme-slide-next").forEach(layer=>layer.remove());
+  delete card.dataset.walletThemeSwipe;
+  applyWalletCardTheme(walletThemeState.appliedTheme);
+ }
 }
 async function createWalletCard(){const u=user();if(!u||!u.email){say("Sign in first.");return}say("Creating your new Dots card…");try{const sessionToken=await token();const r=await fetch(API+"/api/wallet/cards",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({...bodyFor(u,sessionToken,"",false),action:"create"}),cache:"no-store"});const d=await r.json().catch(()=>({}));if(!r.ok||!d.success||!d.card)throw new Error(d.error||"Couldn't create the new card.");walletCards=Array.isArray(d.cards)?d.cards:walletCards;const idx=walletCards.findIndex(card=>card.walletId===d.card.walletId);activeCardIndex=idx>=0?idx:walletCards.length-1;walletId=String(d.card.walletId);walletCardDataCache.delete(walletId);localStorage.setItem("sho1re1_wallet_active_card_v1:"+String(u.email).toLowerCase(),walletId);const card=document.querySelector(".coin-balance-card");if(card){card.classList.remove("wallet-card-enter");void card.offsetWidth;card.classList.add("wallet-card-enter");}renderWalletCardNav();await load();say("New card created with 100 Dots.");}catch(e){say(e.message||"Couldn't create the new card.");}}
 async function switchWalletCard(index){if(index<0||index>=walletCards.length||index===activeCardIndex)return;const u=user();if(!u)return;const card=document.querySelector(".coin-balance-card");if(card){card.classList.remove("wallet-card-enter");card.classList.add("wallet-card-exit");await new Promise(resolve=>setTimeout(resolve,130));card.classList.remove("wallet-card-exit");}activeCardIndex=index;walletId=String(walletCards[index].walletId);localStorage.setItem("sho1re1_wallet_active_card_v1:"+String(u.email).toLowerCase(),walletId);renderWalletCardNav();if(card){void card.offsetWidth;card.classList.add("wallet-card-enter");}try{await load();}catch(_){}}
