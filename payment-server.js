@@ -255,8 +255,24 @@ async function ensureSchema() {
     await queryD1("INSERT OR IGNORE INTO wallet_cards (wallet_id,owner_email,internal_email,label,created_at,is_primary) SELECT wallet_id,email,email,'Main card',CAST(strftime('%s','now') AS INTEGER),1 FROM balance WHERE wallet_id IS NOT NULL AND wallet_id<>''");
     await queryD1("CREATE TABLE IF NOT EXISTS wallet_card_theme_unlocks (email TEXT NOT NULL COLLATE NOCASE, theme_id TEXT NOT NULL, purchased_at INTEGER NOT NULL, PRIMARY KEY(email,theme_id))");
     await queryD1("CREATE TABLE IF NOT EXISTS wallet_card_theme_preferences (email TEXT NOT NULL PRIMARY KEY COLLATE NOCASE, theme_id TEXT NOT NULL DEFAULT 'classic', updated_at INTEGER NOT NULL)");
-    await queryD1("CREATE TABLE IF NOT EXISTS wallet_community_themes (theme_id TEXT PRIMARY KEY, creator_email TEXT NOT NULL COLLATE NOCASE, name TEXT NOT NULL, image_url TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'active', created_at INTEGER NOT NULL)");
+    await queryD1("CREATE TABLE IF NOT EXISTS wallet_community_themes (theme_id TEXT PRIMARY KEY, creator_email TEXT NOT NULL COLLATE NOCASE, name TEXT NOT NULL, image_url TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'active', created_at INTEGER NOT NULL, is_system INTEGER NOT NULL DEFAULT 0)");
+    const communityThemeCols = await queryD1("PRAGMA table_info(wallet_community_themes)");
+    if (!communityThemeCols.some(column => column.name === "is_system")) await queryD1("ALTER TABLE wallet_community_themes ADD COLUMN is_system INTEGER NOT NULL DEFAULT 0");
     await queryD1("CREATE INDEX IF NOT EXISTS wallet_community_themes_status_created ON wallet_community_themes(status,created_at DESC)");
+    const builtInThemeSeeds = [
+      ["midnight","Midnight","https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=1000&q=85"],
+      ["ocean","Ocean","https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=1000&q=85"],
+      ["sunset","Sunset","https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=1000&q=85"],
+      ["forest","Forest","https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1000&q=85"],
+      ["mountain","Mountain","https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1000&q=85"],
+      ["marble","Marble","https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1000&q=85"],
+      ["city","City Lights","https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=1000&q=85"],
+      ["nebula","Nebula","https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=1000&q=85"],
+      ["gold","Gold","https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1000&q=85"],
+      ["aurora","Aurora","https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=1000&q=85"]
+    ];
+    const themeSeedTime = Math.floor(Date.now()/1000);
+    await queryD1Batch(builtInThemeSeeds.map(([id,name,image]) => ({sql:"INSERT OR IGNORE INTO wallet_community_themes (theme_id,creator_email,name,image_url,status,created_at,is_system) VALUES (?,'system@sawantwadi.internal',?,?,'active',?,1)",params:[id,name,image,themeSeedTime]})));
     const legacyLedger = await queryD1("SELECT name FROM sqlite_master WHERE type='table' AND name='sho1re1_coin_ledger' LIMIT 1");
     if (legacyLedger.length) await queryD1("INSERT OR IGNORE INTO balance (email,amount) SELECT email,COALESCE(SUM(delta),0) FROM sho1re1_coin_ledger GROUP BY email");
     await queryD1("CREATE TABLE IF NOT EXISTS orders (order_id TEXT PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE, pack_id TEXT NOT NULL, coins INTEGER NOT NULL, amount INTEGER NOT NULL, issued_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending', credited INTEGER NOT NULL DEFAULT 0)");
