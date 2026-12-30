@@ -61,8 +61,8 @@ self.addEventListener("push",event=>{
       renotify:false,
       silent:false,
       vibrate:[80,40,80],
-      ...(follower||followedPost?{}:{actions:[{action:"open-wallet",title:"View wallet"}]}),
-      data:{url:String(data.data&&data.data.url||(follower?"/user-profile.html":(followedPost?"/":"/wallet.html")))}
+      ...(follower||followedPost||announcement?{}:{actions:[{action:"open-wallet",title:"View wallet"}]}),
+      data:{url:String(data.data&&data.data.url||(follower?"/user-profile.html":(followedPost?"/":(announcement?"/index.html":"/wallet.html"))))}
     };
     await self.registration.showNotification(title,options);
   })());
