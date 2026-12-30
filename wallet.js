@@ -115,11 +115,12 @@ async function fetchWalletCardData(u,sessionToken,id){
  const key=String(id);
  if(walletCardDataCache.has(key))return walletCardDataCache.get(key);
  if(walletCardDataPending.has(key))return walletCardDataPending.get(key);
- const request=(async()=>{const r=await fetch(API+"/api/coins",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(bodyFor(u,sessionToken,key)),cache:"no-store"});const d=await r.json();if(!r.ok||!d.success)throw new Error(d.error||"Wallet couldn't be loaded.");walletCardDataCache.set(key,d);return d;})().finally(()=>walletCardDataPending.delete(key));
+ const request=(async()=>{const r=await fetch(API+"/api/coins",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(bodyFor(u,sessionToken,key)),cache:"no-store"});const d=await r.json();if(!r.ok||!d.success)throw new Error(d.error||"Wallet couldn't be loaded.");const cardIndex=walletCards.findIndex(item=>String(item.walletId)===key);if(cardIndex>=activeCardIndex&&cardIndex<activeCardIndex+3)walletCardDataCache.set(key,d);return d;})().finally(()=>walletCardDataPending.delete(key));
  walletCardDataPending.set(key,request);return request;
 }
 function prefetchWalletCards(u,sessionToken,startIndex){
  const ids=walletCards.slice(startIndex,startIndex+3).map(item=>String(item.walletId||"")).filter(Boolean);
+ for(const key of walletCardDataCache.keys())if(!ids.includes(key))walletCardDataCache.delete(key);
  ids.forEach(id=>{if(!walletCardDataCache.has(id)&&!walletCardDataPending.has(id))fetchWalletCardData(u,sessionToken,id).catch(()=>{});});
 }
 async function load(){
