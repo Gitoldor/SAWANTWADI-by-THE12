@@ -642,3 +642,11 @@
 .coin-theme-loading{grid-column:1/-1;padding:25px;text-align:center;color:#888;font:500 11px Inter}
 .coin-theme-message{min-height:16px;margin:12px 0 0;color:#666;font:600 11px Inter;text-align:center}
 @media(min-width:520px){.coin-theme-modal{align-items:center}}
+
+/* Theme-aware contrast from browser-side image luminance scan. */
+.coin-balance-card[data-card-theme]:not([data-card-theme="classic"]):before{background:linear-gradient(115deg,rgba(0,0,0,.58),rgba(0,0,0,.16) 65%,rgba(0,0,0,.42));}
+.coin-balance-card[data-card-theme]:not([data-card-theme="classic"])[data-card-tone="light"]:before{background:linear-gradient(115deg,rgba(255,255,255,.82),rgba(255,255,255,.52) 65%,rgba(255,255,255,.72));}
+.coin-balance-card[data-card-theme]:not([data-card-theme="classic"]) .coin-wallet-owner-copy,.coin-balance-card[data-card-theme]:not([data-card-theme="classic"]) .coin-wallet-id-label,.coin-balance-card[data-card-theme]:not([data-card-theme="classic"]) .coin-wallet-balance-label{color:var(--wallet-card-muted)!important;}
+.coin-balance-card[data-card-theme]:not([data-card-theme="classic"]) .coin-wallet-owner-copy strong,.coin-balance-card[data-card-theme]:not([data-card-theme="classic"]) #coin-wallet-id,.coin-balance-card[data-card-theme]:not([data-card-theme="classic"]) .coin-wallet-balance-line strong,.coin-balance-card[data-card-theme]:not([data-card-theme="classic"]) .coin-wallet-balance-unit{color:var(--wallet-card-ink)!important;text-shadow:0 1px 4px rgba(0,0,0,.16);}
+.coin-balance-card[data-card-theme]:not([data-card-theme="classic"]) .coin-wallet-chip,.coin-balance-card[data-card-theme]:not([data-card-theme="classic"]) #coin-wallet-copy,.coin-balance-card[data-card-theme]:not([data-card-theme="classic"]) #coin-balance-toggle{background:var(--wallet-card-control-bg)!important;color:var(--wallet-card-ink)!important;border-color:rgba(127,127,127,.24)!important;}
+.coin-balance-card[data-card-theme]:not([data-card-theme="classic"]) .coin-wallet-chip-dot{background:var(--wallet-card-ink)!important;}
