@@ -267,6 +267,12 @@ function showWalletThemeSwipeSlide(index){
  const card=document.querySelector(".coin-balance-card");
  if(!card||index<0||index>=walletThemeSwipeSlides.length)return;
  walletThemeSwipeIndex=index;
+ const prompt=card.querySelector(".wallet-theme-slide-prompt");
+ if(prompt){
+  prompt.classList.remove("is-popping","is-applied");
+  void prompt.offsetWidth;
+  prompt.classList.add(index===walletThemeSwipeSlides.length-1?"is-applied":"is-popping");
+ }
  const theme=walletThemeSwipeSlides[index];
  card.querySelectorAll(".wallet-theme-slide-next").forEach(layer=>layer.remove());
  const oldLayer=card.querySelector(".wallet-theme-swipe-layer");
