@@ -279,6 +279,7 @@ async function getDotsPushRegistration(createIfMissing){
  let reg=await navigator.serviceWorker.getRegistration(DOTS_PUSH_SCOPE);
  if(!reg&&createIfMissing)reg=await navigator.serviceWorker.register("/dots-push-sw.js",{scope:DOTS_PUSH_SCOPE,updateViaCache:"none"});
  if(createIfMissing){await navigator.serviceWorker.ready;reg=await navigator.serviceWorker.getRegistration(DOTS_PUSH_SCOPE)||reg;}
+ if(reg&&reg.active){try{const prefs=JSON.parse(localStorage.getItem("sho1re1_notification_preferences_v1")||"{}");reg.active.postMessage({type:"sho1re1-notification-preferences",preferences:prefs});}catch(_){}}
  return reg;
 }
 function decodeDotsPushKey(value){const padded=value+"=".repeat((4-value.length%4)%4);const raw=atob(padded.replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(raw,c=>c.charCodeAt(0));}
