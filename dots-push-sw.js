@@ -39,15 +39,17 @@ self.addEventListener("push",event=>{
   event.waitUntil((async()=>{
     let data={};
     try{data=event.data?event.data.json():{}}catch(_){data={body:event.data?event.data.text():""}}
-    const type=String(data.data&&data.data.type||"dots-transaction");
+    const type=String(data.data&&data.data.type||data.type||"dots-transaction").toLowerCase();
     const prefs=await readNotificationPrefs();
-    const enabled=type==="new-follower"?prefs.followers!==false:
-      type==="followed-post"?prefs.followedPosts!==false:
+    const follower=["new-follower","new_follower","follow"].includes(type);
+    const followedPost=["followed-post","followed_post","new-followed-post"].includes(type);
+    const announcement=["announcement","app-announcement","sawantwadi-announcement"].includes(type);
+    const enabled=follower?prefs.followers!==false:
+      followedPost?prefs.followedPosts!==false:
+      announcement?prefs.announcements!==false:
       prefs.dots!==false;
     if(!enabled)return;
-    const title=String(data.title||"Dots transaction");
-    const follower=type==="new-follower";
-    const followedPost=type==="followed-post";
+    const title=String(data.title|| (announcement?"Sawantwadi update":"Dots transaction"));
     const appIcon="https://i.ibb.co/1tSKsPXB/SAWANT-WADI-20260916-010211-0000.png";
     const eventImage=(follower?data.icon:(followedPost?(data.image||data.icon):""))?String(follower?data.icon:(data.image||data.icon)):"";
     const options={
