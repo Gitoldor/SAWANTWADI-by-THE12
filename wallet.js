@@ -275,7 +275,9 @@ function showWalletThemeSwipeSlide(index){
  next.setAttribute("aria-hidden","true");
  if(theme&&theme.image)next.style.backgroundImage="url("+JSON.stringify(theme.image)+")";
  else next.style.background="linear-gradient(135deg,#f7f7f7 0%,#eeeeef 100%)";
- card.insertBefore(next,card.firstChild);
+ // Put the incoming layer AFTER the outgoing layer in DOM order.
+ // Equal z-index layers paint in DOM order; inserting before the old layer hid every next theme.
+ card.appendChild(next);
  card.dataset.cardTheme=theme&&theme.id?theme.id:"classic";
  card.dataset.walletThemeSwipe="preview";
  if(theme&&theme.image)inspectWalletThemeImage(card,theme);
