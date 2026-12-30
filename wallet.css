@@ -657,12 +657,4 @@
 
 .coin-balance-card.wallet-card-dragging{transition:none!important;will-change:transform,opacity}.coin-balance-card:not(.wallet-card-dragging){transition:transform .2s cubic-bezier(.2,.75,.25,1),opacity .2s ease}
 
-/* Incoming wallet card loading skeleton */
-.coin-wallet-skeleton{display:none;position:absolute;inset:0;z-index:20;padding:22px 20px;border-radius:inherit;background:rgba(246,246,244,.96);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);pointer-events:none;overflow:hidden}
-.coin-balance-card.wallet-card-loading .coin-wallet-skeleton{display:flex;flex-direction:column;justify-content:space-between}
-.coin-wallet-skeleton i,.coin-wallet-skeleton b{display:block;background:linear-gradient(100deg,#e8e8e6 20%,#f7f7f5 38%,#e8e8e6 58%);background-size:220% 100%;border-radius:9px;animation:coinWalletShimmer 1.15s ease-in-out infinite}
-.coin-skeleton-top{display:flex;align-items:center;gap:11px}.coin-skeleton-top>i{width:42px;height:42px;border-radius:50%}.coin-skeleton-top span{display:grid;gap:7px;flex:1}.coin-skeleton-top span i:first-child{width:76px;height:7px}.coin-skeleton-top span i:last-child{width:112px;height:11px}.coin-skeleton-top>b{width:76px;height:24px;border-radius:12px}
-.coin-skeleton-id{display:flex;align-items:center;gap:10px}.coin-skeleton-id i:first-child{width:54px;height:8px}.coin-skeleton-id i:last-child{width:48px;height:36px;border-radius:7px}
-.coin-skeleton-balance{display:grid;gap:10px}.coin-skeleton-balance i{width:112px;height:8px}.coin-skeleton-balance b{width:174px;height:34px;border-radius:10px}
-@keyframes coinWalletShimmer{to{background-position:-220% 0}}
-@media(prefers-reduced-motion:reduce){.coin-wallet-skeleton i,.coin-wallet-skeleton b{animation:none}}
+
