@@ -48,8 +48,8 @@ function renderWalletBalance(){
 }
 function renderWalletId(){
  const node=$("coin-wallet-id"),copy=$("coin-wallet-copy");
- if(node)node.textContent=walletId||"—";
- if(copy)copy.disabled=!walletId;
+ if(node){node.setAttribute("aria-label",walletId?"Wallet ID "+walletId:"Wallet ID loading");node.title=walletId?"Wallet ID "+walletId:"Wallet ID loading";}
+ if(copy){copy.disabled=!walletId;copy.title=walletId?"Copy wallet ID "+walletId:"Copy wallet ID";copy.setAttribute("aria-label",walletId?"Copy wallet ID "+walletId:"Copy wallet ID");}
 }
 function legacyCopyText(value){
  const field=document.createElement("textarea");
