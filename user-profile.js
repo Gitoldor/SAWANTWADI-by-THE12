@@ -27,7 +27,8 @@
   const topNameNode = document.getElementById("profileTopUsername");
   const avatar = document.getElementById("profileAvatar");
   const fallback = document.getElementById("profileAvatarFallback");
-  const postStatButton = document.getElementById("profilePostStat");\n  const followersButton = document.getElementById("profileFollowers");
+  const postStatButton = document.getElementById("profilePostStat");
+  const followersButton = document.getElementById("profileFollowers");
   const followingButton = document.getElementById("profileFollowing");
   const followButton = document.getElementById("profileFollowButton");
   const followModal = document.getElementById("followModal");
@@ -137,7 +138,11 @@
     }
   }
   followButton.addEventListener("click", toggleFollow);
-  postStatButton.addEventListener("click", () => {\n    const section = document.querySelector(".published-section");\n    if (section) section.scrollIntoView({ behavior: "smooth", block: "start" });\n  });\n  followersButton.addEventListener("click", () => openFollowList("followers"));
+  postStatButton.addEventListener("click", () => {
+    const section = document.querySelector(".published-section");
+    if (section) section.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  followersButton.addEventListener("click", () => openFollowList("followers"));
   followingButton.addEventListener("click", () => openFollowList("following"));
   followModalClose.addEventListener("click", closeFollowModal);
   followModal.addEventListener("click", event => { if (event.target === followModal) closeFollowModal(); });
@@ -347,7 +352,8 @@
     if (authorName) setName(authorName);
     loadFollowStats();
     if (!params.get("picture") && postPicture) setAvatar(postPicture);
-    count.textContent = posts.length.toLocaleString();\n    postStatButton.querySelector("strong").textContent = posts.length.toLocaleString();
+    count.textContent = posts.length.toLocaleString();
+    postStatButton.querySelector("strong").textContent = posts.length.toLocaleString();
     root.replaceChildren();
     nextIndex = 0;
     if (batchObserver) batchObserver.disconnect();
