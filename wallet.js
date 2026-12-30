@@ -110,7 +110,19 @@ if(walletCopyButton)walletCopyButton.addEventListener("click",async()=>{
 });
 renderWalletBalance();
 renderWalletId();
-let allTransactionsVisible=false,lastTransactions=[];function renderHistory(items){lastTransactions=Array.isArray(items)?items:[];const box=$("coin-history"),hint=$("coin-history-hint"),section=$("coin-history-section");box.replaceChildren();if(!lastTransactions.length){const e=document.createElement("div");e.className="coin-empty";e.textContent="No transactions yet.";box.appendChild(e);if(hint)hint.textContent="";if(section)section.classList.add("coin-history-empty");return}if(section)section.classList.remove("coin-history-empty");const shown=allTransactionsVisible?lastTransactions:lastTransactions.slice(0,1);shown.forEach(item=>{const amount=Number(item.delta)||0;const row=document.createElement("div");row.className="coin-history-row "+(amount<0?"is-debit":amount>0?"is-credit":"");const copy=document.createElement("div");copy.className="coin-history-copy";const title=document.createElement("div");title.className="coin-history-title";const note=String(item.note||"Dots activity");const transfer=note.match(/^(Dots\\s+(?:sent\\s+to|received\\s+from))\\s+(.+)$/i);if(transfer){const action=document.createElement("span");action.className="coin-history-action";action.textContent=transfer[1];const email=document.createElement("span");email.className="coin-history-email";email.textContent=transfer[2];title.append(action,document.createTextNode(" "),email)}else{title.textContent=note}const date=document.createElement("div");date.className="coin-history-date";date.textContent=item.createdAt?new Date(item.createdAt*1000).toLocaleString():"";copy.append(title,date);const delta=document.createElement("div");delta.className="coin-history-delta "+(amount>=0?"plus":"");delta.textContent=(amount>0?"+":"")+amount.toLocaleString();row.append(copy,delta);box.appendChild(row)});if(hint)hint.textContent=allTransactionsVisible?"Double-click to show recent only":"Double-click to view all"}async function load(){
+let allTransactionsVisible=false,lastTransactions=[];function renderHistory(items){lastTransactions=Array.isArray(items)?items:[];const box=$("coin-history"),hint=$("coin-history-hint"),section=$("coin-history-section");box.replaceChildren();if(!lastTransactions.length){const e=document.createElement("div");e.className="coin-empty";e.textContent="No transactions yet.";box.appendChild(e);if(hint)hint.textContent="";if(section)section.classList.add("coin-history-empty");return}if(section)section.classList.remove("coin-history-empty");const shown=allTransactionsVisible?lastTransactions:lastTransactions.slice(0,1);shown.forEach(item=>{const amount=Number(item.delta)||0;const row=document.createElement("div");row.className="coin-history-row "+(amount<0?"is-debit":amount>0?"is-credit":"");const copy=document.createElement("div");copy.className="coin-history-copy";const title=document.createElement("div");title.className="coin-history-title";const note=String(item.note||"Dots activity");const transfer=note.match(/^(Dots\\s+(?:sent\\s+to|received\\s+from))\\s+(.+)$/i);if(transfer){const action=document.createElement("span");action.className="coin-history-action";action.textContent=transfer[1];const email=document.createElement("span");email.className="coin-history-email";email.textContent=transfer[2];title.append(action,document.createTextNode(" "),email)}else{title.textContent=note}const date=document.createElement("div");date.className="coin-history-date";date.textContent=item.createdAt?new Date(item.createdAt*1000).toLocaleString():"";copy.append(title,date);const delta=document.createElement("div");delta.className="coin-history-delta "+(amount>=0?"plus":"");delta.textContent=(amount>0?"+":"")+amount.toLocaleString();row.append(copy,delta);box.appendChild(row)});if(hint)hint.textContent=allTransactionsVisible?"Double-click to show recent only":"Double-click to view all"}const walletCardDataCache=new Map(),walletCardDataPending=new Map();
+async function fetchWalletCardData(u,sessionToken,id){
+ const key=String(id);
+ if(walletCardDataCache.has(key))return walletCardDataCache.get(key);
+ if(walletCardDataPending.has(key))return walletCardDataPending.get(key);
+ const request=(async()=>{const r=await fetch(API+"/api/coins",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(bodyFor(u,sessionToken,key)),cache:"no-store"});const d=await r.json();if(!r.ok||!d.success)throw new Error(d.error||"Wallet couldn't be loaded.");walletCardDataCache.set(key,d);return d;})().finally(()=>walletCardDataPending.delete(key));
+ walletCardDataPending.set(key,request);return request;
+}
+function prefetchWalletCards(u,sessionToken,startIndex){
+ const ids=walletCards.slice(startIndex,startIndex+3).map(item=>String(item.walletId||"")).filter(Boolean);
+ ids.forEach(id=>{if(!walletCardDataCache.has(id)&&!walletCardDataPending.has(id))fetchWalletCardData(u,sessionToken,id).catch(()=>{});});
+}
+async function load(){
  renderAccount();
  if(loading)return;
  loading=true;
@@ -136,6 +148,7 @@ let allTransactionsVisible=false,lastTransactions=[];function renderHistory(item
  }
  const email=String(u.email).trim().toLowerCase();
  if(activeEmail&&activeEmail!==email){
+   walletCardDataCache.clear();walletCardDataPending.clear();
    walletId="";
    walletBalance=0;
    walletBalanceKnown=false;
@@ -159,14 +172,8 @@ let allTransactionsVisible=false,lastTransactions=[];function renderHistory(item
    activeCardIndex=selectedIndex;
    walletId=String(walletCards[activeCardIndex]?.walletId||"");
    renderWalletCardNav();
-   const r=await fetch(API+"/api/coins",{
-     method:"POST",
-     headers:{"Content-Type":"application/json","Accept":"application/json"},
-     body:JSON.stringify(bodyFor(u,sessionToken,walletId)),
-     cache:"no-store"
-   });
-   const d=await r.json();
-   if(!r.ok||!d.success)throw new Error(d.error||"Wallet couldn't be loaded.");
+   const d=await fetchWalletCardData(u,sessionToken,walletId);
+   prefetchWalletCards(u,sessionToken,activeCardIndex);
    if(activeEmail!==email)return;
    walletBalance=Number(d.balance||0);
    walletBalanceKnown=Number.isFinite(walletBalance);
@@ -194,10 +201,9 @@ let allTransactionsVisible=false,lastTransactions=[];function renderHistory(item
    say(e.message||"Wallet unavailable. Try again.");
  }finally{loading=false}
 }
-function setWalletCardSkeleton(show){const card=document.querySelector(".coin-balance-card");if(card)card.classList.toggle("wallet-card-loading",!!show);}
 function renderWalletCardNav(){}
-async function createWalletCard(){const u=user();if(!u||!u.email){say("Sign in first.");return}setWalletCardSkeleton(true);say("Creating your new Dots card…");try{const sessionToken=await token();const r=await fetch(API+"/api/wallet/cards",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({...bodyFor(u,sessionToken,"",false),action:"create"}),cache:"no-store"});const d=await r.json().catch(()=>({}));if(!r.ok||!d.success||!d.card)throw new Error(d.error||"Couldn't create the new card.");walletCards=Array.isArray(d.cards)?d.cards:walletCards;const idx=walletCards.findIndex(card=>card.walletId===d.card.walletId);activeCardIndex=idx>=0?idx:walletCards.length-1;walletId=String(d.card.walletId);localStorage.setItem("sho1re1_wallet_active_card_v1:"+String(u.email).toLowerCase(),walletId);const card=document.querySelector(".coin-balance-card");if(card){card.classList.remove("wallet-card-enter");void card.offsetWidth;card.classList.add("wallet-card-enter");}renderWalletCardNav();await load();say("New card created with 100 Dots.");}catch(e){say(e.message||"Couldn't create the new card.");}finally{setWalletCardSkeleton(false);}}
-async function switchWalletCard(index){if(index<0||index>=walletCards.length||index===activeCardIndex)return;const u=user();if(!u)return;const card=document.querySelector(".coin-balance-card");if(card){card.classList.remove("wallet-card-enter");card.classList.add("wallet-card-exit");await new Promise(resolve=>setTimeout(resolve,130));card.classList.remove("wallet-card-exit");}activeCardIndex=index;walletId=String(walletCards[index].walletId);setWalletCardSkeleton(true);localStorage.setItem("sho1re1_wallet_active_card_v1:"+String(u.email).toLowerCase(),walletId);renderWalletCardNav();if(card){void card.offsetWidth;card.classList.add("wallet-card-enter");}try{await load();}finally{setWalletCardSkeleton(false);}}
+async function createWalletCard(){const u=user();if(!u||!u.email){say("Sign in first.");return}say("Creating your new Dots card…");try{const sessionToken=await token();const r=await fetch(API+"/api/wallet/cards",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({...bodyFor(u,sessionToken,"",false),action:"create"}),cache:"no-store"});const d=await r.json().catch(()=>({}));if(!r.ok||!d.success||!d.card)throw new Error(d.error||"Couldn't create the new card.");walletCards=Array.isArray(d.cards)?d.cards:walletCards;const idx=walletCards.findIndex(card=>card.walletId===d.card.walletId);activeCardIndex=idx>=0?idx:walletCards.length-1;walletId=String(d.card.walletId);walletCardDataCache.delete(walletId);localStorage.setItem("sho1re1_wallet_active_card_v1:"+String(u.email).toLowerCase(),walletId);const card=document.querySelector(".coin-balance-card");if(card){card.classList.remove("wallet-card-enter");void card.offsetWidth;card.classList.add("wallet-card-enter");}renderWalletCardNav();await load();say("New card created with 100 Dots.");}catch(e){say(e.message||"Couldn't create the new card.");}}
+async function switchWalletCard(index){if(index<0||index>=walletCards.length||index===activeCardIndex)return;const u=user();if(!u)return;const card=document.querySelector(".coin-balance-card");if(card){card.classList.remove("wallet-card-enter");card.classList.add("wallet-card-exit");await new Promise(resolve=>setTimeout(resolve,130));card.classList.remove("wallet-card-exit");}activeCardIndex=index;walletId=String(walletCards[index].walletId);localStorage.setItem("sho1re1_wallet_active_card_v1:"+String(u.email).toLowerCase(),walletId);renderWalletCardNav();if(card){void card.offsetWidth;card.classList.add("wallet-card-enter");}try{await load();}catch(_){}}
 
 const swipeCard=document.querySelector(".coin-balance-card");
 if(swipeCard){
