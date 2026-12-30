@@ -280,9 +280,14 @@ function showWalletThemeSwipeSlide(index){
  card.dataset.cardTheme=theme.id;
  card.dataset.walletThemeSwipe="preview";
  inspectWalletThemeImage(card,theme);
+ // Commit the off-card starting position before applying the slide transition.
+ void next.offsetWidth;
  requestAnimationFrame(()=>{
-  next.classList.add("wallet-theme-slide-active");
-  if(oldLayer)oldLayer.classList.add("wallet-theme-slide-out");
+  requestAnimationFrame(()=>{
+   if(!next.isConnected)return;
+   next.classList.add("wallet-theme-slide-active");
+   if(oldLayer&&oldLayer.isConnected)oldLayer.classList.add("wallet-theme-slide-out");
+  });
  });
  const finish=()=>{
   if(!next.isConnected)return;
