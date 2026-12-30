@@ -28,8 +28,8 @@ self.addEventListener("message",event=>{
       request.onsuccess=()=>{
         const db=request.result,tx=db.transaction("prefs","readwrite");
         tx.objectStore("prefs").put(msg.preferences||{},"current");
-        tx.oncomplete=()=>{db.close();resolve();};
-        tx.onerror=()=>{db.close();resolve();};
+        tx.oncomplete=()=>{db.close();if(event.ports&&event.ports[0])event.ports[0].postMessage({success:true});resolve();};
+        tx.onerror=()=>{db.close();if(event.ports&&event.ports[0])event.ports[0].postMessage({success:false});resolve();};
       };
       request.onerror=()=>resolve();
     }catch(_){resolve();}
