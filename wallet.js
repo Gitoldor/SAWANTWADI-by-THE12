@@ -253,6 +253,30 @@ async function load(){
  }finally{loading=false}
 }
 function renderWalletCardNav(){}
+let walletThemeSwipeSlides=[],walletThemeSwipeIndex=-1,walletThemeSwipeReady=false,walletThemeSwipeLoading=false;
+function buildWalletThemeSwipeSlides(){
+ const currentId=walletThemeState.appliedTheme||"classic";
+ const all=[...WALLET_THEMES,...walletCommunityThemes].filter((theme,index,array)=>theme&&theme.id&&theme.id!==currentId&&theme.image&&array.findIndex(item=>item.id===theme.id)===index);
+ for(let i=all.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[all[i],all[j]]=[all[j],all[i]];}
+ const current=WALLET_THEMES.find(theme=>theme.id===currentId)||walletCommunityThemes.find(theme=>theme.id===currentId)||{id:"classic",name:"Classic",image:""};
+ walletThemeSwipeSlides=[...all.slice(0,3),current];walletThemeSwipeReady=true;
+}
+function showWalletThemeSwipeSlide(index){
+ const card=document.querySelector(".coin-balance-card");if(!card||index<0||index>=walletThemeSwipeSlides.length)return;
+ walletThemeSwipeIndex=index;const theme=walletThemeSwipeSlides[index];
+ if(index===walletThemeSwipeSlides.length-1){applyWalletCardTheme(walletThemeState.appliedTheme);card.dataset.walletThemeSwipe="current";}
+ else{card.dataset.cardTheme="wallet-swipe-preview";card.dataset.walletThemeSwipe="preview";card.style.setProperty("background-image","url("+JSON.stringify(theme.image)+")","important");card.style.setProperty("background-size","cover","important");card.style.setProperty("background-position","center","important");inspectWalletThemeImage(card,{...theme,id:"wallet-swipe-preview"});}
+ card.classList.remove("wallet-card-enter");void card.offsetWidth;card.classList.add("wallet-card-enter");
+}
+async function advanceWalletThemeSwipe(){
+ if(walletThemeSwipeLoading)return;walletThemeSwipeLoading=true;
+ try{if(!walletThemeSwipeReady){await walletThemeRequest("state");buildWalletThemeSwipeSlides();}if(walletThemeSwipeSlides.length)showWalletThemeSwipeSlide(0);}
+ catch(error){say(error.message||"Themes could not be loaded.");}finally{walletThemeSwipeLoading=false;}
+}
+function leaveWalletThemeSwipe(){
+ walletThemeSwipeIndex=-1;const card=document.querySelector(".coin-balance-card");
+ if(card){delete card.dataset.walletThemeSwipe;applyWalletCardTheme(walletThemeState.appliedTheme);card.classList.remove("wallet-card-enter");void card.offsetWidth;card.classList.add("wallet-card-enter");}
+}
 async function createWalletCard(){const u=user();if(!u||!u.email){say("Sign in first.");return}say("Creating your new Dots card…");try{const sessionToken=await token();const r=await fetch(API+"/api/wallet/cards",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({...bodyFor(u,sessionToken,"",false),action:"create"}),cache:"no-store"});const d=await r.json().catch(()=>({}));if(!r.ok||!d.success||!d.card)throw new Error(d.error||"Couldn't create the new card.");walletCards=Array.isArray(d.cards)?d.cards:walletCards;const idx=walletCards.findIndex(card=>card.walletId===d.card.walletId);activeCardIndex=idx>=0?idx:walletCards.length-1;walletId=String(d.card.walletId);walletCardDataCache.delete(walletId);localStorage.setItem("sho1re1_wallet_active_card_v1:"+String(u.email).toLowerCase(),walletId);const card=document.querySelector(".coin-balance-card");if(card){card.classList.remove("wallet-card-enter");void card.offsetWidth;card.classList.add("wallet-card-enter");}renderWalletCardNav();await load();say("New card created with 100 Dots.");}catch(e){say(e.message||"Couldn't create the new card.");}}
 async function switchWalletCard(index){if(index<0||index>=walletCards.length||index===activeCardIndex)return;const u=user();if(!u)return;const card=document.querySelector(".coin-balance-card");if(card){card.classList.remove("wallet-card-enter");card.classList.add("wallet-card-exit");await new Promise(resolve=>setTimeout(resolve,130));card.classList.remove("wallet-card-exit");}activeCardIndex=index;walletId=String(walletCards[index].walletId);localStorage.setItem("sho1re1_wallet_active_card_v1:"+String(u.email).toLowerCase(),walletId);renderWalletCardNav();if(card){void card.offsetWidth;card.classList.add("wallet-card-enter");}try{await load();}catch(_){}}
 
@@ -287,7 +311,8 @@ if(swipeCard){
   resetDrag();
   if(!movedHorizontally)return;
   if(Math.abs(dx)>=34||velocity>.45){
-   if(dx<0){if(activeCardIndex<walletCards.length-1)switchWalletCard(activeCardIndex+1);else createWalletCard();}
+   if(dx<0){if(walletThemeSwipeIndex>=0){if(walletThemeSwipeIndex<walletThemeSwipeSlides.length-1)showWalletThemeSwipeSlide(walletThemeSwipeIndex+1);}else if(activeCardIndex<walletCards.length-1)switchWalletCard(activeCardIndex+1);else advanceWalletThemeSwipe();}
+   else if(walletThemeSwipeIndex>=0){if(walletThemeSwipeIndex>0)showWalletThemeSwipeSlide(walletThemeSwipeIndex-1);else leaveWalletThemeSwipe();}
    else if(activeCardIndex>0)switchWalletCard(activeCardIndex-1);
   }
  };
