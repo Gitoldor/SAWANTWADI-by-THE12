@@ -100,6 +100,7 @@ if(communityThemeToggle&&communityThemePanel)communityThemeToggle.addEventListen
  const open=communityThemePanel.hidden;communityThemePanel.hidden=!open;communityThemeToggle.setAttribute("aria-expanded",String(open));
  const label=communityThemeToggle.querySelector("span");if(label)label.textContent=open?"Hide themes":"Try a new theme";
  if(open){await loadWalletThemes();}
+ else if(walletThemePreviewActive)resetCommunityThemePreview();
 });
 
 
