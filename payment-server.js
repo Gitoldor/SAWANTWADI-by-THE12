@@ -255,6 +255,8 @@ async function ensureSchema() {
     await queryD1("INSERT OR IGNORE INTO wallet_cards (wallet_id,owner_email,internal_email,label,created_at,is_primary) SELECT wallet_id,email,email,'Main card',CAST(strftime('%s','now') AS INTEGER),1 FROM balance WHERE wallet_id IS NOT NULL AND wallet_id<>''");
     await queryD1("CREATE TABLE IF NOT EXISTS wallet_card_theme_unlocks (email TEXT NOT NULL COLLATE NOCASE, theme_id TEXT NOT NULL, purchased_at INTEGER NOT NULL, PRIMARY KEY(email,theme_id))");
     await queryD1("CREATE TABLE IF NOT EXISTS wallet_card_theme_preferences (email TEXT NOT NULL PRIMARY KEY COLLATE NOCASE, theme_id TEXT NOT NULL DEFAULT 'classic', updated_at INTEGER NOT NULL)");
+    await queryD1("CREATE TABLE IF NOT EXISTS wallet_community_themes (theme_id TEXT PRIMARY KEY, creator_email TEXT NOT NULL COLLATE NOCASE, name TEXT NOT NULL, image_url TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'active', created_at INTEGER NOT NULL)");
+    await queryD1("CREATE INDEX IF NOT EXISTS wallet_community_themes_status_created ON wallet_community_themes(status,created_at DESC)");
     const legacyLedger = await queryD1("SELECT name FROM sqlite_master WHERE type='table' AND name='sho1re1_coin_ledger' LIMIT 1");
     if (legacyLedger.length) await queryD1("INSERT OR IGNORE INTO balance (email,amount) SELECT email,COALESCE(SUM(delta),0) FROM sho1re1_coin_ledger GROUP BY email");
     await queryD1("CREATE TABLE IF NOT EXISTS orders (order_id TEXT PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE, pack_id TEXT NOT NULL, coins INTEGER NOT NULL, amount INTEGER NOT NULL, issued_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending', credited INTEGER NOT NULL DEFAULT 0)");
@@ -699,7 +701,17 @@ const server = http.createServer(async (req, res) => {
       const body = await readBody(req), identity = await verifyGarageIdentity(body);
       const catalog = { midnight:{name:"Midnight",price:15}, ocean:{name:"Ocean",price:20}, sunset:{name:"Sunset",price:20}, forest:{name:"Forest",price:25}, mountain:{name:"Mountain",price:25}, marble:{name:"Marble",price:30}, city:{name:"City Lights",price:30}, nebula:{name:"Nebula",price:35}, gold:{name:"Gold",price:40}, aurora:{name:"Aurora",price:40} };
       const action=String(body.action||"state"), themeId=String(body.themeId||""), now=Math.floor(Date.now()/1000);
-      if(action==="buy"){
+      if(action==="submit"){
+        const themeName=String(body.themeName||"").trim().replace(/\s+/g," ").slice(0,32);
+        const imageUrl=String(body.imageUrl||"").trim();
+        let image;
+        try{image=new URL(imageUrl);}catch(_){return send(res,400,{success:false,error:"Upload a valid theme image first."});}
+        if(themeName.length<2||image.protocol!=="https:"||imageUrl.length>2048)return send(res,400,{success:false,error:"Add a theme name and a secure image URL."});
+        const creatorEmail=String(identity.accountEmail||identity.email).trim().toLowerCase();
+        const themeId="community-"+crypto.randomUUID();
+        await queryD1("INSERT INTO wallet_community_themes (theme_id,creator_email,name,image_url,status,created_at) VALUES (?,?,?,?,'active',?)",[themeId,creatorEmail,themeName,imageUrl,now]);
+        return send(res,201,{success:true,theme:{id:themeId,name:themeName,image:imageUrl,createdAt:now}});
+      } else if(action==="buy"){
         const theme=catalog[themeId]; if(!theme)return send(res,400,{success:false,error:"Unknown card theme."});
         const transactionId="wallet-theme:"+crypto.createHash("sha256").update(identity.email.toLowerCase()+"|"+themeId).digest("hex");
         await queryD1Batch([
@@ -717,8 +729,8 @@ const server = http.createServer(async (req, res) => {
         if(themeId!=="classic"){const owned=await queryD1("SELECT theme_id FROM wallet_card_theme_unlocks WHERE email=? COLLATE NOCASE AND theme_id=? LIMIT 1",[identity.email,themeId]);if(!owned.length)return send(res,403,{success:false,error:"Buy this theme before applying it."});}
         await queryD1("INSERT INTO wallet_card_theme_preferences (email,theme_id,updated_at) VALUES (?,?,?) ON CONFLICT(email) DO UPDATE SET theme_id=excluded.theme_id,updated_at=excluded.updated_at",[identity.email,themeId||"classic",now]);
       } else if(action!=="state") return send(res,400,{success:false,error:"Unknown theme action."});
-      const [unlocked,preference,balance]=await Promise.all([queryD1("SELECT theme_id FROM wallet_card_theme_unlocks WHERE email=? COLLATE NOCASE ORDER BY purchased_at ASC",[identity.email]),queryD1("SELECT theme_id FROM wallet_card_theme_preferences WHERE email=? COLLATE NOCASE LIMIT 1",[identity.email]),queryD1("SELECT amount FROM balance WHERE email=? COLLATE NOCASE LIMIT 1",[identity.email])]);
-      return send(res,200,{success:true,themes:Object.entries(catalog).map(([id,item])=>({id,name:item.name,price:item.price,owned:unlocked.some(row=>row.theme_id===id)})),unlocked:unlocked.map(row=>String(row.theme_id)),appliedTheme:String(preference[0]?.theme_id||"classic"),balance:Number(balance[0]?.amount)||0});
+      const [unlocked,preference,balance,communityThemes]=await Promise.all([queryD1("SELECT theme_id FROM wallet_card_theme_unlocks WHERE email=? COLLATE NOCASE ORDER BY purchased_at ASC",[identity.email]),queryD1("SELECT theme_id FROM wallet_card_theme_preferences WHERE email=? COLLATE NOCASE LIMIT 1",[identity.email]),queryD1("SELECT amount FROM balance WHERE email=? COLLATE NOCASE LIMIT 1",[identity.email]),queryD1("SELECT theme_id AS id,name,image_url AS image,created_at AS createdAt FROM wallet_community_themes WHERE status='active' ORDER BY RANDOM() LIMIT 3")]);
+      return send(res,200,{success:true,themes:Object.entries(catalog).map(([id,item])=>({id,name:item.name,price:item.price,owned:unlocked.some(row=>row.theme_id===id)})),communityThemes:communityThemes.map(row=>({id:String(row.id),name:String(row.name),image:String(row.image),createdAt:Number(row.createdAt)||0})),unlocked:unlocked.map(row=>String(row.theme_id)),appliedTheme:String(preference[0]?.theme_id||"classic"),balance:Number(balance[0]?.amount)||0});
     }
 
     if (req.method === "POST" && url.pathname === "/api/coins") {
