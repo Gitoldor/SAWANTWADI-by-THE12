@@ -691,3 +691,25 @@ to{transform:translateX(0)}}
 .coin-balance-card>.wallet-theme-slide-next.wallet-theme-slide-active{transform:translateX(0);transition:transform .28s cubic-bezier(.2,.75,.25,1)}
 .coin-balance-card>.wallet-theme-swipe-layer.wallet-theme-slide-out{transform:translateX(-101%);transition:transform .28s cubic-bezier(.2,.75,.25,1)}
 .coin-balance-card>.coin-wallet-card-top,.coin-balance-card>.coin-wallet-id-block,.coin-balance-card>.coin-wallet-balance,.coin-balance-card>.coin-account{position:relative;z-index:1}
+
+/* Wallet card: remove the extra Dots Wallet pill and place the SIM at mid-right. */
+.coin-wallet-card-top{right:18px}
+.coin-wallet-id-block{
+ top:50%!important;
+ right:20px!important;
+ left:auto!important;
+ transform:translateY(-50%)!important;
+ display:flex!important;
+ flex-direction:column!important;
+ align-items:center!important;
+ justify-content:center!important;
+ gap:6px!important;
+ width:auto!important;
+ max-width:42%!important;
+}
+.coin-wallet-id-label{display:none!important}
+.coin-wallet-id-chip{align-self:center!important}
+#coin-wallet-copy{align-self:center!important}
+@media(max-width:360px){
+ .coin-wallet-id-block{right:14px!important;max-width:42%!important}
+}
