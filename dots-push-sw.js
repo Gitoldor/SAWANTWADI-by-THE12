@@ -35,7 +35,7 @@ self.addEventListener("message",event=>{
     }catch(_){resolve();}
   }));
 });
-self.addEventListener("push",event=>{
+self.addEventListener("push",async event=>{
   let data={};
   try{data=event.data?event.data.json():{}}catch(_){data={body:event.data?event.data.text():""}}
   const type=String(data.data&&data.data.type||"dots-transaction");
