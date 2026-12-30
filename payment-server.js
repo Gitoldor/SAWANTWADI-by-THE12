@@ -249,6 +249,8 @@ async function ensureSchema() {
       await queryD1("ALTER TABLE balance ADD COLUMN wallet_id TEXT");
     }
     await queryD1("CREATE UNIQUE INDEX IF NOT EXISTS balance_wallet_id_unique ON balance(wallet_id) WHERE wallet_id IS NOT NULL AND wallet_id <> ''");
+    await queryD1("CREATE TABLE IF NOT EXISTS wallet_cards (wallet_id TEXT PRIMARY KEY, owner_email TEXT NOT NULL COLLATE NOCASE, internal_email TEXT NOT NULL COLLATE NOCASE UNIQUE, label TEXT NOT NULL DEFAULT 'Dots Card', created_at INTEGER NOT NULL, is_primary INTEGER NOT NULL DEFAULT 0)");
+    await queryD1("INSERT OR IGNORE INTO wallet_cards (wallet_id,owner_email,internal_email,label,created_at,is_primary) SELECT wallet_id,email,email,'Main card',CAST(strftime('%s','now') AS INTEGER),1 FROM balance WHERE wallet_id IS NOT NULL AND wallet_id<>''");
     await queryD1("CREATE TABLE IF NOT EXISTS wallet_card_theme_unlocks (email TEXT NOT NULL COLLATE NOCASE, theme_id TEXT NOT NULL, purchased_at INTEGER NOT NULL, PRIMARY KEY(email,theme_id))");
     await queryD1("CREATE TABLE IF NOT EXISTS wallet_card_theme_preferences (email TEXT NOT NULL PRIMARY KEY COLLATE NOCASE, theme_id TEXT NOT NULL DEFAULT 'classic', updated_at INTEGER NOT NULL)");
     const legacyLedger = await queryD1("SELECT name FROM sqlite_master WHERE type='table' AND name='sho1re1_coin_ledger' LIMIT 1");
@@ -326,7 +328,12 @@ async function verifyGarageIdentity(body) {
   if (!response.ok || result.success !== true || (result.email && String(result.email).trim().toLowerCase() !== email)) throw Object.assign(new Error("Your saved Sho1re1 session expired. Please sign in again."), { status: 401 });
   const identity = { sub: String(body.sub || email), email, name: String(body.name || email.split("@")[0]).slice(0, 80) };
   await ensureGoogleUser(identity);
-  return identity;
+  if (body && body.walletId) {
+    const selected = await queryD1("SELECT wallet_id,internal_email FROM wallet_cards WHERE wallet_id=? AND owner_email=? COLLATE NOCASE LIMIT 1", [String(body.walletId).trim().toUpperCase(), identity.email]);
+    if (!selected.length) throw Object.assign(new Error("That wallet card does not belong to this Google account."), { status: 403 });
+    return { ...identity, accountEmail: identity.email, email: String(selected[0].internal_email).toLowerCase(), walletId: String(selected[0].wallet_id) };
+  }
+  return { ...identity, accountEmail: identity.email };
 }
 function signContinuation(data) {
   const payload = Buffer.from(JSON.stringify(data)).toString("base64url");
@@ -605,6 +612,27 @@ const server = http.createServer(async (req, res) => {
       await queryD1("DELETE FROM dots_push_subscriptions WHERE endpoint=? AND email=? COLLATE NOCASE",[endpoint,identity.email]);
       return send(res,200,{success:true,enabled:false});
     }
+
+    if (req.method === "POST" && url.pathname === "/api/wallet/cards") {
+      const body = await readBody(req), identity = await verifyGarageIdentity(body);
+      await queryD1("INSERT OR IGNORE INTO balance (email,amount) VALUES (?,100)", [identity.email]);
+      const primaryId = await ensureWalletId(identity.email);
+      await queryD1("INSERT OR IGNORE INTO wallet_cards (wallet_id,owner_email,internal_email,label,created_at,is_primary) VALUES (?,?,?,'Main card',?,1)", [primaryId,identity.email,identity.email,Math.floor(Date.now()/1000)]);
+      if (String(body.action||"list") === "create") {
+        const walletId = createWalletId(), internalEmail = "wallet-" + walletId.toLowerCase() + "@wallet.sawantwadi.internal", now = Math.floor(Date.now()/1000);
+        await queryD1Batch([
+          {sql:"INSERT INTO balance (email,amount,wallet_id) VALUES (?,100,?)",params:[internalEmail,walletId]},
+          {sql:"INSERT INTO wallet_cards (wallet_id,owner_email,internal_email,label,created_at,is_primary) VALUES (?,?,?,'Dots Card',?,0)",params:[walletId,identity.email,internalEmail,now]},
+          {sql:"INSERT OR IGNORE INTO users (id,email,guest_code,identity_type,plan,enabled,created_at,updated_at,last_seen_at,expires_at,logger) VALUES (?, ?, NULL, 'google', NULL, 0, ?, ?, ?, NULL, ?)",params:[crypto.randomUUID(),internalEmail,now,now,now,"wallet-card:"+identity.email]}
+        ]);
+        const created = (await queryD1("SELECT wallet_id AS walletId,internal_email AS internalEmail,label,created_at AS createdAt,is_primary AS isPrimary FROM wallet_cards WHERE wallet_id=? AND owner_email=? COLLATE NOCASE LIMIT 1",[walletId,identity.email]))[0];
+        const cards = await queryD1("SELECT c.wallet_id AS walletId,c.label,c.created_at AS createdAt,c.is_primary AS isPrimary,b.amount AS balance FROM wallet_cards c JOIN balance b ON b.email=c.internal_email WHERE c.owner_email=? COLLATE NOCASE ORDER BY c.is_primary DESC,c.created_at ASC",[identity.email]);
+        return send(res,200,{success:true,card:{...created,balance:100},cards:cards.map(x=>({...x,balance:Number(x.balance)||0}))});
+      }
+      const cards = await queryD1("SELECT c.wallet_id AS walletId,c.label,c.created_at AS createdAt,c.is_primary AS isPrimary,b.amount AS balance FROM wallet_cards c JOIN balance b ON b.email=c.internal_email WHERE c.owner_email=? COLLATE NOCASE ORDER BY c.is_primary DESC,c.created_at ASC",[identity.email]);
+      return send(res,200,{success:true,cards:cards.map(x=>({...x,balance:Number(x.balance)||0}))});
+    }
+
     if (req.method === "POST" && url.pathname === "/api/coins/app-open") {
       const body = await readBody(req), identity = await verifyGarageIdentity(body);
       await queryD1("INSERT OR IGNORE INTO balance (email,amount) VALUES (?,100)", [identity.email]);
