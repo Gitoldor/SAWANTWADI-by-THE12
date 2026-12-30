@@ -219,9 +219,11 @@
         const file=photoInput.files&&photoInput.files[0];
         if(file){
           const bytes=new Uint8Array(await file.arrayBuffer());let binary="";for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
-          const upload=await fetch("https://sho1re1-payments.onrender.com/api/images/upload",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({email,sessionToken:token,sub:user.sub||"",name:user.displayName||user.googleName||"",fileName:file.name||"profile-image",mimeType:file.type,imageBase64:btoa(binary)})});
+          const uploadForm=new FormData();
+          uploadForm.append("image",file,file.name||"profile-image");
+          const upload=await fetch(PROFILE_API+"/image-upload",{method:"POST",body:uploadForm,cache:"no-store"});
           const result=await upload.json().catch(()=>({}));
-          if(!upload.ok||!result.success||!result.image||!result.image.image_url)throw new Error(result.error||"Photo upload failed.");
+          if(!upload.ok||!result.success||!result.image||!result.image.image_url)throw new Error(result.error||"BasePic photo upload failed.");
           pfp=result.image.image_url;
         }
         const response=await fetch(PROFILE_API+"/profile",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"save",sessionToken:token,name:nextName,pfp})});
