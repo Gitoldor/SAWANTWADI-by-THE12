@@ -476,7 +476,13 @@ function start(){
   if(!data?.length)return;
 
   const seenNotifications=readSeenNotifications();
-  const highlights=data.filter(item=>!seenNotifications.has(notificationKey(item))).slice(0,MAX);
+  let announcementEnabled=true;
+  try {
+    const preferences=JSON.parse(localStorage.getItem("sho1re1_notification_preferences_v1")||"{}");
+    announcementEnabled=preferences.announcements!==false;
+  } catch (_) {}
+  const highlights=announcementEnabled?data.filter(item=>!seenNotifications.has(notificationKey(item))).slice(0,MAX):[];
+  if(!highlights.length)return;
 
 
   /* =========================
