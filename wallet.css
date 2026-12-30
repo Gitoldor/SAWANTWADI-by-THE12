@@ -781,3 +781,9 @@ to{transform:translateX(0)}}
 @keyframes walletCardNavExit{to{opacity:.25;transform:translate3d(0,22px,0) scale(.975)}}
 @keyframes walletCardNavEnter{0%{opacity:.3;transform:translate3d(0,-105%,0) scale(.965)}68%{opacity:1;transform:translate3d(0,5px,0) scale(1.006)}100%{opacity:1;transform:translate3d(0,0,0) scale(1)}}
 @media(prefers-reduced-motion:reduce){.coin-balance-card.wallet-card-nav-exit,.coin-balance-card.wallet-card-nav-enter{animation:none!important}}
+
+
+/* Last wallet card: pull-down creation cue */
+.coin-balance-card{position:relative!important;overflow:hidden!important}
+.wallet-create-card-prompt{position:absolute;z-index:8;top:12px;left:50%;transform:translate(-50%,-12px) scale(.92);opacity:0;pointer-events:none;padding:9px 15px;border-radius:999px;background:rgba(20,20,22,.82);color:#fff;font:750 11px Inter,sans-serif;white-space:nowrap;box-shadow:0 5px 18px rgba(0,0,0,.18);transition:opacity .18s ease,transform .22s cubic-bezier(.2,.8,.2,1)}
+.wallet-create-card-prompt.is-visible{opacity:1;transform:translate(-50%,0) scale(1)}
