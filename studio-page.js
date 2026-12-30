@@ -17,6 +17,7 @@
   const themeForm = document.getElementById("studio-theme-form");
   const themeNameInput = document.getElementById("studio-theme-name");
   const themeImageInput = document.getElementById("studio-theme-image");
+  const themePriceInput = document.getElementById("studio-theme-price");
   const themeSubmitButton = document.getElementById("studio-theme-submit");
   const themeStatus = document.getElementById("studio-theme-status");
   const studioFormHeading = document.getElementById("studio-form-heading");
@@ -44,8 +45,10 @@
     const user = savedUser();
     const file = themeImageInput && themeImageInput.files && themeImageInput.files[0];
     const themeName = String(themeNameInput && themeNameInput.value || "").trim();
+    const priceDots = Math.floor(Number(themePriceInput && themePriceInput.value));
     if (!user || !user.email) { if (themeStatus) themeStatus.textContent = "Sign in with Google before uploading a theme."; return; }
     if (themeName.length < 2 || themeName.length > 32) { if (themeStatus) themeStatus.textContent = "Theme names must be 2–32 characters."; return; }
+    if (!Number.isSafeInteger(priceDots) || priceDots < 1 || priceDots > 100000) { if (themeStatus) themeStatus.textContent = "Set a price from 1 to 100000 Dots."; return; }
     if (!file) { if (themeStatus) themeStatus.textContent = "Choose a background image to upload."; return; }
     if (!/^image\/(jpeg|png|webp)$/i.test(file.type || "") || file.size < 1 || file.size > 8 * 1024 * 1024) {
       if (themeStatus) themeStatus.textContent = "Use a JPG, PNG or WebP image up to 8 MB.";
@@ -76,6 +79,7 @@
           sessionToken,
           action:"submit",
           themeName,
+          priceDots,
           imageUrl
         }),
         cache:"no-store"
@@ -83,7 +87,7 @@
       const result = await response.json().catch(() => ({}));
       if (!response.ok || result.success !== true) throw new Error(result.error || "Your theme could not be saved.");
       themeForm.reset();
-      if (themeStatus) themeStatus.textContent = "Theme added to the community store.";
+      if (themeStatus) themeStatus.textContent = "Theme listed for "+priceDots+" Dots. 10 Dots listing fee paid.";
     } catch (error) {
       if (themeStatus) themeStatus.textContent = error.message || "Theme upload failed. Try again.";
     } finally {
