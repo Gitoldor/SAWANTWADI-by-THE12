@@ -26,11 +26,11 @@
     .profile-name{margin:0;color:#08080a;font-size:23px;line-height:1.15;font-weight:800;letter-spacing:-.6px;white-space:nowrap;overflow:hidden;text-overflow:clip;max-width:100%}
     .profile-caption{margin:0;color:#888d94;font-size:12px;line-height:1.4;font-weight:550}
     .follow-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-8px 0 22px;padding:0 0 18px;border-bottom:1px solid var(--line)}
-    .follow-stats{display:flex;align-items:center;gap:20px;min-width:0}
-    .follow-stat{display:flex;align-items:baseline;gap:5px;padding:5px 0;border:0;background:transparent;color:#222;font:inherit;cursor:pointer}
-    .follow-stat strong{font-size:14px;font-weight:800}
+    .follow-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:2px;min-width:0;flex:1;padding:7px 5px;border:1px solid #ededed;border-radius:14px;background:#fff}
+    .follow-stat{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:5px 2px;border:0;border-radius:9px;background:transparent;color:#222;font:inherit;cursor:pointer}
+    .follow-stat strong{font-size:15px;line-height:1.15;font-weight:800}.follow-stat span{font-size:10px;line-height:1.2;color:#858585;font-weight:550}
     .follow-stat span{font-size:11px;color:#858585;font-weight:550}
-    .follow-button{min-width:92px;height:36px;padding:0 17px;border:1px solid #171717;border-radius:12px;background:#171717;color:#fff;font:650 12px Inter,system-ui,sans-serif;cursor:pointer}
+    .follow-button{flex:0 0 auto;min-width:88px;height:36px;padding:0 17px;border:1px solid #171717;border-radius:12px;background:#171717;color:#fff;font:650 12px Inter,system-ui,sans-serif;cursor:pointer}
     .follow-button.is-following{background:#fff;color:#171717;border-color:#dedede}
     .follow-button:disabled{opacity:.55;cursor:default}
     .follow-modal[hidden]{display:none}
