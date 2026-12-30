@@ -197,7 +197,7 @@
     photoButton.addEventListener("click",()=>photoInput.click());
     photoInput.addEventListener("change",()=>{
       const file=photoInput.files&&photoInput.files[0];if(!file)return;
-      if(file.size>16*1024*1024){profileStatus.textContent="Choose an image smaller than 16 MB.";photoInput.value="";return}
+      if(file.size>8*1024*1024){profileStatus.textContent="Choose an image smaller than 8 MB.";photoInput.value="";return}
       const preview=URL.createObjectURL(file);
       let image=root.querySelector(".account-profile-row .account-avatar");
       if(!image||image.tagName!=="IMG"){
