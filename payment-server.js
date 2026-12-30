@@ -133,14 +133,16 @@ async function ensureWalletId(email) {
 }
 async function sendDotsPushOnce(eventId, email, notification) {
   if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) return;
+  const ownerRows = await queryD1("SELECT owner_email FROM wallet_cards WHERE internal_email=? COLLATE NOCASE LIMIT 1",[email]);
+  const pushEmail = String(ownerRows[0]?.owner_email || email).toLowerCase();
   const subscriptions = await queryD1(
     "SELECT endpoint,p256dh,auth FROM dots_push_subscriptions WHERE email=? COLLATE NOCASE",
-    [email]
+    [pushEmail]
   );
   if (!subscriptions.length) return;
   const claimed = await queryD1(
     "INSERT OR IGNORE INTO dots_push_events (event_id,email,created_at) VALUES (?,?,?) RETURNING event_id",
-    [eventId,email,Math.floor(Date.now()/1000)]
+    [eventId,pushEmail,Math.floor(Date.now()/1000)]
   );
   if (!claimed.length) return;
   webpush.setVapidDetails(VAPID_SUBJECT,VAPID_PUBLIC_KEY,VAPID_PRIVATE_KEY);
@@ -845,7 +847,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === "POST" && url.pathname === "/api/dots/transfer/auth-options") {
       const body=await readBody(req),identity=await verifyGarageIdentity(body),recipientEmail=String(body.recipientEmail||"").trim().toLowerCase(),amount=Number(body.amount),transferId=String(body.transferId||"");
-      if(!/^[^\s@]+@gmail\.com$/i.test(recipientEmail)||recipientEmail===identity.email||!Number.isSafeInteger(amount)||amount<1||amount>1000000||! /^[0-9a-f-]{36}$/i.test(transferId))return send(res,400,{success:false,error:"Invalid transfer details. Review the recipient and amount."});
+      if(!(/^[^\s@]+@gmail\.com$/i.test(recipientEmail)||/^[a-z0-9-]+@wallet\.sawantwadi\.internal$/i.test(recipientEmail))||recipientEmail===identity.email||!Number.isSafeInteger(amount)||amount<1||amount>1000000||! /^[0-9a-f-]{36}$/i.test(transferId))return send(res,400,{success:false,error:"Invalid transfer details. Review the recipient and amount."});
       const recipient=await queryD1("SELECT email FROM users WHERE email=? COLLATE NOCASE AND identity_type='google' LIMIT 1",[recipientEmail]);
       if(!recipient.length)return send(res,404,{success:false,error:"This Gmail is not registered in Sawantwadi."});
       const credentials=await queryD1("SELECT credential_id,transports FROM dots_webauthn_credentials WHERE email=? COLLATE NOCASE",[identity.email]);
@@ -878,7 +880,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === "POST" && url.pathname === "/api/dots/transfer") {
       const body=await readBody(req),identity=await verifyGarageIdentity(body),recipientEmail=String(body.recipientEmail||"").trim().toLowerCase(),amount=Number(body.amount);
-      if(!/^[^\s@]+@gmail\.com$/i.test(recipientEmail))return send(res,400,{success:false,error:"Enter a valid Gmail address."});
+      if(!(/^[^\s@]+@gmail\.com$/i.test(recipientEmail)||/^[a-z0-9-]+@wallet\.sawantwadi\.internal$/i.test(recipientEmail)))return send(res,400,{success:false,error:"Enter a valid Gmail address or wallet card."});
       if(recipientEmail===identity.email)return send(res,400,{success:false,error:"You can't send Dots to your own account."});
       if(!Number.isSafeInteger(amount)||amount<1||amount>1000000)return send(res,400,{success:false,error:"Enter a valid Dots amount."});
       const challengeId=String(body.webauthnChallengeId||""),assertion=body.webauthnResponse||{},assertionId=String(assertion.id||"");
