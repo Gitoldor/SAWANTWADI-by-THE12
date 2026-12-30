@@ -40,7 +40,14 @@
   </div>
   <span class="coin-account" id="coin-account" hidden></span>
 </section>
-<section class="coin-theme-launch"><div><strong>Card appearance</strong><small>Unlock backgrounds with Dots and sync your choice.</small></div><button type="button" id="coin-theme-open">Themes</button></section>
+<section class="coin-theme-launch">
+ <button type="button" class="coin-theme-try" id="coin-community-theme-toggle" aria-expanded="false"><span>Try a new theme</span><span class="coin-theme-try-chevron" aria-hidden="true">⌄</span></button>
+ <button type="button" class="coin-theme-all" id="coin-theme-open">All themes</button>
+</section>
+<section class="coin-community-theme-panel" id="coin-community-theme-panel" hidden>
+ <div class="coin-community-theme-track" id="coin-community-theme-track"></div>
+ <p>Preview a community background on your card. Your saved theme stays unchanged.</p>
+</section>
 <section class="coin-theme-modal" id="coin-theme-modal" hidden><div class="coin-theme-panel" role="dialog" aria-modal="true" aria-labelledby="coin-theme-title"><div class="coin-theme-head"><div><span class="coin-share-kicker">PERSONALISE YOUR WALLET</span><h2 id="coin-theme-title">Card themes</h2></div><button type="button" id="coin-theme-close" aria-label="Close">×</button></div><p class="coin-theme-intro">Buy a background once. Apply any theme you own for free, on every device.</p><div class="coin-theme-grid" id="coin-theme-grid"><div class="coin-theme-loading">Loading themes…</div></div><p class="coin-theme-message" id="coin-theme-message" role="status" aria-live="polite"></p></div></section>
 <section class="coin-push-preference coin-push-preference-card">
   <div><strong>Dots transaction alerts</strong><small id="coin-push-status">Get alerts when Dots are sent or received.</small></div>
