@@ -365,7 +365,7 @@ async function switchWalletCard(index,direction="next"){if(index<0||index>=walle
 
 const swipeCard=document.querySelector(".coin-balance-card");
 if(swipeCard){
- let startX=0,startY=0,lastX=0,lastY=0,lastAt=0,dragging=false,axis="",pointerId=null,createBusy=false;
+ let startX=0,startY=0,lastX=0,lastY=0,lastAt=0,dragging=false,axis="",pointerId=null,createBusy=false,createCueShown=false;
  const resetDrag=()=>{
   swipeCard.classList.remove("wallet-card-dragging");
   swipeCard.style.transform="";swipeCard.style.opacity="";
@@ -376,7 +376,7 @@ if(swipeCard){
   if(event.target.closest("button,a,input,select,textarea,[role=button]"))return;
   const rect=swipeCard.getBoundingClientRect();
   startX=lastX=event.clientX;startY=lastY=event.clientY;lastAt=performance.now();
-  dragging=false;axis="";pointerId=event.pointerId;
+  dragging=false;axis="";pointerId=event.pointerId;createCueShown=false;
   swipeCard.dataset.createSwipeEligible=String(event.clientY>=rect.top+rect.height*.62);
  },{passive:true});
  swipeCard.addEventListener("pointermove",event=>{
@@ -390,6 +390,8 @@ if(swipeCard){
   }
   if(!dragging)return;
   event.preventDefault();
+  if(dy>42&&swipeCard.dataset.createSwipeEligible==="true"&&!createCueShown){createCueShown=true;say("Hold to create new card");}
+  if(dy<12&&createCueShown){createCueShown=false;say("");}
   const offset=Math.max(-112,Math.min(112,dy*.68));
   swipeCard.style.transform="translate3d(0,"+offset+"px,0) scale("+(1-Math.min(Math.abs(offset),112)/112*.018)+")";
   swipeCard.style.opacity=String(1-Math.min(Math.abs(offset),112)/112*.14);
@@ -406,7 +408,7 @@ if(swipeCard){
   if(!wasDragging||completedAxis!=="vertical")return;
   if(Math.abs(dy)<48&&velocityY<.45)return;
   if(dy>0&&createEligible){
-   if(!createBusy){createBusy=true;createWalletCard().finally(()=>{createBusy=false;});}
+   if(!createBusy){createBusy=true;try{if(navigator.vibrate)navigator.vibrate(28);}catch(_){}createWalletCard().finally(()=>{createBusy=false;});}
   }else if(dy<0){
    if(activeCardIndex<walletCards.length-1)switchWalletCard(activeCardIndex+1,"next");
   }else if(dy>0&&activeCardIndex>0){
