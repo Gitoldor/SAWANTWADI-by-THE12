@@ -464,8 +464,65 @@ function playTransferSuccessSound(){
 }
 function setShareRecipientMode(mode){shareRecipientMode=mode==="email"?"email":"wallet";const byId=shareRecipientMode==="wallet";shareWalletField.hidden=!byId;shareEmailField.hidden=byId;shareModeId.setAttribute("aria-pressed",String(byId));shareModeEmail.setAttribute("aria-pressed",String(!byId));}
 function resetShare(){shareAmount.value="";shareEmail.value="";shareWalletId.value="";setShareRecipientMode("wallet");updateShareEstimate();shareRecipient="";shareTransferId="";shareLookupKey="";shareMatch.hidden=true;shareConfirm.hidden=true;shareMessage.textContent="";shareBiometricSupported=false;shareBiometricReady=false;shareBiometricChecking=false;shareForceRegistration=false;shareBiometricNote.textContent="Use your phone\'s fingerprint or screen lock to approve this transfer.";sharePay.disabled=true;sharePay.textContent="Check phone security";shareFind.disabled=false;$("coin-share-step-find").hidden=false}
-function openShare(){resetShare();shareModal.hidden=false;setTimeout(()=>shareAmount.focus(),30)}
-function openRequest(){requestAmount.value="";requestResult.hidden=true;$("coin-request-form").hidden=false;requestMessage.textContent="";requestModal.hidden=false;setTimeout(()=>requestAmount.focus(),30)}
+let walletQrScannerStream=null,walletQrScannerFrame=0,walletQrScannerBusy=false;
+function walletCardLink(){const url=new URL(location.href);url.search="";url.hash="";url.searchParams.set("dotsPay",String(walletId||"").trim().toUpperCase());return url.toString()}
+function renderWalletReceiveQr(){
+ const node=$("wallet-receive-qr"),caption=$("wallet-receive-qr-caption");if(!node)return;
+ node.innerHTML="";
+ const id=String(walletId||"").trim().toUpperCase();
+ if(!/^SW[A-F0-9]{20}$/.test(id)){if(caption)caption.textContent="Your active card is still loading.";return}
+ const link=walletCardLink();if(caption)caption.textContent="Scan to open "+id.slice(-4)+" · "+link;
+ if(window.QRCode){new QRCode(node,{text:link,width:158,height:158,colorDark:"#111111",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M});}
+ else{node.textContent="QR generator unavailable. Refresh and try again."}
+}
+function stopWalletQrScanner(){
+ if(walletQrScannerFrame)cancelAnimationFrame(walletQrScannerFrame);walletQrScannerFrame=0;
+ if(walletQrScannerStream){walletQrScannerStream.getTracks().forEach(track=>track.stop());walletQrScannerStream=null}
+ const video=$("wallet-send-camera"),frame=video&&video.closest(".wallet-scan-frame");
+ if(video){video.pause();video.srcObject=null}
+ if(frame)frame.classList.remove("is-active");
+ walletQrScannerBusy=false;
+}
+async function startWalletQrScanner(){
+ const video=$("wallet-send-camera"),status=$("wallet-scan-status"),button=$("wallet-scan-start"),frame=video&&video.closest(".wallet-scan-frame");
+ if(!video||!status||!button)return;
+ if(!("BarcodeDetector"in window)){status.textContent="QR scanning is not supported in this browser. Open this wallet in Chrome.";return}
+ try{
+  button.disabled=true;status.textContent="Requesting camera access…";
+  const detector=new BarcodeDetector({formats:["qr_code"]});
+  walletQrScannerStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}}});
+  video.srcObject=walletQrScannerStream;await video.play();if(frame)frame.classList.add("is-active");
+  status.textContent="Point the camera at a QR code.";
+  const scan=async()=>{
+   if(!walletQrScannerStream||shareModal.hidden)return;
+   if(!walletQrScannerBusy&&video.readyState>=2){
+    walletQrScannerBusy=true;
+    try{
+     const codes=await detector.detect(video),value=codes&&codes[0]&&String(codes[0].rawValue||"").trim();
+     if(value){stopWalletQrScanner();status.textContent="QR found. Opening…";routeWalletScannedQr(value);return}
+    }catch(_){}
+    walletQrScannerBusy=false;
+   }
+   if(walletQrScannerStream)walletQrScannerFrame=requestAnimationFrame(scan);
+  };
+  walletQrScannerFrame=requestAnimationFrame(scan);
+ }catch(error){
+  stopWalletQrScanner();status.textContent=error&&error.name==="NotAllowedError"?"Camera permission denied. Allow camera access and try again.":"Could not start the camera. Check browser permissions.";
+ }finally{button.disabled=false}
+}
+function routeWalletScannedQr(value){
+ let target;try{target=new URL(value,location.href)}catch(_){target=null}
+ if(target&&/^https?:$/.test(target.protocol)){location.assign(target.href);return}
+ const id=String(value||"").trim().toUpperCase();
+ if(/^SW[A-F0-9]{20}$/.test(id)){
+  shareWalletId.value=id;setShareRecipientMode("wallet");$("wallet-scan-status").textContent="Wallet ID detected. Enter an amount below, then tap Find account.";
+  $("coin-share-amount").focus();return;
+ }
+ $("wallet-scan-status").textContent="QR scanned, but it is not a web link or Sawantwadi wallet ID.";
+}
+$("wallet-scan-start").addEventListener("click",startWalletQrScanner);
+function openShare(){resetShare();shareModal.hidden=false;stopWalletQrScanner();const status=$("wallet-scan-status");if(status)status.textContent="Camera starts when you tap Open scanner.";setTimeout(()=>shareAmount.focus(),30)}
+function openRequest(){requestAmount.value="";requestResult.hidden=true;$("coin-request-form").hidden=false;requestMessage.textContent="";requestModal.hidden=false;renderWalletReceiveQr();setTimeout(()=>requestAmount.focus(),30)}
 function closeRequest(){requestModal.hidden=true}
 
 $("coin-request-close").addEventListener("click",closeRequest);
@@ -495,6 +552,12 @@ $("coin-request-copy").addEventListener("click",async()=>{
  try{await navigator.clipboard.writeText(value);requestMessage.textContent="Request link copied."}
  catch(_){requestMessage.textContent="Copy isn't available here. Press and hold the link to copy it."}
 });
+function processDotsPayLink(){
+ const params=new URLSearchParams(location.search),id=String(params.get("dotsPay")||"").trim().toUpperCase();
+ if(!/^SW[A-F0-9]{20}$/.test(id))return;
+ const own=String(walletId||"").trim().toUpperCase();if(own&&id===own)return;
+ openShare();setShareRecipientMode("wallet");shareWalletId.value=id;shareAmount.value="";updateShareEstimate();shareMessage.textContent="Wallet card detected. Enter the amount you want to send.";
+}
 function processDotsRequest(){
  if(requestLinkHandled)return;
  const params=new URLSearchParams(location.search),raw=params.get("dotsRequest");if(!raw)return;
@@ -512,7 +575,7 @@ function processDotsRequest(){
  }
  setTimeout(()=>shareFind.click(),80);
 }
-function closeShare(){shareModal.hidden=true;resetShare()}
+function closeShare(){stopWalletQrScanner();shareModal.hidden=true;resetShare()}
 shareModeId.addEventListener("click",()=>setShareRecipientMode("wallet"));shareModeEmail.addEventListener("click",()=>setShareRecipientMode("email"));$("coin-share-close").addEventListener("click",closeShare);
 shareModal.addEventListener("click",e=>{if(e.target===shareModal)closeShare()});
 shareFind.addEventListener("click",async()=>{
@@ -773,4 +836,4 @@ document.querySelectorAll("[data-pack]").forEach(b=>{
 document.querySelectorAll("[data-weekly-pack]").forEach(b=>{
  bindPurchaseLongPress(b,()=>startMonthlyPackage(b.dataset.weeklyPack,true));
  b.addEventListener("click",()=>{if(!b.disabled)startMonthlyPackage(b.dataset.weeklyPack,false)});
-});window.addEventListener("sho1re1:authchange",()=>{renderAccount();load();loadMonthlyPackages();refreshDotsPushUI();processDotsRequest();});processDotsRequest();window.addEventListener("sho1re1:credential",()=>{renderAccount();load();loadMonthlyPackages();refreshDotsPushUI();processDotsRequest();});window.addEventListener("pageshow",()=>{load();loadMonthlyPackages();verifyPending();verifyWeeklyPending();processDotsRequest()});window.addEventListener("focus",()=>{verifyPending();verifyWeeklyPending()});document.addEventListener("visibilitychange",()=>{if(!document.hidden){verifyPending();verifyWeeklyPending()}});setInterval(()=>{if(!document.hidden){verifyPending();verifyWeeklyPending()}},6000);if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{load();loadMonthlyPackages();verifyPending();verifyWeeklyPending();refreshDotsPushUI()},{once:true});else{load();loadMonthlyPackages();verifyPending();verifyWeeklyPending();refreshDotsPushUI()}})();
+});window.addEventListener("sho1re1:authchange",()=>{renderAccount();load();loadMonthlyPackages();refreshDotsPushUI();processDotsRequest();});processDotsRequest();processDotsPayLink();window.addEventListener("sho1re1:credential",()=>{renderAccount();load();loadMonthlyPackages();refreshDotsPushUI();processDotsRequest();});window.addEventListener("pageshow",()=>{load();loadMonthlyPackages();verifyPending();verifyWeeklyPending();processDotsRequest();processDotsPayLink()});window.addEventListener("focus",()=>{verifyPending();verifyWeeklyPending()});document.addEventListener("visibilitychange",()=>{if(!document.hidden){verifyPending();verifyWeeklyPending()}});setInterval(()=>{if(!document.hidden){verifyPending();verifyWeeklyPending()}},6000);if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{load();loadMonthlyPackages();verifyPending();verifyWeeklyPending();refreshDotsPushUI()},{once:true});else{load();loadMonthlyPackages();verifyPending();verifyWeeklyPending();refreshDotsPushUI()}})();
