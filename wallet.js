@@ -348,8 +348,8 @@ shareFind.addEventListener("click",async()=>{
    const r=await fetch(API+"/api/dots/transfer/lookup",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({...bodyFor(u,sessionToken),...lookupBody}),cache:"no-store"}),d=await r.json();
    if(!r.ok||!d.success)throw new Error(d.error||"Could not check this account.");
    if(!d.found)throw new Error(isWalletId?"No Sawantwadi wallet matches that ID.":"This Gmail is not registered in Sawantwadi.");
-   if(String(d.email).toLowerCase()===String(u.email).toLowerCase())throw new Error("You can't send Dots to your own account.");
-   shareRecipient=d.email;shareSelect.textContent=d.email;shareMatch.hidden=false;
+   if(String(d.walletId||"")===String(walletId||""))throw new Error("Choose a different wallet card.");
+   shareRecipient=d.email;shareSelect.textContent=(d.displayEmail||d.email)+(d.walletId?" · "+String(d.walletId).slice(-4):"");shareMatch.hidden=false;
    shareMessage.textContent=isWalletId?"Wallet ID verified. Review the transfer details.":"Account found. Review the transfer details.";
    requestAutoConfirm=false;shareSelect.click();
  }catch(e){shareLookupKey="";shareMessage.textContent=e.message||"Account lookup failed."}finally{shareFind.disabled=false}
