@@ -814,3 +814,24 @@ to{transform:translateX(0)}}
 .wallet-swipe-action{position:absolute;display:flex;visibility:visible;top:auto;transform:translateY(-50%) scale(calc(.72 + var(--cue-progress,0)*.28));z-index:3!important;}
 .wallet-swipe-action-icon svg{width:25px!important;height:25px!important;min-width:25px;min-height:25px;display:block!important;overflow:visible;fill:none!important;stroke:#171719!important;stroke-width:2.2!important;stroke-linecap:round;stroke-linejoin:round;opacity:1!important;visibility:visible!important;}
 .coin-shell{overflow:visible!important}
+
+
+/* QR receive and live QR scanner at the top of wallet drawers. */
+.wallet-qr-hero,.wallet-scan-hero{margin:-3px 0 19px;padding:15px 14px 14px;border-radius:20px;background:#f6f6f7;text-align:center}
+.wallet-qr-kicker{font:850 9px Inter,sans-serif;letter-spacing:1.35px;color:#777;margin-bottom:12px}
+.wallet-qr-code{width:174px;height:174px;margin:0 auto 9px;padding:8px;border-radius:14px;background:#fff;display:grid;place-items:center}
+.wallet-qr-code img,.wallet-qr-code canvas{width:158px!important;height:158px!important;image-rendering:pixelated}
+.wallet-qr-caption,.wallet-scan-status{font:600 10px/1.45 Inter,sans-serif;color:#777;overflow-wrap:anywhere}
+.wallet-scan-frame{position:relative;width:100%;height:190px;overflow:hidden;border-radius:15px;background:#151515;display:grid;place-items:center}
+#wallet-send-camera{width:100%;height:100%;object-fit:cover;display:none}
+.wallet-scan-frame.is-active #wallet-send-camera{display:block}
+.wallet-scan-guide{position:absolute;display:none;width:142px;height:142px;border:2px solid rgba(255,255,255,.9);border-radius:18px;box-shadow:0 0 0 999px rgba(0,0,0,.15);pointer-events:none}
+.wallet-scan-frame.is-active .wallet-scan-guide{display:block}
+.wallet-scan-placeholder{display:grid;gap:6px;justify-items:center;color:#fff;font:700 11px Inter,sans-serif}
+.wallet-scan-placeholder small{font:500 9px Inter,sans-serif;color:#bbb}
+.wallet-scan-icon{font:400 43px/1 Inter,sans-serif}
+.wallet-scan-frame.is-active .wallet-scan-placeholder{display:none}
+.wallet-scan-status{min-height:15px;margin:9px 0 0}
+.wallet-scan-start{width:100%;height:40px;margin-top:9px;border:0;border-radius:12px;background:#171719;color:#fff;font:750 11px Inter,sans-serif}
+.wallet-scan-start:disabled{opacity:.5}
+@media(max-width:360px){.wallet-qr-code{width:158px;height:158px}.wallet-qr-code img,.wallet-qr-code canvas{width:142px!important;height:142px!important}}
