@@ -238,7 +238,7 @@ const r=await fetch(API+"/api/dots/packages/orders",{method:"POST",headers:{"Con
 const d=await r.json();if(!r.ok||!d.success||!d.order)throw new Error(d.error||"Could not create the monthly package order.");
 const target=openQrPage?d.order.checkoutUrl:(d.order.upiIntent||d.order.checkoutUrl);
 if(!target)throw new Error(openQrPage?"The order QR page is unavailable for this package.":"The gateway did not return a payment link.");
-localStorage.setItem(WEEKLY_PENDING,JSON.stringify({type:"monthly",orderId:d.order.orderId,email:String(u.email).toLowerCase()}));
+localStorage.setItem(WEEKLY_PENDING,JSON.stringify({type:"monthly",orderId:d.order.orderId,email:String(u.email).toLowerCase(),walletId}));
 location.href=target;
 }catch(e){say(e.message||"Monthly package checkout could not start.");loadMonthlyPackages();}
 }
@@ -250,7 +250,7 @@ const u=user();if(!p||!u||String(u.email).toLowerCase()!==p.email)return;
 verifyingWeekly=true;lastWeeklyVerify=Date.now();
 try{
 const sessionToken=await token();
-const r=await fetch(API+"/api/dots/packages/verify",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({...bodyFor(u,sessionToken),orderId:p.orderId}),cache:"no-store"});
+const r=await fetch(API+"/api/dots/packages/verify",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({...bodyFor(u,sessionToken,p.walletId||walletId),orderId:p.orderId}),cache:"no-store"});
 const d=await r.json();
 if(r.ok&&d.status==="paid"){localStorage.removeItem(WEEKLY_PENDING);say("Monthly package confirmed. "+Number(d.dotsAdded||0).toLocaleString()+" Dots added to your main balance.");await load();await loadMonthlyPackages();}
 else if(!r.ok)say(d.error||"Monthly package payment is not verified yet.");
