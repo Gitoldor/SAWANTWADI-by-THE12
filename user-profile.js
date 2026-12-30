@@ -5,6 +5,7 @@
   const params = new URLSearchParams(location.search);
   let email = String(params.get("email") || "").trim().toLowerCase();
   const sharedName = String(params.get("name") || "").trim();
+  let targetUserId = "";
 
   // If this profile belongs to the currently signed-in Google account,
   // open the private account page instead of the public profile.
@@ -57,14 +58,14 @@
       method: "POST",
       headers: { "Content-Type": "application/json", "Accept": "application/json" },
       cache: "no-store",
-      body: JSON.stringify({ action, targetEmail: email, sessionToken: sessionToken(), ...extra })
+      body: JSON.stringify({ action, ...(targetUserId ? { targetUserId } : { targetEmail: email }), sessionToken: sessionToken(), ...extra })
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok || data.success !== true) throw new Error(data.error || "Follow request failed");
     return data;
   }
   async function loadFollowStats() {
-    if (!email) { followButton.disabled = true; followButton.textContent = "Unavailable"; return; }
+    if (!email && !targetUserId) { followButton.disabled = true; followButton.textContent = "Unavailable"; return; }
     try {
       const data = await followRequest("status");
       paintFollowStats(data.stats);
@@ -382,7 +383,7 @@
   }
 
   function render(rows, responseData) {
-    posts = rows.filter(post =>
+    posts = targetUserId ? rows.slice() : rows.filter(post =>
       String(post.email || post.author_email || post.authorEmail || post.user_email || post.userEmail || post.creator_email || post.creatorEmail || "").trim().toLowerCase() === email
     );
     posts.sort((a, b) => {
@@ -426,31 +427,24 @@
     count.textContent = "";
     try {
       const endpoint = sharedName
-        ? API + "/media"
+        ? API + "/public-profile?name=" + encodeURIComponent(sharedName)
         : API + "/posts-by-email?email=" + encodeURIComponent(email);
       const response = await fetch(endpoint, {
         method: "GET",
         headers: { "Accept": "application/json" },
         cache: "no-store"
       });
-      if (!response.ok) throw new Error("HTTP " + response.status);
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
       if (thisRequest !== requestId) return;
-      let rows = Array.isArray(data.posts) ? data.posts : Array.isArray(data.places) ? data.places : [];
+      if (!response.ok) throw new Error(data.error || ("HTTP " + response.status));
+      const rows = Array.isArray(data.posts) ? data.posts : Array.isArray(data.places) ? data.places : [];
       if (sharedName) {
-        rows = rows.concat(Array.isArray(data.reels) ? data.reels : [], Array.isArray(data.long_forms) ? data.long_forms : []);
-        const wanted = sharedName.replace(/\s+/g, " ").trim().toLocaleLowerCase();
-        const match = rows.find(post => String(post.author_name || post.authorName || post.creator_name || post.creatorName || "").replace(/\s+/g, " ").trim().toLocaleLowerCase() === wanted);
-        email = String(match && (match.email || match.author_email || match.authorEmail || match.user_email || match.userEmail || match.creator_email || match.creatorEmail) || "").trim().toLowerCase();
-        if (!email) {
-          setName(sharedName);
-          count.textContent = "0";
-          postStatButton.querySelector("strong").textContent = "0";
-          showState("No public posts found for this profile yet.");
-          followButton.disabled = true;
-          followButton.textContent = "Unavailable";
-          return;
-        }
+        const profile = data.profile || {};
+        targetUserId = String(profile.id || "");
+        if (!targetUserId) throw new Error("Profile not found");
+        email = "";
+        setName(profile.name || sharedName);
+        if (profile.pfp) setAvatar(profile.pfp);
       }
       render(rows, data);
     } catch (_) {
