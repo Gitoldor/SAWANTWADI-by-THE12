@@ -607,6 +607,6 @@
   stroke-linejoin:round;
   filter:drop-shadow(0 1px 1px rgba(0,0,0,.14));
 }
-.coin-wallet-id-chip svg rect:first-child{fill:url(#walletSimMetal)}
+.coin-wallet-id-chip svg rect:first-child{fill:#d9d9da}
 .coin-wallet-id-chip svg rect:last-child{fill:#c6c6c8;stroke:#6d6d71}
 @media(max-width:360px){.coin-wallet-id-chip{width:45px;height:34px}.coin-wallet-id-chip svg{width:45px;height:34px}}
