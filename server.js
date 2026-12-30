@@ -499,7 +499,7 @@ const server = http.createServer(async (req, res) => {
         try {
           const parsed = new URL(rawPfp);
           const host = parsed.hostname.toLowerCase();
-          if (parsed.protocol !== "https:" || !(host === "basepic.com" || host === "i.basepic.com" || host.endsWith(".basepic.com") || host === "ibb.co" || host === "i.ibb.co" || host.endsWith(".ibb.co"))) throw new Error();
+          if (parsed.protocol !== "https:" || !(host === "basepic.com" || host === "i.basepic.com" || host.endsWith(".basepic.com"))) throw new Error();
           pfp = parsed.href;
         } catch (_) {
           return send(res, 400, { success: false, error: "Choose a valid BasePic profile image" });
