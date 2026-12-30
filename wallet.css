@@ -457,3 +457,40 @@
 @media(prefers-reduced-motion:reduce){
   #coin-wallet-copy:active,#coin-balance-toggle:active{transform:none}
 }
+
+/* Wallet ID: card-style chip with copy control directly underneath. */
+.coin-wallet-id-block{
+  top:49%;
+  right:20px;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-end;
+  justify-items:unset;
+  gap:7px;
+  max-width:70%;
+  transform:translateY(-50%);
+}
+.coin-wallet-id-chip{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  max-width:100%;
+  min-height:31px;
+  padding:0 11px;
+  overflow:hidden;
+  border:1px solid rgba(0,0,0,.07);
+  border-radius:10px;
+  background:rgba(255,255,255,.88);
+  color:#202023;
+  font-size:10px;
+  font-weight:850;
+  letter-spacing:.55px;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+}
+#coin-wallet-copy{width:30px;height:30px;border-radius:9px}
+@media(max-width:360px){
+ .coin-wallet-id-block{right:14px;max-width:72%}
+ .coin-wallet-id-chip{font-size:9px;max-width:calc(100vw - 165px)}
+}
