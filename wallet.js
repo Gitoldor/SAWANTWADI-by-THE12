@@ -264,6 +264,7 @@ function buildWalletThemeSwipeSlides(){
 function showWalletThemeSwipeSlide(index){
  const card=document.querySelector(".coin-balance-card");if(!card||index<0||index>=walletThemeSwipeSlides.length)return;
  walletThemeSwipeIndex=index;const theme=walletThemeSwipeSlides[index];
+ card.querySelectorAll(".wallet-theme-slide-next").forEach(layer=>layer.remove());
  const oldLayer=card.querySelector(".wallet-theme-swipe-layer");
  if(index===walletThemeSwipeSlides.length-1){
   if(oldLayer)oldLayer.remove();
@@ -284,6 +285,7 @@ function showWalletThemeSwipeSlide(index){
   if(oldLayer)oldLayer.classList.add("wallet-theme-slide-out");
  });
  const finish=()=>{
+  if(!next.isConnected)return;
   if(oldLayer&&oldLayer.parentNode===card)oldLayer.remove();
   next.classList.remove("wallet-theme-slide-next","wallet-theme-slide-active");
   next.classList.add("wallet-theme-swipe-layer");
