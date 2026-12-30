@@ -816,3 +816,8 @@ to{transform:translateX(0)}}
 .wallet-swipe-receive{left:2px!important;right:auto!important}
 .wallet-swipe-action-icon{display:grid;place-items:center;width:26px;height:26px;font-size:0!important}
 .wallet-swipe-action-icon svg{display:block;width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+
+/* Keep swipe cues centered beside the actual wallet card (not the page midpoint). */
+.wallet-swipe-action{top:0!important;transform:translateY(-50%) scale(calc(.72 + var(--cue-progress,0)*.28))!important;z-index:3!important;}
+.coin-shell{overflow:visible!important}
