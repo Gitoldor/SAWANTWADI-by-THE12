@@ -197,6 +197,7 @@ body.studio-form-open{overflow:hidden}
   <form id="studio-theme-form">
    <div class="studio-theme-intro"><span class="section-note">COMMUNITY THEMES</span><strong>Share a card background</strong><p>Upload an original background image. It will appear in the Dots card theme previews.</p></div>
    <label class="field"><span class="field-label">Theme name</span><input id="studio-theme-name" type="text" maxlength="32" minlength="2" placeholder="e.g. Konkan sunset" required></label>
+   <label class="field"><span class="field-label">Your selling price</span><input id="studio-theme-price" type="number" inputmode="numeric" min="1" max="100000" step="1" placeholder="Enter Dots price" required><span class="field-help">Buyers pay this amount. You receive the full amount.</span></label>
    <label class="field"><span class="field-label">Background image <span class="field-help">JPG, PNG or WebP · up to 8 MB</span></span><input id="studio-theme-image" type="file" accept="image/jpeg,image/png,image/webp" required></label>
    <div class="publish-footer studio-theme-footer"><button id="studio-theme-submit" type="submit">Upload theme</button><p id="studio-theme-status" role="status" aria-live="polite"></p></div>
   </form>
