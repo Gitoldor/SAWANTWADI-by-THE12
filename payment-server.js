@@ -666,7 +666,8 @@ const server = http.createServer(async (req, res) => {
       await queryD1("INSERT OR IGNORE INTO balance (email,amount) VALUES (?,100)", [identity.email]);
       const now = Math.floor(Date.now() / 1000);
       await applyDueMonthlyDots(identity.email,now);
-      const rows = await queryD1("SELECT amount AS balance FROM balance WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
+      const walletId = await ensureWalletId(identity.email);
+      const rows = await queryD1("SELECT amount AS balance,wallet_id AS walletId FROM balance WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
       const [topups,garage,walletRows] = await Promise.all([
         queryD1("SELECT coins AS delta,'topup' AS kind,('Dots top-up · ' || pack_id) AS note,CAST(issued_at / 1000 AS INTEGER) AS created_at FROM orders WHERE email=? COLLATE NOCASE AND status='paid' ORDER BY issued_at DESC LIMIT 30",[identity.email]),
         queryD1("SELECT -amount AS delta,'garage' AS kind,('Drive garage · ' || vehicle_id || ' · ' || action) AS note,CAST(issued_at / 1000 AS INTEGER) AS created_at FROM sho1re1_garage_orders WHERE email=? COLLATE NOCASE AND status='paid' ORDER BY issued_at DESC LIMIT 30",[identity.email]),
