@@ -252,7 +252,7 @@ try{
 const sessionToken=await token();
 const r=await fetch(API+"/api/dots/packages/verify",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({...bodyFor(u,sessionToken,p.walletId||walletId),orderId:p.orderId}),cache:"no-store"});
 const d=await r.json();
-if(r.ok&&d.status==="paid"){localStorage.removeItem(WEEKLY_PENDING);say("Monthly package confirmed. "+Number(d.dotsAdded||0).toLocaleString()+" Dots added to your main balance.");await load();await loadMonthlyPackages();}
+if(r.ok&&d.status==="paid"){localStorage.removeItem(WEEKLY_PENDING);say("Monthly package confirmed. "+Number(d.dotsAdded||0).toLocaleString()+" Dots added to this card's balance.");await load();await loadMonthlyPackages();}
 else if(!r.ok)say(d.error||"Monthly package payment is not verified yet.");
 }catch(e){say(e.message||"Payment verification will retry when you return.");}
 finally{verifyingWeekly=false;}
