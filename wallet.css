@@ -774,3 +774,10 @@ to{transform:translateX(0)}}
   100%{opacity:1;transform:translate3d(0,0,0) scale(1)}
 }
 @media(prefers-reduced-motion:reduce){.coin-balance-card.wallet-card-create-enter{animation:none!important}}
+
+/* Wallet cards navigate vertically with the same top-down arrival motion. */
+.coin-balance-card.wallet-card-nav-exit{animation:walletCardNavExit .14s ease-in both!important}
+.coin-balance-card.wallet-card-nav-enter{animation:walletCardNavEnter .46s cubic-bezier(.18,.78,.22,1) both!important}
+@keyframes walletCardNavExit{to{opacity:.25;transform:translate3d(0,22px,0) scale(.975)}}
+@keyframes walletCardNavEnter{0%{opacity:.3;transform:translate3d(0,-105%,0) scale(.965)}68%{opacity:1;transform:translate3d(0,5px,0) scale(1.006)}100%{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@media(prefers-reduced-motion:reduce){.coin-balance-card.wallet-card-nav-exit,.coin-balance-card.wallet-card-nav-enter{animation:none!important}}
