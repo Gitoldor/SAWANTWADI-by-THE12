@@ -360,40 +360,64 @@ function leaveWalletThemeSwipe(){
   applyWalletCardTheme(walletThemeState.appliedTheme);
  }
 }
-async function createWalletCard(){const u=user();if(!u||!u.email){say("Sign in first.");return}say("Creating your new Dots card…");try{const sessionToken=await token();const r=await fetch(API+"/api/wallet/cards",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({...bodyFor(u,sessionToken,"",false),action:"create"}),cache:"no-store"});const d=await r.json().catch(()=>({}));if(!r.ok||!d.success||!d.card)throw new Error(d.error||"Couldn't create the new card.");walletCards=Array.isArray(d.cards)?d.cards:walletCards;const idx=walletCards.findIndex(card=>card.walletId===d.card.walletId);activeCardIndex=idx>=0?idx:walletCards.length-1;walletId=String(d.card.walletId);walletCardDataCache.delete(walletId);localStorage.setItem("sho1re1_wallet_active_card_v1:"+String(u.email).toLowerCase(),walletId);const card=document.querySelector(".coin-balance-card");if(card){card.classList.remove("wallet-card-enter");void card.offsetWidth;card.classList.add("wallet-card-enter");}renderWalletCardNav();await load();say("New card created with 100 Dots.");}catch(e){say(e.message||"Couldn't create the new card.");}}
+async function createWalletCard(){const u=user();if(!u||!u.email){say("Sign in first.");return}say("Creating your new Dots card…");try{const sessionToken=await token();const r=await fetch(API+"/api/wallet/cards",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({...bodyFor(u,sessionToken,"",false),action:"create"}),cache:"no-store"});const d=await r.json().catch(()=>({}));if(!r.ok||!d.success||!d.card)throw new Error(d.error||"Couldn't create the new card.");walletCards=Array.isArray(d.cards)?d.cards:walletCards;const idx=walletCards.findIndex(card=>card.walletId===d.card.walletId);activeCardIndex=idx>=0?idx:walletCards.length-1;walletId=String(d.card.walletId);walletCardDataCache.delete(walletId);localStorage.setItem("sho1re1_wallet_active_card_v1:"+String(u.email).toLowerCase(),walletId);const card=document.querySelector(".coin-balance-card");if(card){card.classList.remove("wallet-card-enter","wallet-card-create-enter");void card.offsetWidth;card.classList.add("wallet-card-create-enter");}renderWalletCardNav();await load();say("New card created with 100 Dots.");}catch(e){say(e.message||"Couldn't create the new card.");}}
 async function switchWalletCard(index){if(index<0||index>=walletCards.length||index===activeCardIndex)return;const u=user();if(!u)return;const card=document.querySelector(".coin-balance-card");if(card){card.classList.remove("wallet-card-enter");card.classList.add("wallet-card-exit");await new Promise(resolve=>setTimeout(resolve,130));card.classList.remove("wallet-card-exit");}activeCardIndex=index;walletId=String(walletCards[index].walletId);localStorage.setItem("sho1re1_wallet_active_card_v1:"+String(u.email).toLowerCase(),walletId);renderWalletCardNav();if(card){void card.offsetWidth;card.classList.add("wallet-card-enter");}try{await load();}catch(_){}}
 
 const swipeCard=document.querySelector(".coin-balance-card");
 if(swipeCard){
- let startX=0,startY=0,lastX=0,lastAt=0,dragging=false,axisLocked=false,pointerId=null;
- const resetDrag=()=>{swipeCard.classList.remove("wallet-card-dragging");swipeCard.style.transform="";swipeCard.style.opacity="";dragging=false;axisLocked=false;pointerId=null;};
+ let startX=0,startY=0,lastX=0,lastY=0,lastAt=0,dragging=false,axis="",pointerId=null,createBusy=false;
+ const resetDrag=()=>{
+  swipeCard.classList.remove("wallet-card-dragging");
+  swipeCard.style.transform="";swipeCard.style.opacity="";
+  dragging=false;axis="";pointerId=null;
+ };
  swipeCard.addEventListener("pointerdown",event=>{
   if(event.pointerType!=="touch"&&event.pointerType!=="pen")return;
   if(event.target.closest("button,a,input,select,textarea,[role=button]"))return;
-  startX=lastX=event.clientX;startY=event.clientY;lastAt=performance.now();dragging=false;axisLocked=false;pointerId=event.pointerId;
+  const rect=swipeCard.getBoundingClientRect();
+  startX=lastX=event.clientX;startY=lastY=event.clientY;lastAt=performance.now();
+  dragging=false;axis="";pointerId=event.pointerId;
+  swipeCard.dataset.createSwipeEligible=String(event.clientY>=rect.top+rect.height*.62);
  },{passive:true});
  swipeCard.addEventListener("pointermove",event=>{
   if(pointerId===null||event.pointerId!==pointerId)return;
   const dx=event.clientX-startX,dy=event.clientY-startY;
-  if(!axisLocked){if(Math.abs(dx)<7&&Math.abs(dy)<7)return;if(Math.abs(dy)>Math.abs(dx)*1.1){pointerId=null;return;}axisLocked=true;dragging=true;swipeCard.classList.add("wallet-card-dragging");}
+  if(!axis){
+   if(Math.abs(dx)<8&&Math.abs(dy)<8)return;
+   axis=Math.abs(dy)>Math.abs(dx)*1.12?"vertical":"horizontal";
+   if(axis==="vertical"&&(! (dy>0) || swipeCard.dataset.createSwipeEligible!=="true")){pointerId=null;return;}
+   dragging=true;swipeCard.classList.add("wallet-card-dragging");
+  }
   if(!dragging)return;
   event.preventDefault();
-  const canMove=(dx<0||activeCardIndex>0);
-  const resistance=canMove?1:.22;
-  const offset=Math.max(-92,Math.min(92,dx*resistance));
-  swipeCard.style.transform="translate3d("+offset+"px,0,0) scale("+(1-Math.min(Math.abs(offset),92)/92*.012)+")";
-  swipeCard.style.opacity=String(1-Math.min(Math.abs(offset),92)/92*.12);
-  lastX=event.clientX;lastAt=performance.now();
+  if(axis==="vertical"){
+   const offset=Math.max(0,Math.min(116,dy*.72));
+   swipeCard.style.transform="translate3d(0,"+offset+"px,0) scale("+(1-offset/116*.018)+")";
+   swipeCard.style.opacity=String(1-offset/116*.16);
+  }else{
+   const canMove=(dx<0||activeCardIndex>0),resistance=canMove?1:.22;
+   const offset=Math.max(-92,Math.min(92,dx*resistance));
+   swipeCard.style.transform="translate3d("+offset+"px,0,0) scale("+(1-Math.min(Math.abs(offset),92)/92*.012)+")";
+   swipeCard.style.opacity=String(1-Math.min(Math.abs(offset),92)/92*.12);
+  }
+  lastX=event.clientX;lastY=event.clientY;lastAt=performance.now();
  },{passive:false});
  const finish=event=>{
   if(pointerId===null||event.pointerId!==pointerId)return;
   const dx=event.clientX-startX,dy=event.clientY-startY;
   const elapsed=Math.max(1,performance.now()-lastAt);
-  const velocity=Math.abs(event.clientX-lastX)/elapsed;
-  const movedHorizontally=dragging&&Math.abs(dx)>Math.abs(dy)*1.1;
+  const velocityX=Math.abs(event.clientX-lastX)/elapsed,velocityY=Math.abs(event.clientY-lastY)/elapsed;
+  const completedAxis=axis,wasDragging=dragging;
   resetDrag();
-  if(!movedHorizontally)return;
-  if(Math.abs(dx)>=34||velocity>.45){
+  delete swipeCard.dataset.createSwipeEligible;
+  if(!wasDragging)return;
+  if(completedAxis==="vertical"){
+   if(dy>=58||velocityY>.48){
+    if(!createBusy){createBusy=true;createWalletCard().finally(()=>{createBusy=false;});}
+   }
+   return;
+  }
+  if(completedAxis==="horizontal"&&(Math.abs(dx)>=34||velocityX>.45)){
    if(dx<0){if(activeCardIndex<walletCards.length-1)switchWalletCard(activeCardIndex+1);}
    else if(activeCardIndex>0)switchWalletCard(activeCardIndex-1);
   }
