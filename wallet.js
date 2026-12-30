@@ -471,7 +471,7 @@ function renderWalletReceiveQr(){
  node.innerHTML="";
  const id=String(walletId||"").trim().toUpperCase();
  if(!/^SW[A-F0-9]{20}$/.test(id)){if(caption)caption.textContent="Your active card is still loading.";return}
- const link=walletCardLink();if(caption)caption.textContent="Scan to open "+id.slice(-4)+" · "+link;
+ const link=walletCardLink();if(caption)caption.textContent="Scan to open your active card";
  if(window.QRCode){new QRCode(node,{text:link,width:158,height:158,colorDark:"#111111",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M});}
  else{node.textContent="QR generator unavailable. Refresh and try again."}
 }
