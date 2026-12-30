@@ -601,7 +601,7 @@ function maybeAutoShareLookup(){
 }
 if(shareIdentifier)shareIdentifier.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();shareFind.click();}});
 if(shareIdentifier)shareIdentifier.addEventListener("input",()=>{shareLookupKey="";});
-shareAmount.addEventListener("input",updateShareEstimate);
+shareAmount.addEventListener("input",()=>{updateShareEstimate();updateSharePayState();});
 function shareCost(amount){const tax=amount>100?Math.ceil(amount*0.03):0;return{tax,total:amount+tax}}
 function updateShareEstimate(){
  const amount=Number(shareAmount.value),valid=Number.isSafeInteger(amount)&&amount>0&&amount<=1000000;
@@ -625,7 +625,7 @@ function updateSharePayState(){
  const action=shareForceRegistration||!shareBiometricReady?"Set up & send":"Send";
  sharePay.textContent=valid?action+" "+amount.toLocaleString()+" Dots":"Enter an amount";
 }
-shareAmount.addEventListener("input",updateShareEstimate);
+shareAmount.addEventListener("input",()=>{updateShareEstimate();updateSharePayState();});
 shareSelect.addEventListener("click",()=>{
  if(!shareRecipient)return;
  $("coin-share-step-find").hidden=true;shareMatch.hidden=true;shareConfirm.hidden=false;
