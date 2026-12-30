@@ -83,7 +83,7 @@ body{min-height:100vh}
 <script src="./shared-by.js?v=20261228avatar1" defer></script>
 <script src="./post-analytics.js?v=20261225analytics2" defer></script>
 <script src="./shared-profile-cache.js?v=20261228profilelocal2" defer></script>
-<script src="./studio-page.js?v=20261230fileditchproxy1" defer></script>
+<script src="./studio-page.js?v=20261230communitythemes1" defer></script>
 <link rel="stylesheet" href="./interactive-controls.css?v=20261226controlmono2">
 
 <style>
@@ -140,6 +140,21 @@ body.studio-form-open{overflow:hidden}
  .post-card:nth-child(3) .post-image-wrap{border-top-right-radius:0}
  .post-card:nth-child(4) .post-image-wrap{border-top-right-radius:20px}
 }
+
+.studio-mode-tabs{display:flex;gap:6px;margin:0 0 14px;padding:4px;border-radius:13px;background:#f3f3f4}
+.studio-mode-tabs button{flex:1;height:37px;border:0;border-radius:10px;background:transparent;color:#777;font:650 11px Inter,system-ui,sans-serif}
+.studio-mode-tabs button[aria-pressed="true"]{background:#fff;color:#171717;box-shadow:0 1px 5px #0000000c}
+.publisher[hidden],.studio-theme-publisher[hidden]{display:none!important}
+.studio-theme-publisher{padding-top:8px}
+.studio-theme-publisher form{display:grid;gap:17px}
+.studio-theme-intro{display:grid;gap:8px;padding:9px 0 5px}
+.studio-theme-intro strong{font-size:20px;letter-spacing:-.045em}
+.studio-theme-intro p{margin:0;color:#888;font-size:11px;line-height:1.55}
+.studio-theme-publisher input[type=file]{height:auto;min-height:48px;padding:12px;background:#fafafa}
+.studio-theme-footer{position:static;margin:0 -20px;padding:12px 20px calc(14px + env(safe-area-inset-bottom));background:#fff;backdrop-filter:none}
+.studio-theme-footer button{width:100%;height:50px;border:0;border-radius:13px;background:#171717;color:#fff;font:650 13px Inter,system-ui,sans-serif}
+.studio-theme-footer button:disabled{opacity:.5}
+.studio-theme-footer p{margin:8px 0 0;min-height:16px;color:#777;font-size:11px;text-align:center}
 </style>
 </head>
 <body>
@@ -151,7 +166,8 @@ body.studio-form-open{overflow:hidden}
  <div class="studio-publish-overlay" id="studio-publish-overlay" aria-hidden="true">
   <div class="studio-publish-sheet" role="dialog" aria-modal="true" aria-labelledby="studio-form-heading">
    <div class="studio-sheet-head"><span id="studio-form-heading">Create</span><button class="studio-sheet-close" id="studio-close-form" type="button" aria-label="Close publishing form">×</button></div>
- <section class="publisher" aria-label="Create a post"><form id="studio-publish-form">
+   <div class="studio-mode-tabs" role="group" aria-label="Studio content type"><button type="button" id="studio-post-mode" aria-pressed="true">Post</button><button type="button" id="studio-theme-mode" aria-pressed="false">Wallet theme</button></div>
+ <section class="publisher" id="studio-post-publisher" aria-label="Create a post"><form id="studio-publish-form">
   <div class="form-section"><div class="section-heading"><span class="section-title">What are you sharing?</span><span class="section-note">01 / FORMAT</span></div><select class="kind-select" id="studio-kind" aria-label="Post type"><option value="post">Post</option><option value="reel">Reel</option><option value="long_form">Long-form video</option><option value="place" disabled>Place · Business plan</option></select><p class="place-plan-note" id="studio-place-plan-note">Adding Places is available only with an active Business plan.</p></div>
   <div class="form-section"><div class="section-heading"><span class="section-title">Tell your story</span><span class="section-note">02 / DETAILS</span></div><div class="content-fields">
    <label class="field"><span class="field-label">Title <span class="field-help">Keep it clear and specific</span></span><input id="studio-title" type="text" maxlength="180" placeholder="Give your post a title" required></label>
@@ -177,6 +193,14 @@ body.studio-form-open{overflow:hidden}
   </div></div>
   <div class="publish-footer"><button id="studio-publish" type="submit">Publish to Sawantwadi</button><p id="studio-publish-status" role="status" aria-live="polite"></p></div>
  </form></section>
+ <section class="studio-theme-publisher" id="studio-theme-publisher" aria-label="Upload a wallet theme" hidden>
+  <form id="studio-theme-form">
+   <div class="studio-theme-intro"><span class="section-note">COMMUNITY THEMES</span><strong>Share a card background</strong><p>Upload an original background image. It will appear in the Dots card theme previews.</p></div>
+   <label class="field"><span class="field-label">Theme name</span><input id="studio-theme-name" type="text" maxlength="32" minlength="2" placeholder="e.g. Konkan sunset" required></label>
+   <label class="field"><span class="field-label">Background image <span class="field-help">JPG, PNG or WebP · up to 8 MB</span></span><input id="studio-theme-image" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+   <div class="publish-footer studio-theme-footer"><button id="studio-theme-submit" type="submit">Upload theme</button><p id="studio-theme-status" role="status" aria-live="polite"></p></div>
+  </form>
+ </section>
   </div>
  </div>
  <section class="published-section" aria-label="Your posts"><div class="section-head" aria-hidden="true"><span class="count" id="studio-count"></span></div><div class="posts-grid" id="studio-posts" aria-live="polite"><div class="state">Loading your posts…</div></div></section>
