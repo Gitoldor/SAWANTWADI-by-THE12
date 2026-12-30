@@ -382,14 +382,18 @@ const server = http.createServer(async (req, res) => {
       }
       const body = JSON.parse(raw || "{}");
       const action = String(body.action || "status");
-      const targetEmail = String(body.targetEmail || "").trim().toLowerCase();
-      if (!targetEmail || targetEmail.length > 320 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(targetEmail)) {
-        return send(res, 400, { success: false, error: "Valid profile email required" });
+      const targetUserId = String(body.targetUserId || "").trim();
+      let targetEmail = String(body.targetEmail || "").trim().toLowerCase();
+      if ((!targetUserId && !targetEmail) || targetEmail.length > 320 || (targetEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(targetEmail))) {
+        return send(res, 400, { success: false, error: "Profile target is required" });
       }
       await ensureUsersTable();
-      const targetResult = await queryD1("SELECT id,name,pfp FROM users WHERE email=? COLLATE NOCASE LIMIT 1", [targetEmail]);
+      const targetResult = targetUserId
+        ? await queryD1("SELECT id,name,pfp,email FROM users WHERE id=? LIMIT 1", [targetUserId])
+        : await queryD1("SELECT id,name,pfp,email FROM users WHERE email=? COLLATE NOCASE LIMIT 1", [targetEmail]);
       const target = targetResult[0]?.results?.[0];
       if (!target) return send(res, 404, { success: false, error: "Profile account not found" });
+      targetEmail = String(target.email || "").trim().toLowerCase();
 
       let identity = null;
       if (body.sessionToken || body.guestSessionToken || body.credential) identity = await resolveIdentity(body);
@@ -1169,7 +1173,7 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
-  if (req.method !== "GET" || !["/places", "/media", "/notifications", "/posts-by-email"].includes(path)) {
+  if (req.method !== "GET" || !["/places", "/media", "/notifications", "/posts-by-email", "/public-profile"].includes(path)) {
     return send(res, 404, { success: false, error: "Not found" });
   }
 
@@ -1197,6 +1201,29 @@ const server = http.createServer(async (req, res) => {
       await queryD1("DELETE FROM posts WHERE expires_at IS NOT NULL AND expires_at <= ?", [now]);
       const productsJsonSelect=postColumns.has("products_json")?",products_json":",NULL AS products_json";
       const columns = "id,title,topic,type,subtype,plan,lat,lng,image,link,plan2,createdOn,email,content_kind,expiry_days,expires_at,post_code,COALESCE(views,0) AS views,COALESCE(likes,0) AS likes,COALESCE(shares,0) AS shares,hashtags,product_title,product_image,product_link,COALESCE((SELECT pfp FROM users WHERE users.email=posts.email COLLATE NOCASE LIMIT 1),author_picture) AS author_picture,(SELECT name FROM users WHERE users.email=posts.email COLLATE NOCASE LIMIT 1) AS author_name"+productsJsonSelect;
+
+      if (path === "/public-profile") {
+        const requestedUrl = new URL(req.url || "/", "http://localhost");
+        const name = String(requestedUrl.searchParams.get("name") || "").trim().replace(/\s+/g, " ").slice(0, 32);
+        if (!name) return send(res, 400, { success: false, error: "Profile name is required" });
+        const usersResult = await queryD1(
+          "SELECT id,name,pfp,email FROM users WHERE lower(trim(name))=lower(trim(?)) ORDER BY created_at ASC LIMIT 3",
+          [name]
+        );
+        const users = usersResult[0]?.results || [];
+        if (!users.length) return send(res, 404, { success: false, error: "Profile not found" });
+        if (users.length > 1) return send(res, 409, { success: false, error: "More than one account uses this profile name. Ask the owner to choose a unique profile name." });
+        const user = users[0];
+        const postsResult = await queryD1(
+          "SELECT " + columns + " FROM posts WHERE email=? COLLATE NOCASE ORDER BY createdOn DESC,id DESC",
+          [String(user.email || "")]
+        );
+        return send(res, 200, {
+          success: true,
+          profile: { id: user.id, name: user.name || "Sawantwadi user", pfp: user.pfp || "" },
+          posts: postsResult[0]?.results || []
+        });
+      }
 
       if (path === "/posts-by-email") {
         const requestedUrl = new URL(req.url || "/", "http://localhost");
