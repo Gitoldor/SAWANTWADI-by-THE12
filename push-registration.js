@@ -83,6 +83,7 @@
         updateViaCache: "none"
       });
     }
+    try { await registration.update(); } catch (_) {}
     await navigator.serviceWorker.ready;
     registration = await navigator.serviceWorker.getRegistration("/") || registration;
     try {
