@@ -245,7 +245,7 @@ function resetShare(){shareAmount.value="";shareEmail.value="";shareWalletId.val
 function openShare(){resetShare();shareModal.hidden=false;setTimeout(()=>shareAmount.focus(),30)}
 function openRequest(){requestAmount.value="";requestResult.hidden=true;$("coin-request-form").hidden=false;requestMessage.textContent="";requestModal.hidden=false;setTimeout(()=>requestAmount.focus(),30)}
 function closeRequest(){requestModal.hidden=true}
-$("coin-request-open").addEventListener("click",openRequest);
+$("coin-receive-open").addEventListener("click",openRequest);
 $("coin-request-close").addEventListener("click",closeRequest);
 requestModal.addEventListener("click",e=>{if(e.target===requestModal)closeRequest()});
 const REQUEST_LINK_MASK="sw12-dots-link";
@@ -260,12 +260,13 @@ function decodeRequest(value){
  return JSON.parse(new TextDecoder().decode(bytes));
 }
 $("coin-request-create").addEventListener("click",()=>{
- const u=user(),amount=Number(requestAmount.value);
- if(!u||!u.email){requestMessage.textContent="Sign in before creating a request.";return}
+ const amount=Number(requestAmount.value),id=String(walletId||"").trim().toUpperCase(),u=user();
+ if(!u||!u.email){requestMessage.textContent="Sign in before creating a receive link.";return}
+ if(!/^SW[A-F0-9]{20}$/.test(id)){requestMessage.textContent="Your wallet ID is still loading. Try again in a moment.";return}
  if(!Number.isSafeInteger(amount)||amount<1||amount>1000000){requestMessage.textContent="Enter an amount from 1 to 1,000,000 Dots.";return}
- const payload={v:1,email:String(u.email).trim().toLowerCase(),amount};
+ const payload={v:2,walletId:id,amount};
  const url=new URL(location.href);url.searchParams.set("dotsRequest",encodeRequest(payload));
- $("coin-request-link").textContent=url.toString();requestResult.hidden=false;$("coin-request-form").hidden=true;requestMessage.textContent="Link created on this device. No request record was saved.";
+ $("coin-request-link").textContent=url.toString();requestResult.hidden=false;$("coin-request-form").hidden=true;requestMessage.textContent="Receive link created on this device. No request record was saved.";
 });
 $("coin-request-copy").addEventListener("click",async()=>{
  const value=$("coin-request-link").textContent;
@@ -275,10 +276,18 @@ $("coin-request-copy").addEventListener("click",async()=>{
 function processDotsRequest(){
  if(requestLinkHandled)return;
  const params=new URLSearchParams(location.search),raw=params.get("dotsRequest");if(!raw)return;
- let payload;try{payload=decodeRequest(raw)}catch(_){requestLinkHandled=true;say("This Dots request link is invalid.");return}
- if(!payload||payload.v!==1||typeof payload.email!=="string"||!Number.isSafeInteger(payload.amount)||payload.amount<1||payload.amount>1000000||!/^[^\s@]+@gmail\.com$/i.test(payload.email)){requestLinkHandled=true;say("This Dots request link is invalid.");return}
+ let payload;try{payload=decodeRequest(raw)}catch(_){requestLinkHandled=true;say("This Dots receive link is invalid.");return}
+ const validAmount=payload&&Number.isSafeInteger(payload.amount)&&payload.amount>=1&&payload.amount<=1000000;
+ const isWalletLink=payload&&payload.v===2&&typeof payload.walletId==="string"&&/^SW[A-F0-9]{20}$/i.test(payload.walletId);
+ const isLegacyLink=payload&&payload.v===1&&typeof payload.email==="string"&&/^[^\s@]+@gmail\.com$/i.test(payload.email);
+ if(!validAmount||(!isWalletLink&&!isLegacyLink)){requestLinkHandled=true;say("This Dots receive link is invalid.");return}
  const u=user();if(!u||!u.email)return;
- requestLinkHandled=true;openShare();setShareRecipientMode("email");shareAmount.value=String(payload.amount);shareEmail.value=payload.email.trim().toLowerCase();updateShareEstimate();requestAutoConfirm=true;
+ requestLinkHandled=true;openShare();shareAmount.value=String(payload.amount);updateShareEstimate();
+ if(isWalletLink){
+   setShareRecipientMode("wallet");shareWalletId.value=payload.walletId.trim().toUpperCase();
+ }else{
+   setShareRecipientMode("email");shareEmail.value=payload.email.trim().toLowerCase();
+ }
  setTimeout(()=>shareFind.click(),80);
 }
 function closeShare(){shareModal.hidden=true;resetShare()}
@@ -542,4 +551,4 @@ document.querySelectorAll("[data-pack]").forEach(b=>{
 document.querySelectorAll("[data-weekly-pack]").forEach(b=>{
  bindPurchaseLongPress(b,()=>startMonthlyPackage(b.dataset.weeklyPack,true));
  b.addEventListener("click",()=>{if(!b.disabled)startMonthlyPackage(b.dataset.weeklyPack,false)});
-});window.addEventListener("sho1re1:authchange",()=>{renderAccount();load();loadMonthlyPackages();refreshDotsPushUI();});processDotsRequest();window.addEventListener("sho1re1:credential",()=>{renderAccount();load();loadMonthlyPackages();refreshDotsPushUI();});window.addEventListener("pageshow",()=>{load();loadMonthlyPackages();verifyPending();verifyWeeklyPending();processDotsRequest()});window.addEventListener("focus",()=>{verifyPending();verifyWeeklyPending()});document.addEventListener("visibilitychange",()=>{if(!document.hidden){verifyPending();verifyWeeklyPending()}});setInterval(()=>{if(!document.hidden){verifyPending();verifyWeeklyPending()}},6000);if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{load();loadMonthlyPackages();verifyPending();verifyWeeklyPending();refreshDotsPushUI()},{once:true});else{load();loadMonthlyPackages();verifyPending();verifyWeeklyPending();refreshDotsPushUI()}})();
+});window.addEventListener("sho1re1:authchange",()=>{renderAccount();load();loadMonthlyPackages();refreshDotsPushUI();processDotsRequest();});processDotsRequest();window.addEventListener("sho1re1:credential",()=>{renderAccount();load();loadMonthlyPackages();refreshDotsPushUI();processDotsRequest();});window.addEventListener("pageshow",()=>{load();loadMonthlyPackages();verifyPending();verifyWeeklyPending();processDotsRequest()});window.addEventListener("focus",()=>{verifyPending();verifyWeeklyPending()});document.addEventListener("visibilitychange",()=>{if(!document.hidden){verifyPending();verifyWeeklyPending()}});setInterval(()=>{if(!document.hidden){verifyPending();verifyWeeklyPending()}},6000);if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{load();loadMonthlyPackages();verifyPending();verifyWeeklyPending();refreshDotsPushUI()},{once:true});else{load();loadMonthlyPackages();verifyPending();verifyWeeklyPending();refreshDotsPushUI()}})();
