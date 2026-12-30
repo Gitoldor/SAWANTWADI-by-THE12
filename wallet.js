@@ -367,7 +367,7 @@ async function switchWalletCard(index,direction="next"){if(index<0||index>=walle
 const swipeCard=document.querySelector(".coin-balance-card");
 if(swipeCard){
  let startX=0,startY=0,dragging=false,axis="",pointerId=null,createBusy=false,createPanel=null,sendCue=null,receiveCue=null;
- const makeCue=(kind,label)=>{const node=document.createElement("div");node.className="wallet-swipe-action wallet-swipe-"+kind;node.innerHTML='<span class="wallet-swipe-action-icon">'+(kind==="send"?'↗':'↓')+'</span><strong>'+label+'</strong>';swipeCard.insertAdjacentElement("beforebegin",node);return node;};
+ const makeCue=(kind,label)=>{const node=document.createElement("div");node.className="wallet-swipe-action wallet-swipe-"+kind;node.innerHTML='<span class="wallet-swipe-action-icon" aria-hidden="true">' +(kind==="send"?'<svg viewBox="0 0 24 24"><path d="M7 17 17 7M7 7h10v10"/></svg>':'<svg viewBox="0 0 24 24"><path d="M17 7 7 17M7 7v10h10"/></svg>')+'</span><strong>'+label+'</strong>';swipeCard.insertAdjacentElement("beforebegin",node);return node;};
  sendCue=makeCue("send","Send");receiveCue=makeCue("receive","Receive");
  const resetCue=()=>{sendCue.style.setProperty("--cue-progress",0);receiveCue.style.setProperty("--cue-progress",0);};
  const clearCreatePanel=()=>{if(createPanel){createPanel.remove();createPanel=null;}swipeCard.classList.remove("wallet-card-create-held");};
