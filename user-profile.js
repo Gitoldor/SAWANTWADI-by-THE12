@@ -439,8 +439,8 @@
       let rows = Array.isArray(data.posts) ? data.posts : Array.isArray(data.places) ? data.places : [];
       if (sharedName) {
         rows = rows.concat(Array.isArray(data.reels) ? data.reels : [], Array.isArray(data.long_forms) ? data.long_forms : []);
-        const wanted = sharedName.replace(/\\s+/g, " ").trim().toLocaleLowerCase();
-        const match = rows.find(post => String(post.author_name || post.authorName || post.creator_name || post.creatorName || "").replace(/\\s+/g, " ").trim().toLocaleLowerCase() === wanted);
+        const wanted = sharedName.replace(/\s+/g, " ").trim().toLocaleLowerCase();
+        const match = rows.find(post => String(post.author_name || post.authorName || post.creator_name || post.creatorName || "").replace(/\s+/g, " ").trim().toLocaleLowerCase() === wanted);
         email = String(match && (match.email || match.author_email || match.authorEmail || match.user_email || match.userEmail || match.creator_email || match.creatorEmail) || "").trim().toLowerCase();
         if (!email) {
           setName(sharedName);
@@ -472,7 +472,7 @@
   const initialPicture = params.get("picture") || "";
   if (initialPicture) setAvatar(initialPicture);
 
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (!sharedName && (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
     showState("This profile link is not valid.");
     count.textContent = "";
     return;
