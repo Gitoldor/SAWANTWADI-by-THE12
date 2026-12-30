@@ -730,3 +730,16 @@ to{transform:translateX(0)}}
  .coin-balance-card>.coin-wallet-balance{right:14px!important;bottom:13px!important}
  .coin-balance-card>.coin-wallet-card-top{top:14px!important;left:14px!important;right:14px!important}
 }
+
+
+/* Showcase layers: animate full-bleed backgrounds inside the wallet card, beneath its live data. */
+.coin-balance-card{position:relative!important;overflow:hidden!important;isolation:isolate}
+.coin-balance-card>.wallet-theme-swipe-layer,
+.coin-balance-card>.wallet-theme-slide-next{position:absolute!important;inset:0!important;z-index:1!important;display:block!important;width:100%!important;height:100%!important;border-radius:inherit!important;background-size:cover!important;background-position:center!important;pointer-events:none!important;will-change:transform}
+.coin-balance-card>.wallet-theme-slide-next{transform:translate3d(101%,0,0)!important;transition:none!important}
+.coin-balance-card>.wallet-theme-slide-next.wallet-theme-slide-active{transform:translate3d(0,0,0)!important;transition:transform .42s cubic-bezier(.2,.75,.25,1)!important}
+.coin-balance-card>.wallet-theme-swipe-layer.wallet-theme-slide-out{transform:translate3d(-101%,0,0)!important;transition:transform .42s cubic-bezier(.2,.75,.25,1)!important}
+.coin-balance-card>.coin-wallet-card-top,
+.coin-balance-card>.coin-wallet-id-block,
+.coin-balance-card>.coin-wallet-balance,
+.coin-balance-card>.coin-account{z-index:3!important}
