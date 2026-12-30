@@ -601,7 +601,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === "POST" && url.pathname === "/api/dots/push/status") {
       const body=await readBody(req),identity=await verifyGarageIdentity(body);
-      const rows=await queryD1("SELECT COUNT(*) AS total FROM dots_push_subscriptions WHERE email=? COLLATE NOCASE",[identity.email]);
+      const pushEmail=identity.accountEmail||identity.email;const rows=await queryD1("SELECT COUNT(*) AS total FROM dots_push_subscriptions WHERE email=? COLLATE NOCASE",[pushEmail]);
       return send(res,200,{success:true,enabled:Number(rows[0]?.total||0)>0});
     }
     if (req.method === "POST" && url.pathname === "/api/dots/push/subscribe") {
@@ -610,13 +610,13 @@ const server = http.createServer(async (req, res) => {
       if(!VAPID_PUBLIC_KEY||!VAPID_PRIVATE_KEY)return send(res,503,{success:false,error:"Dots alerts are not configured yet."});
       if(!/^https:\/\//i.test(endpoint)||endpoint.length>2048||!p256dh||!auth||p256dh.length>256||auth.length>256)return send(res,400,{success:false,error:"Invalid push subscription."});
       const now=Math.floor(Date.now()/1000);
-      await queryD1("INSERT INTO dots_push_subscriptions (endpoint,email,p256dh,auth,created_at,updated_at) VALUES (?,?,?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET email=excluded.email,p256dh=excluded.p256dh,auth=excluded.auth,updated_at=excluded.updated_at",[endpoint,identity.email,p256dh,auth,now,now]);
+      await queryD1("INSERT INTO dots_push_subscriptions (endpoint,email,p256dh,auth,created_at,updated_at) VALUES (?,?,?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET email=excluded.email,p256dh=excluded.p256dh,auth=excluded.auth,updated_at=excluded.updated_at",[endpoint,identity.accountEmail||identity.email,p256dh,auth,now,now]);
       return send(res,200,{success:true,enabled:true});
     }
     if (req.method === "POST" && url.pathname === "/api/dots/push/unsubscribe") {
       const body=await readBody(req),identity=await verifyGarageIdentity(body),endpoint=String(body.endpoint||"");
       if(!endpoint||endpoint.length>2048)return send(res,400,{success:false,error:"Invalid push subscription."});
-      await queryD1("DELETE FROM dots_push_subscriptions WHERE endpoint=? AND email=? COLLATE NOCASE",[endpoint,identity.email]);
+      await queryD1("DELETE FROM dots_push_subscriptions WHERE endpoint=? AND email=? COLLATE NOCASE",[endpoint,identity.accountEmail||identity.email]);
       return send(res,200,{success:true,enabled:false});
     }
 
