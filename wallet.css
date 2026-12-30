@@ -743,3 +743,15 @@ to{transform:translateX(0)}}
 .coin-balance-card>.coin-wallet-id-block,
 .coin-balance-card>.coin-wallet-balance,
 .coin-balance-card>.coin-account{z-index:3!important}
+
+
+/* Center the single theme action beneath the wallet card. */
+.coin-theme-launch{justify-content:center!important;margin:12px 0 0!important}
+.coin-theme-try{min-width:154px;min-height:38px;justify-content:center}
+.coin-theme-all{display:none!important}
+.wallet-theme-slide-prompt{position:absolute;z-index:4;left:50%;bottom:14px;transform:translate(-50%,10px) scale(.82);opacity:0;pointer-events:none;padding:9px 15px;border:1px solid rgba(255,255,255,.35);border-radius:999px;background:rgba(20,20,20,.72);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#fff;font:750 10px Inter,sans-serif;white-space:nowrap;box-shadow:0 5px 18px rgba(0,0,0,.16)}
+.wallet-theme-slide-prompt.is-popping{animation:walletThemePromptPop .72s cubic-bezier(.2,.8,.2,1) both}
+.wallet-theme-slide-prompt.is-applied{animation:walletThemePromptReturn .95s cubic-bezier(.2,.8,.2,1) both}
+@keyframes walletThemePromptPop{0%{opacity:0;transform:translate(-50%,12px) scale(.72)}38%{opacity:1;transform:translate(-50%,0) scale(1.08)}70%{opacity:1;transform:translate(-50%,0) scale(.98)}100%{opacity:0;transform:translate(-50%,2px) scale(.94)}}
+@keyframes walletThemePromptReturn{0%{opacity:0;transform:translate(-50%,12px) scale(.8)}42%{opacity:1;transform:translate(-50%,0) scale(1.18)}72%{opacity:1;transform:translate(-50%,0) scale(1.08)}100%{opacity:0;transform:translate(-50%,2px) scale(1.02)}}
+@media(prefers-reduced-motion:reduce){.wallet-theme-slide-prompt.is-popping,.wallet-theme-slide-prompt.is-applied{animation:none;opacity:0}}
