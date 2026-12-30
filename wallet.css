@@ -494,3 +494,57 @@
  .coin-wallet-id-block{right:14px;max-width:72%}
  .coin-wallet-id-chip{font-size:9px;max-width:calc(100vw - 165px)}
 }
+
+
+/* Wallet send action and wallet-ID payment entry. */
+.coin-send-dots{
+  display:grid;
+  place-items:center;
+  width:40px;
+  height:40px;
+  flex:none;
+  padding:0;
+  border:0;
+  border-radius:14px;
+  background:#171719;
+  color:#fff;
+  -webkit-tap-highlight-color:transparent;
+}
+.coin-send-dots svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.coin-send-dots:active{transform:scale(.94)}
+.coin-share-recipient-modes{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:5px;
+  margin:0 0 5px;
+  padding:4px;
+  border-radius:14px;
+  background:#f1f1f2;
+}
+.coin-share-recipient-modes button{
+  min-height:36px!important;
+  margin:0!important;
+  padding:0 10px;
+  border:0;
+  border-radius:10px!important;
+  background:transparent!important;
+  color:#777!important;
+  font:750 10px Inter,sans-serif!important;
+}
+.coin-share-recipient-modes button[aria-pressed="true"]{
+  background:#fff!important;
+  color:#171719!important;
+  box-shadow:0 1px 4px rgba(0,0,0,.07);
+}
+#coin-share-wallet-field[hidden],#coin-share-email-field[hidden]{display:none!important}
+.coin-request-inline{
+  display:block;
+  min-height:35px!important;
+  width:100%;
+  margin:7px 0 0!important;
+  padding:0!important;
+  background:transparent!important;
+  color:#777!important;
+  font:700 10px Inter,sans-serif!important;
+}
+@media(prefers-reduced-motion:reduce){.coin-send-dots:active{transform:none}}
