@@ -713,3 +713,20 @@ to{transform:translateX(0)}}
 @media(max-width:360px){
  .coin-wallet-id-block{right:14px!important;max-width:42%!important}
 }
+
+
+/* Wallet card layering: keep the owner, SIM and balance in their original absolute positions above sliding backgrounds. */
+.coin-balance-card{position:relative!important;overflow:hidden!important;isolation:isolate}
+.coin-balance-card>.wallet-theme-swipe-layer,
+.coin-balance-card>.wallet-theme-slide-next{position:absolute!important;inset:0!important;z-index:0!important;display:block!important;border-radius:inherit;background-size:cover;background-position:center;pointer-events:none;will-change:transform}
+.coin-balance-card>.coin-wallet-card-top{position:absolute!important;z-index:2!important;top:18px!important;left:18px!important;right:18px!important}
+.coin-balance-card>.coin-wallet-id-block{position:absolute!important;z-index:2!important;top:50%!important;right:20px!important;bottom:auto!important;left:auto!important;transform:translateY(-50%)!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:6px!important;width:auto!important;max-width:42%!important}
+.coin-balance-card>.coin-wallet-balance{position:absolute!important;z-index:2!important;top:auto!important;right:20px!important;bottom:16px!important;left:auto!important;display:grid!important;justify-items:end!important}
+.coin-balance-card>.coin-account{position:relative!important;z-index:2!important}
+.coin-wallet-id-label{display:none!important}
+.coin-wallet-id-chip,#coin-wallet-copy{align-self:center!important}
+@media(max-width:360px){
+ .coin-balance-card>.coin-wallet-id-block{right:14px!important;max-width:42%!important}
+ .coin-balance-card>.coin-wallet-balance{right:14px!important;bottom:13px!important}
+ .coin-balance-card>.coin-wallet-card-top{top:14px!important;left:14px!important;right:14px!important}
+}
