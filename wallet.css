@@ -810,14 +810,7 @@ to{transform:translateX(0)}}
 .coin-shell{position:relative}.coin-balance-card{touch-action:pan-y;will-change:transform;z-index:2}.wallet-swipe-action{position:absolute;top:88px;width:62px;height:62px;border-radius:20px;background:#f1f1f2;color:#171719;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;opacity:var(--cue-progress,0);transform:scale(calc(.72 + var(--cue-progress,0)*.28));transition:opacity .08s linear;pointer-events:none;z-index:1}.wallet-swipe-send{right:2px}.wallet-swipe-receive{left:2px}.wallet-swipe-action-icon{font:800 24px/1 Inter,sans-serif}.wallet-swipe-action strong{font:750 9px Inter,sans-serif}.wallet-card-dragging{transition:none!important}.coin-share-modal,.coin-request-modal{align-items:end!important;padding:0!important;background:rgba(12,12,14,.38)!important}.coin-share-panel,.coin-request-panel{width:min(100%,560px)!important;max-height:min(88dvh,760px)!important;margin:0 auto!important;border-radius:27px 27px 0 0!important;padding:23px 20px calc(22px + env(safe-area-inset-bottom))!important;animation:walletDrawerUp .3s cubic-bezier(.2,.8,.2,1) both}@keyframes walletDrawerUp{from{transform:translateY(100%);opacity:.8}to{transform:translateY(0);opacity:1}}@media(prefers-reduced-motion:reduce){.coin-share-panel,.coin-request-panel{animation:none}}
 
 
-/* Swipe actions use the original outlined account-style arrows and sit vertically centered beside the card. */
-.wallet-swipe-action{top:50%!important;transform:translateY(-50%) scale(calc(.72 + var(--cue-progress,0)*.28))!important;width:62px;height:62px;border-radius:20px;background:#f1f1f2;color:#171719;}
-.wallet-swipe-send{right:2px!important;left:auto!important}
-.wallet-swipe-receive{left:2px!important;right:auto!important}
-.wallet-swipe-action-icon{display:grid;place-items:center;width:26px;height:26px;font-size:0!important}
-.wallet-swipe-action-icon svg{display:block;width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-
-
-/* Keep swipe cues centered beside the actual wallet card (not the page midpoint). */
-.wallet-swipe-action{top:0!important;transform:translateY(-50%) scale(calc(.72 + var(--cue-progress,0)*.28))!important;z-index:3!important;}
+/* Swipe actions: keep outlined arrows visible and let JS position them at the card's true vertical center. */
+.wallet-swipe-action{position:absolute;display:flex;visibility:visible;top:auto;transform:translateY(-50%) scale(calc(.72 + var(--cue-progress,0)*.28));z-index:3!important;}
+.wallet-swipe-action-icon svg{width:25px!important;height:25px!important;min-width:25px;min-height:25px;display:block!important;overflow:visible;fill:none!important;stroke:#171719!important;stroke-width:2.2!important;stroke-linecap:round;stroke-linejoin:round;opacity:1!important;visibility:visible!important;}
 .coin-shell{overflow:visible!important}
