@@ -610,3 +610,9 @@
 .coin-wallet-id-chip svg rect:first-child{fill:#d9d9da}
 .coin-wallet-id-chip svg rect:last-child{fill:#c6c6c8;stroke:#6d6d71}
 @media(max-width:360px){.coin-wallet-id-chip{width:45px;height:34px}.coin-wallet-id-chip svg{width:45px;height:34px}}
+
+
+/* Golden metallic SIM chip for wallet ID. */
+.coin-wallet-id-chip svg{fill:#d8b45a;stroke:#8d6b24;filter:drop-shadow(0 1px 1px rgba(70,48,8,.22))}
+.coin-wallet-id-chip svg rect:first-child{fill:#e3c36e;stroke:#8d6b24}
+.coin-wallet-id-chip svg rect:last-child{fill:#c99b35;stroke:#805d19}
