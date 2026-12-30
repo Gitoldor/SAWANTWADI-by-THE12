@@ -1,4 +1,164 @@
-(function(){"use strict";const API="https://sho1re1-payments.onrender.com",PENDING="sho1re1_coin_pending_v1",WEEKLY_PENDING="sho1re1_dots_weekly_pending_v1";const $=id=>document.getElementById(id);const walletBack=document.querySelector(".coin-topbar .coin-back");if(walletBack)walletBack.addEventListener("click",event=>{event.preventDefault();let target=new URL("index.html",location.href);try{if(document.referrer){const ref=new URL(document.referrer,location.href);if(ref.origin===location.origin){target=new URL("index.html",ref);target.search=ref.search;target.hash=ref.hash}}}catch(_){}location.assign(target.href)});let activeEmail="",loading=false,verifying=false;function say(t){$("coin-message").textContent=t||""}function auth(){return window.Sho1re1Auth||null}function user(){try{return auth()&&auth().getUser?auth().getUser():JSON.parse(localStorage.getItem("sho1re1_google_profile_v1")||"null")}catch(_){return null}}async function token(){const a=auth();if(!a)throw new Error("Google sign-in is still loading.");let t=a.ensureSessionToken?await a.ensureSessionToken():(a.getSessionToken?a.getSessionToken():"");if(!t)throw new Error("Please confirm your Google sign-in and try again.");return t}function bodyFor(u,t){const a=auth();let credential="";try{credential=a&&a.getCredential?a.getCredential():""}catch(_){}return{email:u.email,sub:u.sub||"",name:u.displayName||u.googleName||"",sessionToken:t,credential:credential||undefined}}function renderAccount(){const u=user(),strip=$("coin-account-strip"),avatar=$("coin-account-avatar"),name=$("coin-account-name"),email=$("coin-account-email");if(!strip||!avatar||!name||!email)return;const signedIn=!!(u&&u.email);strip.hidden=!signedIn;if(!signedIn){avatar.removeAttribute("src");name.textContent="";email.textContent="";return}let cached=null;try{cached=window.Sho1re1Profiles&&window.Sho1re1Profiles.read?window.Sho1re1Profiles.read(u.email):null}catch(_){}const displayName=String(cached&&cached.name||u.displayName||u.googleName||u.name||u.email.split("@")[0]).trim();const picture=String(cached&&cached.pfp||u.picture||"").trim();name.textContent=displayName;email.textContent=u.email;if(picture){if(avatar.src!==picture)avatar.src=picture;avatar.hidden=false}else{avatar.removeAttribute("src");avatar.hidden=false}avatar.alt=""}let allTransactionsVisible=false,lastTransactions=[];function renderHistory(items){lastTransactions=Array.isArray(items)?items:[];const box=$("coin-history"),hint=$("coin-history-hint"),section=$("coin-history-section");box.replaceChildren();if(!lastTransactions.length){const e=document.createElement("div");e.className="coin-empty";e.textContent="No transactions yet.";box.appendChild(e);if(hint)hint.textContent="";if(section)section.classList.add("coin-history-empty");return}if(section)section.classList.remove("coin-history-empty");const shown=allTransactionsVisible?lastTransactions:lastTransactions.slice(0,1);shown.forEach(item=>{const amount=Number(item.delta)||0;const row=document.createElement("div");row.className="coin-history-row "+(amount<0?"is-debit":amount>0?"is-credit":"");const copy=document.createElement("div");copy.className="coin-history-copy";const title=document.createElement("div");title.className="coin-history-title";const note=String(item.note||"Dots activity");const transfer=note.match(/^(Dots\\s+(?:sent\\s+to|received\\s+from))\\s+(.+)$/i);if(transfer){const action=document.createElement("span");action.className="coin-history-action";action.textContent=transfer[1];const email=document.createElement("span");email.className="coin-history-email";email.textContent=transfer[2];title.append(action,document.createTextNode(" "),email)}else{title.textContent=note}const date=document.createElement("div");date.className="coin-history-date";date.textContent=item.createdAt?new Date(item.createdAt*1000).toLocaleString():"";copy.append(title,date);const delta=document.createElement("div");delta.className="coin-history-delta "+(amount>=0?"plus":"");delta.textContent=(amount>0?"+":"")+amount.toLocaleString();row.append(copy,delta);box.appendChild(row)});if(hint)hint.textContent=allTransactionsVisible?"Double-click to show recent only":"Double-click to view all"}async function load(){renderAccount();if(loading)return;loading=true;$("coin-balance").classList.add("coin-loading-skeleton");$("coin-history").classList.add("coin-history-loading");const u=user();if(!u||!u.email){activeEmail="";$("coin-balance").textContent="—";$("coin-account").textContent="Not signed in";$("coin-signin").hidden=false;renderHistory([]);$("coin-balance").classList.remove("coin-loading-skeleton");$("coin-history").classList.remove("coin-history-loading");const a=auth();if(a&&a.renderButton)a.renderButton($("coin-signin").querySelector("[data-sho-google-button]"));document.querySelectorAll("[data-pack]").forEach(b=>{b.disabled=true;b.textContent="Unavailable"});loading=false;return}const email=String(u.email).trim().toLowerCase();activeEmail=email;$("coin-signin").hidden=true;$("coin-account").textContent=email;$("coin-balance").textContent="…";say("Loading your wallet…");try{const sessionToken=await token();const r=await fetch(API+"/api/coins",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(bodyFor(u,sessionToken)),cache:"no-store"});const d=await r.json();if(!r.ok||!d.success)throw new Error(d.error||"Wallet couldn't be loaded.");if(activeEmail!==email)return;$("coin-balance").textContent=Number(d.balance||0).toLocaleString();$("coin-balance").classList.remove("coin-loading-skeleton");renderHistory(d.transactions||[]);$("coin-history").classList.remove("coin-history-loading");renderWeeklyStatus(d.weeklyPackage);$("coin-topup-state").textContent=d.topupsEnabled?"Available":"Paused";$("coin-topup-note").textContent=d.topupsEnabled?"Choose a pack to add coins to this Google account.":"Top-ups are paused for now. Your existing Dot balance remains available.";document.querySelectorAll("[data-pack]").forEach(b=>{b.disabled=!d.topupsEnabled;b.textContent=({starter:"₹10.00",plus:"₹50.00",value:"₹100.00",big:"₹200.00",mega:"₹500.00",ultimate:"₹1,000.00"})[b.dataset.pack]||"Buy"});say("")}catch(e){$("coin-balance").textContent="—";$("coin-balance").classList.remove("coin-loading-skeleton");renderHistory([]);$("coin-history").classList.remove("coin-history-loading");say(e.message||"Wallet unavailable. Try again.")}finally{loading=false}}async function startTopup(packId,openQrPage=false){const u=user();if(!u||!u.email){say("Sign in with Google before topping up.");return}const buttons=[...document.querySelectorAll("[data-pack]")];buttons.forEach(b=>b.disabled=true);say("Creating a secure top-up order…");try{const sessionToken=await token();const r=await fetch(API+"/api/coins/orders",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({...bodyFor(u,sessionToken),packId}),cache:"no-store"});const d=await r.json();if(!r.ok||!d.success||!d.order)throw new Error(d.error||"Could not create the top-up order.");const target=openQrPage?d.order.checkoutUrl:(d.order.upiIntent||d.order.checkoutUrl);if(!target)throw new Error(openQrPage?"The order QR page is unavailable for this package.":"The gateway did not return a payment link.");localStorage.setItem(PENDING,JSON.stringify({orderId:d.order.orderId,email:String(u.email).toLowerCase()}));location.href=target}catch(e){say(e.message||"Top-up could not start.");buttons.forEach(b=>b.disabled=false);load()}}async function verifyPending(){if(verifying)return;let p;try{p=JSON.parse(localStorage.getItem(PENDING)||"null")}catch(_){p=null}const u=user();if(!p||!u||String(u.email).toLowerCase()!==p.email)return;verifying=true;try{const sessionToken=await token();const r=await fetch(API+"/api/coins/verify",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({...bodyFor(u,sessionToken),orderId:p.orderId}),cache:"no-store"});const d=await r.json();if(r.ok&&d.status==="paid"){localStorage.removeItem(PENDING);say("Top-up confirmed. Your Dots have been added.");await load()}else if(!r.ok){say(d.error||"Couldn't verify the payment yet.")}}catch(e){say(e.message||"Payment verification will retry when you return.")}finally{verifying=false}}const historySection=$("coin-history-section");if(historySection){historySection.addEventListener("dblclick",()=>{if(!lastTransactions.length)return;allTransactionsVisible=!allTransactionsVisible;renderHistory(lastTransactions)});historySection.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.detail===0){e.preventDefault();if(!lastTransactions.length)return;allTransactionsVisible=!allTransactionsVisible;renderHistory(lastTransactions)}})}
+(function(){"use strict";const API="https://sho1re1-payments.onrender.com",PENDING="sho1re1_coin_pending_v1",WEEKLY_PENDING="sho1re1_dots_weekly_pending_v1";const $=id=>document.getElementById(id);const walletBack=document.querySelector(".coin-topbar .coin-back");if(walletBack)walletBack.addEventListener("click",event=>{event.preventDefault();let target=new URL("index.html",location.href);try{if(document.referrer){const ref=new URL(document.referrer,location.href);if(ref.origin===location.origin){target=new URL("index.html",ref);target.search=ref.search;target.hash=ref.hash}}}catch(_){}location.assign(target.href)});let activeEmail="",loading=false,verifying=false,walletId="",walletBalance=0,walletBalanceKnown=false,balanceVisible=false;function say(t){$("coin-message").textContent=t||""}function auth(){return window.Sho1re1Auth||null}function user(){try{return auth()&&auth().getUser?auth().getUser():JSON.parse(localStorage.getItem("sho1re1_google_profile_v1")||"null")}catch(_){return null}}async function token(){const a=auth();if(!a)throw new Error("Google sign-in is still loading.");let t=a.ensureSessionToken?await a.ensureSessionToken():(a.getSessionToken?a.getSessionToken():"");if(!t)throw new Error("Please confirm your Google sign-in and try again.");return t}function bodyFor(u,t){const a=auth();let credential="";try{credential=a&&a.getCredential?a.getCredential():""}catch(_){}return{email:u.email,sub:u.sub||"",name:u.displayName||u.googleName||"",sessionToken:t,credential:credential||undefined}}function renderAccount(){
+ const u=user(),avatar=$("coin-wallet-avatar"),fallback=$("coin-wallet-avatar-fallback"),owner=$("coin-wallet-owner-name");
+ const signedIn=!!(u&&u.email);
+ if(!signedIn){
+   if(avatar){avatar.removeAttribute("src");avatar.hidden=true}
+   if(fallback){fallback.textContent="S";fallback.hidden=false}
+   if(owner)owner.textContent="Sawantwadi user";
+   return;
+ }
+ let cached=null;
+ try{cached=window.Sho1re1Profiles&&window.Sho1re1Profiles.read?window.Sho1re1Profiles.read(u.email):null}catch(_){}
+ const displayName=String(cached&&cached.name||u.displayName||u.googleName||u.name||u.email.split("@")[0]).trim();
+ const picture=String(cached&&cached.pfp||u.picture||"").trim();
+ if(owner)owner.textContent=displayName||"Sawantwadi user";
+ if(avatar){
+   if(!avatar.dataset.fallbackBound){
+     avatar.addEventListener("error",()=>{avatar.hidden=true;if(fallback)fallback.hidden=false});
+     avatar.dataset.fallbackBound="1";
+   }
+   if(picture){
+     if(avatar.src!==picture)avatar.src=picture;
+     avatar.hidden=false;
+     if(fallback)fallback.hidden=true;
+   }else{
+     avatar.removeAttribute("src");
+     avatar.hidden=true;
+     if(fallback)fallback.hidden=false;
+   }
+   avatar.alt="";
+ }
+ if(fallback)fallback.textContent=(displayName||"S").trim().slice(0,1).toUpperCase();
+}
+function renderWalletBalance(){
+ const node=$("coin-balance"),toggle=$("coin-balance-toggle");
+ if(node){
+   const shown=walletBalanceKnown&&balanceVisible;
+   node.textContent=shown?walletBalance.toLocaleString("en-IN"):"••••••";
+   node.setAttribute("aria-label",shown?"Dots balance "+walletBalance.toLocaleString("en-IN"):"Hidden Dots balance");
+ }
+ if(toggle){
+   toggle.setAttribute("aria-pressed",String(!!balanceVisible));
+   toggle.setAttribute("aria-label",balanceVisible?"Hide balance":"Show balance");
+   toggle.title=balanceVisible?"Hide balance":"Show balance";
+   toggle.innerHTML=balanceVisible
+     ?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"></path><circle cx="12" cy="12" r="2.7"></circle></svg>'
+     :'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"></path><circle cx="12" cy="12" r="2.7"></circle><path d="m4 4 16 16"></path></svg>';
+ }
+}
+function renderWalletId(){
+ const node=$("coin-wallet-id"),copy=$("coin-wallet-copy");
+ if(node)node.textContent=walletId||"—";
+ if(copy)copy.disabled=!walletId;
+}
+function legacyCopyText(value){
+ const field=document.createElement("textarea");
+ field.value=value;
+ field.setAttribute("readonly","");
+ field.style.position="fixed";
+ field.style.opacity="0";
+ field.style.pointerEvents="none";
+ document.body.appendChild(field);
+ field.select();
+ let ok=false;
+ try{ok=document.execCommand("copy")}catch(_){}
+ field.remove();
+ return ok;
+}
+const balanceToggle=$("coin-balance-toggle");
+if(balanceToggle)balanceToggle.addEventListener("click",()=>{
+ if(!walletBalanceKnown){say("Your balance is still loading.");return}
+ balanceVisible=!balanceVisible;
+ renderWalletBalance();
+});
+const walletCopyButton=$("coin-wallet-copy");
+if(walletCopyButton)walletCopyButton.addEventListener("click",async()=>{
+ if(!walletId){say("Your wallet ID is still loading.");return}
+ try{
+   if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(walletId);
+   else if(!legacyCopyText(walletId))throw new Error("Copy isn't available in this browser.");
+   say("Wallet ID copied.");
+ }catch(_){
+   if(legacyCopyText(walletId))say("Wallet ID copied.");
+   else say("Couldn't copy the wallet ID. Please select it and copy manually.");
+ }
+});
+renderWalletBalance();
+renderWalletId();
+let allTransactionsVisible=false,lastTransactions=[];function renderHistory(items){lastTransactions=Array.isArray(items)?items:[];const box=$("coin-history"),hint=$("coin-history-hint"),section=$("coin-history-section");box.replaceChildren();if(!lastTransactions.length){const e=document.createElement("div");e.className="coin-empty";e.textContent="No transactions yet.";box.appendChild(e);if(hint)hint.textContent="";if(section)section.classList.add("coin-history-empty");return}if(section)section.classList.remove("coin-history-empty");const shown=allTransactionsVisible?lastTransactions:lastTransactions.slice(0,1);shown.forEach(item=>{const amount=Number(item.delta)||0;const row=document.createElement("div");row.className="coin-history-row "+(amount<0?"is-debit":amount>0?"is-credit":"");const copy=document.createElement("div");copy.className="coin-history-copy";const title=document.createElement("div");title.className="coin-history-title";const note=String(item.note||"Dots activity");const transfer=note.match(/^(Dots\\s+(?:sent\\s+to|received\\s+from))\\s+(.+)$/i);if(transfer){const action=document.createElement("span");action.className="coin-history-action";action.textContent=transfer[1];const email=document.createElement("span");email.className="coin-history-email";email.textContent=transfer[2];title.append(action,document.createTextNode(" "),email)}else{title.textContent=note}const date=document.createElement("div");date.className="coin-history-date";date.textContent=item.createdAt?new Date(item.createdAt*1000).toLocaleString():"";copy.append(title,date);const delta=document.createElement("div");delta.className="coin-history-delta "+(amount>=0?"plus":"");delta.textContent=(amount>0?"+":"")+amount.toLocaleString();row.append(copy,delta);box.appendChild(row)});if(hint)hint.textContent=allTransactionsVisible?"Double-click to show recent only":"Double-click to view all"}async function load(){
+ renderAccount();
+ if(loading)return;
+ loading=true;
+ $("coin-history").classList.add("coin-history-loading");
+ const u=user();
+ if(!u||!u.email){
+   activeEmail="";
+   walletId="";
+   walletBalance=0;
+   walletBalanceKnown=false;
+   balanceVisible=false;
+   renderWalletId();
+   renderWalletBalance();
+   $("coin-account").textContent="Not signed in";
+   $("coin-signin").hidden=false;
+   renderHistory([]);
+   $("coin-history").classList.remove("coin-history-loading");
+   const a=auth();
+   if(a&&a.renderButton)a.renderButton($("coin-signin").querySelector("[data-sho-google-button]"));
+   document.querySelectorAll("[data-pack]").forEach(b=>{b.disabled=true;b.textContent="Unavailable"});
+   loading=false;
+   return;
+ }
+ const email=String(u.email).trim().toLowerCase();
+ if(activeEmail&&activeEmail!==email){
+   walletId="";
+   walletBalance=0;
+   walletBalanceKnown=false;
+   balanceVisible=false;
+   renderWalletId();
+   renderWalletBalance();
+ }
+ activeEmail=email;
+ $("coin-signin").hidden=true;
+ $("coin-account").textContent=email;
+ say("Loading your wallet…");
+ try{
+   const sessionToken=await token();
+   const r=await fetch(API+"/api/coins",{
+     method:"POST",
+     headers:{"Content-Type":"application/json","Accept":"application/json"},
+     body:JSON.stringify(bodyFor(u,sessionToken)),
+     cache:"no-store"
+   });
+   const d=await r.json();
+   if(!r.ok||!d.success)throw new Error(d.error||"Wallet couldn't be loaded.");
+   if(activeEmail!==email)return;
+   walletBalance=Number(d.balance||0);
+   walletBalanceKnown=Number.isFinite(walletBalance);
+   walletId=String(d.walletId||"").trim();
+   renderWalletBalance();
+   renderWalletId();
+   renderHistory(d.transactions||[]);
+   $("coin-history").classList.remove("coin-history-loading");
+   renderWeeklyStatus(d.weeklyPackage);
+   $("coin-topup-state").textContent=d.topupsEnabled?"Available":"Paused";
+   $("coin-topup-note").textContent=d.topupsEnabled?"Choose a pack to add coins to this Google account.":"Top-ups are paused for now. Your existing Dots balance remains available.";
+   document.querySelectorAll("[data-pack]").forEach(b=>{
+     b.disabled=!d.topupsEnabled;
+     b.textContent=({starter:"₹10.00",plus:"₹50.00",value:"₹100.00",big:"₹200.00",mega:"₹500.00",ultimate:"₹1,000.00"})[b.dataset.pack]||"Buy";
+   });
+   say("");
+ }catch(e){
+   walletBalanceKnown=false;
+   walletId="";
+   renderWalletBalance();
+   renderWalletId();
+   renderHistory([]);
+   $("coin-history").classList.remove("coin-history-loading");
+   say(e.message||"Wallet unavailable. Try again.");
+ }finally{loading=false}
+}
+async function startTopup(packId,openQrPage=false){const u=user();if(!u||!u.email){say("Sign in with Google before topping up.");return}const buttons=[...document.querySelectorAll("[data-pack]")];buttons.forEach(b=>b.disabled=true);say("Creating a secure top-up order…");try{const sessionToken=await token();const r=await fetch(API+"/api/coins/orders",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({...bodyFor(u,sessionToken),packId}),cache:"no-store"});const d=await r.json();if(!r.ok||!d.success||!d.order)throw new Error(d.error||"Could not create the top-up order.");const target=openQrPage?d.order.checkoutUrl:(d.order.upiIntent||d.order.checkoutUrl);if(!target)throw new Error(openQrPage?"The order QR page is unavailable for this package.":"The gateway did not return a payment link.");localStorage.setItem(PENDING,JSON.stringify({orderId:d.order.orderId,email:String(u.email).toLowerCase()}));location.href=target}catch(e){say(e.message||"Top-up could not start.");buttons.forEach(b=>b.disabled=false);load()}}async function verifyPending(){if(verifying)return;let p;try{p=JSON.parse(localStorage.getItem(PENDING)||"null")}catch(_){p=null}const u=user();if(!p||!u||String(u.email).toLowerCase()!==p.email)return;verifying=true;try{const sessionToken=await token();const r=await fetch(API+"/api/coins/verify",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({...bodyFor(u,sessionToken),orderId:p.orderId}),cache:"no-store"});const d=await r.json();if(r.ok&&d.status==="paid"){localStorage.removeItem(PENDING);say("Top-up confirmed. Your Dots have been added.");await load()}else if(!r.ok){say(d.error||"Couldn't verify the payment yet.")}}catch(e){say(e.message||"Payment verification will retry when you return.")}finally{verifying=false}}const historySection=$("coin-history-section");if(historySection){historySection.addEventListener("dblclick",()=>{if(!lastTransactions.length)return;allTransactionsVisible=!allTransactionsVisible;renderHistory(lastTransactions)});historySection.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.detail===0){e.preventDefault();if(!lastTransactions.length)return;allTransactionsVisible=!allTransactionsVisible;renderHistory(lastTransactions)}})}
 function renderWeeklyStatus(item){
 const box=$("coin-weekly-status"),copy=$("coin-weekly-status-copy");if(!box||!copy)return;
 if(!item||!item.active){box.hidden=true;copy.textContent="";return}
@@ -151,7 +311,7 @@ function updateShareEstimate(){
 function updateSharePayState(){
  const amount=Number(shareAmount.value),valid=Number.isSafeInteger(amount)&&amount>0&&amount<=1000000;
  const cost=valid?shareCost(amount):{tax:0,total:0};
- const balance=Number(String($("coin-balance").textContent).replace(/,/g,""));
+ const balance=walletBalanceKnown?walletBalance:NaN;
  const enough=Number.isFinite(balance)&&balance>=cost.total;
  sharePay.disabled=!shareBiometricSupported||shareBiometricChecking||!enough||!valid;
  const remaining=$("coin-share-remaining");
@@ -250,7 +410,7 @@ async function sendDotsWithPhoneApproval(){
    shareMessage.textContent="";
    playTransferSuccessSound();
    const successOverlay=$("coin-transfer-success");if(successOverlay){successOverlay.hidden=false;successOverlay.setAttribute("aria-hidden","false");}
-   shareTransferId="";$("coin-balance").textContent=Number(result.senderBalance).toLocaleString();await load();
+   shareTransferId="";walletBalance=Number(result.senderBalance);walletBalanceKnown=Number.isFinite(walletBalance);renderWalletBalance();await load();
    setTimeout(()=>{if(successOverlay){successOverlay.hidden=true;successOverlay.setAttribute("aria-hidden","true");}closeShare();},1600);
  }catch(error){
    if(error&&error.name==="NotAllowedError"){
