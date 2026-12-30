@@ -61,12 +61,7 @@
     try {
       const sessionToken = await auth.ensureSessionToken();
       if (!sessionToken) throw new Error("Your Google session needs refreshing. Sign in again.");
-      const uploadForm = new FormData();
-      uploadForm.append("image", file, file.name || "wallet-theme");
-      const uploadResponse = await fetch(API + "/image-upload", { method:"POST", body:uploadForm, cache:"no-store" });
-      const uploaded = await uploadResponse.json().catch(() => ({}));
-      if (!uploadResponse.ok || uploaded.success !== true || !uploaded.image || !uploaded.image.image_url) throw new Error(uploaded.error || "BasePic image upload failed.");
-      const imageUrl = safeUrl(uploaded.image.image_url);
+      const imageUrl = await uploadImageToImgBB(file,sessionToken);
       if (!imageUrl || !imageUrl.startsWith("https://")) throw new Error("BasePic returned an invalid image URL.");
       if (themeStatus) themeStatus.textContent = "Saving your theme…";
       const response = await fetch(THEME_API + "/api/wallet/themes", {
@@ -242,6 +237,18 @@
       const url = new URL(raw, location.href);
       return url.protocol === "https:" || url.protocol === "http:" ? url.href : "";
     } catch (_) { return ""; }
+  }
+
+  async function uploadImageToImgBB(file,sessionToken) {
+    const currentUser=savedUser();
+    if(!currentUser||!currentUser.email) throw new Error("Sign in with Google before uploading.");
+    if(!file||file.size<1||file.size>8*1024*1024) throw new Error("Image must be 8 MB or smaller.");
+    const bytes=new Uint8Array(await file.arrayBuffer());let binary="";
+    for(let i=0;i<bytes.length;i+=0x8000) binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+    const response=await fetch(THEME_API+"/api/images/upload",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({email:currentUser.email,sessionToken,sub:currentUser.sub||"",name:currentUser.displayName||currentUser.googleName||"",fileName:file.name||"sawantwadi-image",mimeType:file.type,imageBase64:btoa(binary)}),cache:"no-store"});
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok||result.success!==true||!result.image||!result.image.image_url) throw new Error(result.error||"ImgBB image upload failed.");
+    return safeUrl(result.image.image_url);
   }
 
   function createCard(post) {
@@ -628,12 +635,9 @@
       }
       for(let i=0;i<products.length;i++){
         publishStatus.textContent="Uploading product image "+(i+1)+" of "+products.length+"…";
-        const form=new FormData();form.append("image",products[i].imageFile,products[i].imageFile.name||"product-image");
-        const upload=await fetch(API+"/image-upload",{method:"POST",body:form});
-        const uploaded=await upload.json().catch(()=>({}));
-        if(!upload.ok||!uploaded.success||!uploaded.image||!uploaded.image.image_url)throw new Error(uploaded.error||"Product image upload failed.");
-        products[i]={title:products[i].title,image:safeUrl(uploaded.image.image_url),link:safeUrl(products[i].link)};
-        if(!products[i].image)throw new Error("BasePic returned an invalid product image URL.");
+        const uploadedImage=await uploadImageToImgBB(products[i].imageFile,sessionToken);
+        products[i]={title:products[i].title,image:uploadedImage,link:safeUrl(products[i].link)};
+        if(!products[i].image)throw new Error("ImgBB returned an invalid product image URL.");
       }
       if(!pendingPublishId)pendingPublishId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():("studio-"+Date.now()+"-"+Math.random().toString(36).slice(2));
       const response=await fetch(API+"/studio/publish",{
