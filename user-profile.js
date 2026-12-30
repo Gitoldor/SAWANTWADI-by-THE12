@@ -137,6 +137,58 @@
       followList.textContent = "Couldn't load this list. Try again.";
     }
   }
+  const profileMenuButton = document.getElementById("profileMenuButton");
+  const profileMenu = document.getElementById("profileMenu");
+  const profileShareButton = document.getElementById("profileShareButton");
+  const profileMenuStatus = document.getElementById("profileMenuStatus");
+
+  function closeProfileMenu() {
+    profileMenu.hidden = true;
+    profileMenuButton.setAttribute("aria-expanded", "false");
+  }
+  profileMenuButton.addEventListener("click", () => {
+    const opening = profileMenu.hidden;
+    profileMenu.hidden = !opening;
+    profileMenuButton.setAttribute("aria-expanded", String(opening));
+  });
+  document.addEventListener("click", event => {
+    if (!profileMenu.hidden && !profileMenu.contains(event.target) && !profileMenuButton.contains(event.target)) closeProfileMenu();
+  });
+  profileShareButton.addEventListener("click", async () => {
+    const shareUrl = new URL(location.href);
+    shareUrl.searchParams.delete("picture");
+    shareUrl.hash = "";
+    const link = shareUrl.toString();
+    profileMenuStatus.textContent = "";
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: (nameNode.textContent || "Sawantwadi") + " · Profile", url: link });
+        closeProfileMenu();
+        return;
+      }
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(link);
+      } else {
+        const field = document.createElement("textarea");
+        field.value = link;
+        field.setAttribute("readonly", "");
+        field.style.position = "fixed";
+        field.style.opacity = "0";
+        document.body.appendChild(field);
+        field.select();
+        const copied = document.execCommand("copy");
+        field.remove();
+        if (!copied) throw new Error("Copy unavailable");
+      }
+      profileMenuStatus.textContent = "Profile link copied";
+      profileShareButton.querySelector("span").textContent = "Copied";
+      setTimeout(() => { profileShareButton.querySelector("span").textContent = "Share profile"; profileMenuStatus.textContent = ""; }, 1800);
+    } catch (error) {
+      if (error && error.name === "AbortError") return;
+      profileMenuStatus.textContent = "Couldn't copy link. Try again.";
+    }
+  });
+
   followButton.addEventListener("click", toggleFollow);
   postStatButton.addEventListener("click", () => {
     const section = document.querySelector(".published-section");
