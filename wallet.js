@@ -108,7 +108,7 @@ function previewCommunityTheme(theme){
  const m=$("coin-theme-message");if(m)m.textContent="Previewing "+String(theme.name||"community theme")+".";
 }
 function resetCommunityThemePreview(){walletThemePreviewActive=false;applyWalletCardTheme(walletThemeState.appliedTheme);const m=$("coin-theme-message");if(m)m.textContent="Your saved theme is back.";}
-async function loadWalletThemes(){try{await walletThemeRequest("state");renderWalletThemeGrid();}catch(error){const m=$("coin-theme-message");if(m)m.textContent=error.message||"Themes unavailable.";}}
+async function loadWalletThemes(){try{await walletThemeRequest("state");renderWalletThemeGrid();startWalletThemeAutoShowcase();}catch(error){const m=$("coin-theme-message");if(m)m.textContent=error.message||"Themes unavailable.";}}
 async function setWalletTheme(themeId){const m=$("coin-theme-message");if(m)m.textContent="Saving your card theme…";try{await walletThemeRequest("apply",themeId);renderWalletThemeGrid();if(m)m.textContent="Card theme synced to your account.";}catch(error){if(m)m.textContent=error.message||"Theme could not be applied.";}}
 async function buyWalletTheme(themeId){const theme=WALLET_THEMES.find(item=>item.id===themeId);if(!theme)return;const m=$("coin-theme-message");if(m)m.textContent="Purchasing "+theme.name+"…";try{const d=await walletThemeRequest("buy",themeId);walletBalance=Number(d.balance);walletBalanceKnown=Number.isFinite(walletBalance);renderWalletBalance();await walletThemeRequest("state");renderWalletThemeGrid();if(m)m.textContent=theme.name+" unlocked. Apply it whenever you like.";await load();}catch(error){if(m)m.textContent=error.message||"Theme purchase failed.";}}
 const themeOpen=$("coin-theme-open"),themeModal=$("coin-theme-modal"),themeClose=$("coin-theme-close");if(themeOpen)themeOpen.addEventListener("click",async()=>{themeModal.hidden=false;await loadWalletThemes();});if(themeClose)themeClose.addEventListener("click",()=>{themeModal.hidden=true;});if(themeModal)themeModal.addEventListener("click",event=>{if(event.target===themeModal)themeModal.hidden=true;});
@@ -253,7 +253,7 @@ async function load(){
  }finally{loading=false}
 }
 function renderWalletCardNav(){}
-let walletThemeSwipeSlides=[],walletThemeSwipeIndex=-1,walletThemeSwipeReady=false,walletThemeSwipeLoading=false;
+let walletThemeSwipeSlides=[],walletThemeSwipeIndex=-1,walletThemeSwipeReady=false,walletThemeSwipeLoading=false,walletThemeAutoStarted=false,walletThemeAutoRunning=false;
 function buildWalletThemeSwipeSlides(){
  const currentId=walletThemeState.appliedTheme||"classic";
  // The showcase must use only active community themes returned by the database.
@@ -305,6 +305,22 @@ function showWalletThemeSwipeSlide(index){
  };
  next.addEventListener("transitionend",event=>{if(event.target===next&&event.propertyName==="transform")finish();},{once:true});
  setTimeout(finish,500);
+}
+async function startWalletThemeAutoShowcase(){
+ if(walletThemeAutoStarted||walletThemeAutoRunning)return;
+ walletThemeAutoRunning=true;
+ try{
+  if(!walletThemeSwipeReady)buildWalletThemeSwipeSlides();
+  if(walletThemeSwipeSlides.length<2)return;
+  walletThemeAutoStarted=true;
+  await new Promise(resolve=>setTimeout(resolve,900));
+  for(let i=0;i<walletThemeSwipeSlides.length;i++){
+   if(document.hidden)await new Promise(resolve=>{const onVisible=()=>{if(!document.hidden){document.removeEventListener("visibilitychange",onVisible);resolve();}};document.addEventListener("visibilitychange",onVisible);});
+   showWalletThemeSwipeSlide(i);
+   await new Promise(resolve=>setTimeout(resolve,1550));
+  }
+ }catch(error){walletThemeAutoStarted=false;say(error.message||"Themes could not be loaded.");}
+ finally{walletThemeAutoRunning=false;}
 }
 async function advanceWalletThemeSwipe(){
  if(walletThemeSwipeLoading)return;
@@ -372,8 +388,7 @@ if(swipeCard){
   resetDrag();
   if(!movedHorizontally)return;
   if(Math.abs(dx)>=34||velocity>.45){
-   if(dx<0){if(walletThemeSwipeIndex>=0){if(walletThemeSwipeIndex<walletThemeSwipeSlides.length-1)showWalletThemeSwipeSlide(walletThemeSwipeIndex+1);}else if(activeCardIndex<walletCards.length-1)switchWalletCard(activeCardIndex+1);else advanceWalletThemeSwipe();}
-   else if(walletThemeSwipeIndex>=0){if(walletThemeSwipeIndex>0)showWalletThemeSwipeSlide(walletThemeSwipeIndex-1);else leaveWalletThemeSwipe();}
+   if(dx<0){if(activeCardIndex<walletCards.length-1)switchWalletCard(activeCardIndex+1);}
    else if(activeCardIndex>0)switchWalletCard(activeCardIndex-1);
   }
  };
