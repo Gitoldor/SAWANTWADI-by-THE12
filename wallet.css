@@ -795,3 +795,14 @@ to{transform:translateX(0)}}
 .wallet-create-card-prompt.is-success:before{content:"✓";display:inline-grid;place-items:center;width:16px;height:16px;margin-right:7px;border-radius:50%;background:#fff;color:#171719;font-size:11px;font-weight:900}
 .wallet-create-card-prompt.is-error{background:#fff;color:#a32626;border:1px solid rgba(163,38,38,.2);white-space:normal;max-width:calc(100% - 28px);text-align:center}
 @keyframes walletCreateSpin{to{transform:rotate(360deg)}}
+
+/* Pull-down card creation confirmation */
+.wallet-card-create-choice{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px;padding:12px 14px;border:1px solid rgba(20,20,20,.09);border-radius:17px;background:#fff;box-shadow:0 5px 18px rgba(0,0,0,.055);animation:walletCreateChoiceIn .2s ease both}
+.wallet-card-create-question{font:700 12px Inter,sans-serif;color:#171719}
+.wallet-card-create-actions{display:flex;align-items:center;gap:8px}
+.wallet-card-create-actions button{min-height:34px;padding:0 15px;border:0;border-radius:11px;font:700 11px Inter,sans-serif;cursor:pointer}
+.wallet-card-create-cancel{background:#f1f1f2;color:#222}
+.wallet-card-create-confirm{background:#171719;color:#fff}
+.wallet-card-create-confirm:disabled{opacity:.55}
+@keyframes walletCreateChoiceIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.wallet-card-create-choice{animation:none}}
