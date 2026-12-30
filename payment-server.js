@@ -315,7 +315,12 @@ async function verifyGarageIdentity(body) {
   if (body && body.credential) {
     const identity = await verifyGoogleCredential(body.credential);
     await ensureGoogleUser(identity);
-    return identity;
+    if (body && body.walletId) {
+      const selected = await queryD1("SELECT wallet_id,internal_email FROM wallet_cards WHERE wallet_id=? AND owner_email=? COLLATE NOCASE LIMIT 1", [String(body.walletId).trim().toUpperCase(), identity.email]);
+      if (!selected.length) throw Object.assign(new Error("That wallet card does not belong to this Google account."), { status: 403 });
+      return { ...identity, accountEmail: identity.email, email: String(selected[0].internal_email).toLowerCase(), walletId: String(selected[0].wallet_id) };
+    }
+    return { ...identity, accountEmail: identity.email };
   }
   const email = String(body && body.email || "").trim().toLowerCase();
   const sessionToken = String(body && body.sessionToken || "");
