@@ -85,6 +85,10 @@
     }
     await navigator.serviceWorker.ready;
     registration = await navigator.serviceWorker.getRegistration("/") || registration;
+    try {
+      const prefs = JSON.parse(localStorage.getItem("sho1re1_notification_preferences_v1") || "{}");
+      if (registration.active) registration.active.postMessage({ type:"sho1re1-notification-preferences", preferences:prefs });
+    } catch (_) {}
     return registration;
   }
 
