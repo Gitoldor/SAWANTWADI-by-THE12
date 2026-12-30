@@ -61,6 +61,13 @@
     .settings-list .setting-item.is-locked{opacity:.78}
     .settings-plan-note{margin:12px 4px 0;color:#85858a;font-size:12px;line-height:1.45}
     .settings-plan-note a{color:#111;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+
+    .notification-switch{appearance:none;-webkit-appearance:none;flex:0 0 46px;width:46px;height:28px;border:0;border-radius:999px;background:#d9d9d9;position:relative;cursor:pointer;transition:background .18s ease}
+    .notification-switch:before{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0002;transition:transform .18s ease}
+    .notification-switch:checked{background:#171717}
+    .notification-switch:checked:before{transform:translateX(18px)}
+    .notification-switch:focus-visible{outline:2px solid #111;outline-offset:3px}
+
     .open-links-card { margin-top: 8px; padding: 14px; border-radius: 20px; background: #f6f6f6; }
     .open-links-options { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 13px; padding: 4px; border-radius: 15px; background: #ebebeb; }
     .open-links-option { min-height: 42px; border: 0; border-radius: 12px; background: transparent; color: #777; font: 650 13px Inter, sans-serif; cursor: pointer; transition: background .18s ease, color .18s ease, box-shadow .18s ease; }
@@ -127,6 +134,32 @@
     </nav>
     <p class="settings-plan-note" id="buttonPlanNote" aria-live="polite">Button remapping is available with PRO.</p>
 
+
+    <p class="settings-section-label" style="margin-top:28px">Notifications</p>
+    <section class="settings-list" id="notificationPreferences" aria-label="Notification preferences">
+      <label class="setting-item" for="notifyFollowers">
+        <span class="setting-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16 20v-1.5a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4V20"/><circle cx="9.5" cy="7" r="3.5"/><path d="M17 11a3.5 3.5 0 1 0-1-6.8M17 14.5a4 4 0 0 1 4 4V20"/></svg></span>
+        <span class="setting-copy"><span class="setting-title">New followers</span><span class="setting-description">When someone follows you</span></span>
+        <input class="notification-switch" id="notifyFollowers" type="checkbox" checked>
+      </label>
+      <label class="setting-item" for="notifyFollowedPosts">
+        <span class="setting-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 8h10M7 12h7M7 16h4"/></svg></span>
+        <span class="setting-copy"><span class="setting-title">Followed posts</span><span class="setting-description">New posts from people you follow</span></span>
+        <input class="notification-switch" id="notifyFollowedPosts" type="checkbox" checked>
+      </label>
+      <label class="setting-item" for="notifyDots">
+        <span class="setting-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5c-.7-.7-1.6-1-3-1-1.5 0-2.5.8-2.5 1.9 0 3 5 1.2 5 4.1 0 1.2-1.1 2-2.8 2-1.3 0-2.4-.4-3.2-1.2M12 5.5v13"/></svg></span>
+        <span class="setting-copy"><span class="setting-title">Dots transactions</span><span class="setting-description">When Dots are sent, received or added</span></span>
+        <input class="notification-switch" id="notifyDots" type="checkbox" checked>
+      </label>
+      <label class="setting-item" for="notifyAnnouncements">
+        <span class="setting-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 11v2a2 2 0 0 0 2 2h2l8 4V5l-8 4H6a2 2 0 0 0-2 2z"/><path d="m8 15 1.5 5M19 9l2-2M19 15l2 2"/></svg></span>
+        <span class="setting-copy"><span class="setting-title">Sawantwadi announcements</span><span class="setting-description">App news and important updates</span></span>
+        <input class="notification-switch" id="notifyAnnouncements" type="checkbox" checked>
+      </label>
+    </section>
+    <p class="settings-plan-note">These switches control Sawantwadi notifications on this device. Your phone's notification permission must also be enabled.</p>
+
     <section class="open-links-card" aria-labelledby="openLinksTitle">
       <div class="setting-copy">
         <span class="setting-title" id="openLinksTitle">Open links</span>
@@ -183,6 +216,46 @@
         paint(value);
       }));
       paint(read());
+    })();
+  </script>
+
+
+  <script>
+    (() => {
+      const KEY = "sho1re1_notification_preferences_v1";
+      const defaults = { followers:true, followedPosts:true, dots:true, announcements:true };
+      const controls = {
+        followers: document.getElementById("notifyFollowers"),
+        followedPosts: document.getElementById("notifyFollowedPosts"),
+        dots: document.getElementById("notifyDots"),
+        announcements: document.getElementById("notifyAnnouncements")
+      };
+      function read() {
+        try { return { ...defaults, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; }
+        catch (_) { return { ...defaults }; }
+      }
+      function syncWorker(prefs) {
+        if (!("serviceWorker" in navigator)) return;
+        navigator.serviceWorker.getRegistration("/").then(reg => {
+          if (reg && reg.active) reg.active.postMessage({ type:"sho1re1-notification-preferences", preferences:prefs });
+        }).catch(() => {});
+      }
+      let prefs = read();
+      Object.entries(controls).forEach(([key, control]) => {
+        if (!control) return;
+        control.checked = prefs[key] !== false;
+        control.addEventListener("change", () => {
+          prefs = { ...prefs, [key]:control.checked };
+          try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch (_) {}
+          syncWorker(prefs);
+        });
+      });
+      syncWorker(prefs);
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.ready.then(reg => {
+          if (reg.active) reg.active.postMessage({ type:"sho1re1-notification-preferences", preferences:prefs });
+        }).catch(() => {});
+      }
     })();
   </script>
 
