@@ -249,6 +249,8 @@ async function ensureSchema() {
       await queryD1("ALTER TABLE balance ADD COLUMN wallet_id TEXT");
     }
     await queryD1("CREATE UNIQUE INDEX IF NOT EXISTS balance_wallet_id_unique ON balance(wallet_id) WHERE wallet_id IS NOT NULL AND wallet_id <> ''");
+    await queryD1("CREATE TABLE IF NOT EXISTS wallet_card_theme_unlocks (email TEXT NOT NULL COLLATE NOCASE, theme_id TEXT NOT NULL, purchased_at INTEGER NOT NULL, PRIMARY KEY(email,theme_id))");
+    await queryD1("CREATE TABLE IF NOT EXISTS wallet_card_theme_preferences (email TEXT NOT NULL PRIMARY KEY COLLATE NOCASE, theme_id TEXT NOT NULL DEFAULT 'classic', updated_at INTEGER NOT NULL)");
     const legacyLedger = await queryD1("SELECT name FROM sqlite_master WHERE type='table' AND name='sho1re1_coin_ledger' LIMIT 1");
     if (legacyLedger.length) await queryD1("INSERT OR IGNORE INTO balance (email,amount) SELECT email,COALESCE(SUM(delta),0) FROM sho1re1_coin_ledger GROUP BY email");
     await queryD1("CREATE TABLE IF NOT EXISTS orders (order_id TEXT PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE, pack_id TEXT NOT NULL, coins INTEGER NOT NULL, amount INTEGER NOT NULL, issued_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending', credited INTEGER NOT NULL DEFAULT 0)");
@@ -656,6 +658,32 @@ const server = http.createServer(async (req, res) => {
       const final=(await queryD1("SELECT sync_status FROM ads_purchases WHERE purchase_id=? LIMIT 1",[purchaseId]))[0];
       await sendDotsPushOnce("ad-purchase:"+purchaseId,identity.email,{title:"Ad campaign payment complete",body:Number(purchase.paid_dots)+" Dots paid. Your ad is now live.",url:"/menu.html",tag:"ad-purchase:"+purchaseId}).catch(()=>{});
       return send(res,200,{success:true,purchaseId,paidDots:Number(purchase.paid_dots),status:"active",syncStatus:final?.sync_status||"pending"});
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/wallet/themes") {
+      const body = await readBody(req), identity = await verifyGarageIdentity(body);
+      const catalog = { midnight:{name:"Midnight",price:15}, ocean:{name:"Ocean",price:20}, sunset:{name:"Sunset",price:20}, forest:{name:"Forest",price:25}, mountain:{name:"Mountain",price:25}, marble:{name:"Marble",price:30}, city:{name:"City Lights",price:30}, nebula:{name:"Nebula",price:35}, gold:{name:"Gold",price:40}, aurora:{name:"Aurora",price:40} };
+      const action=String(body.action||"state"), themeId=String(body.themeId||""), now=Math.floor(Date.now()/1000);
+      if(action==="buy"){
+        const theme=catalog[themeId]; if(!theme)return send(res,400,{success:false,error:"Unknown card theme."});
+        const transactionId="wallet-theme:"+crypto.createHash("sha256").update(identity.email.toLowerCase()+"|"+themeId).digest("hex");
+        await queryD1Batch([
+          {sql:"INSERT OR IGNORE INTO wallet_card_theme_unlocks (email,theme_id,purchased_at) SELECT ?,?,? WHERE EXISTS (SELECT 1 FROM balance WHERE email=? COLLATE NOCASE AND amount>=?)",params:[identity.email,themeId,now,identity.email,theme.price]},
+          {sql:"INSERT OR IGNORE INTO wallet_transactions (transaction_id,email,kind,delta,note,created_at,applied) SELECT ?,?,'theme',?,?,?,0 WHERE EXISTS (SELECT 1 FROM wallet_card_theme_unlocks WHERE email=? COLLATE NOCASE AND theme_id=?) AND NOT EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=?)",params:[transactionId,identity.email,-theme.price,"Wallet card theme · "+theme.name,now,identity.email,themeId,transactionId]},
+          {sql:"UPDATE balance SET amount=amount-? WHERE email=? COLLATE NOCASE AND amount>=? AND EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND email=? COLLATE NOCASE AND applied=0)",params:[theme.price,identity.email,theme.price,transactionId,identity.email]},
+          {sql:"UPDATE wallet_transactions SET applied=1 WHERE transaction_id=? AND email=? COLLATE NOCASE AND applied=0",params:[transactionId,identity.email]}
+        ]);
+        const owned=await queryD1("SELECT theme_id FROM wallet_card_theme_unlocks WHERE email=? COLLATE NOCASE AND theme_id=? LIMIT 1",[identity.email,themeId]);
+        const balance=await queryD1("SELECT amount FROM balance WHERE email=? COLLATE NOCASE LIMIT 1",[identity.email]);
+        const ledger=await queryD1("SELECT applied FROM wallet_transactions WHERE transaction_id=? AND email=? COLLATE NOCASE LIMIT 1",[transactionId,identity.email]);
+        if(!owned.length||Number(ledger[0]?.applied)!==1)return send(res,409,{success:false,error:"Not enough Dots. You need "+Math.max(0,theme.price-(Number(balance[0]?.amount)||0))+" more.",balance:Number(balance[0]?.amount)||0,requiredDots:theme.price});
+      } else if(action==="apply"){
+        if(themeId!=="classic"&&!catalog[themeId])return send(res,400,{success:false,error:"Unknown card theme."});
+        if(themeId!=="classic"){const owned=await queryD1("SELECT theme_id FROM wallet_card_theme_unlocks WHERE email=? COLLATE NOCASE AND theme_id=? LIMIT 1",[identity.email,themeId]);if(!owned.length)return send(res,403,{success:false,error:"Buy this theme before applying it."});}
+        await queryD1("INSERT INTO wallet_card_theme_preferences (email,theme_id,updated_at) VALUES (?,?,?) ON CONFLICT(email) DO UPDATE SET theme_id=excluded.theme_id,updated_at=excluded.updated_at",[identity.email,themeId||"classic",now]);
+      } else if(action!=="state") return send(res,400,{success:false,error:"Unknown theme action."});
+      const [unlocked,preference,balance]=await Promise.all([queryD1("SELECT theme_id FROM wallet_card_theme_unlocks WHERE email=? COLLATE NOCASE ORDER BY purchased_at ASC",[identity.email]),queryD1("SELECT theme_id FROM wallet_card_theme_preferences WHERE email=? COLLATE NOCASE LIMIT 1",[identity.email]),queryD1("SELECT amount FROM balance WHERE email=? COLLATE NOCASE LIMIT 1",[identity.email])]);
+      return send(res,200,{success:true,themes:Object.entries(catalog).map(([id,item])=>({id,name:item.name,price:item.price,owned:unlocked.some(row=>row.theme_id===id)})),unlocked:unlocked.map(row=>String(row.theme_id)),appliedTheme:String(preference[0]?.theme_id||"classic"),balance:Number(balance[0]?.amount)||0});
     }
 
     if (req.method === "POST" && url.pathname === "/api/coins") {
