@@ -46,6 +46,28 @@ function renderWalletBalance(){
      :'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"></path><circle cx="12" cy="12" r="2.7"></circle><path d="m4 4 16 16"></path></svg>';
  }
 }
+
+const WALLET_THEMES=[
+{id:"midnight",name:"Midnight",price:15,image:"https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=1000&q=85"},
+{id:"ocean",name:"Ocean",price:20,image:"https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=1000&q=85"},
+{id:"sunset",name:"Sunset",price:20,image:"https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=1000&q=85"},
+{id:"forest",name:"Forest",price:25,image:"https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1000&q=85"},
+{id:"mountain",name:"Mountain",price:25,image:"https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1000&q=85"},
+{id:"marble",name:"Marble",price:30,image:"https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1000&q=85"},
+{id:"city",name:"City Lights",price:30,image:"https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=1000&q=85"},
+{id:"nebula",name:"Nebula",price:35,image:"https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=1000&q=85"},
+{id:"gold",name:"Gold",price:40,image:"https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1000&q=85"},
+{id:"aurora",name:"Aurora",price:40,image:"https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=1000&q=85"}
+];
+let walletThemeState={unlocked:[],appliedTheme:"classic",balance:0};
+function applyWalletCardTheme(themeId){const card=document.querySelector(".coin-balance-card");if(!card)return;const theme=WALLET_THEMES.find(item=>item.id===themeId);card.dataset.cardTheme=theme?themeId:"classic";card.style.backgroundImage=theme?'url("'+theme.image+'")':"";}
+async function walletThemeRequest(action="state",themeId=""){const u=user();if(!u||!u.email)throw new Error("Sign in with Google to manage card themes.");const sessionToken=await token();const r=await fetch(API+"/api/wallet/themes",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({...bodyFor(u,sessionToken),action,themeId}),cache:"no-store"});const d=await r.json().catch(()=>({}));if(!r.ok||!d.success)throw new Error(d.error||"Card themes could not be loaded.");walletThemeState={unlocked:Array.isArray(d.unlocked)?d.unlocked:[],appliedTheme:String(d.appliedTheme||"classic"),balance:Number(d.balance)||0};applyWalletCardTheme(walletThemeState.appliedTheme);return d;}
+function renderWalletThemeGrid(){const grid=$("coin-theme-grid");if(!grid)return;grid.replaceChildren();const classic=document.createElement("article");classic.className="coin-theme-item";const cp=document.createElement("div");cp.className="coin-theme-preview";cp.style.background="linear-gradient(135deg,#f3f3f1,#d8d8d4)";const cc=document.createElement("div");cc.className="coin-theme-item-copy";const cn=document.createElement("strong");cn.textContent="Classic";const cr=document.createElement("small");cr.textContent="Free";const cb=document.createElement("button");cb.type="button";cb.textContent=walletThemeState.appliedTheme==="classic"?"Applied":"Apply";cb.disabled=walletThemeState.appliedTheme==="classic";cb.addEventListener("click",()=>setWalletTheme("classic"));cc.append(cn,cr,cb);classic.append(cp,cc);grid.appendChild(classic);WALLET_THEMES.forEach(theme=>{const owned=walletThemeState.unlocked.includes(theme.id),applied=walletThemeState.appliedTheme===theme.id;const item=document.createElement("article");item.className="coin-theme-item";const preview=document.createElement("div");preview.className="coin-theme-preview";preview.style.backgroundImage='url("'+theme.image+'")';const copy=document.createElement("div");copy.className="coin-theme-item-copy";const name=document.createElement("strong");name.textContent=theme.name;const price=document.createElement("small");price.textContent=owned?"Unlocked":theme.price+" Dots";const button=document.createElement("button");button.type="button";button.textContent=applied?"Applied":owned?"Apply":"Buy · "+theme.price+" Dots";button.disabled=applied;button.addEventListener("click",()=>owned?setWalletTheme(theme.id):buyWalletTheme(theme.id));copy.append(name,price,button);item.append(preview,copy);grid.appendChild(item);});}
+async function loadWalletThemes(){try{await walletThemeRequest("state");renderWalletThemeGrid();}catch(error){const m=$("coin-theme-message");if(m)m.textContent=error.message||"Themes unavailable.";}}
+async function setWalletTheme(themeId){const m=$("coin-theme-message");if(m)m.textContent="Saving your card theme…";try{await walletThemeRequest("apply",themeId);renderWalletThemeGrid();if(m)m.textContent="Card theme synced to your account.";}catch(error){if(m)m.textContent=error.message||"Theme could not be applied.";}}
+async function buyWalletTheme(themeId){const theme=WALLET_THEMES.find(item=>item.id===themeId);if(!theme)return;const m=$("coin-theme-message");if(m)m.textContent="Purchasing "+theme.name+"…";try{const d=await walletThemeRequest("buy",themeId);walletBalance=Number(d.balance);walletBalanceKnown=Number.isFinite(walletBalance);renderWalletBalance();await walletThemeRequest("state");renderWalletThemeGrid();if(m)m.textContent=theme.name+" unlocked. Apply it whenever you like.";await load();}catch(error){if(m)m.textContent=error.message||"Theme purchase failed.";}}
+const themeOpen=$("coin-theme-open"),themeModal=$("coin-theme-modal"),themeClose=$("coin-theme-close");if(themeOpen)themeOpen.addEventListener("click",async()=>{themeModal.hidden=false;await loadWalletThemes();});if(themeClose)themeClose.addEventListener("click",()=>{themeModal.hidden=true;});if(themeModal)themeModal.addEventListener("click",event=>{if(event.target===themeModal)themeModal.hidden=true;});
+
 function renderWalletId(){
  const node=$("coin-wallet-id"),copy=$("coin-wallet-copy");
  if(node){node.setAttribute("aria-label",walletId?"Wallet ID "+walletId:"Wallet ID loading");node.title=walletId?"Wallet ID "+walletId:"Wallet ID loading";}
@@ -139,6 +161,7 @@ let allTransactionsVisible=false,lastTransactions=[];function renderHistory(item
    renderWalletBalance();
    renderWalletId();
    renderHistory(d.transactions||[]);
+   loadWalletThemes();
    $("coin-history").classList.remove("coin-history-loading");
    renderWeeklyStatus(d.weeklyPackage);
    $("coin-topup-state").textContent=d.topupsEnabled?"Available":"Paused";
