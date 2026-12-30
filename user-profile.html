@@ -76,7 +76,8 @@
     <header class="top">
       <button class="close" id="profileClose" type="button" aria-label="Go back">×</button>
       <span class="studio-page-label" id="profileTopUsername">Profile</span>
-      <div></div>
+      <button class="profile-menu-button" id="profileMenuButton" type="button" aria-label="Open profile menu" aria-expanded="false" aria-controls="profileMenu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <div class="profile-menu" id="profileMenu" hidden><button class="profile-menu-share" id="profileShareButton" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.6 6.6-4.2M8.7 13.4l6.6 4.2"/></svg><span>Share profile</span></button><div class="profile-menu-status" id="profileMenuStatus" aria-live="polite"></div></div>
     </header>
     <section class="profile-strip" aria-label="User profile">
       <img class="profile-avatar" id="profileAvatar" alt="" referrerpolicy="no-referrer" hidden>
@@ -114,7 +115,7 @@
     </section>
   </div>
   <script src="./google-login.js?v=20261227sessioncookie1" defer></script>
-  <script src="./user-profile.js?v=20261229follow1" defer></script>
+  <script src="./user-profile.js?v=20261230sharefix1" defer></script>
   <script src="./interaction-feedback.js?v=20261130retention1" defer></script>
 </body>
 </html>
