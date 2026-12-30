@@ -234,11 +234,15 @@
         try { return { ...defaults, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; }
         catch (_) { return { ...defaults }; }
       }
-      function syncWorker(prefs) {
-        if (!("serviceWorker" in navigator)) return;
-        navigator.serviceWorker.getRegistration("/").then(reg => {
-          if (reg && reg.active) reg.active.postMessage({ type:"sho1re1-notification-preferences", preferences:prefs });
-        }).catch(() => {});
+      async function syncWorker(prefs) {
+        if (!("serviceWorker" in navigator)) return false;
+        try {
+          const reg = await navigator.serviceWorker.getRegistration("/") || await navigator.serviceWorker.ready;
+          const active = reg && (reg.active || reg.waiting || reg.installing);
+          if (!active) return false;
+          active.postMessage({ type:"sho1re1-notification-preferences", preferences:prefs });
+          return true;
+        } catch (_) { return false; }
       }
       let prefs = read();
       Object.entries(controls).forEach(([key, control]) => {
@@ -247,15 +251,15 @@
         control.addEventListener("change", () => {
           prefs = { ...prefs, [key]:control.checked };
           try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch (_) {}
-          syncWorker(prefs);
+          syncWorker(prefs).then(ok => {
+            const note = document.querySelector("#notificationPreferences + .settings-plan-note");
+            if (note) note.textContent = ok
+              ? "Saved. Your device will apply these choices to incoming notifications."
+              : "Saved on this device. Push preferences will sync when notifications connect.";
+          });
         });
       });
       syncWorker(prefs);
-      if ("serviceWorker" in navigator) {
-        navigator.serviceWorker.ready.then(reg => {
-          if (reg.active) reg.active.postMessage({ type:"sho1re1-notification-preferences", preferences:prefs });
-        }).catch(() => {});
-      }
     })();
   </script>
 
