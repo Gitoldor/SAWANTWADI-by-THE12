@@ -12,6 +12,7 @@ const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || "89011073863-98b4vrionc
 const VAPID_PUBLIC_KEY = String(process.env.VAPID_PUBLIC_KEY || "");
 const VAPID_PRIVATE_KEY = String(process.env.VAPID_PRIVATE_KEY || "");
 const VAPID_SUBJECT = String(process.env.VAPID_SUBJECT || "mailto:support@sawantwadi.app");
+const IMGBB_API_KEY = String(process.env.IMGBB_API_KEY || "").trim();
 const APP_ORIGIN = process.env.APP_ORIGIN || "https://sawantwadi-by-the12.pages.dev";
 const WEBAUTHN_ORIGIN = String(process.env.WEBAUTHN_ORIGIN || new URL(APP_ORIGIN).origin);
 const WEBAUTHN_RP_ID = String(process.env.WEBAUTHN_RP_ID || new URL(WEBAUTHN_ORIGIN).hostname);
@@ -714,6 +715,36 @@ const server = http.createServer(async (req, res) => {
       const final=(await queryD1("SELECT sync_status FROM ads_purchases WHERE purchase_id=? LIMIT 1",[purchaseId]))[0];
       await sendDotsPushOnce("ad-purchase:"+purchaseId,identity.email,{title:"Ad campaign payment complete",body:Number(purchase.paid_dots)+" Dots paid. Your ad is now live.",url:"/menu.html",tag:"ad-purchase:"+purchaseId}).catch(()=>{});
       return send(res,200,{success:true,purchaseId,paidDots:Number(purchase.paid_dots),status:"active",syncStatus:final?.sync_status||"pending"});
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/images/upload") {
+      if (!IMGBB_API_KEY) return send(res,503,{success:false,error:"Image uploads are not configured yet."});
+      const body = await readBody(req, 12 * 1024 * 1024);
+      const identity = await verifyGarageIdentity(body);
+      const mimeType = String(body.mimeType || "").toLowerCase();
+      const fileName = String(body.fileName || "sawantwadi-image").replace(/[^a-zA-Z0-9._-]/g,"_").slice(0,100) || "sawantwadi-image";
+      const encoded = String(body.imageBase64 || "");
+      if (!/^image\/(jpeg|png|webp|gif)$/.test(mimeType)) return send(res,400,{success:false,error:"Choose a JPG, PNG, WebP or GIF image."});
+      if (!encoded || encoded.length > 11 * 1024 * 1024 || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) return send(res,400,{success:false,error:"Invalid image data."});
+      const imageBytes = Buffer.from(encoded,"base64");
+      if (!imageBytes.length || imageBytes.length > 8 * 1024 * 1024) return send(res,413,{success:false,error:"Image must be 8 MB or smaller."});
+      const form = new FormData();
+      form.append("image",new Blob([imageBytes],{type:mimeType}),fileName);
+      form.append("name",fileName.replace(/\.[^.]+$/,"").slice(0,80));
+      let upstream;
+      try {
+        upstream = await fetch("https://api.imgbb.com/1/upload?key="+encodeURIComponent(IMGBB_API_KEY),{
+          method:"POST",body:form,signal:AbortSignal.timeout(30000)
+        });
+      } catch (_) {
+        return send(res,502,{success:false,error:"ImgBB could not be reached. Try again."});
+      }
+      const result = await upstream.json().catch(()=>({}));
+      if (!upstream.ok || result.success !== true || !result.data?.url) {
+        console.error("ImgBB upload failed",upstream.status,result.error?.message || "Unknown ImgBB error");
+        return send(res,502,{success:false,error:"ImgBB could not upload this image. Try another image."});
+      }
+      return send(res,200,{success:true,image:{image_url:String(result.data.url),display_url:String(result.data.display_url || result.data.url),thumb_url:String(result.data.thumb?.url || ""),delete_url:String(result.data.delete_url || "")}});
     }
 
     if (req.method === "POST" && url.pathname === "/api/wallet/themes") {
