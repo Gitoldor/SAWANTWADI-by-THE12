@@ -441,7 +441,7 @@ finally{verifyingWeekly=false;}
 
 const shareModal=$("coin-share-modal"),shareAmount=$("coin-share-amount"),shareIdentifier=$("coin-share-identifier"),shareEmail=$("coin-share-email"),shareWalletId=$("coin-share-wallet-id"),shareWalletField=$("coin-share-wallet-field"),shareEmailField=$("coin-share-email-field"),shareModeId=$("coin-share-mode-id"),shareModeEmail=$("coin-share-mode-email"),shareFind=$("coin-share-find"),shareMatch=$("coin-share-match"),shareSelect=$("coin-share-select"),shareConfirm=$("coin-share-confirm"),sharePay=$("coin-share-pay"),shareMessage=$("coin-share-message"),shareBiometricNote=$("coin-share-biometric-note");
 const requestModal=$("coin-request-modal"),requestAmount=$("coin-request-amount"),requestResult=$("coin-request-result"),requestMessage=$("coin-request-message");let requestAutoConfirm=false,requestLinkHandled=false;
-let shareRecipient="",shareRecipientProfile=null,shareTransferId="",shareBiometricSupported=false,shareBiometricReady=false,shareBiometricChecking=false,shareForceRegistration=false,shareLookupKey="",shareRecipientMode="wallet";
+let shareRecipient="",shareRecipientProfile=null,shareRequestedAmount=0,shareTransferId="",shareBiometricSupported=false,shareBiometricReady=false,shareBiometricChecking=false,shareForceRegistration=false,shareLookupKey="",shareRecipientMode="wallet";
 let transferSuccessAudio=null;
 function prepareTransferSuccessAudio(){
  try{
@@ -462,8 +462,8 @@ function playTransferSuccessSound(){
   const sparkle=ctx.createOscillator(),sparkleGain=ctx.createGain();sparkle.type="triangle";sparkle.frequency.setValueAtTime(1567.98,now+.38);sparkleGain.gain.setValueAtTime(.0001,now+.38);sparkleGain.gain.exponentialRampToValueAtTime(.22,now+.42);sparkleGain.gain.exponentialRampToValueAtTime(.0001,now+1.05);sparkle.connect(sparkleGain);sparkleGain.connect(master);sparkle.start(now+.38);sparkle.stop(now+1.08);
  }catch(_){}
 }
-function setShareRecipientMode(mode){shareRecipientMode=mode==="email"?"email":"wallet";const byId=shareRecipientMode==="wallet";shareWalletField.hidden=!byId;shareEmailField.hidden=byId;shareModeId.setAttribute("aria-pressed",String(byId));shareModeEmail.setAttribute("aria-pressed",String(!byId));}
-function resetShare(){shareAmount.value="";if(shareIdentifier)shareIdentifier.value="";shareEmail.value="";shareWalletId.value="";setShareRecipientMode("wallet");updateShareEstimate();shareRecipient="";shareRecipientProfile=null;shareTransferId="";shareLookupKey="";shareMatch.hidden=true;shareConfirm.hidden=true;shareMessage.textContent="";shareBiometricSupported=false;shareBiometricReady=false;shareBiometricChecking=false;shareForceRegistration=false;shareBiometricNote.textContent="Use your phone\'s fingerprint or screen lock to approve this transfer.";sharePay.disabled=true;sharePay.textContent="Check phone security";shareFind.disabled=false;$("coin-share-step-find").hidden=false}
+function setShareRecipientMode(mode){shareRecipientMode=mode==="email"?"email":"wallet";const byId=shareRecipientMode==="wallet";if(shareWalletField)shareWalletField.hidden=!byId;if(shareEmailField)shareEmailField.hidden=byId;if(shareModeId)shareModeId.setAttribute("aria-pressed",String(byId));if(shareModeEmail)shareModeEmail.setAttribute("aria-pressed",String(!byId));}
+function resetShare(){shareAmount.value="";shareRequestedAmount=0;if(shareIdentifier)shareIdentifier.value="";if(shareEmail)shareEmail.value="";if(shareWalletId)shareWalletId.value="";setShareRecipientMode("wallet");updateShareEstimate();shareRecipient="";shareRecipientProfile=null;shareTransferId="";shareLookupKey="";shareMatch.hidden=true;shareConfirm.hidden=true;shareMessage.textContent="";shareBiometricSupported=false;shareBiometricReady=false;shareBiometricChecking=false;shareForceRegistration=false;shareBiometricNote.textContent="Use your phone\'s fingerprint or screen lock to approve this transfer.";sharePay.disabled=true;sharePay.textContent="Check phone security";shareFind.disabled=false;$("coin-share-step-find").hidden=false}
 let walletQrScannerStream=null,walletQrScannerFrame=0,walletQrScannerBusy=false;
 function walletCardLink(){const url=new URL(location.href);url.search="";url.hash="";url.searchParams.set("dotsPay",String(walletId||"").trim().toUpperCase());return url.toString()}
 function renderWalletReceiveQr(){
@@ -516,7 +516,7 @@ function routeWalletScannedQr(value){
  const id=String(value||"").trim().toUpperCase();
  if(/^SW[A-F0-9]{20}$/.test(id)){
   shareIdentifier.value=id;$("wallet-scan-status").textContent="Wallet ID detected. Tap Search account below.";
-  $("coin-share-amount").focus();return;
+  shareIdentifier.focus();return;
  }
  $("wallet-scan-status").textContent="QR scanned, but it is not a web link or Sawantwadi wallet ID.";
 }
@@ -556,7 +556,7 @@ function processDotsPayLink(){
  const params=new URLSearchParams(location.search),id=String(params.get("dotsPay")||"").trim().toUpperCase();
  if(!/^SW[A-F0-9]{20}$/.test(id))return;
  const own=String(walletId||"").trim().toUpperCase();if(own&&id===own)return;
- openShare();setShareRecipientMode("wallet");shareWalletId.value=id;shareAmount.value="";updateShareEstimate();shareMessage.textContent="Wallet card detected. Enter the amount you want to send.";
+ openShare();shareIdentifier.value=id;shareMessage.textContent="Wallet card detected. Tap Search account.";
 }
 function processDotsRequest(){
  if(requestLinkHandled)return;
@@ -567,7 +567,7 @@ function processDotsRequest(){
  const isLegacyLink=payload&&payload.v===1&&typeof payload.email==="string"&&/^[^\s@]+@gmail\.com$/i.test(payload.email);
  if(!validAmount||(!isWalletLink&&!isLegacyLink)){requestLinkHandled=true;say("This Dots receive link is invalid.");return}
  const u=user();if(!u||!u.email)return;
- requestLinkHandled=true;openShare();
+ requestLinkHandled=true;openShare();shareRequestedAmount=payload.amount;
  if(isWalletLink){
    setShareRecipientMode("wallet");shareIdentifier.value=payload.walletId.trim().toUpperCase();
  }else{
@@ -576,7 +576,7 @@ function processDotsRequest(){
  setTimeout(()=>shareFind.click(),80);
 }
 function closeShare(){stopWalletQrScanner();shareModal.hidden=true;resetShare()}
-shareModeId.addEventListener("click",()=>setShareRecipientMode("wallet"));shareModeEmail.addEventListener("click",()=>setShareRecipientMode("email"));$("coin-share-close").addEventListener("click",closeShare);
+if(shareModeId)shareModeId.addEventListener("click",()=>setShareRecipientMode("wallet"));if(shareModeEmail)shareModeEmail.addEventListener("click",()=>setShareRecipientMode("email"));$("coin-share-close").addEventListener("click",closeShare);
 shareModal.addEventListener("click",e=>{if(e.target===shareModal)closeShare()});
 shareFind.addEventListener("click",async()=>{
  const u=user(),identifier=String(shareIdentifier&&shareIdentifier.value||"").trim();
@@ -635,7 +635,7 @@ shareSelect.addEventListener("click",()=>{
  const pfp=$("coin-share-recipient-pfp"),fallback=$("coin-share-recipient-fallback");
  if(pfp){pfp.hidden=!picture;pfp.onerror=()=>{pfp.hidden=true;if(fallback)fallback.hidden=false};if(picture)pfp.src=picture;else pfp.removeAttribute("src");}
  if(fallback){fallback.textContent=(name||"S").slice(0,1).toUpperCase();fallback.hidden=!!picture;}
- shareAmount.value="";updateShareEstimate();shareMessage.textContent="";
+ shareAmount.value=shareRequestedAmount?String(shareRequestedAmount):"";updateShareEstimate();shareMessage.textContent="";
  shareBiometricNote.textContent="Checking this phone for secure biometric verification…";updateSharePayState();refreshShareBiometricStatus();
 });
 function fromBase64Url(value){
