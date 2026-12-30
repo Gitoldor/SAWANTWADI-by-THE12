@@ -218,7 +218,6 @@
         let pfp=savedPfp;
         const file=photoInput.files&&photoInput.files[0];
         if(file){
-          const bytes=new Uint8Array(await file.arrayBuffer());let binary="";for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
           const uploadForm=new FormData();
           uploadForm.append("image",file,file.name||"profile-image");
           const upload=await fetch(PROFILE_API+"/image-upload",{method:"POST",body:uploadForm,cache:"no-store"});
