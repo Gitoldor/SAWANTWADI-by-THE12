@@ -797,11 +797,23 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === "POST" && url.pathname === "/api/dots/transfer/lookup") {
-      const body=await readBody(req),identity=await verifyGarageIdentity(body),recipientEmail=String(body.recipientEmail||"").trim().toLowerCase();
-      if(!/^[^\s@]+@gmail\.com$/i.test(recipientEmail))return send(res,400,{success:false,error:"Enter a valid Gmail address."});
-      if(recipientEmail===identity.email)return send(res,400,{success:false,error:"You can't send Dots to your own account."});
-      const rows=await queryD1("SELECT email FROM users WHERE email=? COLLATE NOCASE AND identity_type='google' LIMIT 1",[recipientEmail]);
-      return send(res,200,{success:true,found:!!rows.length,email:rows[0]?.email||""});
+      const body=await readBody(req),identity=await verifyGarageIdentity(body);
+      const recipientWalletId=String(body.recipientWalletId||"").trim().toUpperCase();
+      let recipientEmail="",resolvedWalletId="";
+      if(recipientWalletId){
+        if(!/^SW[A-F0-9]{20}$/.test(recipientWalletId))return send(res,400,{success:false,error:"Paste a valid wallet ID."});
+        const rows=await queryD1("SELECT b.email,b.wallet_id AS walletId FROM balance b WHERE b.wallet_id=? COLLATE NOCASE AND EXISTS (SELECT 1 FROM users u WHERE u.email=b.email COLLATE NOCASE AND u.identity_type='google') LIMIT 1",[recipientWalletId]);
+        recipientEmail=String(rows[0]?.email||"").trim().toLowerCase();
+        resolvedWalletId=String(rows[0]?.walletId||"");
+      }else{
+        recipientEmail=String(body.recipientEmail||"").trim().toLowerCase();
+        if(!/^[^\s@]+@gmail\.com$/i.test(recipientEmail))return send(res,400,{success:false,error:"Enter a valid Gmail address or wallet ID."});
+        const rows=await queryD1("SELECT email FROM users WHERE email=? COLLATE NOCASE AND identity_type='google' LIMIT 1",[recipientEmail]);
+        recipientEmail=String(rows[0]?.email||"").trim().toLowerCase();
+        resolvedWalletId=String((await queryD1("SELECT wallet_id FROM balance WHERE email=? COLLATE NOCASE LIMIT 1",[recipientEmail]))[0]?.wallet_id||"");
+      }
+      if(recipientEmail && recipientEmail===identity.email)return send(res,400,{success:false,error:"You can't send Dots to your own account."});
+      return send(res,200,{success:true,found:!!recipientEmail,email:recipientEmail,walletId:resolvedWalletId});
     }
     if (req.method === "POST" && url.pathname === "/api/dots/transfer") {
       const body=await readBody(req),identity=await verifyGarageIdentity(body),recipientEmail=String(body.recipientEmail||"").trim().toLowerCase(),amount=Number(body.amount);
