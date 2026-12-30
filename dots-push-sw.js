@@ -1,4 +1,6 @@
 "use strict";
+self.addEventListener("install",event=>event.waitUntil(self.skipWaiting()));
+self.addEventListener("activate",event=>event.waitUntil(self.clients.claim()));
 const PREF_DB="sho1re1-notification-settings";
 function readNotificationPrefs(){
   return new Promise(resolve=>{
