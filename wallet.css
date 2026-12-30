@@ -892,3 +892,16 @@ to{transform:translateX(0)}}
  .wallet-qr-code img,.wallet-qr-code canvas{width:102px!important;height:102px!important}
  .wallet-scan-frame{height:100px!important}
 }
+
+/* Simple recipient search and focused payment screen */
+#coin-share-step-find{display:grid;gap:8px}
+#coin-share-step-find label{margin:0 0 2px}
+#coin-share-step-find input{margin:0}
+#coin-share-step-find button{margin-top:7px!important}
+.coin-share-recipient{display:flex!important;align-items:center;gap:13px;padding:4px 0 17px!important;border-bottom:1px solid #eee}
+.coin-share-avatar-wrap{width:54px;height:54px;flex:0 0 54px;border-radius:50%;overflow:hidden;background:#f0f0f1;display:grid;place-items:center;color:#222;font-size:20px;font-weight:800}
+.coin-share-avatar-wrap img{width:100%;height:100%;object-fit:cover}
+.coin-share-recipient>div{display:grid;gap:3px;min-width:0}
+#coin-share-recipient{font-size:17px!important;font-weight:800!important}
+#coin-share-recipient-email{font-size:10px;color:#999;overflow-wrap:anywhere}
+#coin-share-confirm #coin-share-amount{height:58px;font-size:22px;font-weight:800;letter-spacing:-.5px;background:#f7f7f8}
