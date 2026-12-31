@@ -925,3 +925,16 @@ to{transform:translateX(0)}}
 .coin-wallet-stack .coin-empty{padding:7px 0 0;font-size:10px}
 .coin-history-label{margin:8px 2px 0;font-size:11px;font-weight:750;color:#777;letter-spacing:.1px}
 .coin-theme-launch{margin-top:20px}
+
+/* Full-width transaction tab, colour-coded by money direction. */
+.coin-wallet-stack>.coin-history-section{left:0;right:0;border-radius:0 0 27px 27px}
+.coin-wallet-stack>.coin-history-section.transaction-credit{background:#159b63;color:#fff}
+.coin-wallet-stack>.coin-history-section.transaction-debit{background:#e34b4b;color:#fff}
+.coin-wallet-stack>.coin-history-section.transaction-credit .coin-history-title,
+.coin-wallet-stack>.coin-history-section.transaction-debit .coin-history-title,
+.coin-wallet-stack>.coin-history-section.transaction-credit .coin-history-date,
+.coin-wallet-stack>.coin-history-section.transaction-debit .coin-history-date,
+.coin-wallet-stack>.coin-history-section.transaction-credit .coin-history-delta,
+.coin-wallet-stack>.coin-history-section.transaction-debit .coin-history-delta{color:#fff}
+.coin-wallet-stack>.coin-history-section.transaction-credit .coin-history-date,
+.coin-wallet-stack>.coin-history-section.transaction-debit .coin-history-date{opacity:.82}
