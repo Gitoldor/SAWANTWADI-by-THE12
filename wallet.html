@@ -10,6 +10,7 @@
 </head>
 <body class="coin-page"><main class="coin-shell">
 <header class="coin-topbar"><a class="coin-back" href="menu.html" aria-label="Back"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></a><span>DOTS</span><span class="coin-top-spacer"></span><a class="coin-transactions-link" href="transactions.html" aria-label="All transactions" title="All transactions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></header>
+<div class="coin-wallet-stack">
 <section class="coin-balance-card" aria-label="Dots wallet card">
   <div class="coin-wallet-card-top">
     <div class="coin-wallet-owner">
@@ -42,15 +43,9 @@
   <div class="wallet-theme-slide-prompt" aria-hidden="true">Try a new theme</div>
   <div class="wallet-create-card-prompt" aria-hidden="true">Create new card</div>
 </section>
-<section class="coin-theme-launch">
- <button type="button" class="coin-theme-try" id="coin-community-theme-toggle" aria-expanded="false"><span>Try a new theme</span><span class="coin-theme-try-chevron" aria-hidden="true">⌄</span></button>
- 
-</section>
-<section class="coin-community-theme-panel" id="coin-community-theme-panel" hidden>
- <div class="coin-community-theme-track" id="coin-community-theme-track"></div>
- <p>Preview a community background on your card. Your saved theme stays unchanged.</p>
-</section>
-<section class="coin-section coin-history-section" id="coin-history-section"><div class="coin-section-heading"><div><p class="coin-eyebrow">YOUR ACTIVITY</p><h2>Last transaction</h2></div></div><div class="coin-history coin-history-loading" id="coin-history" aria-label="Last transaction"><div class="coin-empty">Sign in to see your coin activity.</div></div></section>
+<section class="coin-section coin-history-section" id="coin-history-section"><div class="coin-history coin-history-loading" id="coin-history" aria-label="Last transaction"><div class="coin-empty">Sign in to see your coin activity.</div></div></section>
+</div>
+<div class="coin-history-label">Last transaction</div>
 <section class="coin-section coin-buy-section"><div class="coin-section-heading"><div><p class="coin-eyebrow">ONE-TIME DOT TOP-UPS</p><h1>Buy Dots</h1></div><span class="coin-lock" id="coin-topup-state">Unavailable</span></div>
 <p class="coin-subtitle">Choose a Dots package. Your balance updates after payment is confirmed.</p>
 <div class="coin-packs">
