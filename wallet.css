@@ -905,3 +905,9 @@ to{transform:translateX(0)}}
 #coin-share-recipient{font-size:17px!important;font-weight:800!important}
 #coin-share-recipient-email{font-size:10px;color:#999;overflow-wrap:anywhere}
 #coin-share-confirm #coin-share-amount{height:58px;font-size:22px;font-weight:800;letter-spacing:-.5px;background:#f7f7f8}
+
+/* Dots wallet: compact link to the full transaction history. */
+.coin-transactions-link{width:38px;height:38px;display:grid;place-items:center;border:0;border-radius:13px;background:#f2f2f3;color:#171719;text-decoration:none;flex:0 0 38px}
+.coin-transactions-link svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.coin-topbar{gap:12px}
+.coin-history-hint{display:none!important}
