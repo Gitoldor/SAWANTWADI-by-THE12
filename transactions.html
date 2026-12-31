@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fff">
+<title>Transactions · Dots</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./google-login.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#171719;font-family:Inter,system-ui,sans-serif}.transactions-shell{width:min(100%,620px);min-height:100dvh;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom))}.transactions-top{height:48px;display:flex;align-items:center;gap:14px}.transactions-back{width:38px;height:38px;display:grid;place-items:center;border-radius:13px;background:#f2f2f3;color:#171719;text-decoration:none}.transactions-back svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.transactions-top span{font-size:12px;font-weight:850;letter-spacing:1.2px}.transactions-title{margin:28px 0 5px;font-size:29px;letter-spacing:-1.1px;font-weight:850}.transactions-subtitle{margin:0 0 24px;color:#929297;font-size:11px;line-height:1.5}.transactions-list{display:grid;gap:0}.transaction-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:17px 2px;border-bottom:1px solid #f0f0f1}.transaction-copy{min-width:0;display:grid;gap:6px}.transaction-name{font-size:12px;font-weight:750;color:#222;overflow-wrap:anywhere}.transaction-date{font-size:10px;color:#999}.transaction-amount{flex:0 0 auto;font-size:14px;font-weight:850;font-variant-numeric:tabular-nums}.transaction-amount.plus{color:#171719}.transaction-empty{padding:24px 2px;color:#999;font-size:12px}.transactions-status{padding:18px 2px;color:#888;font-size:11px}.transactions-signin{margin-top:22px}.transactions-signin[hidden]{display:none!important}
+</style></head>
+<body><main class="transactions-shell">
+<header class="transactions-top"><a class="transactions-back" href="wallet.html" aria-label="Back to Dots wallet"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></a><span>DOTS</span></header>
+<h1 class="transactions-title">Transactions</h1><p class="transactions-subtitle">Your complete Dots activity.</p>
+<div class="transactions-list" id="transactions-list"><div class="transactions-status">Loading transactions…</div></div>
+<section class="transactions-signin" id="transactions-signin" hidden><p>Sign in with Google to view your transactions.</p><div data-sho-google-button class="sho-google-button"></div></section>
+</main>
+<script src="./google-login.js?v=20261227sessioncookie1" defer></script><script src="./transactions.js?v=20261231tx1" defer></script>
+</body></html>
