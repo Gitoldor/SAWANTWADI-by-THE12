@@ -955,3 +955,31 @@ to{transform:translateX(0)}}
   color:#8F3030!important;
 }
 .coin-wallet-stack>.coin-history-section.transaction-debit .coin-history-date{opacity:.72}
+
+
+/* Custom Dots top-up button and bottom drawer. */
+.coin-buy-section .coin-topups-heading{align-items:center;justify-content:space-between;margin-bottom:13px}
+.coin-topups-heading h1{margin:0!important}
+.coin-custom-topup{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:39px;padding:0 14px;border:0;border-radius:12px;background:#171719;color:#fff;font:750 11px Inter,sans-serif;white-space:nowrap}
+.coin-custom-topup span{font:500 19px/1 Inter,sans-serif}
+.coin-custom-topup:disabled{opacity:.35}
+.coin-custom-modal{position:fixed;inset:0;z-index:1200;display:flex;align-items:flex-end;justify-content:center;padding:0;background:rgba(12,12,14,.4);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+.coin-custom-modal[hidden]{display:none!important}
+.coin-custom-panel{width:min(100%,560px);max-height:85dvh;overflow:auto;padding:23px 20px calc(24px + env(safe-area-inset-bottom));border-radius:27px 27px 0 0;background:#fff;box-shadow:0 -12px 45px rgba(0,0,0,.13);animation:coinCustomDrawerUp .28s cubic-bezier(.2,.8,.2,1) both}
+@keyframes coinCustomDrawerUp{from{transform:translateY(100%);opacity:.8}to{transform:translateY(0);opacity:1}}
+.coin-custom-head{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:24px}
+.coin-custom-kicker{font-size:9px;font-weight:850;letter-spacing:1.4px;color:#999}
+.coin-custom-head h2{margin:5px 0 0;font-size:25px;letter-spacing:-.8px;font-weight:850}
+.coin-custom-head button{width:36px;height:36px;border:0;border-radius:50%;background:#f1f1f2;color:#171719;font-size:23px;line-height:1}
+.coin-custom-panel>label{display:block;margin:0 0 8px;font-size:10px;font-weight:800;letter-spacing:.5px;color:#777}
+.coin-custom-input-wrap{display:flex;align-items:center;gap:9px;height:56px;padding:0 15px;border:1px solid #e7e7e9;border-radius:15px;background:#f8f8f9}
+.coin-custom-input-wrap>span{font-size:18px;font-weight:800;color:#777}
+.coin-custom-input-wrap input{width:100%;height:100%;border:0;outline:0;background:transparent;color:#171719;font:750 20px Inter,sans-serif}
+.coin-custom-preview{display:grid;gap:5px;margin-top:14px;padding:15px;border-radius:16px;background:#f4f4f5}
+.coin-custom-preview span{font-size:10px;color:#777;font-weight:700}
+.coin-custom-preview strong{font-size:25px;letter-spacing:-.7px;color:#171719}
+.coin-custom-preview small{font-size:9px;color:#999}
+.coin-custom-panel>#coin-custom-create{width:100%;min-height:50px;margin-top:17px;border:0;border-radius:15px;background:#171719;color:#fff;font:800 12px Inter,sans-serif}
+.coin-custom-panel>#coin-custom-create:disabled{opacity:.35}
+.coin-custom-message{min-height:15px;margin:10px 0 0;font-size:10px;line-height:1.4;color:#777}
+@media(prefers-reduced-motion:reduce){.coin-custom-panel{animation:none}}
