@@ -938,3 +938,20 @@ to{transform:translateX(0)}}
 .coin-wallet-stack>.coin-history-section.transaction-debit .coin-history-delta{color:#fff}
 .coin-wallet-stack>.coin-history-section.transaction-credit .coin-history-date,
 .coin-wallet-stack>.coin-history-section.transaction-debit .coin-history-date{opacity:.82}
+
+
+/* Debit preview: tint the entire tucked-behind transaction card, not just its row. */
+.coin-wallet-stack>.coin-history-section.transaction-debit{
+  background:#FCE8E8!important;
+  color:#8F3030!important;
+}
+.coin-wallet-stack>.coin-history-section.transaction-debit .coin-history-row,
+.coin-wallet-stack>.coin-history-section.transaction-debit .coin-history-copy{
+  background:transparent!important;
+}
+.coin-wallet-stack>.coin-history-section.transaction-debit .coin-history-title,
+.coin-wallet-stack>.coin-history-section.transaction-debit .coin-history-date,
+.coin-wallet-stack>.coin-history-section.transaction-debit .coin-history-delta{
+  color:#8F3030!important;
+}
+.coin-wallet-stack>.coin-history-section.transaction-debit .coin-history-date{opacity:.72}
