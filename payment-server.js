@@ -1000,7 +1000,7 @@ const server = http.createServer(async (req, res) => {
       if (process.env.COIN_TOPUPS_ENABLED !== "true") return send(res, 403, { success: false, error: "Dot top-ups are paused." });
       if (!gatewayConfigured()) return send(res, 503, { success: false, error: "Payment gateway is not configured." });
       const body = await readBody(req), identity = await verifyGarageIdentity(body);
-      const packs = { starter: { coins: 100, amount: 10 }, plus: { coins: 550, amount: 50 }, value: { coins: 1200, amount: 100 }, big: { coins: 2500, amount: 200 }, mega: { coins: 6500, amount: 500 }, ultimate: { coins: 14000, amount: 1000 } };
+      const packs = { mini25: { coins: 25, amount: 8 }, quick50: { coins: 50, amount: 16 }, small75: { coins: 75, amount: 24 }, starter: { coins: 100, amount: 32 }, plus: { coins: 550, amount: 176 }, value: { coins: 1200, amount: 384 }, big: { coins: 2500, amount: 800 }, mega: { coins: 6500, amount: 2080 }, ultimate: { coins: 14000, amount: 4480 } };
       const packId = String(body.packId || "");
       let pack = packs[packId];
       if (packId === "custom") {
