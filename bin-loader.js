@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const blocked = Array.isArray(window.BIN) ? window.BIN : [];
-  const featureFiles = ['wallet.js', 'transactions.js'];
+  const featureFiles = ['wallet.js'];
 
   featureFiles.forEach(file => {
     if (blocked.includes(file)) {
