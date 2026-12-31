@@ -1000,14 +1000,21 @@ const server = http.createServer(async (req, res) => {
       if (process.env.COIN_TOPUPS_ENABLED !== "true") return send(res, 403, { success: false, error: "Dot top-ups are paused." });
       if (!gatewayConfigured()) return send(res, 503, { success: false, error: "Payment gateway is not configured." });
       const body = await readBody(req), identity = await verifyGarageIdentity(body);
-      const packs = { starter: { coins: 100, amount: 10 }, plus: { coins: 550, amount: 50 }, value: { coins: 1200, amount: 100 }, big: { coins: 2500, amount: 200 }, mega: { coins: 6500, amount: 500 }, ultimate: { coins: 14000, amount: 1000 } }, pack = packs[String(body.packId || "")];
+      const packs = { starter: { coins: 100, amount: 10 }, plus: { coins: 550, amount: 50 }, value: { coins: 1200, amount: 100 }, big: { coins: 2500, amount: 200 }, mega: { coins: 6500, amount: 500 }, ultimate: { coins: 14000, amount: 1000 } };
+      const packId = String(body.packId || "");
+      let pack = packs[packId];
+      if (packId === "custom") {
+        const amount = Number(body.customAmount);
+        if (!Number.isSafeInteger(amount) || amount < 8 || amount > 1000) return send(res, 400, { success: false, error: "Enter a whole amount from ₹8 to ₹1,000." });
+        pack = { amount, coins: Math.floor(amount * 3.125) };
+      }
       if (!pack) return send(res, 400, { success: false, error: "Choose a valid coin pack." });
       const gateway = await gatewayRequest("/api/create-order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ amount: pack.amount, customer_name: identity.name, redirect_url: APP_ORIGIN + "/wallet.html?topup=return" }) });
       if (String(gateway.status || "").toLowerCase() !== "success") return send(res, 502, { success: false, error: "FamGateway could not create the payment order." });
       const d = gatewayData(gateway), orderId = String(d.order_id || ""), payableAmount = Number(d.payable_amount || d.amount || 0);
       if (!orderId || !Number.isFinite(payableAmount) || payableAmount < pack.amount) return send(res, 502, { success: false, error: "FamGateway returned an invalid order." });
       const issuedAt = Date.now();
-      await queryD1("INSERT INTO orders (order_id,email,pack_id,coins,amount,issued_at,status,credited) VALUES (?,?,?,?,?,?,'pending',0)", [orderId, identity.email, String(body.packId), pack.coins, payableAmount, issuedAt]);
+      await queryD1("INSERT INTO orders (order_id,email,pack_id,coins,amount,issued_at,status,credited) VALUES (?,?,?,?,?,?,'pending',0)", [orderId, identity.email, packId, pack.coins, payableAmount, issuedAt]);
       return send(res, 200, { success: true, order: { orderId, checkoutUrl: String(d.checkout_url || ""), upiIntent: String(d.upi_intent || ""), coins: pack.coins, amount: payableAmount } });
     }
     if (req.method === "POST" && url.pathname === "/api/coins/verify") {
