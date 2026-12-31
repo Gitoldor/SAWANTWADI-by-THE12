@@ -1004,9 +1004,9 @@ const server = http.createServer(async (req, res) => {
       const packId = String(body.packId || "");
       let pack = packs[packId];
       if (packId === "custom") {
-        const amount = Number(body.customAmount);
-        if (!Number.isSafeInteger(amount) || amount < 8 || amount > 1000) return send(res, 400, { success: false, error: "Enter a whole amount from ₹8 to ₹1,000." });
-        pack = { amount, coins: Math.floor(amount * 3.125) };
+        const coins = Number(body.customDots);
+        if (!Number.isSafeInteger(coins) || coins < 25 || coins > 3125) return send(res, 400, { success: false, error: "Enter a whole amount from 25 to 3,125 Dots." });
+        pack = { amount: Math.round(coins * 32) / 100, coins };
       }
       if (!pack) return send(res, 400, { success: false, error: "Choose a valid coin pack." });
       const gateway = await gatewayRequest("/api/create-order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ amount: pack.amount, customer_name: identity.name, redirect_url: APP_ORIGIN + "/wallet.html?topup=return" }) });
