@@ -826,7 +826,7 @@ function bindPurchaseLongPress(button,onLongPress){
  button.addEventListener("contextmenu",event=>{event.preventDefault();if(suppressClick)event.stopImmediatePropagation()});
 }
 const customTopupModal=$("coin-custom-modal"),customTopupInput=$("coin-custom-amount"),customTopupDots=$("coin-custom-dots"),customTopupCreate=$("coin-custom-create"),customTopupMessage=$("coin-custom-message");
-function updateCustomTopupPreview(){const raw=String(customTopupInput&&customTopupInput.value||"").trim();const dots=Number(raw);const valid=/^\\d+$/.test(raw)&&Number.isSafeInteger(dots)&&dots>=1&&dots<=3125;const paise=dots*32;if(customTopupDots)customTopupDots.textContent=valid?"₹"+(paise/100).toFixed(2):"—";if(customTopupCreate)customTopupCreate.disabled=!valid;}
+function updateCustomTopupPreview(){const raw=String(customTopupInput&&customTopupInput.value||"").trim();const dots=Number(raw);const valid=/^\d+$/.test(raw)&&Number.isSafeInteger(dots)&&dots>=1&&dots<=3125;const paise=dots*32;if(customTopupDots)customTopupDots.textContent=valid?"₹"+(paise/100).toFixed(2):"—";if(customTopupCreate)customTopupCreate.disabled=!valid;}
 function closeCustomTopup(){if(!customTopupModal)return;customTopupModal.hidden=true;customTopupModal.setAttribute("aria-hidden","true");}
 function openCustomTopup(){if(!customTopupModal)return;customTopupModal.hidden=false;customTopupModal.setAttribute("aria-hidden","false");if(customTopupMessage)customTopupMessage.textContent="";if(customTopupInput){customTopupInput.value="";updateCustomTopupPreview();setTimeout(()=>customTopupInput.focus(),80);}}
 $("coin-custom-open")?.addEventListener("click",openCustomTopup);
