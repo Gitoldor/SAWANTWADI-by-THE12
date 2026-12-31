@@ -412,16 +412,20 @@ $("coin-weekly-note").textContent="Monthly packages could not be loaded. Your ex
 async function startMonthlyPackage(packageId,openQrPage=false){
 const u=user();if(!u||!u.email){say("Sign in with Google before buying a monthly package.");return}
 const buttons=[...document.querySelectorAll("[data-weekly-pack]")];buttons.forEach(b=>b.disabled=true);
+let paymentTab=null;
+if(!openQrPage){try{paymentTab=window.open("about:blank","_blank");if(paymentTab)paymentTab.document.title="Opening UPI app…";}catch(_){}}
 say("Creating your 30-day Dots package order…");
 try{
 const sessionToken=await token();
 const r=await fetch(API+"/api/dots/packages/orders",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({...bodyFor(u,sessionToken),packageId}),cache:"no-store"});
 const d=await r.json();if(!r.ok||!d.success||!d.order)throw new Error(d.error||"Could not create the monthly package order.");
-const target=openQrPage?d.order.checkoutUrl:(d.order.upiIntent||d.order.checkoutUrl);
+const upiIntent=String(d.order.upiIntent||"").trim(),checkoutUrl=String(d.order.checkoutUrl||"").trim();
+const isUpiIntent=/^(?:upi|intent):\\/\\//i.test(upiIntent);
+const target=openQrPage?checkoutUrl:(isUpiIntent?upiIntent:checkoutUrl);
 if(!target)throw new Error(openQrPage?"The order QR page is unavailable for this package.":"The gateway did not return a payment link.");
 localStorage.setItem(WEEKLY_PENDING,JSON.stringify({type:"monthly",orderId:d.order.orderId,email:String(u.email).toLowerCase(),walletId}));
-location.href=target;
-}catch(e){say(e.message||"Monthly package checkout could not start.");loadMonthlyPackages();}
+if(paymentTab&&!paymentTab.closed)paymentTab.location.replace(target);else location.assign(target);
+}catch(e){if(paymentTab&&!paymentTab.closed)paymentTab.close();say(e.message||"Monthly package checkout could not start.");loadMonthlyPackages();}
 }
 let verifyingWeekly=false,lastWeeklyVerify=0;
 async function verifyWeeklyPending(){
