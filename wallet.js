@@ -822,14 +822,14 @@ function bindPurchaseLongPress(button,onLongPress){
  button.addEventListener("contextmenu",event=>{event.preventDefault();if(suppressClick)event.stopImmediatePropagation()});
 }
 const customTopupModal=$("coin-custom-modal"),customTopupInput=$("coin-custom-amount"),customTopupDots=$("coin-custom-dots"),customTopupCreate=$("coin-custom-create"),customTopupMessage=$("coin-custom-message");
-function updateCustomTopupPreview(){const dots=Number(customTopupInput&&customTopupInput.value);const valid=Number.isSafeInteger(dots)&&dots>=25&&dots<=3125;const rupees=dots*0.32;if(customTopupDots)customTopupDots.textContent=valid?"₹"+rupees.toFixed(2):"—";if(customTopupCreate)customTopupCreate.disabled=!valid;}
+function updateCustomTopupPreview(){const raw=String(customTopupInput&&customTopupInput.value||"").trim();const dots=Number(raw);const valid=/^\\d+$/.test(raw)&&Number.isSafeInteger(dots)&&dots>=1&&dots<=3125;const paise=dots*32;if(customTopupDots)customTopupDots.textContent=valid?"₹"+(paise/100).toFixed(2):"—";if(customTopupCreate)customTopupCreate.disabled=!valid;}
 function closeCustomTopup(){if(!customTopupModal)return;customTopupModal.hidden=true;customTopupModal.setAttribute("aria-hidden","true");}
 function openCustomTopup(){if(!customTopupModal)return;customTopupModal.hidden=false;customTopupModal.setAttribute("aria-hidden","false");if(customTopupMessage)customTopupMessage.textContent="";if(customTopupInput){customTopupInput.value="";updateCustomTopupPreview();setTimeout(()=>customTopupInput.focus(),80);}}
 $("coin-custom-open")?.addEventListener("click",openCustomTopup);
 $("coin-custom-close")?.addEventListener("click",closeCustomTopup);
 customTopupModal?.addEventListener("click",e=>{if(e.target===customTopupModal)closeCustomTopup();});
 customTopupInput?.addEventListener("input",updateCustomTopupPreview);
-customTopupCreate?.addEventListener("click",async()=>{const dots=Number(customTopupInput.value);if(!Number.isSafeInteger(dots)||dots<25||dots>3125){updateCustomTopupPreview();return;}customTopupCreate.disabled=true;if(customTopupMessage)customTopupMessage.textContent="Creating your FamGateway payment order…";try{await startTopup("custom",false,dots);}finally{customTopupCreate.disabled=false;}});
+customTopupCreate?.addEventListener("click",async()=>{const dots=Number(customTopupInput.value);if(!Number.isSafeInteger(dots)||dots<1||dots>3125){updateCustomTopupPreview();return;}customTopupCreate.disabled=true;if(customTopupMessage)customTopupMessage.textContent="Creating your FamGateway payment order…";try{await startTopup("custom",false,dots);}finally{customTopupCreate.disabled=false;}});
 if(dotsPushButton)dotsPushButton.addEventListener("click",toggleDotsPush);
 document.querySelectorAll("[data-pack]").forEach(b=>{
  bindPurchaseLongPress(b,()=>startTopup(b.dataset.pack,true));
