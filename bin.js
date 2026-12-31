@@ -8,6 +8,5 @@
  * do not add bin.js separately to every page.
  */
 window.BIN = [
-  "wallet.js",
-  "transactions.js"
+  "wallet.js"
 ];
