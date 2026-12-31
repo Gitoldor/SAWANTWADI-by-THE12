@@ -1010,7 +1010,7 @@ const server = http.createServer(async (req, res) => {
         pack = { amount: amountPaise / 100, amountPaise, coins };
       }
       if (!pack) return send(res, 400, { success: false, error: "Choose a valid coin pack." });
-      const gateway = await gatewayRequest("/api/create-order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ amount: pack.amount, customer_name: identity.name, redirect_url: APP_ORIGIN + "/wallet.html?topup=return" }) });
+      const gateway = await gatewayRequest("/api/create-order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ amount: pack.amount, customer_name: identity.name, customer_email: identity.email, redirect_url: APP_ORIGIN + "/wallet.html?topup=return" }) });
       if (String(gateway.status || "").toLowerCase() !== "success") { const gatewayMessage = String(gateway.message || gateway.error || "").trim(); return send(res, 502, { success: false, error: gatewayMessage ? "Payment provider rejected this amount: " + gatewayMessage : "Payment provider rejected this amount. It may be below its minimum order value; try a larger Dots amount." }); }
       const d = gatewayData(gateway), orderId = String(d.order_id || ""), payableAmount = Number(d.payable_amount || d.amount || 0);
       if (!orderId || !Number.isFinite(payableAmount) || payableAmount < pack.amount) return send(res, 502, { success: false, error: "FamGateway returned an invalid order." });
