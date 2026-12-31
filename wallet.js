@@ -420,7 +420,7 @@ const sessionToken=await token();
 const r=await fetch(API+"/api/dots/packages/orders",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({...bodyFor(u,sessionToken),packageId}),cache:"no-store"});
 const d=await r.json();if(!r.ok||!d.success||!d.order)throw new Error(d.error||"Could not create the monthly package order.");
 const upiIntent=String(d.order.upiIntent||"").trim(),checkoutUrl=String(d.order.checkoutUrl||"").trim();
-const isUpiIntent=/^(?:upi|intent):\\/\\//i.test(upiIntent);
+const isUpiIntent=/^(?:upi|intent):\/\//i.test(upiIntent)
 const target=openQrPage?checkoutUrl:(isUpiIntent?upiIntent:checkoutUrl);
 if(!target)throw new Error(openQrPage?"The order QR page is unavailable for this package.":"The gateway did not return a payment link.");
 localStorage.setItem(WEEKLY_PENDING,JSON.stringify({type:"monthly",orderId:d.order.orderId,email:String(u.email).toLowerCase(),walletId}));
