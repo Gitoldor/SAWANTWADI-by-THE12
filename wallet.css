@@ -911,3 +911,17 @@ to{transform:translateX(0)}}
 .coin-transactions-link svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .coin-topbar{gap:12px}
 .coin-history-hint{display:none!important}
+
+/* Wallet card stack: the latest transaction peeks from behind the main card. */
+.coin-wallet-stack{position:relative;margin-top:14px;padding-bottom:57px;isolation:isolate}
+.coin-wallet-stack>.coin-balance-card{position:relative;z-index:2;margin-top:0}
+.coin-wallet-stack>.coin-history-section{position:absolute;z-index:1;left:10px;right:10px;top:auto;bottom:0;margin:0;padding:47px 15px 10px;min-height:105px;border-radius:0 0 21px 21px;background:#f0f0f1;overflow:hidden}
+.coin-wallet-stack .coin-history{margin:0;border:0}
+.coin-wallet-stack .coin-history-row{padding:7px 0 0;border:0;gap:9px;align-items:center}
+.coin-wallet-stack .coin-history-copy{min-width:0;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.coin-wallet-stack .coin-history-title{font-size:10px;font-weight:700;line-height:1.3;max-width:100%;overflow-wrap:anywhere}
+.coin-wallet-stack .coin-history-date{font-size:9px;margin:0;white-space:nowrap}
+.coin-wallet-stack .coin-history-delta{font-size:11px;flex:0 0 auto}
+.coin-wallet-stack .coin-empty{padding:7px 0 0;font-size:10px}
+.coin-history-label{margin:8px 2px 0;font-size:11px;font-weight:750;color:#777;letter-spacing:.1px}
+.coin-theme-launch{margin-top:20px}
