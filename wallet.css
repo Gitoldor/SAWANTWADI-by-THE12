@@ -1059,3 +1059,33 @@ to{transform:translateX(0)}}
   color:#315F3D!important;
 }
 .coin-wallet-stack>.coin-history-section.transaction-credit .coin-history-date{opacity:.72}
+
+
+/* Wallet status: fixed bottom toast, independent of page content and scroll. */
+.coin-message{
+  position:fixed!important;
+  z-index:20000!important;
+  left:50%!important;
+  bottom:calc(14px + env(safe-area-inset-bottom))!important;
+  width:min(calc(100% - 28px),520px)!important;
+  margin:0!important;
+  padding:13px 16px!important;
+  border:1px solid rgba(255,255,255,.12)!important;
+  border-radius:15px!important;
+  background:#171719!important;
+  color:#fff!important;
+  font:600 11px/1.45 Inter,sans-serif!important;
+  text-align:center!important;
+  box-shadow:0 8px 28px rgba(0,0,0,.2)!important;
+  opacity:0!important;
+  visibility:hidden!important;
+  pointer-events:none!important;
+  transform:translate(-50%,14px)!important;
+  transition:opacity .2s ease,transform .2s ease,visibility .2s ease!important;
+}
+.coin-message.is-visible{
+  opacity:1!important;
+  visibility:visible!important;
+  transform:translate(-50%,0)!important;
+}
+@media(prefers-reduced-motion:reduce){.coin-message{transition:none!important}}
