@@ -840,6 +840,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === "POST" && url.pathname === "/api/credit") {
       const body=await readBody(req),identity=await verifyGarageIdentity(body),accountEmail=String(identity.accountEmail||identity.email).toLowerCase(),walletEmail=String(identity.email).toLowerCase(),action=String(body.action||"market");
+      await queryD1("INSERT OR IGNORE INTO balance (email,amount) VALUES (?,0)",[walletEmail]);
       const now=Math.floor(Date.now()/1000);
       await applyDueCreditLoans(walletEmail,now);
       const bankSummary = async bankId => {
@@ -866,7 +867,7 @@ const server = http.createServer(async (req, res) => {
         const bankId=crypto.randomUUID(),txId="credit:bank:"+bankId+":open";
         await queryD1Batch([
           {sql:"INSERT INTO dots_credit_banks (bank_id,owner_email,name,description,reserve,status,created_at,updated_at) SELECT ?,?,?,?,?, 'active',?,? WHERE EXISTS (SELECT 1 FROM balance WHERE email=? COLLATE NOCASE AND amount>=?)",params:[bankId,accountEmail,name,description,deposit,now,now,walletEmail,deposit]},
-          {sql:"INSERT OR IGNORE INTO wallet_transactions (transaction_id,email,kind,delta,note,created_at,applied) SELECT ?,?,'bank_deposit',-?,?,0 FROM dots_credit_banks WHERE bank_id=?",params:[txId,walletEmail,deposit,"Initial reserve · "+name,now,bankId]},
+          {sql:"INSERT OR IGNORE INTO wallet_transactions (transaction_id,email,kind,delta,note,created_at,applied) SELECT ?,?,'bank_deposit',-?,?,?,0 FROM dots_credit_banks WHERE bank_id=?",params:[txId,walletEmail,deposit,"Initial reserve · "+name,now,bankId]},
           {sql:"UPDATE balance SET amount=amount-? WHERE email=? COLLATE NOCASE AND amount>=? AND EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND applied=0)",params:[deposit,walletEmail,deposit,txId]},
           {sql:"INSERT OR IGNORE INTO dots_credit_bank_ledger (entry_id,bank_id,actor_email,kind,amount,note,created_at) SELECT ?,?,?,'bank_open',?,?,? FROM dots_credit_banks WHERE bank_id=? AND EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND applied=0)",params:[txId+":bank",bankId,accountEmail,deposit,"Initial bank reserve",now,bankId,txId]},
           {sql:"UPDATE wallet_transactions SET applied=1 WHERE transaction_id=? AND applied=0",params:[txId]}
@@ -881,7 +882,7 @@ const server = http.createServer(async (req, res) => {
         const txId="credit:bank:"+bankId+":"+action+":"+crypto.randomUUID();
         if(action==="deposit"){
           await queryD1Batch([
-            {sql:"INSERT OR IGNORE INTO wallet_transactions (transaction_id,email,kind,delta,note,created_at,applied) SELECT ?,?,'bank_deposit',-?,?,0 FROM dots_credit_banks WHERE bank_id=? AND owner_email=? COLLATE NOCASE AND status='active' AND EXISTS (SELECT 1 FROM balance WHERE email=? COLLATE NOCASE AND amount>=?)",params:[txId,walletEmail,amount,"Reserve deposit",now,bankId,accountEmail,walletEmail,amount]},
+            {sql:"INSERT OR IGNORE INTO wallet_transactions (transaction_id,email,kind,delta,note,created_at,applied) SELECT ?,?,'bank_deposit',-?,?,?,0 FROM dots_credit_banks WHERE bank_id=? AND owner_email=? COLLATE NOCASE AND status='active' AND EXISTS (SELECT 1 FROM balance WHERE email=? COLLATE NOCASE AND amount>=?)",params:[txId,walletEmail,amount,"Reserve deposit",now,bankId,accountEmail,walletEmail,amount]},
             {sql:"UPDATE balance SET amount=amount-? WHERE email=? COLLATE NOCASE AND amount>=? AND EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND applied=0)",params:[amount,walletEmail,amount,txId]},
             {sql:"UPDATE dots_credit_banks SET reserve=reserve+?,updated_at=? WHERE bank_id=? AND owner_email=? COLLATE NOCASE AND EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND applied=0)",params:[amount,now,bankId,accountEmail,txId]},
             {sql:"INSERT OR IGNORE INTO dots_credit_bank_ledger (entry_id,bank_id,actor_email,kind,amount,note,created_at) SELECT ?,?,?, 'deposit',?,?,? WHERE EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND applied=0)",params:[txId+":bank",bankId,accountEmail,amount,"Reserve added",now,txId]},
@@ -889,7 +890,7 @@ const server = http.createServer(async (req, res) => {
           ]);
         }else{
           await queryD1Batch([
-            {sql:"INSERT OR IGNORE INTO wallet_transactions (transaction_id,email,kind,delta,note,created_at,applied) SELECT ?,?,'bank_withdrawal',?,?,0 FROM dots_credit_banks WHERE bank_id=? AND owner_email=? COLLATE NOCASE AND status='active' AND reserve>=?",params:[txId,walletEmail,amount,"Reserve withdrawal",now,bankId,accountEmail,amount]},
+            {sql:"INSERT OR IGNORE INTO wallet_transactions (transaction_id,email,kind,delta,note,created_at,applied) SELECT ?,?,'bank_withdrawal',?,?,?,0 FROM dots_credit_banks WHERE bank_id=? AND owner_email=? COLLATE NOCASE AND status='active' AND reserve>=?",params:[txId,walletEmail,amount,"Reserve withdrawal",now,bankId,accountEmail,amount]},
             {sql:"UPDATE dots_credit_banks SET reserve=reserve-?,updated_at=? WHERE bank_id=? AND owner_email=? COLLATE NOCASE AND reserve>=? AND EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND applied=0)",params:[amount,now,bankId,accountEmail,amount,txId]},
             {sql:"UPDATE balance SET amount=amount+? WHERE email=? COLLATE NOCASE AND EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND applied=0)",params:[amount,walletEmail,txId]},
             {sql:"INSERT OR IGNORE INTO dots_credit_bank_ledger (entry_id,bank_id,actor_email,kind,amount,note,created_at) SELECT ?,?,?, 'withdraw',?,?,? WHERE EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND applied=0)",params:[txId+":bank",bankId,accountEmail,amount,"Reserve withdrawn",now,txId]},
@@ -932,7 +933,7 @@ const server = http.createServer(async (req, res) => {
         const txId="credit:loan:"+loanId+":disburse";
         await queryD1Batch([
           {sql:"INSERT INTO dots_credit_loans (loan_id,bank_id,plan_id,lender_email,borrower_email,borrower_account_email,principal,interest,total_due,due_at,grace_until,status,created_at) SELECT ?,?,?,?,?,?,?,?,?,?,?,'active',? WHERE EXISTS (SELECT 1 FROM dots_credit_banks WHERE bank_id=? AND status='active' AND reserve>=?) AND NOT EXISTS (SELECT 1 FROM dots_credit_loans WHERE loan_id=?)",params:[loanId,p.bank_id,planId,accountEmail===String(p.owner_email).toLowerCase()?identity.email:String(p.owner_email).toLowerCase(),walletEmail,accountEmail,principal,interest,totalDue,dueAt,graceUntil,now,p.bank_id,principal,loanId]},
-          {sql:"INSERT OR IGNORE INTO wallet_transactions (transaction_id,email,kind,delta,note,created_at,applied) SELECT ?,?,'loan_disbursement',?,?,0 FROM dots_credit_loans WHERE loan_id=? AND borrower_account_email=? COLLATE NOCASE",params:[txId,walletEmail,principal,"Dots loan from "+String(p.owner_email),now,loanId,accountEmail]},
+          {sql:"INSERT OR IGNORE INTO wallet_transactions (transaction_id,email,kind,delta,note,created_at,applied) SELECT ?,?,'loan_disbursement',?,?,?,0 FROM dots_credit_loans WHERE loan_id=? AND borrower_account_email=? COLLATE NOCASE",params:[txId,walletEmail,principal,"Dots loan from "+String(p.owner_email),now,loanId,accountEmail]},
           {sql:"UPDATE dots_credit_banks SET reserve=reserve-?,updated_at=? WHERE bank_id=? AND reserve>=? AND EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND applied=0)",params:[principal,now,p.bank_id,principal,txId]},
           {sql:"UPDATE balance SET amount=amount+? WHERE email=? COLLATE NOCASE AND EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND applied=0)",params:[principal,walletEmail,txId]},
           {sql:"INSERT OR IGNORE INTO dots_credit_bank_ledger (entry_id,bank_id,loan_id,actor_email,kind,amount,note,created_at) SELECT ?,bank_id,loan_id,?, 'loan_disbursement',-principal,'Dots loan issued',? FROM dots_credit_loans WHERE loan_id=? AND EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND applied=0)",params:[txId+":bank",accountEmail,now,loanId,txId]},
@@ -955,6 +956,7 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "POST" && url.pathname === "/api/coins") {
       const body = await readBody(req), identity = await verifyGarageIdentity(body);
+      await applyDueCreditLoans(identity.email);
       await applyDueMonthlyDots(identity.email);
       // Give each Google account its welcome grant exactly once. The unique
       // ledger reference makes retries and simultaneous requests safe.
