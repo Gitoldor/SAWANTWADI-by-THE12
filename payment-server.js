@@ -1002,13 +1002,13 @@ const server = http.createServer(async (req, res) => {
       if (process.env.COIN_TOPUPS_ENABLED !== "true") return send(res, 403, { success: false, error: "Dot top-ups are paused." });
       if (!gatewayConfigured()) return send(res, 503, { success: false, error: "Payment gateway is not configured." });
       const body = await readBody(req), identity = await verifyGarageIdentity(body);
-      const packs = { mini25: { coins: 25, amount: 8 }, quick50: { coins: 50, amount: 16 }, small75: { coins: 75, amount: 24 }, starter: { coins: 100, amount: 32 }, plus: { coins: 550, amount: 176 }, value: { coins: 1200, amount: 384 }, big: { coins: 2500, amount: 800 }, mega: { coins: 6500, amount: 2080 }, ultimate: { coins: 14000, amount: 4480 } };
+      const packs = { mini25: { coins: 25, amountPaise: 438 }, quick50: { coins: 50, amountPaise: 875 }, small75: { coins: 75, amountPaise: 1313 }, starter: { coins: 100, amountPaise: 1750 }, plus: { coins: 550, amountPaise: 9625 }, value: { coins: 1200, amountPaise: 21000 }, big: { coins: 2500, amountPaise: 43750 }, mega: { coins: 6500, amountPaise: 113750 }, ultimate: { coins: 14000, amountPaise: 245000 } };
       const packId = String(body.packId || "");
-      let pack = packs[packId];
+      let pack = packs[packId] ? { ...packs[packId], amount: packs[packId].amountPaise / 100 } : null;
       if (packId === "custom") {
         const coins = Number(body.customDots);
         if (!Number.isSafeInteger(coins) || coins < 1 || coins > 3125) return send(res, 400, { success: false, error: "Enter a whole amount from 1 to 3,125 Dots." });
-        const amountPaise = coins * 32;
+        const amountPaise = Math.round(coins * 17.5);
         pack = { amount: amountPaise / 100, amountPaise, coins };
       }
       if (!pack) return send(res, 400, { success: false, error: "Choose a valid coin pack." });
