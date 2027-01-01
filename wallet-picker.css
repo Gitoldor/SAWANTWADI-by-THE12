@@ -60,3 +60,47 @@
 .swp-card[data-card-theme="classic"] .swp-owner-copy strong{color:#171719;text-shadow:none}
 .swp-card[data-card-theme="classic"] .swp-balance small{color:#777}
 .swp-card[data-card-theme="classic"] .swp-balance-line strong{color:#171719;text-shadow:none}
+
+/* Mirror the Dots page wallet card geometry and typography inside the selector. */
+.swp-card.coin-balance-card{
+ position:relative!important;display:block!important;width:100%;aspect-ratio:16/9;min-height:0!important;
+ margin:0;padding:0!important;overflow:hidden;border:1px solid #e6e6e7!important;
+ border-radius:26px!important;background:linear-gradient(135deg,#f7f7f7 0%,#eeeeef 100%)!important;color:#171719;
+}
+.swp-card.coin-balance-card:before{content:"";position:absolute;inset:0;background:transparent;pointer-events:none}
+.swp-card .coin-wallet-card-top{position:absolute;top:18px;left:18px;right:18px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.swp-card .coin-wallet-owner{display:flex;align-items:center;gap:11px;min-width:0}
+.swp-card .coin-wallet-avatar-wrap{position:relative;display:grid;place-items:center;width:48px;height:48px;flex:none;overflow:hidden;border:2px solid #fff;border-radius:16px;background:#dedee0;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.swp-card .coin-wallet-avatar{width:100%;height:100%;object-fit:cover;border-radius:13px}
+.swp-card .coin-wallet-owner-copy{display:grid;gap:4px;min-width:0}
+.swp-card .coin-wallet-owner-copy small,.swp-card .coin-wallet-id-label,.swp-card .coin-wallet-balance-label{color:#85858a;font-size:8px;font-weight:850;letter-spacing:1.1px}
+.swp-card .coin-wallet-owner-copy strong{max-width:135px;overflow:hidden;color:#171719;font-size:12px;font-weight:800;text-overflow:ellipsis;white-space:nowrap}
+.swp-card .coin-wallet-id-block{position:absolute;top:49%;right:20px;display:flex;flex-direction:row;align-items:center;gap:6px;max-width:70%;transform:translateY(-50%);padding:0;background:transparent}
+.swp-card .coin-wallet-id-label{display:none}
+.swp-card .swp-wallet-id-value{display:block;max-width:clamp(110px,42vw,220px);overflow:hidden;color:#202023;font-size:clamp(9px,2.8vw,12px);font-weight:850;letter-spacing:.55px;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
+.swp-card .swp-id-reveal{width:24px;height:24px;min-width:24px;padding:0;border:1px solid rgba(0,0,0,.075);border-radius:8px;display:grid;place-items:center;background:rgba(255,255,255,.84);color:#171719;font:600 11px/1 Inter,sans-serif}
+.swp-card .coin-wallet-balance{position:absolute;right:20px;bottom:16px;display:grid;justify-items:end;gap:6px}
+.swp-card .coin-wallet-balance-line{display:flex;align-items:center;justify-content:flex-end;gap:7px}
+.swp-card .coin-wallet-balance-label{font-size:8px}
+.swp-card .coin-wallet-balance-line strong{min-width:0;color:#151517;font-size:clamp(25px,7.6vw,36px);font-weight:850;letter-spacing:-1.4px;line-height:1;font-variant-numeric:tabular-nums}
+.swp-card .coin-wallet-balance-unit{color:#717176;font-size:11px;font-weight:750}
+.swp-option.is-selected .swp-card.coin-balance-card{border:1px solid #171719!important;outline:1px solid rgba(0,0,0,.45);outline-offset:0;box-shadow:0 5px 13px rgba(0,0,0,.09);transform:translateY(-2px)}
+.swp-card[data-card-theme]:not([data-card-theme="classic"]) .coin-wallet-owner-copy small,
+.swp-card[data-card-theme]:not([data-card-theme="classic"]) .coin-wallet-id-label,
+.swp-card[data-card-theme]:not([data-card-theme="classic"]) .coin-wallet-balance-label{color:rgba(255,255,255,.82)}
+.swp-card[data-card-theme]:not([data-card-theme="classic"]) .coin-wallet-owner-copy strong,
+.swp-card[data-card-theme]:not([data-card-theme="classic"]) .swp-wallet-id-value,
+.swp-card[data-card-theme]:not([data-card-theme="classic"]) .coin-wallet-balance-line strong,
+.swp-card[data-card-theme]:not([data-card-theme="classic"]) .coin-wallet-balance-unit{color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.22)}
+.swp-card[data-card-theme="classic"] .coin-wallet-owner-copy small,
+.swp-card[data-card-theme="classic"] .coin-wallet-balance-label{color:#85858a}
+@media(max-width:360px){
+ .swp-card .coin-wallet-card-top{top:14px;left:14px;right:14px}
+ .swp-card .coin-wallet-avatar-wrap{width:42px;height:42px;border-radius:14px}
+ .swp-card .coin-wallet-owner{gap:8px}
+ .swp-card .coin-wallet-owner-copy strong{max-width:105px;font-size:10px}
+ .swp-card .coin-wallet-id-block{right:14px;max-width:72%}
+ .swp-card .swp-wallet-id-value{font-size:9px;letter-spacing:.35px;max-width:calc(100vw - 170px)}
+ .swp-card .coin-wallet-balance{right:14px;bottom:13px}
+ .swp-card .coin-wallet-balance-line strong{font-size:27px}
+}
