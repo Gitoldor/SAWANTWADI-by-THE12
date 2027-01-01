@@ -84,7 +84,7 @@ async function choose(options){
   overlay._keyHandler=keyHandler;document.addEventListener("keydown",keyHandler);
   overlay.addEventListener("click",e=>{if(e.target===overlay)closeSheet(overlay,finish,null)});
   close.addEventListener("click",()=>closeSheet(overlay,finish,null));
-  continueBtn.addEventListener("click",()=>{if(continueBtn.disabled)return;closeSheet(overlay,finish,{walletId:String(selected.walletId),balance:Number(selected.balance)||0,card:selected})});
+  continueBtn.addEventListener("click",()=>{if(continueBtn.disabled)return;try{localStorage.setItem("sho1re1_wallet_active_card_v1:"+String(user.email).toLowerCase(),String(selected.walletId))}catch(_){}closeSheet(overlay,finish,{walletId:String(selected.walletId),balance:Number(selected.balance)||0,card:selected})});
   requestAnimationFrame(()=>{overlay.classList.add("is-open");const selectedNode=optionsById.get(String(selected.walletId));if(selectedNode)selectedNode.scrollIntoView({block:"nearest"});close.focus()});
  });
 }
