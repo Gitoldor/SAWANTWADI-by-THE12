@@ -1089,3 +1089,7 @@ to{transform:translateX(0)}}
   transform:translate(-50%,0)!important;
 }
 @media(prefers-reduced-motion:reduce){.coin-message{transition:none!important}}
+
+
+/* Random subtle tilt for the main Dots wallet card. */
+.coin-balance-card{transform:rotate(var(--main-wallet-tilt,0deg));transform-origin:50% 50%}
