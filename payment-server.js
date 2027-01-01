@@ -673,6 +673,7 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "POST" && url.pathname === "/api/ads/purchase") {
       const body = await readBody(req), identity = await verifyGarageIdentity(body);
+      const accountEmail = String(identity.accountEmail || identity.email).toLowerCase(), walletEmail = identity.email;
       const purchaseId = String(body.purchaseId || "");
       const title = String(body.title || "").trim();
       const description = String(body.description || "").trim();
@@ -687,23 +688,23 @@ const server = http.createServer(async (req, res) => {
       try { image=new URL(imageUrl); destination=new URL(destinationUrl); } catch (_) { return send(res,400,{success:false,error:"Add a valid image and destination link."}); }
       if (image.protocol !== "https:" || !["https:","http:"].includes(destination.protocol)) return send(res,400,{success:false,error:"Use a secure image link and a valid destination."});
       const existing = (await queryD1("SELECT purchase_id,email,paid_dots,sync_status FROM ads_purchases WHERE purchase_id=? LIMIT 1",[purchaseId]))[0];
-      if (existing && String(existing.email).toLowerCase() !== identity.email) return send(res,409,{success:false,error:"This purchase reference is already used."});
+      if (existing && String(existing.email).toLowerCase() !== accountEmail) return send(res,409,{success:false,error:"This purchase reference is already used."});
       if (!existing) {
         const now = Math.floor(Date.now()/1000), price = durationDays * 5;
         const startsAt = new Date(now*1000).toISOString().slice(0,19).replace("T"," "), endsAt = new Date((now+durationDays*86400)*1000).toISOString().slice(0,19).replace("T"," ");
         await queryD1Batch([
-          {sql:"INSERT OR IGNORE INTO wallet_transactions (transaction_id,email,kind,delta,note,created_at,applied) SELECT ?,?,'ad_campaign',?,?,?,0 FROM balance WHERE email=? COLLATE NOCASE AND amount>=?",params:["ad:"+purchaseId,identity.email,-price,"Sawantwadi ad campaign · "+title,now,identity.email,price]},
-          {sql:"UPDATE balance SET amount=amount+(SELECT delta FROM wallet_transactions WHERE transaction_id=? AND applied=0) WHERE email=? COLLATE NOCASE AND EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND applied=0)",params:["ad:"+purchaseId,identity.email,"ad:"+purchaseId]},
-          {sql:"UPDATE wallet_transactions SET applied=1 WHERE transaction_id=? AND applied=0",params:["ad:"+purchaseId]},
-          {sql:"INSERT OR IGNORE INTO ads_purchases (purchase_id,email,title,description,image_url,destination_url,placement,duration_days,paid_dots,starts_at,ends_at,sync_status,created_at) SELECT ?,?,?,?,?,?,?,?,?,?,?,'pending',? WHERE EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND email=? COLLATE NOCASE)",params:[purchaseId,identity.email,title,description,imageUrl,destinationUrl,placement,durationDays,price,startsAt,endsAt,now,"ad:"+purchaseId,identity.email]}
+          {sql:"INSERT OR IGNORE INTO wallet_transactions (transaction_id,email,kind,delta,note,created_at,applied) SELECT ?,?,'ad_campaign',?,?,?,0 FROM balance WHERE email=? COLLATE NOCASE AND amount>=?",params:["ad:"+purchaseId,walletEmail,-price,"Sawantwadi ad campaign · "+title,now,walletEmail,price]},
+          {sql:"UPDATE balance SET amount=amount+(SELECT delta FROM wallet_transactions WHERE transaction_id=? AND email=? COLLATE NOCASE AND applied=0) WHERE email=? COLLATE NOCASE AND EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND email=? COLLATE NOCASE AND applied=0)",params:["ad:"+purchaseId,walletEmail,walletEmail,"ad:"+purchaseId,walletEmail]},
+          {sql:"UPDATE wallet_transactions SET applied=1 WHERE transaction_id=? AND email=? COLLATE NOCASE AND applied=0",params:["ad:"+purchaseId,walletEmail]},
+          {sql:"INSERT OR IGNORE INTO ads_purchases (purchase_id,email,title,description,image_url,destination_url,placement,duration_days,paid_dots,starts_at,ends_at,sync_status,created_at) SELECT ?,?,?,?,?,?,?,?,?,?,?,'pending',? WHERE EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND email=? COLLATE NOCASE)",params:[purchaseId,accountEmail,title,description,imageUrl,destinationUrl,placement,durationDays,price,startsAt,endsAt,now,"ad:"+purchaseId,walletEmail]}
         ]);
       }
-      const purchase=(await queryD1("SELECT purchase_id,email,paid_dots,sync_status FROM ads_purchases WHERE purchase_id=? AND email=? COLLATE NOCASE LIMIT 1",[purchaseId,identity.email]))[0];
+      const purchase=(await queryD1("SELECT purchase_id,email,paid_dots,sync_status FROM ads_purchases WHERE purchase_id=? AND email=? COLLATE NOCASE LIMIT 1",[purchaseId,accountEmail]))[0];
       if(!purchase) return send(res,402,{success:false,error:"Not enough Dots. Your balance was not changed."});
       const full=(await queryD1("SELECT * FROM ads_purchases WHERE purchase_id=? LIMIT 1",[purchaseId]))[0];
       const secret=String(process.env.ADS_INTERNAL_SECRET||"");
       if(secret) {
-        const payload={id:full.purchase_id,title:full.title,description:full.description,image_url:full.image_url,destination_url:full.destination_url,cta:"Learn more",city:"Sawantwadi",placement:full.placement,starts_at:full.starts_at,ends_at:full.ends_at,advertiser_email:full.email,payment_ref:"ad:"+full.purchase_id,paid_dots:Number(full.paid_dots)};
+        const payload={id:full.purchase_id,title:full.title,description:full.description,image_url:full.image_url,destination_url:full.destination_url,cta:"Learn more",city:"Sawantwadi",placement:full.placement,starts_at:full.starts_at,ends_at:full.ends_at,advertiser_email:accountEmail,payment_ref:"ad:"+full.purchase_id,paid_dots:Number(full.paid_dots)};
         const stamp=String(Math.floor(Date.now()/1000)),raw=JSON.stringify(payload);
         const signature=crypto.createHmac("sha256",secret).update(stamp+"."+raw).digest("hex");
         try {
@@ -712,8 +713,9 @@ const server = http.createServer(async (req, res) => {
         } catch (_) {}
       }
       const final=(await queryD1("SELECT sync_status FROM ads_purchases WHERE purchase_id=? LIMIT 1",[purchaseId]))[0];
-      await sendDotsPushOnce("ad-purchase:"+purchaseId,identity.email,{title:"Ad campaign payment complete",body:Number(purchase.paid_dots)+" Dots paid. Your ad is now live.",url:"/menu.html",tag:"ad-purchase:"+purchaseId}).catch(()=>{});
-      return send(res,200,{success:true,purchaseId,paidDots:Number(purchase.paid_dots),status:"active",syncStatus:final?.sync_status||"pending"});
+      await sendDotsPushOnce("ad-purchase:"+purchaseId,accountEmail,{title:"Ad campaign payment complete",body:Number(purchase.paid_dots)+" Dots paid. Your ad is now live.",url:"/menu.html",tag:"ad-purchase:"+purchaseId}).catch(()=>{});
+      const paidWallet=(await queryD1("SELECT amount AS balance FROM balance WHERE email=? COLLATE NOCASE LIMIT 1",[walletEmail]))[0];
+      return send(res,200,{success:true,purchaseId,paidDots:Number(purchase.paid_dots),balance:Number(paidWallet?.balance)||0,walletId:String(identity.walletId||""),status:"active",syncStatus:final?.sync_status||"pending"});
     }
 
     if (req.method === "POST" && url.pathname === "/api/wallet/themes") {
@@ -727,20 +729,20 @@ const server = http.createServer(async (req, res) => {
         let image;
         try{image=new URL(imageUrl);}catch(_){return send(res,400,{success:false,error:"Upload a valid theme image first."});}
         if(themeName.length<2||image.protocol!=="https:"||imageUrl.length>2048||!Number.isSafeInteger(priceDots)||priceDots<1||priceDots>100000)return send(res,400,{success:false,error:"Add a valid theme name, secure image and price from 1 to 100000 Dots."});
-        const creatorEmail=String(identity.accountEmail||identity.email).trim().toLowerCase();
+        const creatorEmail=String(identity.accountEmail||identity.email).trim().toLowerCase(), walletEmail=identity.email;
         const themeId="community-"+crypto.randomUUID();
         const listingFeeId="wallet-theme-listing:"+themeId;
         await queryD1Batch([
-          {sql:"INSERT INTO wallet_community_themes (theme_id,creator_email,name,image_url,status,created_at,is_system,price_dots) SELECT ?,?,?,?,'active',?,0,? WHERE EXISTS (SELECT 1 FROM balance WHERE email=? COLLATE NOCASE AND amount>=10)",params:[themeId,creatorEmail,themeName,imageUrl,now,priceDots,creatorEmail]},
-          {sql:"INSERT OR IGNORE INTO wallet_transactions (transaction_id,email,kind,delta,note,created_at,applied) SELECT ?,?,'theme_listing',-10,?,?,0 WHERE EXISTS (SELECT 1 FROM wallet_community_themes WHERE theme_id=? AND creator_email=? COLLATE NOCASE)",params:[listingFeeId,creatorEmail,"Theme listing fee · "+themeName,now,themeId,creatorEmail]},
-          {sql:"UPDATE balance SET amount=amount-10 WHERE email=? COLLATE NOCASE AND amount>=10 AND EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND applied=0)",params:[creatorEmail,listingFeeId]},
+          {sql:"INSERT INTO wallet_community_themes (theme_id,creator_email,name,image_url,status,created_at,is_system,price_dots) SELECT ?,?,?,?,'active',?,0,? WHERE EXISTS (SELECT 1 FROM balance WHERE email=? COLLATE NOCASE AND amount>=10)",params:[themeId,creatorEmail,themeName,imageUrl,now,priceDots,walletEmail]},
+          {sql:"INSERT OR IGNORE INTO wallet_transactions (transaction_id,email,kind,delta,note,created_at,applied) SELECT ?,?,'theme_listing',-10,?,?,0 WHERE EXISTS (SELECT 1 FROM wallet_community_themes WHERE theme_id=? AND creator_email=? COLLATE NOCASE)",params:[listingFeeId,walletEmail,"Theme listing fee · "+themeName,now,themeId,creatorEmail]},
+          {sql:"UPDATE balance SET amount=amount-10 WHERE email=? COLLATE NOCASE AND amount>=10 AND EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND applied=0)",params:[walletEmail,listingFeeId]},
           {sql:"UPDATE wallet_transactions SET applied=1 WHERE transaction_id=? AND applied=0 AND EXISTS (SELECT 1 FROM wallet_community_themes WHERE theme_id=? AND creator_email=? COLLATE NOCASE)",params:[listingFeeId,themeId,creatorEmail]}
         ]);
         const saved=await queryD1("SELECT theme_id FROM wallet_community_themes WHERE theme_id=? AND creator_email=? COLLATE NOCASE LIMIT 1",[themeId,creatorEmail]);
-        const creatorBalance=await queryD1("SELECT amount FROM balance WHERE email=? COLLATE NOCASE LIMIT 1",[creatorEmail]);
-        const fee=await queryD1("SELECT applied FROM wallet_transactions WHERE transaction_id=? AND email=? COLLATE NOCASE LIMIT 1",[listingFeeId,creatorEmail]);
+        const creatorBalance=await queryD1("SELECT amount FROM balance WHERE email=? COLLATE NOCASE LIMIT 1",[walletEmail]);
+        const fee=await queryD1("SELECT applied FROM wallet_transactions WHERE transaction_id=? AND email=? COLLATE NOCASE LIMIT 1",[listingFeeId,walletEmail]);
         if(!saved.length||Number(fee[0]?.applied)!==1)return send(res,409,{success:false,error:"Uploading a theme costs 10 Dots. You need "+Math.max(0,10-(Number(creatorBalance[0]?.amount)||0))+" more.",balance:Number(creatorBalance[0]?.amount)||0,requiredDots:10});
-        return send(res,201,{success:true,theme:{id:themeId,name:themeName,image:imageUrl,priceDots,createdAt:now},listingFee:10,balance:Number(creatorBalance[0]?.amount)||0});
+        return send(res,201,{success:true,theme:{id:themeId,name:themeName,image:imageUrl,priceDots,createdAt:now},listingFee:10,balance:Number(creatorBalance[0]?.amount)||0,walletId:String(identity.walletId||"")});
       } else if(action==="buy"){
         const builtIn=catalog[themeId];
         const community=builtIn?[]:await queryD1("SELECT theme_id,creator_email,name,price_dots FROM wallet_community_themes WHERE theme_id=? AND status='active' AND is_system=0 LIMIT 1",[themeId]);
@@ -1047,30 +1049,31 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === "POST" && url.pathname === "/api/garage/coin-purchase") {
       const body = await readBody(req), identity = await verifyGarageIdentity(body);
+      const accountEmail = String(identity.accountEmail || identity.email).toLowerCase(), walletEmail = identity.email;
       const vehicleId = String(body.vehicleId || ""), action = String(body.action || ""), vehicle = GARAGE_CARS[vehicleId];
       if (!vehicle || !["unlock", "maintenance"].includes(action)) return send(res, 400, { success: false, error: "Invalid garage purchase" });
       const now = Math.floor(Date.now() / 1000), issuedAt = Date.now(), orderId = crypto.randomUUID();
-      const existing = await queryD1("SELECT maintenance_until FROM sho1re1_garage_vehicles WHERE email=? COLLATE NOCASE AND vehicle_id=? LIMIT 1", [identity.email, vehicleId]);
+      const existing = await queryD1("SELECT maintenance_until FROM sho1re1_garage_vehicles WHERE email=? COLLATE NOCASE AND vehicle_id=? LIMIT 1", [accountEmail, vehicleId]);
       if (action === "unlock" && existing.length) return send(res, 409, { success: false, error: "This car is already unlocked." });
       if (action === "maintenance" && !existing.length) return send(res, 404, { success: false, error: "Unlock this car first." });
       const amount = Number(vehicle.amount);
       if (!Number.isSafeInteger(amount) || amount < 1) return send(res, 400, { success: false, error: "Invalid vehicle price." });
       await queryD1Batch([
-        { sql: "INSERT INTO sho1re1_garage_orders (order_id,email,vehicle_id,action,amount,issued_at,status) SELECT ?,?,?,?,?,?,'paid' WHERE EXISTS (SELECT 1 FROM balance WHERE email=? COLLATE NOCASE AND amount>=?) AND ((?='unlock' AND NOT EXISTS (SELECT 1 FROM sho1re1_garage_vehicles WHERE email=? COLLATE NOCASE AND vehicle_id=?)) OR (?='maintenance' AND EXISTS (SELECT 1 FROM sho1re1_garage_vehicles WHERE email=? COLLATE NOCASE AND vehicle_id=?)))", params: [orderId,identity.email,vehicleId,action,amount,issuedAt,identity.email,amount,action,identity.email,vehicleId,action,identity.email,vehicleId] },
-        { sql: "UPDATE balance SET amount=amount-? WHERE email=? COLLATE NOCASE AND amount>=? AND EXISTS (SELECT 1 FROM sho1re1_garage_orders WHERE order_id=? AND email=? COLLATE NOCASE AND status='paid')", params: [amount,identity.email,amount,orderId,identity.email] },
-        { sql: "INSERT INTO sho1re1_garage_vehicles (email,vehicle_id,unlocked_at,maintenance_until,updated_at) SELECT ?,?,?,?,? WHERE ?='unlock' AND EXISTS (SELECT 1 FROM sho1re1_garage_orders WHERE order_id=? AND status='paid')", params: [identity.email,vehicleId,now,now+30*86400,now,action,orderId] },
-        { sql: "UPDATE sho1re1_garage_vehicles SET maintenance_until=MAX(?,maintenance_until)+30*86400,updated_at=? WHERE email=? COLLATE NOCASE AND vehicle_id=? AND ?='maintenance' AND EXISTS (SELECT 1 FROM sho1re1_garage_orders WHERE order_id=? AND status='paid')", params: [now,now,identity.email,vehicleId,action,orderId] }
+        { sql: "INSERT INTO sho1re1_garage_orders (order_id,email,vehicle_id,action,amount,issued_at,status) SELECT ?,?,?,?,?,?,'paid' WHERE EXISTS (SELECT 1 FROM balance WHERE email=? COLLATE NOCASE AND amount>=?) AND ((?='unlock' AND NOT EXISTS (SELECT 1 FROM sho1re1_garage_vehicles WHERE email=? COLLATE NOCASE AND vehicle_id=?)) OR (?='maintenance' AND EXISTS (SELECT 1 FROM sho1re1_garage_vehicles WHERE email=? COLLATE NOCASE AND vehicle_id=?)))", params: [orderId,accountEmail,vehicleId,action,amount,issuedAt,walletEmail,amount,action,accountEmail,vehicleId,action,accountEmail,vehicleId] },
+        { sql: "UPDATE balance SET amount=amount-? WHERE email=? COLLATE NOCASE AND amount>=? AND EXISTS (SELECT 1 FROM sho1re1_garage_orders WHERE order_id=? AND email=? COLLATE NOCASE AND status='paid')", params: [amount,walletEmail,amount,orderId,accountEmail] },
+        { sql: "INSERT INTO sho1re1_garage_vehicles (email,vehicle_id,unlocked_at,maintenance_until,updated_at) SELECT ?,?,?,?,? WHERE ?='unlock' AND EXISTS (SELECT 1 FROM sho1re1_garage_orders WHERE order_id=? AND status='paid')", params: [accountEmail,vehicleId,now,now+30*86400,now,action,orderId] },
+        { sql: "UPDATE sho1re1_garage_vehicles SET maintenance_until=MAX(?,maintenance_until)+30*86400,updated_at=? WHERE email=? COLLATE NOCASE AND vehicle_id=? AND ?='maintenance' AND EXISTS (SELECT 1 FROM sho1re1_garage_orders WHERE order_id=? AND status='paid')", params: [now,now,accountEmail,vehicleId,action,orderId] }
       ]);
-      const order = await queryD1("SELECT order_id FROM sho1re1_garage_orders WHERE order_id=? AND email=? COLLATE NOCASE AND status='paid' LIMIT 1", [orderId,identity.email]);
+      const order = await queryD1("SELECT order_id FROM sho1re1_garage_orders WHERE order_id=? AND email=? COLLATE NOCASE AND status='paid' LIMIT 1", [orderId,accountEmail]);
       if (!order.length) {
-        const wallet = await queryD1("SELECT amount AS balance FROM balance WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
+        const wallet = await queryD1("SELECT amount AS balance FROM balance WHERE email=? COLLATE NOCASE LIMIT 1", [walletEmail]);
         const balance = Number(wallet[0]?.balance) || 0;
         return send(res, 409, { success: false, error: balance < amount ? "Not enough Dots. You need " + (amount-balance) + " more." : "This vehicle purchase could not be completed. Refresh your garage and try again." });
       }
       const wallet = await queryD1("SELECT amount AS balance FROM balance WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
-      const owned = await queryD1("SELECT maintenance_until FROM sho1re1_garage_vehicles WHERE email=? COLLATE NOCASE AND vehicle_id=? LIMIT 1", [identity.email,vehicleId]);
-      await sendDotsPushOnce("garage:"+orderId,identity.email,{title:"−"+amount.toLocaleString()+" Dots spent",body:"Used for "+vehicle.name+". Your wallet balance has been updated.",tag:"dots-garage-"+orderId,data:{url:"/wallet.html"}}).catch(error=>console.warn("Dots garage push skipped:",error.message));
-      return send(res, 200, { success: true, vehicleId, action, coinsSpent: amount, balance: Number(wallet[0]?.balance) || 0, maintenanceUntil: Number(owned[0]?.maintenance_until) || 0 });
+      const owned = await queryD1("SELECT maintenance_until FROM sho1re1_garage_vehicles WHERE email=? COLLATE NOCASE AND vehicle_id=? LIMIT 1", [accountEmail,vehicleId]);
+      await sendDotsPushOnce("garage:"+orderId,accountEmail,{title:"−"+amount.toLocaleString()+" Dots spent",body:"Used for "+vehicle.name+". Your wallet balance has been updated.",tag:"dots-garage-"+orderId,data:{url:"/wallet.html"}}).catch(error=>console.warn("Dots garage push skipped:",error.message));
+      return send(res, 200, { success: true, vehicleId, action, coinsSpent: amount, balance: Number(wallet[0]?.balance) || 0, walletId:String(identity.walletId||""), maintenanceUntil: Number(owned[0]?.maintenance_until) || 0 });
     }
 
     if (req.method === "POST" && url.pathname === "/api/garage/orders") {
@@ -1119,32 +1122,33 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "POST" && url.pathname === "/api/plans/purchase") {
       const body = await readBody(req), identity = await verifyGarageIdentity(body);
+      const accountEmail = String(identity.accountEmail || identity.email).toLowerCase(), walletEmail = identity.email;
       const planId = String(body.planId || ""), plan = PLANS[planId];
       const purchaseId = String(body.purchaseId || "");
       if (!plan) return send(res, 400, { success: false, error: "Choose a valid membership plan." });
       if (!/^[A-Za-z0-9_-]{16,80}$/.test(purchaseId)) return send(res, 400, { success: false, error: "A valid purchase reference is required." });
-      await ensureGoogleUser(identity);
-      const previous = await queryD1("SELECT kind,delta,note,created_at,applied FROM wallet_transactions WHERE transaction_id=? AND email=? COLLATE NOCASE LIMIT 1", ["plan:"+purchaseId,identity.email]);
+      await ensureGoogleUser({...identity,email:accountEmail});
+      const previous = await queryD1("SELECT kind,delta,note,created_at,applied FROM wallet_transactions WHERE transaction_id=? AND email=? COLLATE NOCASE LIMIT 1", ["plan:"+purchaseId,walletEmail]);
       if (previous[0]?.applied === 1 || Number(previous[0]?.applied) === 1) {
-        const wallet = await queryD1("SELECT amount AS balance FROM balance WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
-        const current = await queryD1("SELECT expires_at FROM users WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
-        return send(res, 200, { success: true, repeated: true, planId, coinsSpent: Math.abs(Number(previous[0].delta)||0), balance: Number(wallet[0]?.balance)||0, expiresAt: current[0]?.expires_at ? new Date(Number(current[0].expires_at)*1000).toISOString() : null });
+        const wallet = await queryD1("SELECT amount AS balance FROM balance WHERE email=? COLLATE NOCASE LIMIT 1", [walletEmail]);
+        const current = await queryD1("SELECT expires_at FROM users WHERE email=? COLLATE NOCASE LIMIT 1", [accountEmail]);
+        return send(res, 200, { success: true, repeated: true, planId, coinsSpent: Math.abs(Number(previous[0].delta)||0), balance: Number(wallet[0]?.balance)||0, walletId:String(identity.walletId||""), expiresAt: current[0]?.expires_at ? new Date(Number(current[0].expires_at)*1000).toISOString() : null });
       }
       const now = Math.floor(Date.now()/1000);
       await queryD1Batch([
-        { sql: "INSERT OR IGNORE INTO wallet_transactions (transaction_id,email,kind,delta,note,created_at,applied) SELECT ?,?,'membership',?,?,?,0 WHERE EXISTS (SELECT 1 FROM balance WHERE email=? COLLATE NOCASE AND amount>=?)", params: ["plan:"+purchaseId,identity.email,-plan.coins,"Membership · "+planId,now,identity.email,plan.coins] },
-        { sql: "UPDATE balance SET amount=amount+? WHERE email=? COLLATE NOCASE AND amount>=? AND EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND email=? COLLATE NOCASE AND applied=0)", params: [-plan.coins,identity.email,plan.coins,"plan:"+purchaseId,identity.email] },
-        { sql: "UPDATE users SET plan=?,enabled=1,updated_at=?,last_seen_at=?,expires_at=MAX(?,COALESCE(expires_at,0))+?,logger=? WHERE email=? COLLATE NOCASE AND EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND email=? COLLATE NOCASE AND applied=0)", params: [planId,now,now,now,plan.days*86400,identity.sub,identity.email,"plan:"+purchaseId,identity.email] },
-        { sql: "UPDATE wallet_transactions SET applied=1 WHERE transaction_id=? AND email=? COLLATE NOCASE AND applied=0", params: ["plan:"+purchaseId,identity.email] }
+        { sql: "INSERT OR IGNORE INTO wallet_transactions (transaction_id,email,kind,delta,note,created_at,applied) SELECT ?,?,'membership',?,?,?,0 WHERE EXISTS (SELECT 1 FROM balance WHERE email=? COLLATE NOCASE AND amount>=?)", params: ["plan:"+purchaseId,walletEmail,-plan.coins,"Membership · "+planId,now,walletEmail,plan.coins] },
+        { sql: "UPDATE balance SET amount=amount+? WHERE email=? COLLATE NOCASE AND amount>=? AND EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND email=? COLLATE NOCASE AND applied=0)", params: [-plan.coins,walletEmail,plan.coins,"plan:"+purchaseId,walletEmail] },
+        { sql: "UPDATE users SET plan=?,enabled=1,updated_at=?,last_seen_at=?,expires_at=MAX(?,COALESCE(expires_at,0))+?,logger=? WHERE email=? COLLATE NOCASE AND EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND email=? COLLATE NOCASE AND applied=0)", params: [planId,now,now,now,plan.days*86400,identity.sub,accountEmail,"plan:"+purchaseId,walletEmail] },
+        { sql: "UPDATE wallet_transactions SET applied=1 WHERE transaction_id=? AND email=? COLLATE NOCASE AND applied=0", params: ["plan:"+purchaseId,walletEmail] }
       ]);
-      const purchase = await queryD1("SELECT delta,applied FROM wallet_transactions WHERE transaction_id=? AND email=? COLLATE NOCASE LIMIT 1", ["plan:"+purchaseId,identity.email]);
+      const purchase = await queryD1("SELECT delta,applied FROM wallet_transactions WHERE transaction_id=? AND email=? COLLATE NOCASE LIMIT 1", ["plan:"+purchaseId,walletEmail]);
       if (!purchase.length || Number(purchase[0].applied) !== 1) {
-        const wallet = await queryD1("SELECT amount AS balance FROM balance WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
+        const wallet = await queryD1("SELECT amount AS balance FROM balance WHERE email=? COLLATE NOCASE LIMIT 1", [walletEmail]);
         return send(res, 409, { success: false, error: "Not enough Dots. You need " + Math.max(0,plan.coins-(Number(wallet[0]?.balance)||0)) + " more.", requiredCoins: plan.coins, balance: Number(wallet[0]?.balance)||0 });
       }
-      const wallet = await queryD1("SELECT amount AS balance FROM balance WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
-      const current = await queryD1("SELECT expires_at FROM users WHERE email=? COLLATE NOCASE LIMIT 1", [identity.email]);
-      await sendDotsPushOnce("plan:"+purchaseId,identity.email,{title:"−"+plan.coins.toLocaleString()+" Dots spent",body:plan.label+" membership purchased. Your wallet balance has been updated.",tag:"dots-membership-"+purchaseId,data:{url:"/wallet.html"}}).catch(error=>console.warn("Dots membership push skipped:",error.message));
+      const wallet = await queryD1("SELECT amount AS balance FROM balance WHERE email=? COLLATE NOCASE LIMIT 1", [walletEmail]);
+      const current = await queryD1("SELECT expires_at FROM users WHERE email=? COLLATE NOCASE LIMIT 1", [walletEmail]);
+      await sendDotsPushOnce("plan:"+purchaseId,accountEmail,{title:"−"+plan.coins.toLocaleString()+" Dots spent",body:plan.label+" membership purchased. Your wallet balance has been updated.",tag:"dots-membership-"+purchaseId,data:{url:"/wallet.html"}}).catch(error=>console.warn("Dots membership push skipped:",error.message));
       return send(res, 200, { success: true, planId, coinsSpent: plan.coins, balance: Number(wallet[0]?.balance)||0, expiresAt: current[0]?.expires_at ? new Date(Number(current[0].expires_at)*1000).toISOString() : null });
     }
 
