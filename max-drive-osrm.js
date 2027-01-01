@@ -558,7 +558,10 @@
     async function buyGarageVehicle(vehicle,action){
       const buttons=garageList.querySelectorAll('button');buttons.forEach(button=>button.disabled=true);
       try{
-        const result=await garageRequest('/coin-purchase',{vehicleId:vehicle.id,action});
+        if(!window.Sho1re1WalletPicker)throw new Error('Wallet selector is unavailable. Refresh and try again.');
+        const walletChoice=await window.Sho1re1WalletPicker.choose({amount:Number(vehicle.price)||0,reason:(action==='unlock'?'Unlock ':'Renew ')+vehicle.name});
+        if(!walletChoice){setStatus('PURCHASE CANCELLED');return;}
+        const result=await garageRequest('/coin-purchase',{vehicleId:vehicle.id,action,walletId:walletChoice.walletId});
         garageBalance=Number(result.balance)||0;
         await refreshGarage(true);
         const balanceLabel=ui&&ui.querySelector('#sho1re1-garage-balance');
