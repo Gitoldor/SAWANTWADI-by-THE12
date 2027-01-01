@@ -1028,3 +1028,14 @@ to{transform:translateX(0)}}
     flex-basis:calc((100% - 10px)/2.18)!important;
   }
 }
+
+
+/* Slightly deeper white for top-up cards, keeping the wallet monochrome. */
+.coin-buy-section .coin-packs>.coin-pack{
+  background:#F4F4F5!important;
+  border-color:#E5E5E7!important;
+}
+.coin-buy-section .coin-packs>.coin-pack.coin-pack-featured{
+  background:#EEEEF0!important;
+  border-color:#D8D8DC!important;
+}
