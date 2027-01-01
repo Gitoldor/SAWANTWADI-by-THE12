@@ -807,7 +807,450 @@ function sho1re1RenderCardAnalytics(stats, data) {
   });
 }
 
+
+/* =========================================================
+   VIEWPORT-DRIVEN CAROUSEL FEED
+   The map index supplies lightweight marker/filter data. Full
+   post records are fetched from D1 in groups of ten only when
+   their placeholder cards approach the carousel viewport.
+========================================================= */
+var SHO1RE1_CAROUSEL_BATCH_SIZE = 10;
+var sho1re1FeedDetails = window.Sho1re1FeedDetails instanceof Map
+  ? window.Sho1re1FeedDetails : new Map();
+window.Sho1re1FeedDetails = sho1re1FeedDetails;
+var sho1re1FeedBatchRequests = new Map();
+var sho1re1FeedObserver = null;
+var sho1re1FeedRenderToken = 0;
+
+function sho1re1CreateFeedPlaceholder(place, index) {
+  var card = document.createElement('div');
+  card.className = 'card sho-card-loading';
+  card.dataset.postId = String(place && place.id || '');
+  card.dataset.feedIndex = String(index);
+  card.setAttribute('role', 'status');
+  card.setAttribute('aria-label', 'Loading post');
+  card.setAttribute('aria-busy', 'true');
+
+  var save = document.createElement('span');
+  save.className = 'sho-card-load-save';
+  var copy = document.createElement('span');
+  copy.className = 'sho-card-load-copy';
+  var line1 = document.createElement('span');
+  line1.className = 'sho-card-load-line sho-card-load-line-title';
+  var line2 = document.createElement('span');
+  line2.className = 'sho-card-load-line';
+  copy.append(line1, line2);
+  card.append(save, copy);
+  return card;
+}
+
+function sho1re1ObserveLoadedCard(card, place) {
+  if (!card || !place || !window.Sho1re1PostAnalytics ||
+      typeof window.Sho1re1PostAnalytics.observe !== 'function') return;
+  var postId = String(place.analyticsPostId || place.id || '');
+  if (!postId) return;
+  var stats = card.querySelector('.card-analytics-counts');
+  if (!stats) return;
+  var observer = window.Sho1re1PostAnalytics.observe(card, postId, function(data) {
+    sho1re1RenderCardAnalytics(stats, data);
+  });
+  if (observer) carouselAnalyticsObservers.push(observer);
+}
+
+function sho1re1BuildLoadedCarouselCard(fullRecord, index) {
+  var base = activePlaces[index] || {};
+  var place = Object.assign({}, base, fullRecord || {});
+  place.id = String(base.id == null ? (fullRecord && fullRecord.id || '') : base.id);
+  if (!place.contentKind && base.contentKind) place.contentKind = base.contentKind;
+
+  var latitude = Number(place && place.lat);
+  var longitude = Number(place && place.lng);
+  var hasCoordinates = Number.isFinite(latitude) && Number.isFinite(longitude) &&
+    Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180;
+  var imageUrl = sho1re1SafeImageUrl(place && place.image);
+  var titleText = String(place && place.title || '');
+  var mediaClass = place.contentKind === 'reel' ? 'media-reel' :
+    (place.contentKind === 'long_form' ? 'media-video' :
+    (place.contentKind === 'post' ? 'media-post' : ''));
+
+  var card = document.createElement('div');
+  card.className = 'card' + (mediaClass ? ' ' + mediaClass : '');
+  if (activeIndex === index) card.classList.add('active');
+  card.dataset.postId = String(place.id);
+  card.dataset.feedIndex = String(index);
+  card.setAttribute('aria-busy', 'false');
+
+  var saveButton = document.createElement('button');
+  saveButton.type = 'button';
+  saveButton.className = 'card-save-btn' + (savedPlacesMap.has(place.id) ? ' is-saved' : '');
+  saveButton.setAttribute('aria-label', 'Save ' + (titleText || 'place'));
+  saveButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg>';
+
+  var image = document.createElement('img');
+  image.loading = 'lazy';
+  image.decoding = 'async';
+  image.fetchPriority = 'low';
+  image.alt = titleText;
+  if (imageUrl) image.src = imageUrl;
+  var imageMask = document.createElement('div');
+  imageMask.className = 'card-image-mask';
+  imageMask.appendChild(image);
+
+  var overlay = document.createElement('div');
+  overlay.className = 'card-overlay';
+  var titleNode = document.createElement('div');
+  titleNode.className = 'card-title';
+  titleNode.textContent = titleText;
+  var typeNode = document.createElement('div');
+  typeNode.className = 'card-type';
+  typeNode.textContent = place.contentKind
+    ? String(place.contentKind).replace('_', ' ')
+    : String(place.type || '');
+  var subtypeNode = document.createElement('div');
+  subtypeNode.className = 'card-sub';
+  subtypeNode.textContent = String(place.subtype || '');
+  overlay.append(titleNode, typeNode, subtypeNode);
+
+  var hasProduct = !!(place.product_title && place.product_image && place.product_link);
+  if (hasProduct) {
+    var productButton = document.createElement('button');
+    productButton.type = 'button';
+    productButton.className = 'sho1re1-product-button';
+    productButton.setAttribute('aria-label', 'View attached product');
+    productButton.title = 'View product';
+    productButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h12l1 14H5L6 7Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+    productButton.addEventListener('click', function(event) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (window.Sho1re1OpenProductPopup) {
+        window.Sho1re1OpenProductPopup({
+          title: place.product_title,
+          image: place.product_image,
+          link: place.product_link
+        });
+      }
+    });
+    card.appendChild(productButton);
+  }
+
+  var analyticsId = String(place.analyticsPostId || place.id || '');
+  if (window.Sho1re1PostAnalytics && analyticsId) {
+    var analyticsActions = document.createElement('div');
+    analyticsActions.className = 'sho1re1-card-analytics';
+    var likeButton = document.createElement('button');
+    likeButton.type = 'button';
+    likeButton.className = 'card-like-btn';
+    likeButton.dataset.analyticsPostId = analyticsId;
+    likeButton.setAttribute('aria-label', 'Like post');
+    likeButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5.1-8.8 11-8.8 11s-8.8-5.9-8.8-11A4.8 4.8 0 0 1 12 6.4a4.8 4.8 0 0 1 8.8 2.4Z"/></svg>';
+    var analyticsStats = document.createElement('span');
+    analyticsStats.className = 'card-analytics-counts';
+    sho1re1RenderCardAnalytics(analyticsStats, place);
+    likeButton.addEventListener('click', async function(event) {
+      event.preventDefault();
+      event.stopPropagation();
+      likeButton.disabled = true;
+      try {
+        var data = await window.Sho1re1PostAnalytics.track(
+          analyticsId,
+          likeButton.classList.contains('is-liked') ? 'unlike' : 'like'
+        );
+        likeButton.classList.toggle('is-liked', !!Number(data.liked));
+        likeButton.setAttribute('aria-label',
+          (Number(data.liked) ? 'Unlike' : 'Like') + ' post · ' + Number(data.likes || 0));
+        sho1re1RenderCardAnalytics(analyticsStats, data);
+      } catch (_) {
+      } finally {
+        likeButton.disabled = false;
+      }
+    });
+    analyticsActions.appendChild(likeButton);
+    overlay.append(analyticsActions, analyticsStats);
+  }
+
+  card.append(saveButton, imageMask, overlay);
+
+  var authorPicture = sho1re1SafeImageUrl(place && place.author_picture);
+  var authorEmail = String(place && (
+    place.email || place.author_email || place.authorEmail ||
+    place.user_email || place.userEmail || place.creator_email || place.creatorEmail
+  ) || '').trim();
+  if (authorPicture && /^https:\/\//i.test(authorPicture)) {
+    var authorAvatar = document.createElement('img');
+    authorAvatar.className = 'card-author-avatar' +
+      (window.Sho1re1NearbySort && window.Sho1re1NearbySort.isFollowed &&
+        window.Sho1re1NearbySort.isFollowed(place) ? ' is-followed' : '');
+    authorAvatar.src = authorPicture;
+    authorAvatar.dataset.authorEmail = authorEmail.toLowerCase();
+    authorAvatar.alt = String(place.author_name || place.authorName || 'Post author');
+    authorAvatar.title = String(place.author_name || place.authorName || '');
+    authorAvatar.loading = 'lazy';
+    authorAvatar.decoding = 'async';
+    authorAvatar.referrerPolicy = 'no-referrer';
+    authorAvatar.addEventListener('error', function() {
+      var button = authorAvatar.closest('.card-author-avatar-button');
+      if (button) button.remove();
+      else authorAvatar.remove();
+    }, { once: true });
+
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(authorEmail)) {
+      var profileButton = document.createElement('button');
+      profileButton.type = 'button';
+      profileButton.className = 'card-author-avatar-button';
+      profileButton.setAttribute('aria-label',
+        'Open profile for ' + String(place.author_name || place.authorName || 'post author'));
+      profileButton.appendChild(authorAvatar);
+      profileButton.addEventListener('click', function(event) {
+        event.preventDefault();
+        event.stopPropagation();
+        var profileUrl = new URL('./user-profile.html', window.location.href);
+        profileUrl.searchParams.set('email', authorEmail);
+        profileUrl.searchParams.set('picture', authorPicture);
+        window.location.href = profileUrl.href;
+      });
+      card.appendChild(profileButton);
+    } else {
+      card.appendChild(authorAvatar);
+    }
+  }
+
+  setupCardSave(saveButton, place);
+  card.onclick = function(event) {
+    if (event.target.closest('.card-save-btn,.card-like-btn,.card-author-avatar-button,.sho1re1-product-button')) return;
+    setActive(index);
+
+    if (place.contentKind) {
+      var showPreview = function() {
+        if (!card.isConnected || !card.classList.contains('active') ||
+            !window.Sho1re1PreviewYouTube) return;
+        var preview = card.querySelector('.sho1re1-card-preview');
+        if (!preview) {
+          preview = document.createElement('div');
+          preview.className = 'sho1re1-card-preview';
+          card.appendChild(preview);
+        }
+        window.Sho1re1PreviewYouTube(place.link, preview);
+      };
+      if (window.Sho1re1PreviewYouTube) showPreview();
+      else ensureYouTubePlayer().then(showPreview).catch(function() {});
+    } else if (window.Sho1re1StopYouTubePreview) {
+      window.Sho1re1StopYouTubePreview();
+    }
+
+    var targetMarker = markerMap.get(index);
+    if (targetMarker && hasCoordinates) {
+      clusterLayer.zoomToShowLayer(targetMarker, function() {
+        map.panTo(Sho1re1World.nearestCopy([latitude, longitude]), {
+          animate: true, duration: 0.45
+        });
+      });
+    } else if (hasCoordinates) {
+      map.flyTo(Sho1re1World.nearestCopy([latitude, longitude]), 16, {
+        animate: true, duration: 0.8
+      });
+    }
+  };
+
+  if (place.contentKind) {
+    card.ondblclick = function(event) {
+      if (event.target.closest('.card-save-btn,.card-like-btn,.card-author-avatar-button')) return;
+      event.preventDefault();
+      event.stopPropagation();
+      openPlaceLink(place);
+    };
+  }
+  return card;
+}
+
+function sho1re1ReplaceFeedPlaceholder(index, renderToken) {
+  if (renderToken !== sho1re1FeedRenderToken) return;
+  var details = sho1re1FeedDetails.get(String(activePlaces[index] && activePlaces[index].id || ''));
+  var placeholder = cardRefs[index];
+  if (!details || !placeholder || !placeholder.isConnected ||
+      !placeholder.classList.contains('sho-card-loading')) return;
+
+  var card = sho1re1BuildLoadedCarouselCard(details, index);
+  if (sho1re1FeedObserver) {
+    try { sho1re1FeedObserver.unobserve(placeholder); } catch (_) {}
+  }
+  placeholder.replaceWith(card);
+  cardRefs[index] = card;
+  sho1re1ObserveLoadedCard(card, details);
+}
+
+function sho1re1EnsureCarouselBatch(startIndex, renderToken) {
+  var ids = activePlaces.slice(startIndex, startIndex + SHO1RE1_CAROUSEL_BATCH_SIZE)
+    .map(function(place) { return String(place && place.id || ''); })
+    .filter(Boolean);
+  if (!ids.length) return Promise.resolve([]);
+
+  var missing = ids.filter(function(id) { return !sho1re1FeedDetails.has(id); });
+  var requestKey = missing.join('\u001f');
+  var request = Promise.resolve();
+
+  if (missing.length) {
+    request = sho1re1FeedBatchRequests.get(requestKey);
+    if (!request) {
+      if (typeof window.Sho1re1FetchFeedByIds !== 'function') {
+        return Promise.reject(new Error('The batched feed API is not available yet.'));
+      }
+      request = window.Sho1re1FetchFeedByIds(missing).then(function(items) {
+        items.forEach(function(item) {
+          if (item && item.id != null) sho1re1FeedDetails.set(String(item.id), item);
+        });
+        return items;
+      }).finally(function() {
+        sho1re1FeedBatchRequests.delete(requestKey);
+      });
+      sho1re1FeedBatchRequests.set(requestKey, request);
+    }
+  }
+
+  return request.then(function() {
+    if (renderToken !== sho1re1FeedRenderToken) return [];
+    for (var offset = 0; offset < ids.length; offset++) {
+      sho1re1ReplaceFeedPlaceholder(startIndex + offset, renderToken);
+    }
+    return ids;
+  }).catch(function(error) {
+    if (renderToken === sho1re1FeedRenderToken) {
+      for (var offset = 0; offset < ids.length; offset++) {
+        var placeholder = cardRefs[startIndex + offset];
+        if (placeholder && placeholder.classList.contains('sho-card-loading')) {
+          placeholder.setAttribute('aria-label', 'Post could not load. Swipe away and back to retry.');
+        }
+      }
+    }
+    console.warn('Sho1re1 carousel batch could not be loaded:', error);
+    return [];
+  });
+}
+
+function sho1re1RenderMapAndCarouselLazy() {
+  sho1re1FeedRenderToken++;
+  var renderToken = sho1re1FeedRenderToken;
+  if (sho1re1FeedObserver) {
+    try { sho1re1FeedObserver.disconnect(); } catch (_) {}
+    sho1re1FeedObserver = null;
+  }
+  carouselAnalyticsObservers.forEach(function(observer) {
+    try { observer.disconnect(); } catch (_) {}
+  });
+  carouselAnalyticsObservers = [];
+  if (window.Sho1re1StopYouTubePreview) window.Sho1re1StopYouTubePreview();
+  carousel.replaceChildren();
+  clusterLayer.clearLayers();
+  cardRefs = new Array(activePlaces.length);
+  markerMap.clear();
+  activeIndex = -1;
+
+  if (!activePlaces.length) return;
+
+  var fragment = document.createDocumentFragment();
+  var markersToAdd = [];
+
+  activePlaces.forEach(function(place, index) {
+    var placeholder = sho1re1CreateFeedPlaceholder(place, index);
+    cardRefs[index] = placeholder;
+    fragment.appendChild(placeholder);
+
+    var latitude = Number(place && place.lat);
+    var longitude = Number(place && place.lng);
+    var hasCoordinates = Number.isFinite(latitude) && Number.isFinite(longitude) &&
+      Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180;
+    if (!hasCoordinates) return;
+
+    var imageUrl = sho1re1SafeImageUrl(place && place.image);
+    var mediaClass = place.contentKind === 'reel' ? 'media-reel' :
+      (place.contentKind === 'long_form' ? 'media-video' :
+      (place.contentKind === 'post' ? 'media-post' : ''));
+    var hasProduct = !!(place.product_title && place.product_image && place.product_link);
+    var markerWidth = place.contentKind === 'reel' ? 45 : 80;
+    var markerHeight = place.contentKind === 'long_form' ? 45 : 80;
+    var markerImage = imageUrl
+      ? '<img src="' + sho1re1EscapeAttribute(imageUrl) + '" loading="lazy" decoding="async" fetchpriority="low" alt="">'
+      : '';
+    var markerProductButton = hasProduct
+      ? '<button type="button" class="sho1re1-product-marker-button" aria-label="View attached product" title="View product" data-product-title="' + sho1re1EscapeAttribute(place.product_title) + '" data-product-image="' + sho1re1EscapeAttribute(place.product_image) + '" data-product-link="' + sho1re1EscapeAttribute(place.product_link) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h12l1 14H5L6 7Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>'
+      : '';
+    var customIcon = L.divIcon({
+      html: '<div class="custom-marker ' + mediaClass + '">' + markerImage + markerProductButton + '</div>',
+      className: 'sho-map-post-marker',
+      iconSize: [markerWidth, markerHeight],
+      iconAnchor: [markerWidth / 2, markerHeight / 2]
+    });
+    var marker = L.marker(
+      Sho1re1World.nearestCopy([latitude, longitude]),
+      { icon: customIcon, place: place }
+    );
+
+    marker.on('add', function() {
+      var element = marker.getElement();
+      var button = element && element.querySelector('.sho1re1-product-marker-button');
+      if (button && !button.dataset.bound) {
+        button.dataset.bound = '1';
+        button.addEventListener('click', function(event) {
+          event.preventDefault();
+          event.stopPropagation();
+          if (window.Sho1re1OpenProductPopup) {
+            window.Sho1re1OpenProductPopup({
+              title: button.dataset.productTitle,
+              image: button.dataset.productImage,
+              link: button.dataset.productLink
+            });
+          }
+        });
+        if (L.DomEvent) L.DomEvent.disableClickPropagation(button);
+      }
+    });
+    marker.on('click', function(event) {
+      if (L.DomEvent) L.DomEvent.stopPropagation(event);
+      if (event.originalEvent && event.originalEvent.target &&
+          event.originalEvent.target.closest('.sho1re1-product-marker-button')) return;
+      setActive(index);
+      if (place.contentKind) return;
+      if (!document.body.classList.contains('sho-map-only')) {
+        var targetCard = cardRefs[index];
+        if (targetCard) targetCard.scrollIntoView({
+          behavior: 'smooth', block: 'nearest', inline: 'center'
+        });
+      }
+    });
+
+    markersToAdd.push(marker);
+    markerMap.set(index, marker);
+  });
+
+  carousel.appendChild(fragment);
+  if (markersToAdd.length) clusterLayer.addLayers(markersToAdd);
+
+  if ('IntersectionObserver' in window) {
+    sho1re1FeedObserver = new IntersectionObserver(function(entries) {
+      entries.forEach(function(entry) {
+        if (!entry.isIntersecting) return;
+        var index = Number(entry.target.dataset.feedIndex);
+        if (!Number.isInteger(index) || index < 0) return;
+        var batchStart = Math.floor(index / SHO1RE1_CAROUSEL_BATCH_SIZE) * SHO1RE1_CAROUSEL_BATCH_SIZE;
+        sho1re1EnsureCarouselBatch(batchStart, renderToken);
+      });
+    }, {
+      root: carousel,
+      rootMargin: '0px 320px 0px 320px',
+      threshold: 0.01
+    });
+    cardRefs.forEach(function(card) { sho1re1FeedObserver.observe(card); });
+  } else {
+    sho1re1EnsureCarouselBatch(0, renderToken);
+  }
+
+  // Always hydrate the first ten posts. Later ten-post slices are triggered
+  // by their placeholders entering the horizontal carousel's preload window.
+  sho1re1EnsureCarouselBatch(0, renderToken);
+  setActive(0);
+}
+
 function renderMapAndCarousel() {
+  if (window.Sho1re1MapIndexMode === true) return sho1re1RenderMapAndCarouselLazy();
   // Release view observers before replacing carousel cards. Marker cards never
   // receive observers; analytics views belong only to visible carousel cards.
   carouselAnalyticsObservers.forEach(observer => {
