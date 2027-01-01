@@ -51,27 +51,34 @@ async function choose(options){
   cards.forEach((card,index)=>{
    const choice=make("button","swp-option");choice.type="button";choice.dataset.walletId=String(card.walletId);
    choice.setAttribute("aria-pressed",String(String(card.walletId)===String(selected.walletId)));
-   const visual=make("div","swp-card");
+   const visual=make("div","swp-card coin-balance-card");
    const themeId=String(card.themeId||card.appliedTheme||card.theme?.id||card.theme||"classic");
    const themeImages={
     midnight:"https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=1000&q=85",
     ocean:"https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=1000&q=85",
-    sunset:"https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=1000&q=85"
+    sunset:"https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=1000&q=85",
+    forest:"https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1000&q=85",
+    mountain:"https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1000&q=85",
+    marble:"https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1000&q=85",
+    city:"https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=1000&q=85",
+    nebula:"https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=1000&q=85",
+    gold:"https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1000&q=85",
+    aurora:"https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=1000&q=85"
    };
    const themeImage=String(card.themeImage||card.theme?.image||themeImages[themeId]||"");
    visual.dataset.cardTheme=themeId;
-   if(themeImage){visual.style.backgroundImage='linear-gradient(90deg,rgba(0,0,0,.12),rgba(0,0,0,.04)),url("'+themeImage.replace(/"/g,"%22")+'")';visual.style.backgroundSize="cover";visual.style.backgroundPosition="center"}
-   const top=make("div","swp-card-top"),identity=make("div","swp-owner");
-   const avatarWrap=make("span","swp-avatar-wrap");
-   if(avatar){const img=make("img","swp-avatar");img.src=avatar;img.alt="";img.referrerPolicy="no-referrer";img.addEventListener("error",()=>{img.remove();avatarWrap.textContent=(owner||"S").slice(0,1).toUpperCase()});avatarWrap.append(img)}
+   if(themeImage){visual.style.backgroundImage='url("'+themeImage.replace(/"/g,"%22")+'")';visual.style.backgroundSize="cover";visual.style.backgroundPosition="center"}
+   const top=make("div","coin-wallet-card-top swp-card-top"),identity=make("div","coin-wallet-owner swp-owner");
+   const avatarWrap=make("span","coin-wallet-avatar-wrap swp-avatar-wrap");
+   if(avatar){const img=make("img","coin-wallet-avatar swp-avatar");img.src=avatar;img.alt="";img.referrerPolicy="no-referrer";img.addEventListener("error",()=>{img.remove();avatarWrap.textContent=(owner||"S").slice(0,1).toUpperCase()});avatarWrap.append(img)}
    else avatarWrap.textContent=(owner||"S").slice(0,1).toUpperCase();
-   const copy=make("span","swp-owner-copy"),ownerLabel=make("small","","WALLET OWNER"),ownerName=make("strong","",owner);
+   const copy=make("span","coin-wallet-owner-copy swp-owner-copy"),ownerLabel=make("small","","WALLET OWNER"),ownerName=make("strong","",owner);
    copy.append(ownerLabel,ownerName);identity.append(avatarWrap,copy);top.append(identity);
-   const idBlock=make("div","swp-id-block"),idValue=make("strong","", "•••• ••••");
+   const idBlock=make("div","coin-wallet-id-block swp-id-block"),idValue=make("strong","swp-wallet-id-value","•••• ••••");
    const revealId=make("button","swp-id-reveal","◉");revealId.type="button";revealId.setAttribute("aria-label","Show wallet ID");revealId.title="Show wallet ID";
    revealId.addEventListener("click",e=>{e.stopPropagation();const shown=idValue.dataset.visible==="1";idValue.textContent=shown?"•••• ••••":String(card.walletId);idValue.dataset.visible=shown?"0":"1";revealId.textContent=shown?"◉":"◎";revealId.setAttribute("aria-label",shown?"Show wallet ID":"Hide wallet ID")});
-   idBlock.append(idValue,revealId);
-   const balance=make("div","swp-balance"),balanceLabel=make("small","","AVAILABLE BALANCE"),balanceLine=make("div","swp-balance-line"),balanceValue=make("strong","",money(card.balance)),unit=make("span","","Dots");
+   idBlock.append(make("span","coin-wallet-id-label","WALLET ID"),idValue,revealId);
+   const balance=make("div","coin-wallet-balance swp-balance"),balanceLabel=make("span","coin-wallet-balance-label","AVAILABLE BALANCE"),balanceLine=make("div","coin-wallet-balance-line swp-balance-line"),balanceValue=make("strong","",money(card.balance)),unit=make("span","coin-wallet-balance-unit","Dots");
    balanceLine.append(balanceValue,unit);balance.append(balanceLabel,balanceLine);
    visual.append(top,idBlock,balance);
    const footer=make("div","swp-option-footer"),cardName=make("span","",card.isPrimary?"Primary wallet":String(card.label||"Dots card")),cardBalance=make("strong","",money(card.balance)+" Dots");
