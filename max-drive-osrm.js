@@ -562,8 +562,8 @@
         const walletChoice=await window.Sho1re1WalletPicker.choose({amount:Number(vehicle.price)||0,reason:(action==='unlock'?'Unlock ':'Renew ')+vehicle.name});
         if(!walletChoice){setStatus('PURCHASE CANCELLED');return;}
         const result=await garageRequest('/coin-purchase',{vehicleId:vehicle.id,action,walletId:walletChoice.walletId});
-        garageBalance=Number(result.balance)||0;
         await refreshGarage(true);
+        garageBalance=Number(result.balance)||0;
         const balanceLabel=ui&&ui.querySelector('#sho1re1-garage-balance');
         if(balanceLabel)balanceLabel.textContent='Dot balance: '+garageBalance.toLocaleString('en-IN');
         setStatus(action==='unlock'?'CAR UNLOCKED · '+result.coinsSpent+' S-COINS SPENT':'MAINTENANCE RENEWED · '+result.coinsSpent+' S-COINS SPENT');
