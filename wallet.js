@@ -252,7 +252,7 @@ async function load(){
    $("coin-topup-note").textContent=d.topupsEnabled?"Choose a pack to add coins to this Google account.":"Top-ups are paused for now. Your existing Dots balance remains available.";
    document.querySelectorAll("[data-pack]").forEach(b=>{
      b.disabled=!d.topupsEnabled;
-     b.textContent=({mini25:"₹8.00",quick50:"₹16.00",small75:"₹24.00",starter:"₹32.00",plus:"₹176.00",value:"₹384.00",big:"₹800.00",mega:"₹2,080.00",ultimate:"₹4,480.00"})[b.dataset.pack]||"Buy";
+     b.textContent=({mini25:"₹4.38",quick50:"₹8.75",small75:"₹13.13",starter:"₹17.50",plus:"₹96.25",value:"₹210.00",big:"₹437.50",mega:"₹1,137.50",ultimate:"₹2,450.00"})[b.dataset.pack]||"Buy";
    });
    say("");
  }catch(e){
@@ -839,7 +839,7 @@ function bindPurchaseLongPress(button,onLongPress){
  button.addEventListener("contextmenu",event=>{event.preventDefault();if(suppressClick)event.stopImmediatePropagation()});
 }
 const customTopupModal=$("coin-custom-modal"),customTopupInput=$("coin-custom-amount"),customTopupDots=$("coin-custom-dots"),customTopupCreate=$("coin-custom-create"),customTopupMessage=$("coin-custom-message");
-function updateCustomTopupPreview(){const raw=String(customTopupInput&&customTopupInput.value||"").trim();const dots=Number(raw);const valid=/^\d+$/.test(raw)&&Number.isSafeInteger(dots)&&dots>=1&&dots<=3125;const paise=dots*32;if(customTopupDots)customTopupDots.textContent=valid?"₹"+(paise/100).toFixed(2):"—";if(customTopupCreate)customTopupCreate.disabled=!valid;}
+function updateCustomTopupPreview(){const raw=String(customTopupInput&&customTopupInput.value||"").trim();const dots=Number(raw);const valid=/^\d+$/.test(raw)&&Number.isSafeInteger(dots)&&dots>=1&&dots<=3125;const paise=Math.round(dots*17.5);if(customTopupDots)customTopupDots.textContent=valid?"₹"+(paise/100).toFixed(2):"—";if(customTopupCreate)customTopupCreate.disabled=!valid;}
 function closeCustomTopup(){if(!customTopupModal)return;customTopupModal.hidden=true;customTopupModal.setAttribute("aria-hidden","true");}
 function openCustomTopup(){if(!customTopupModal)return;customTopupModal.hidden=false;customTopupModal.setAttribute("aria-hidden","false");if(customTopupMessage)customTopupMessage.textContent="";if(customTopupInput){customTopupInput.value="";updateCustomTopupPreview();setTimeout(()=>customTopupInput.focus(),80);}}
 $("coin-custom-open")?.addEventListener("click",openCustomTopup);
