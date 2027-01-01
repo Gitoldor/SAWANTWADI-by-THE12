@@ -35,7 +35,7 @@ function closeModal(){const m=$("credit-modal");if(m)m.hidden=true}
 function empty(text){return '<div class="credit-empty">'+esc(text)+'</div>'}
 function planMarkup(plan,own){
  const due=Number(plan.totalDue)||Number(plan.principal)+Math.ceil(Number(plan.principal)*Number(plan.interestBps)/10000);
- return '<div class="credit-plan"><div class="credit-plan-top"><strong>'+fmt(plan.principal)+' Dots</strong><small>'+((Number(plan.interestBps)||0)/100).toFixed(2).replace(/\.00$/,"")+'% · '+fmt(plan.durationDays)+' days</small></div><p class="credit-modal-copy">Repayment: <strong>'+fmt(due)+' Dots</strong>. '+fmt(due-Number(plan.principal))+' Dots interest.</p>'+(own?'<small>Only your bank owner can change this plan.</small>':'<button type="button" data-borrow-plan="'+esc(plan.planId)+'">Borrow '+fmt(plan.principal)+' Dots</button>')+'</div>';
+ return '<div class="credit-plan"><div class="credit-plan-top"><strong>'+fmt(plan.principal)+' Dots</strong><small>'+((Number(plan.interestBps)||0)/100).toFixed(2).replace(/\.00$/,"")+'% · '+fmt(plan.durationDays)+' days</small></div><p class="credit-modal-copy">Repayment: <strong>'+fmt(due)+' Dots</strong>. '+fmt(due-Number(plan.principal))+' Dots interest.</p>'+(own?'<small>Only your bank owner can change this plan.</small>':'<button type="button" data-borrow-plan="'+esc(plan.planId)+'">Take '+fmt(plan.principal)+' Dots</button>')+'</div>';
 }
 function renderWalletMarket(data){
  const root=$("credit-wallet-carousel");if(!root)return;
@@ -126,16 +126,23 @@ function openBank(bankId){
  if(!bank){setStatus("This bank is no longer available.",true);return}
  const own=(data.myBanks||[]).some(item=>item.bankId===bankId);
  const plans=(own?data.myPlans||[]:data.plans||[]).filter(p=>p.bankId===bankId);
- mountModal(bank.name,'<p class="credit-modal-copy">'+esc(bank.description||"Independent user-created Dots bank")+' · '+fmt(bank.reserve)+' Dots available · '+fmt(bank.outstanding)+' outstanding.</p><div class="credit-modal-list">'+(plans.length?plans.map(p=>planMarkup({...p,totalDue:Number(p.principal)+Math.ceil(Number(p.principal)*Number(p.interestBps)/10000)},own)).join(""):empty("This bank has no active loan plans."))+'</div>'+(own?'<div style="margin-top:14px"><button type="button" class="credit-secondary" id="credit-manage-from-view">Manage this bank</button></div>':'<p class="credit-modal-copy" style="margin-top:13px">Loans are issued from the bank owner’s reserve. Repayment is due on the date shown before you confirm.</p>'));
+ mountModal(bank.name,'<p class="credit-modal-copy">'+esc(bank.description||"Independent user-created Dots bank")+' · '+fmt(bank.reserve)+' Dots available · '+fmt(bank.outstanding)+' outstanding.</p><div class="credit-modal-list">'+(plans.length?plans.map(p=>planMarkup({...p,totalDue:Number(p.principal)+Math.ceil(Number(p.principal)*Number(p.interestBps)/10000)},own)).join(""):empty("This bank has no active loan plans."))+'</div>'+(own?'<div style="margin-top:14px"><button type="button" class="credit-secondary" id="credit-manage-from-view">Manage this bank</button></div>':'<p class="credit-modal-copy" style="margin-top:13px">Tap Take to receive the listed Dots. The displayed interest and duration determine your full repayment.</p>'));
  if(own)$("credit-manage-from-view").addEventListener("click",()=>openManageBank(bankId));
  contentBorrowHandlers();
 }
 function contentBorrowHandlers(){
- document.querySelectorAll("[data-borrow-plan]").forEach(btn=>btn.addEventListener("click",()=>{
+ document.querySelectorAll("[data-borrow-plan]").forEach(btn=>btn.addEventListener("click",async()=>{
   const planId=btn.dataset.borrowPlan,plan=(state.data.plans||[]).find(p=>p.planId===planId);if(!plan)return;
   const total=Number(plan.principal)+Math.ceil(Number(plan.principal)*Number(plan.interestBps)/10000);
-  mountModal("Confirm Dots loan",'<p class="credit-modal-copy">You are borrowing <strong>'+fmt(plan.principal)+' Dots</strong> from '+esc(plan.bankName)+'.</p><div class="credit-card" style="margin-top:10px"><p>Principal</p><strong>'+fmt(plan.principal)+' Dots</strong><p style="margin-top:8px">Interest · '+((Number(plan.interestBps)||0)/100).toFixed(2).replace(/\.00$/,"")+'%</p><p>Duration · '+fmt(plan.durationDays)+' days</p><p>Total repayment</p><strong>'+fmt(total)+' Dots</strong></div><p class="credit-modal-copy">The full amount is due on the displayed date. A scheduled Dots service checks every 5 minutes after the due date. Keep the full repayment amount in the same wallet card used for this loan. If funds are unavailable through the 7-day grace period, the loan becomes defaulted. No lender reimbursement is guaranteed. If funds are still unavailable after the 7-day grace period, the loan becomes defaulted. No lender reimbursement is guaranteed.</p><button type="button" class="credit-primary" style="width:100%" id="credit-confirm-borrow">Accept and borrow</button>');
-  $("credit-confirm-borrow").addEventListener("click",async()=>{const b=$("credit-confirm-borrow");b.disabled=true;try{const loanId=crypto.randomUUID();await request("borrow",{planId,loanId});closeModal();setStatus("Dots loan received. Check My loans for the repayment date.");await refresh()}catch(e){setStatus(e.message,true);b.disabled=false}});
+  const dueAt=Math.floor(Date.now()/1000)+Number(plan.durationDays)*86400;
+  const original=btn.textContent;btn.disabled=true;btn.textContent="Processing…";
+  try{
+   const result=await request("borrow",{planId,loanId:crypto.randomUUID()});
+   closeModal();
+   const loan=result.loan||{};
+   setStatus("Received "+fmt(loan.principal||plan.principal)+" Dots. Repay "+fmt(loan.totalDue||total)+" Dots by "+date(loan.dueAt||dueAt)+".");
+   await refresh();
+  }catch(e){setStatus(e.message,true);btn.disabled=false;btn.textContent=original}
  }));
 }
 function openManageBank(bankId){
