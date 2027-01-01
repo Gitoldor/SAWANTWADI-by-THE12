@@ -371,10 +371,14 @@
         if(!sessionToken&&window.Sho1re1Auth&&typeof window.Sho1re1Auth.ensureSessionToken==="function")sessionToken=await window.Sho1re1Auth.ensureSessionToken();
         if(!sessionToken)throw new Error("Your saved account session is unavailable. Open the app again and retry.");
         const pendingPurchase=readPendingPurchase();
-        const purchaseId=pendingPurchase&&pendingPurchase.planId===planId&&pendingPurchase.purchaseId?pendingPurchase.purchaseId:(window.crypto&&crypto.randomUUID?crypto.randomUUID():("sc"+Date.now().toString(36)+Math.random().toString(36).slice(2,18)));
-        savePendingPurchase({planId,purchaseId});
+        if(!window.Sho1re1WalletPicker)throw new Error("Wallet selector is unavailable. Refresh and try again.");
+        const walletChoice=await window.Sho1re1WalletPicker.choose({amount:cost,reason:plans[planId]?.name||"Membership plan",walletId:pendingPurchase&&pendingPurchase.planId===planId?pendingPurchase.walletId:undefined});
+        if(!walletChoice){show("Purchase cancelled.");return;}
+        const samePending=pendingPurchase&&pendingPurchase.planId===planId&&pendingPurchase.walletId===walletChoice.walletId;
+        const purchaseId=samePending?pendingPurchase.purchaseId:(window.crypto&&crypto.randomUUID?crypto.randomUUID():("sc"+Date.now().toString(36)+Math.random().toString(36).slice(2,18)));
+        savePendingPurchase({planId,purchaseId,walletId:walletChoice.walletId});
         show("Purchasing with "+cost.toLocaleString()+" Dots…");
-        const r=await fetch(API+"/api/plans/purchase",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({planId,purchaseId,email:u.email,sub:u.sub,name:u.googleName||u.displayName||u.email.split("@")[0],sessionToken}),cache:"no-store"});
+        const r=await fetch(API+"/api/plans/purchase",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({planId,purchaseId,walletId:walletChoice.walletId,email:u.email,sub:u.sub,name:u.googleName||u.displayName||u.email.split("@")[0],sessionToken}),cache:"no-store"});
         const d=await r.json();
         if(!r.ok||!d.success)throw new Error(d.error||"Plan purchase could not be completed.");
         clearPendingPurchase();
