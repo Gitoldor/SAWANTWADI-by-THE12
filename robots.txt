@@ -1,0 +1,19 @@
+User-agent: *
+Allow: /
+Disallow: /account.html
+Disallow: /wallet.html
+Disallow: /transactions.html
+Disallow: /inbox.html
+Disallow: /settings.html
+Disallow: /redeem.html
+Disallow: /liked.html
+Disallow: /saved.html
+Disallow: /studio.html
+Disallow: /advertise.html
+Disallow: /profile-storage.html
+Disallow: /media-history.html
+Disallow: /media-playlists.html
+Disallow: /share-activity.html
+Disallow: /user-profile.html
+
+Sitemap: https://sawantwadi-by-the12.pages.dev/sitemap.xml
