@@ -90,13 +90,26 @@ function renderWalletCommunityCarousel(){
  });
 }
 
+async function chooseDotsWallet(amount,reason){
+ if(!window.Sho1re1WalletPicker)throw new Error("Wallet selector is unavailable. Refresh and try again.");
+ const choice=await window.Sho1re1WalletPicker.choose({amount,reason,walletId});
+ if(!choice)return null;
+ walletId=choice.walletId;
+ const index=walletCards.findIndex(card=>String(card.walletId)===String(walletId));
+ if(index>=0)activeCardIndex=index;
+ const u=user();if(u&&u.email)localStorage.setItem("sho1re1_wallet_active_card_v1:"+String(u.email).toLowerCase(),walletId);
+ return choice;
+}
 async function buyCommunityWalletTheme(theme){
  const m=$("coin-theme-message");if(!theme||!theme.id)return;
- if(m)m.textContent="Buying "+String(theme.name)+"…";
+ if(m)m.textContent="Choose a wallet card…";
  try{
-  const result=await walletThemeRequest("buy",theme.id);
+  const choice=await chooseDotsWallet(Number(theme.priceDots)||0,"Buy "+String(theme.name||"community theme"));
+  if(!choice){if(m)m.textContent="Purchase cancelled.";return;}
+  if(m)m.textContent="Buying "+String(theme.name)+"…";
+  const result=await walletThemeRequest("buy",theme.id,{walletId:choice.walletId});
   walletBalance=Number(result.balance);walletBalanceKnown=Number.isFinite(walletBalance);renderWalletBalance();
-  await walletThemeRequest("apply",theme.id);
+  await walletThemeRequest("apply",theme.id,{walletId:choice.walletId});
   renderWalletCommunityCarousel();
   if(m)m.textContent=String(theme.name)+" purchased. Creator received "+Number(theme.priceDots)+" Dots.";
   await load();
@@ -110,7 +123,7 @@ function previewCommunityTheme(theme){
 function resetCommunityThemePreview(){walletThemePreviewActive=false;applyWalletCardTheme(walletThemeState.appliedTheme);const m=$("coin-theme-message");if(m)m.textContent="Your saved theme is back.";}
 async function loadWalletThemes(){try{await walletThemeRequest("state");renderWalletCommunityCarousel();startWalletThemeAutoShowcase();}catch(error){const m=$("coin-theme-message");if(m)m.textContent=error.message||"Themes unavailable.";}}
 async function setWalletTheme(themeId){const m=$("coin-theme-message");if(m)m.textContent="Saving your card theme…";try{await walletThemeRequest("apply",themeId);renderWalletCommunityCarousel();if(m)m.textContent="Card theme synced to your account.";}catch(error){if(m)m.textContent=error.message||"Theme could not be applied.";}}
-async function buyWalletTheme(themeId){const theme=WALLET_THEMES.find(item=>item.id===themeId);if(!theme)return;const m=$("coin-theme-message");if(m)m.textContent="Purchasing "+theme.name+"…";try{const d=await walletThemeRequest("buy",themeId);walletBalance=Number(d.balance);walletBalanceKnown=Number.isFinite(walletBalance);renderWalletBalance();await walletThemeRequest("state");renderWalletThemeGrid();if(m)m.textContent=theme.name+" unlocked. Apply it whenever you like.";await load();}catch(error){if(m)m.textContent=error.message||"Theme purchase failed.";}}
+async function buyWalletTheme(themeId){const theme=WALLET_THEMES.find(item=>item.id===themeId);if(!theme)return;const m=$("coin-theme-message");if(m)m.textContent="Choose a wallet card…";try{const choice=await chooseDotsWallet(Number(theme.price)||0,"Buy "+theme.name+" card theme");if(!choice){if(m)m.textContent="Purchase cancelled.";return;}if(m)m.textContent="Purchasing "+theme.name+"…";const d=await walletThemeRequest("buy",themeId,{walletId:choice.walletId});walletBalance=Number(d.balance);walletBalanceKnown=Number.isFinite(walletBalance);renderWalletBalance();await walletThemeRequest("state");renderWalletThemeGrid();if(m)m.textContent=theme.name+" unlocked. Apply it whenever you like.";await load();}catch(error){if(m)m.textContent=error.message||"Theme purchase failed.";}}
 
 const communityThemeToggle=$("coin-community-theme-toggle"),communityThemePanel=$("coin-community-theme-panel");
 if(communityThemeToggle&&communityThemePanel)communityThemeToggle.addEventListener("click",async()=>{
