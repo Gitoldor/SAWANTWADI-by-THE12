@@ -996,3 +996,35 @@ to{transform:translateX(0)}}
 .coin-pack-tag{position:absolute;top:8px;right:8px;left:auto;transform:none;background:#e9e9eb;color:#444;font-size:8px;letter-spacing:.5px;font-weight:800;padding:5px 7px;border-radius:8px}
 .coin-pack-featured .coin-pack-amount{padding-top:0}
 @media(min-width:560px){.coin-packs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+
+/* Dots top-ups: two complete cards and a small preview of the next card. */
+.coin-buy-section .coin-packs{
+  display:flex!important;
+  flex-wrap:nowrap!important;
+  grid-template-columns:none!important;
+  gap:10px!important;
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  padding:2px 3px 9px 0!important;
+  margin:0!important;
+  border-radius:0!important;
+  scroll-snap-type:x mandatory!important;
+  scroll-padding-left:0!important;
+  overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:none;
+}
+.coin-buy-section .coin-packs::-webkit-scrollbar{display:none}
+.coin-buy-section .coin-packs>.coin-pack{
+  flex:0 0 calc((100% - 10px)/2.18)!important;
+  width:calc((100% - 10px)/2.18)!important;
+  min-width:0!important;
+  scroll-snap-align:start;
+}
+@media(min-width:560px){
+  .coin-buy-section .coin-packs{grid-template-columns:none!important}
+  .coin-buy-section .coin-packs>.coin-pack{
+    flex-basis:calc((100% - 10px)/2.18)!important;
+  }
+}
