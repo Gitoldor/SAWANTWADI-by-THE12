@@ -2,7 +2,7 @@
 "use strict";
 if(window.Sho1re1WalletPicker)return;
 const API="https://sho1re1-payments.onrender.com";
-const STYLE="./wallet-picker.css?v=20270101walletdrawer2";
+const STYLE="./wallet-picker.css?v=20270101walletdrawer3";
 if(!document.querySelector('link[data-wallet-picker-style]')){
  const link=document.createElement("link");link.rel="stylesheet";link.href=STYLE;link.dataset.walletPickerStyle="1";document.head.appendChild(link);
 }
@@ -35,6 +35,33 @@ async function choose(options){
  if(!response.ok||!data.success||!Array.isArray(data.cards)||!data.cards.length)throw new Error(data.error||"Your wallet cards could not be loaded.");
  const cards=data.cards.filter(c=>c&&c.walletId);
  if(!cards.length)throw new Error("No wallet cards are linked to this Google account.");
+ // Themes are stored by the wallet-themes endpoint, not reliably in /wallet/cards.
+ // Load the saved theme for each wallet ID so every card gets its own applied artwork.
+ const builtinThemes={
+  midnight:{name:"Midnight",image:"https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=1000&q=85"},
+  ocean:{name:"Ocean",image:"https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=1000&q=85"},
+  sunset:{name:"Sunset",image:"https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=1000&q=85"},
+  forest:{name:"Forest",image:"https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1000&q=85"},
+  mountain:{name:"Mountain",image:"https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1000&q=85"},
+  marble:{name:"Marble",image:"https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1000&q=85"},
+  city:{name:"City Lights",image:"https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=1000&q=85"},
+  nebula:{name:"Nebula",image:"https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=1000&q=85"},
+  gold:{name:"Gold",image:"https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1000&q=85"},
+  aurora:{name:"Aurora",image:"https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=1000&q=85"}
+ };
+ await Promise.all(cards.map(async card=>{
+  try{
+   const themeResponse=await fetch(API+"/api/wallet/themes",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({...body,walletId:String(card.walletId),action:"state"}),cache:"no-store"});
+   const themeData=await themeResponse.json().catch(()=>({}));
+   if(!themeResponse.ok||!themeData.success)return;
+   const themeId=String(themeData.appliedTheme||"classic").toLowerCase();
+   const community=Array.isArray(themeData.communityThemes)?themeData.communityThemes:[];
+   const theme=community.find(item=>String(item.id||"").toLowerCase()===themeId)||builtinThemes[themeId]||null;
+   card.themeId=themeId;
+   card.themeImage=String(theme?.image||"");
+   card.theme=theme||null;
+  }catch(_){}
+ }));
  const profile=profileFor(user),owner=String(profile?.name||user.displayName||user.googleName||user.name||user.email.split("@")[0]);
  const avatar=String(profile?.pfp||user.picture||"");
  return await new Promise(resolve=>{
