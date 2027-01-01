@@ -395,13 +395,12 @@ async function openMyWalletCardsDrawer(){
   try{data=await fetchWalletCardData(u,sessionToken,id)}catch(_){}
   const choice=document.createElement("button");choice.type="button";choice.className="wallet-cards-drawer-option"+(index===activeCardIndex?" is-current":"");choice.setAttribute("aria-label",(item.isPrimary?"Primary wallet":"Wallet card "+(index+1))+", "+(Number(data?.balance??item.balance)||0).toLocaleString("en-IN")+" Dots");
   const visual=source.cloneNode(true);visual.classList.remove("wallet-card-dragging","wallet-card-nav-enter","wallet-card-nav-exit","wallet-card-create-enter","wallet-card-create-held");visual.removeAttribute("style");visual.dataset.walletId=id;
-  visual.querySelectorAll("[id]").forEach(node=>node.removeAttribute("id"));
   visual.querySelectorAll(".wallet-theme-slide-prompt,.wallet-create-card-prompt,.wallet-theme-swipe-layer,.wallet-theme-slide-next").forEach(node=>node.remove());
   const balance=visual.querySelector(".coin-wallet-balance-line strong");if(balance)balance.textContent=(Number(data?.balance??item.balance)||0).toLocaleString("en-IN");
-  const idChip=visual.querySelector(".coin-wallet-id-chip");if(idChip){idChip.textContent=id;idChip.setAttribute("aria-label","Wallet ID "+id);idChip.title="Wallet ID "+id}
-  const label=visual.querySelector(".coin-wallet-id-label");if(label)label.textContent="WALLET ID";
+  const idChip=visual.querySelector(".coin-wallet-id-chip");if(idChip){idChip.setAttribute("aria-label","Wallet ID "+id);idChip.title="Wallet ID "+id}
   const copy=visual.querySelector("#coin-wallet-copy");if(copy){copy.disabled=false;copy.addEventListener("click",e=>{e.stopPropagation();if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(id).then(()=>say("Wallet ID copied.")).catch(()=>say("Couldn't copy wallet ID."));else if(legacyCopyText(id))say("Wallet ID copied.");else say("Couldn't copy wallet ID.")})}
   const toggle=visual.querySelector("#coin-balance-toggle");if(toggle){toggle.disabled=true;toggle.setAttribute("aria-label","Balance shown in card preview");}
+  visual.querySelectorAll("[id]").forEach(node=>node.removeAttribute("id"));
   choice.append(visual);
   choice.addEventListener("click",async()=>{finish();if(index!==activeCardIndex)await switchWalletCard(index,"drawer")});
   track.append(choice);
