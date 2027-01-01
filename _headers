@@ -1,2 +1,33 @@
 /*
   Referrer-Policy: strict-origin-when-cross-origin
+
+/account.html
+  X-Robots-Tag: noindex, nofollow
+/wallet.html
+  X-Robots-Tag: noindex, nofollow
+/transactions.html
+  X-Robots-Tag: noindex, nofollow
+/inbox.html
+  X-Robots-Tag: noindex, nofollow
+/settings.html
+  X-Robots-Tag: noindex, nofollow
+/redeem.html
+  X-Robots-Tag: noindex, nofollow
+/liked.html
+  X-Robots-Tag: noindex, nofollow
+/saved.html
+  X-Robots-Tag: noindex, nofollow
+/studio.html
+  X-Robots-Tag: noindex, nofollow
+/advertise.html
+  X-Robots-Tag: noindex, nofollow
+/profile-storage.html
+  X-Robots-Tag: noindex, nofollow
+/media-history.html
+  X-Robots-Tag: noindex, nofollow
+/media-playlists.html
+  X-Robots-Tag: noindex, nofollow
+/share-activity.html
+  X-Robots-Tag: noindex, nofollow
+/user-profile.html
+  X-Robots-Tag: noindex, nofollow
