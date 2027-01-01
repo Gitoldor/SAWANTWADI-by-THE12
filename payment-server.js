@@ -474,7 +474,7 @@ async function settleCreditLoan(loanId, now = Math.floor(Date.now()/1000), requi
 async function applyDueCreditLoans(email = null, now = Math.floor(Date.now()/1000)) {
   const rows = await queryD1(
     "SELECT loan_id FROM dots_credit_loans WHERE status IN ('active','overdue') AND due_at<=?" +
-    (email ? " AND borrower_email=? COLLATE NOCASE" : "") +
+    (email ? " AND borrower_account_email=? COLLATE NOCASE" : "") +
     " ORDER BY due_at ASC LIMIT 200",
     email ? [now,email] : [now]
   );
@@ -842,7 +842,7 @@ const server = http.createServer(async (req, res) => {
       const body=await readBody(req),identity=await verifyGarageIdentity(body),accountEmail=String(identity.accountEmail||identity.email).toLowerCase(),walletEmail=String(identity.email).toLowerCase(),action=String(body.action||"market");
       await queryD1("INSERT OR IGNORE INTO balance (email,amount) VALUES (?,0)",[walletEmail]);
       const now=Math.floor(Date.now()/1000);
-      await applyDueCreditLoans(walletEmail,now);
+      await applyDueCreditLoans(accountEmail,now);
       const bankSummary = async bankId => {
         const rows=await queryD1("SELECT b.bank_id AS bankId,b.name,b.description,b.reserve,b.status,b.created_at AS createdAt,(SELECT COUNT(*) FROM dots_credit_plans p WHERE p.bank_id=b.bank_id AND p.active=1) AS planCount,(SELECT COALESCE(SUM(l.principal),0) FROM dots_credit_loans l WHERE l.bank_id=b.bank_id AND l.status IN ('active','overdue')) AS outstanding FROM dots_credit_banks b WHERE b.bank_id=? LIMIT 1",[bankId]);
         return rows[0]||null;
@@ -956,7 +956,7 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "POST" && url.pathname === "/api/coins") {
       const body = await readBody(req), identity = await verifyGarageIdentity(body);
-      await applyDueCreditLoans(identity.email);
+      await applyDueCreditLoans(identity.accountEmail || identity.email);
       await applyDueMonthlyDots(identity.email);
       // Give each Google account its welcome grant exactly once. The unique
       // ledger reference makes retries and simultaneous requests safe.
