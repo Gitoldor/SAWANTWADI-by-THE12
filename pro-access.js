@@ -88,10 +88,22 @@
     return cached;
   }
 
+  function clearMemoryCache() {
+    cached = null;
+    cachedPlanId = null;
+    cachedFeatures = [];
+    cachedExpiresAt = 0;
+    cachedIdentity = null;
+    checkedAt = 0;
+  }
+
   function restorePersistedMembership() {
     const ctx = authContext();
     const user = getUser(ctx);
-    if (!user || !user.email) return false;
+    if (!user || !user.email) {
+      clearMemoryCache();
+      return false;
+    }
 
     const email = String(user.email).trim().toLowerCase();
     const identity = String(user.sub || email).trim().toLowerCase();
@@ -99,15 +111,22 @@
     try {
       saved = JSON.parse(ctx.storage.getItem(MEMBERSHIP_CACHE_KEY) || "null");
     } catch (_) {
+      clearMemoryCache();
       return false;
     }
 
     if (!saved || typeof saved.active !== "boolean" ||
-        String(saved.email || "").trim().toLowerCase() !== email) return false;
+        String(saved.email || "").trim().toLowerCase() !== email) {
+      clearMemoryCache();
+      return false;
+    }
 
     // New cache entries bind the result to both the email and stable Google ID.
     // Older entries remain readable because they were keyed only by email.
-    if (saved.identity && String(saved.identity).trim().toLowerCase() !== identity) return false;
+    if (saved.identity && String(saved.identity).trim().toLowerCase() !== identity) {
+      clearMemoryCache();
+      return false;
+    }
 
     let expiresAt = 0;
     if (saved.expiresAt) {
@@ -129,6 +148,12 @@
     const identity = currentIdentity();
     return !!identity && cached !== null && cachedIdentity === identity &&
       (!cachedExpiresAt || Date.now() < cachedExpiresAt);
+  }
+
+  function notifyCacheState() {
+    const active = cached === true && hasCurrentCache();
+    listeners.forEach(function (fn) { try { fn(active); } catch (_) {} });
+    try { root.dispatchEvent(new CustomEvent("sho1re1:prochange", { detail: { active: active } })); } catch (_) {}
   }
 
   function check(force) {
@@ -233,10 +258,21 @@
   restorePersistedMembership();
 
   // All feature modules receive the same result when identity or credentials change.
-  root.addEventListener("sho1re1:authchange", function () { check(true); });
+  root.addEventListener("sho1re1:authchange", function () {
+    restorePersistedMembership();
+    notifyCacheState();
+    check(true);
+  });
   root.addEventListener("sho1re1:credential", function () { check(true); });
   root.addEventListener("storage", function (event) {
-    if (!event.key || event.key === "sho1re1_google_profile_v1") check(true);
+    if (!event.key || event.key === "sho1re1_google_profile_v1") {
+      restorePersistedMembership();
+      notifyCacheState();
+      check(true);
+    } else if (event.key === MEMBERSHIP_CACHE_KEY) {
+      restorePersistedMembership();
+      notifyCacheState();
+    }
   });
   root.addEventListener("focus", function () { check(true); });
 })(window);
