@@ -1046,3 +1046,16 @@ to{transform:translateX(0)}}
   transform:rotate(var(--topup-card-tilt,0deg));
   transform-origin:center center;
 }
+
+
+/* Credit preview: soften the tucked-behind transaction card to a pale green. */
+.coin-wallet-stack>.coin-history-section.transaction-credit{
+  background:#EAF5EC!important;
+  color:#315F3D!important;
+}
+.coin-wallet-stack>.coin-history-section.transaction-credit .coin-history-title,
+.coin-wallet-stack>.coin-history-section.transaction-credit .coin-history-date,
+.coin-wallet-stack>.coin-history-section.transaction-credit .coin-history-delta{
+  color:#315F3D!important;
+}
+.coin-wallet-stack>.coin-history-section.transaction-credit .coin-history-date{opacity:.72}
