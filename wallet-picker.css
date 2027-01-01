@@ -55,3 +55,8 @@
 .swp-balance{right:auto;left:17px;bottom:14px;justify-items:start}
 .swp-option.is-selected .swp-card{outline:1px solid rgba(0,0,0,.7);outline-offset:0}
 @media(prefers-reduced-motion:reduce){.swp-card{transition:none}}
+
+.swp-card[data-card-theme="classic"] .swp-owner-copy small{color:#777}
+.swp-card[data-card-theme="classic"] .swp-owner-copy strong{color:#171719;text-shadow:none}
+.swp-card[data-card-theme="classic"] .swp-balance small{color:#777}
+.swp-card[data-card-theme="classic"] .swp-balance-line strong{color:#171719;text-shadow:none}
