@@ -72,6 +72,17 @@ test('restores verified membership and feature flags before subscribers run', ()
   assert.equal(notified, true);
 });
 
+test('check returns a matching cached result while the network refresh runs in the background', async () => {
+  let networkStarted = false;
+  const { window } = boot(validMembership(), () => {
+    networkStarted = true;
+    return new Promise(() => {});
+  });
+  const active = await window.Sho1re1Pro.check();
+  assert.equal(active, true);
+  assert.equal(networkStarted, true);
+});
+
 test('does not restore a membership after its expiry', () => {
   const { window } = boot(validMembership({
     expiresAt: new Date(Date.now() - 1000).toISOString()
