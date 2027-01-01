@@ -41,3 +41,17 @@
 @media(min-width:600px){.swp-overlay{align-items:center;padding:20px}.swp-panel{border-radius:28px;max-height:min(88dvh,820px)}}
 @media(max-height:640px){.swp-carousel{max-height:39dvh}.swp-panel{padding-top:8px}.swp-summary{margin:10px 0 8px}}
 @media(prefers-reduced-motion:reduce){.swp-overlay,.swp-panel{transition:none}}
+
+/* Card selector refinement: restrained selected state, inline ID reveal and theme artwork. */
+.swp-option.is-selected .swp-card{border:1.5px solid #171719;box-shadow:0 7px 16px rgba(0,0,0,.10);transform:translateY(-3px)}
+.swp-card{transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.swp-card:before{background:linear-gradient(115deg,rgba(255,255,255,.18),transparent 55%)}
+.swp-owner-copy small,.swp-id-block small,.swp-balance small{color:rgba(255,255,255,.82)}
+.swp-owner-copy strong,.swp-id-block strong,.swp-balance-line strong{color:#fff;text-shadow:0 1px 5px rgba(0,0,0,.28)}
+.swp-avatar-wrap{border-color:rgba(255,255,255,.8)}
+.swp-id-block{top:auto;right:17px;bottom:15px;display:flex;align-items:center;gap:5px;max-width:58%;transform:none;padding:4px 6px;border-radius:9px;background:rgba(0,0,0,.22);backdrop-filter:blur(5px)}
+.swp-id-block strong{max-width:calc(100% - 25px);font-size:9px;letter-spacing:.25px;color:#fff;text-shadow:none}
+.swp-id-reveal{width:19px;height:19px;min-width:19px;padding:0;border:0;border-radius:6px;display:grid;place-items:center;background:rgba(255,255,255,.2);color:#fff;font:600 11px/1 Inter,sans-serif}
+.swp-balance{right:auto;left:17px;bottom:14px;justify-items:start}
+.swp-option.is-selected .swp-card{outline:1px solid rgba(0,0,0,.7);outline-offset:0}
+@media(prefers-reduced-motion:reduce){.swp-card{transition:none}}
