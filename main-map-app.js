@@ -1117,7 +1117,21 @@ function sho1re1EnsureCarouselBatch(startIndex, renderToken) {
       for (var offset = 0; offset < ids.length; offset++) {
         var placeholder = cardRefs[startIndex + offset];
         if (placeholder && placeholder.classList.contains('sho-card-loading')) {
-          placeholder.setAttribute('aria-label', 'Post could not load. Swipe away and back to retry.');
+          placeholder.setAttribute('aria-label', 'Post could not load. Tap to retry.');
+          placeholder.replaceChildren();
+          var retryButton = document.createElement('button');
+          retryButton.type = 'button';
+          retryButton.className = 'sho-card-load-retry';
+          retryButton.textContent = 'Tap to retry';
+          retryButton.addEventListener('click', function(event) {
+            event.preventDefault();
+            event.stopPropagation();
+            sho1re1EnsureCarouselBatch(
+              Math.floor((startIndex + offset) / SHO1RE1_CAROUSEL_BATCH_SIZE) * SHO1RE1_CAROUSEL_BATCH_SIZE,
+              renderToken
+            );
+          });
+          placeholder.appendChild(retryButton);
         }
       }
     }
