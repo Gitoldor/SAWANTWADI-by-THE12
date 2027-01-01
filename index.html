@@ -739,6 +739,60 @@ body.page-transition-up {
 .sho-post-skeleton-line:first-child { width: 72%; height: 13px; }
 .sho-post-skeleton-line:last-child { width: 44%; height: 8px; }
 
+/* Lightweight carousel shells; full post data is fetched only near viewport. */
+#carousel .card.sho-card-loading {
+  background: #282828;
+  cursor: default;
+  box-shadow: 0 0 0 1.5px rgba(255,255,255,.10), 0 18px 44px rgba(0,0,0,.08);
+}
+#carousel .card.sho-card-loading::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 28%, rgba(255,255,255,.12) 48%, transparent 68%);
+  transform: translateX(-110%);
+  animation: shoSkeletonSweep 1.45s ease-in-out infinite;
+}
+.sho-card-load-save {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.13);
+}
+.sho-card-load-copy {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 20px;
+  display: grid;
+  gap: 8px;
+}
+.sho-card-load-line {
+  display: block;
+  width: 44%;
+  height: 8px;
+  border-radius: 8px;
+  background: rgba(255,255,255,.17);
+}
+.sho-card-load-line-title { width: 72%; height: 13px; }
+.sho-card-load-retry {
+  position: absolute;
+  inset: auto 14px 16px;
+  min-height: 34px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(255,255,255,.14);
+  color: #fff;
+  font: 600 11px Inter, sans-serif;
+}
+@media (prefers-reduced-motion: reduce) {
+  #carousel .card.sho-card-loading::after { animation: none; }
+}
+
 
 
 /* ============================================================
