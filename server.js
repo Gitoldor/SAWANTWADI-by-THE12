@@ -1173,7 +1173,7 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
-  if (req.method !== "GET" || !["/places", "/media", "/notifications", "/posts-by-email", "/public-profile"].includes(path)) {
+  if (req.method !== "GET" || !["/places", "/media", "/notifications", "/posts-by-email", "/public-profile", "/map-index", "/feed-by-ids"].includes(path)) {
     return send(res, 404, { success: false, error: "Not found" });
   }
 
@@ -1201,6 +1201,51 @@ const server = http.createServer(async (req, res) => {
       await queryD1("DELETE FROM posts WHERE expires_at IS NOT NULL AND expires_at <= ?", [now]);
       const productsJsonSelect=postColumns.has("products_json")?",products_json":",NULL AS products_json";
       const columns = "id,title,topic,type,subtype,plan,lat,lng,image,link,plan2,createdOn,email,content_kind,expiry_days,expires_at,post_code,COALESCE(views,0) AS views,COALESCE(likes,0) AS likes,COALESCE(shares,0) AS shares,hashtags,product_title,product_image,product_link,COALESCE((SELECT pfp FROM users WHERE users.email=posts.email COLLATE NOCASE LIMIT 1),author_picture) AS author_picture,(SELECT name FROM users WHERE users.email=posts.email COLLATE NOCASE LIMIT 1) AS author_name"+productsJsonSelect;
+
+      function normalizeFeedRow(row, includeProducts) {
+        const item = { ...row, sourceId: row.id };
+        if (row.content_kind && row.content_kind !== "place") item.contentKind = row.content_kind;
+        delete item.content_kind;
+        delete item.expiry_days;
+        delete item.expires_at;
+        delete item.post_code;
+        if (!includeProducts) delete item.products_json;
+        return item;
+      }
+
+      // Small map index: enough for filters, nearby ranking and marker placement.
+      // Full post payloads are fetched separately in 10-item carousel batches.
+      if (path === "/map-index") {
+        const mapColumns = "id,title,topic,type,subtype,plan,lat,lng,image,link,createdOn,email,content_kind,COALESCE(views,0) AS views,COALESCE(likes,0) AS likes,COALESCE(shares,0) AS shares,hashtags,product_title,product_image,product_link,COALESCE((SELECT pfp FROM users WHERE users.email=posts.email COLLATE NOCASE LIMIT 1),author_picture) AS author_picture,(SELECT name FROM users WHERE users.email=posts.email COLLATE NOCASE LIMIT 1) AS author_name";
+        const result = await queryD1("SELECT " + mapColumns + " FROM posts ORDER BY createdOn DESC,id DESC");
+        const rows = result[0]?.results;
+        if (!Array.isArray(rows)) return send(res, 502, { success: false, error: "Unexpected D1 map index response" });
+        return send(res, 200, { success: true, items: rows.map(row => normalizeFeedRow(row, false)) });
+      }
+
+      // Fetch exactly the requested carousel slice. IDs are supplied in the
+      // client's current nearby/recommendation order and are never interpolated
+      // into SQL; prepared parameters keep this endpoint injection-safe.
+      if (path === "/feed-by-ids") {
+        const requestedUrl = new URL(req.url || "/", "http://localhost");
+        const rawIds = String(requestedUrl.searchParams.get("ids") || "");
+        const ids = Array.from(new Set(rawIds.split(",").map(value => value.trim()).filter(Boolean)));
+        if (!ids.length || ids.length > 10 || ids.some(id =>
+          id.length > 180 || Array.from(id).some(ch => ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127)
+        )) {
+          return send(res, 400, { success: false, error: "Request between 1 and 10 valid post IDs" });
+        }
+        const placeholders = ids.map(() => "?").join(",");
+        const result = await queryD1(
+          "SELECT " + columns + " FROM posts WHERE id IN (" + placeholders + ")",
+          ids
+        );
+        const rows = result[0]?.results;
+        if (!Array.isArray(rows)) return send(res, 502, { success: false, error: "Unexpected D1 feed response" });
+        const byId = new Map(rows.map(row => [String(row.id), normalizeFeedRow(row, true)]));
+        const items = ids.map(id => byId.get(id)).filter(Boolean);
+        return send(res, 200, { success: true, items });
+      }
 
       if (path === "/public-profile") {
         const requestedUrl = new URL(req.url || "/", "http://localhost");
