@@ -57,8 +57,12 @@
     const auth = window.Sho1re1Auth;
     if (!auth || typeof auth.ensureSessionToken !== "function") { if (themeStatus) themeStatus.textContent = "Your sign-in is still loading. Try again."; return; }
     if (themeSubmitButton) themeSubmitButton.disabled = true;
-    if (themeStatus) themeStatus.textContent = "Uploading image to BasePic…";
+    if (themeStatus) themeStatus.textContent = "Choose a wallet card for the 10-Dot listing fee…";
     try {
+      if (!window.Sho1re1WalletPicker) throw new Error("Wallet selector is unavailable. Refresh and try again.");
+      const walletChoice = await window.Sho1re1WalletPicker.choose({amount:10,reason:"Wallet theme listing fee"});
+      if (!walletChoice) { if (themeStatus) themeStatus.textContent = "Theme listing cancelled."; return; }
+      if (themeStatus) themeStatus.textContent = "Uploading image to BasePic…";
       const sessionToken = await auth.ensureSessionToken();
       if (!sessionToken) throw new Error("Your Google session needs refreshing. Sign in again.");
       const imageUrl = await uploadImageToImgBB(file,sessionToken);
@@ -72,6 +76,7 @@
           sub:user.sub || "",
           name:user.displayName || user.googleName || user.name || user.email.split("@")[0],
           sessionToken,
+          walletId:walletChoice.walletId,
           action:"submit",
           themeName,
           priceDots,
