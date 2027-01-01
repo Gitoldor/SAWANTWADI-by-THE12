@@ -224,6 +224,16 @@ async function ensureSchema() {
     ]) if (!userColumnNames.has(name)) await queryD1("ALTER TABLE users ADD COLUMN " + name + " " + definition);
     await queryD1("CREATE TABLE IF NOT EXISTS wallet_transactions (transaction_id TEXT PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE, kind TEXT NOT NULL, delta INTEGER NOT NULL, note TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, applied INTEGER NOT NULL DEFAULT 1)");
     await queryD1("CREATE INDEX IF NOT EXISTS wallet_transactions_email_created ON wallet_transactions(email,created_at DESC)");
+    await queryD1("CREATE TABLE IF NOT EXISTS dots_credit_banks (bank_id TEXT PRIMARY KEY, owner_email TEXT NOT NULL COLLATE NOCASE, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', reserve INTEGER NOT NULL DEFAULT 0 CHECK(reserve >= 0), status TEXT NOT NULL DEFAULT 'active', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)");
+    await queryD1("CREATE INDEX IF NOT EXISTS dots_credit_banks_owner ON dots_credit_banks(owner_email,created_at DESC)");
+    await queryD1("CREATE TABLE IF NOT EXISTS dots_credit_plans (plan_id TEXT PRIMARY KEY, bank_id TEXT NOT NULL, principal INTEGER NOT NULL CHECK(principal > 0), interest_bps INTEGER NOT NULL CHECK(interest_bps >= 0), duration_days INTEGER NOT NULL CHECK(duration_days > 0), active INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL)");
+    await queryD1("CREATE INDEX IF NOT EXISTS dots_credit_plans_bank ON dots_credit_plans(bank_id,active,created_at DESC)");
+    await queryD1("CREATE TABLE IF NOT EXISTS dots_credit_loans (loan_id TEXT PRIMARY KEY, bank_id TEXT NOT NULL, plan_id TEXT NOT NULL, lender_email TEXT NOT NULL COLLATE NOCASE, borrower_email TEXT NOT NULL COLLATE NOCASE, borrower_account_email TEXT NOT NULL COLLATE NOCASE, principal INTEGER NOT NULL, interest INTEGER NOT NULL, total_due INTEGER NOT NULL, due_at INTEGER NOT NULL, grace_until INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'active', created_at INTEGER NOT NULL, paid_at INTEGER, repaid_amount INTEGER NOT NULL DEFAULT 0)");
+    await queryD1("CREATE INDEX IF NOT EXISTS dots_credit_loans_borrower ON dots_credit_loans(borrower_account_email,status,due_at DESC)");
+    await queryD1("CREATE INDEX IF NOT EXISTS dots_credit_loans_bank ON dots_credit_loans(bank_id,status,created_at DESC)");
+    await queryD1("CREATE TABLE IF NOT EXISTS dots_credit_bank_ledger (entry_id TEXT PRIMARY KEY, bank_id TEXT NOT NULL, loan_id TEXT, actor_email TEXT NOT NULL COLLATE NOCASE, kind TEXT NOT NULL, amount INTEGER NOT NULL, note TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL)");
+    await queryD1("CREATE INDEX IF NOT EXISTS dots_credit_bank_ledger_bank ON dots_credit_bank_ledger(bank_id,created_at DESC)");
+
     await queryD1("CREATE TABLE IF NOT EXISTS ads_purchases (purchase_id TEXT PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE, title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', image_url TEXT NOT NULL, destination_url TEXT NOT NULL, placement TEXT NOT NULL, duration_days INTEGER NOT NULL, paid_dots INTEGER NOT NULL, starts_at TEXT NOT NULL, ends_at TEXT NOT NULL, sync_status TEXT NOT NULL DEFAULT 'pending', created_at INTEGER NOT NULL)");
     await queryD1("CREATE TABLE IF NOT EXISTS dots_push_subscriptions (endpoint TEXT PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE, p256dh TEXT NOT NULL, auth TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)");
     await queryD1("CREATE INDEX IF NOT EXISTS dots_push_subscriptions_email ON dots_push_subscriptions(email)");
@@ -435,6 +445,42 @@ async function applyDueMonthlyDots(email = null, now = Math.floor(Date.now()/100
     }
   }
   await queryD1("UPDATE users SET dots_package_id=NULL,dots_next_credit_at=NULL WHERE dots_package_id IS NOT NULL AND dots_package_expires_at<=?",[now]);
+}
+
+
+async function settleCreditLoan(loanId, now = Math.floor(Date.now()/1000), requireDue = false) {
+  const loanRows = await queryD1("SELECT loan_id,bank_id,lender_email,borrower_email,principal,interest,total_due,due_at,grace_until,status FROM dots_credit_loans WHERE loan_id=? LIMIT 1",[loanId]);
+  const loan = loanRows[0];
+  if (!loan || !["active","overdue"].includes(String(loan.status))) return { paid: false, loan };
+  const transactionId = "credit:loan:" + loanId + ":repay";
+  await queryD1Batch([
+    {sql:"INSERT OR IGNORE INTO wallet_transactions (transaction_id,email,kind,delta,note,created_at,applied) SELECT ?,borrower_email,'loan_repayment',-total_due,?, ?,0 FROM dots_credit_loans WHERE loan_id=? AND status IN ('active','overdue') AND (?=0 OR due_at<=?) AND EXISTS (SELECT 1 FROM balance WHERE email=dots_credit_loans.borrower_email COLLATE NOCASE AND amount>=dots_credit_loans.total_due)",params:[transactionId,"Dots loan repayment · "+loanId,now,loanId,requireDue?1:0,now]},
+    {sql:"UPDATE balance SET amount=amount+(SELECT delta FROM wallet_transactions WHERE transaction_id=? AND applied=0) WHERE email=? COLLATE NOCASE AND EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND applied=0)",params:[transactionId,loan.borrower_email,transactionId]},
+    {sql:"UPDATE dots_credit_banks SET reserve=reserve+? WHERE bank_id=? AND EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND applied=0)",params:[Number(loan.total_due),loan.bank_id,transactionId]},
+    {sql:"UPDATE dots_credit_loans SET status='paid',paid_at=?,repaid_amount=total_due WHERE loan_id=? AND status IN ('active','overdue') AND EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND applied=0)",params:[now,loanId,transactionId]},
+    {sql:"INSERT OR IGNORE INTO dots_credit_bank_ledger (entry_id,bank_id,loan_id,actor_email,kind,amount,note,created_at) SELECT ?,bank_id,loan_id,borrower_email,'loan_repayment',total_due,'Loan principal and interest repaid',? FROM dots_credit_loans WHERE loan_id=? AND status='paid' AND EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND applied=0)",params:[transactionId+":bank",now,loanId,transactionId]},
+    {sql:"UPDATE wallet_transactions SET applied=1 WHERE transaction_id=? AND applied=0",params:[transactionId]}
+  ]);
+  const afterRows = await queryD1("SELECT status FROM dots_credit_loans WHERE loan_id=? LIMIT 1",[loanId]);
+  const paid = String(afterRows[0]?.status||"") === "paid";
+  if (paid) {
+    await Promise.all([
+      sendDotsPushOnce("credit-loan:"+loanId+":paid:borrower",loan.borrower_email,{title:"Loan repaid",body:"Your "+Number(loan.total_due).toLocaleString()+" Dots loan repayment is complete.",tag:"credit-loan-"+loanId,data:{url:"/credit.html"}}).catch(error=>console.warn("Loan repayment borrower push skipped:",error.message)),
+      sendDotsPushOnce("credit-loan:"+loanId+":paid:lender",loan.lender_email,{title:"+"+Number(loan.total_due).toLocaleString()+" Dots returned",body:"A Dots loan was repaid with interest. Your bank reserve has been updated.",tag:"credit-loan-lender-"+loanId,data:{url:"/credit.html"}}).catch(error=>console.warn("Loan repayment lender push skipped:",error.message))
+    ]);
+  }
+  return { paid, loan };
+}
+async function applyDueCreditLoans(email = null, now = Math.floor(Date.now()/1000)) {
+  const rows = await queryD1(
+    "SELECT loan_id FROM dots_credit_loans WHERE status IN ('active','overdue') AND due_at<=?" +
+    (email ? " AND borrower_email=? COLLATE NOCASE" : "") +
+    " ORDER BY due_at ASC LIMIT 200",
+    email ? [now,email] : [now]
+  );
+  for (const row of rows) await settleCreditLoan(String(row.loan_id),now,true);
+  await queryD1("UPDATE dots_credit_loans SET status='overdue' WHERE status='active' AND due_at<=?",[now]);
+  await queryD1("UPDATE dots_credit_loans SET status='defaulted' WHERE status='overdue' AND grace_until<=?",[now]);
 }
 
 const server = http.createServer(async (req, res) => {
@@ -783,6 +829,128 @@ const server = http.createServer(async (req, res) => {
       } else if(action!=="state") return send(res,400,{success:false,error:"Unknown theme action."});
       const [unlocked,preference,balance,communityThemes,appliedCommunityTheme]=await Promise.all([queryD1("SELECT theme_id FROM wallet_card_theme_unlocks WHERE email=? COLLATE NOCASE ORDER BY purchased_at ASC",[identity.email]),queryD1("SELECT theme_id FROM wallet_card_theme_preferences WHERE email=? COLLATE NOCASE LIMIT 1",[identity.email]),queryD1("SELECT amount FROM balance WHERE email=? COLLATE NOCASE LIMIT 1",[identity.email]),queryD1("SELECT theme_id AS id,name,image_url AS image,price_dots AS priceDots,creator_email AS creatorEmail,created_at AS createdAt FROM wallet_community_themes WHERE status='active' AND is_system=0 AND theme_id<>COALESCE((SELECT theme_id FROM wallet_card_theme_preferences WHERE email=? COLLATE NOCASE LIMIT 1),'') ORDER BY RANDOM() LIMIT 3",[identity.email]),queryD1("SELECT theme_id AS id,name,image_url AS image,price_dots AS priceDots,creator_email AS creatorEmail,created_at AS createdAt FROM wallet_community_themes WHERE theme_id=(SELECT theme_id FROM wallet_card_theme_preferences WHERE email=? COLLATE NOCASE LIMIT 1) AND status='active' AND is_system=0 LIMIT 1",[identity.email])]);
       return send(res,200,{success:true,themes:Object.entries(catalog).map(([id,item])=>({id,name:item.name,price:item.price,owned:unlocked.some(row=>row.theme_id===id)})),communityThemes:[...communityThemes,...appliedCommunityTheme.filter(row=>!communityThemes.some(item=>item.id===row.id))].map(row=>({id:String(row.id),name:String(row.name),image:String(row.image),priceDots:Number(row.priceDots)||0,owned:unlocked.some(item=>String(item.theme_id)===String(row.id))||String(row.creatorEmail).toLowerCase()===String(identity.accountEmail||identity.email).toLowerCase(),createdAt:Number(row.createdAt)||0})),unlocked:unlocked.map(row=>String(row.theme_id)),appliedTheme:String(preference[0]?.theme_id||"classic"),balance:Number(balance[0]?.amount)||0});
+    }
+
+
+    if (req.method === "POST" && url.pathname === "/api/credit/repay-due") {
+      const supplied=String(req.headers["x-dots-credit-cron-secret"]||""),expected=String(process.env.DOTS_CREDIT_CRON_SECRET||"");
+      if(!expected||supplied.length!==expected.length||!crypto.timingSafeEqual(Buffer.from(supplied),Buffer.from(expected)))return send(res,401,{success:false,error:"Unauthorized"});
+      await applyDueCreditLoans();
+      return send(res,200,{success:true,processed:true});
+    }
+    if (req.method === "POST" && url.pathname === "/api/credit") {
+      const body=await readBody(req),identity=await verifyGarageIdentity(body),accountEmail=String(identity.accountEmail||identity.email).toLowerCase(),walletEmail=String(identity.email).toLowerCase(),action=String(body.action||"market");
+      const now=Math.floor(Date.now()/1000);
+      await applyDueCreditLoans(walletEmail,now);
+      const bankSummary = async bankId => {
+        const rows=await queryD1("SELECT b.bank_id AS bankId,b.name,b.description,b.reserve,b.status,b.created_at AS createdAt,(SELECT COUNT(*) FROM dots_credit_plans p WHERE p.bank_id=b.bank_id AND p.active=1) AS planCount,(SELECT COALESCE(SUM(l.principal),0) FROM dots_credit_loans l WHERE l.bank_id=b.bank_id AND l.status IN ('active','overdue')) AS outstanding FROM dots_credit_banks b WHERE b.bank_id=? LIMIT 1",[bankId]);
+        return rows[0]||null;
+      };
+      if(action==="market"||action==="dashboard"){
+        const [banks,plans,myBanks,myLoans,bankLoans,myPlans]=await Promise.all([
+          queryD1("SELECT b.bank_id AS bankId,b.name,b.description,b.reserve,b.status,b.created_at AS createdAt,(SELECT COUNT(*) FROM dots_credit_plans p WHERE p.bank_id=b.bank_id AND p.active=1) AS planCount,(SELECT COALESCE(SUM(l.principal),0) FROM dots_credit_loans l WHERE l.bank_id=b.bank_id AND l.status IN ('active','overdue')) AS outstanding FROM dots_credit_banks b WHERE b.status='active' AND EXISTS (SELECT 1 FROM dots_credit_plans p WHERE p.bank_id=b.bank_id AND p.active=1) ORDER BY b.created_at DESC LIMIT 30"),
+          queryD1("SELECT p.plan_id AS planId,p.bank_id AS bankId,b.name AS bankName,p.principal,p.interest_bps AS interestBps,p.duration_days AS durationDays,p.active FROM dots_credit_plans p JOIN dots_credit_banks b ON b.bank_id=p.bank_id WHERE p.active=1 AND b.status='active' ORDER BY p.created_at DESC LIMIT 100"),
+          queryD1("SELECT b.bank_id AS bankId,b.name,b.description,b.reserve,b.status,b.created_at AS createdAt,(SELECT COUNT(*) FROM dots_credit_plans p WHERE p.bank_id=b.bank_id) AS planCount,(SELECT COALESCE(SUM(l.principal),0) FROM dots_credit_loans l WHERE l.bank_id=b.bank_id AND l.status IN ('active','overdue','defaulted')) AS outstanding FROM dots_credit_banks b WHERE b.owner_email=? COLLATE NOCASE ORDER BY b.created_at DESC",[accountEmail]),
+          queryD1("SELECT l.loan_id AS loanId,l.bank_id AS bankId,b.name AS bankName,l.principal,l.interest,l.total_due AS totalDue,l.due_at AS dueAt,l.grace_until AS graceUntil,l.status,l.created_at AS createdAt,l.paid_at AS paidAt FROM dots_credit_loans l JOIN dots_credit_banks b ON b.bank_id=l.bank_id WHERE l.borrower_account_email=? COLLATE NOCASE ORDER BY l.created_at DESC LIMIT 50",[accountEmail]),
+          queryD1("SELECT l.loan_id AS loanId,l.bank_id AS bankId,b.name AS bankName,l.principal,l.interest,l.total_due AS totalDue,l.due_at AS dueAt,l.grace_until AS graceUntil,l.status,l.created_at AS createdAt FROM dots_credit_loans l JOIN dots_credit_banks b ON b.bank_id=l.bank_id WHERE b.owner_email=? COLLATE NOCASE ORDER BY l.created_at DESC LIMIT 100",[accountEmail]),
+          queryD1("SELECT p.plan_id AS planId,p.bank_id AS bankId,p.principal,p.interest_bps AS interestBps,p.duration_days AS durationDays,p.active,p.created_at AS createdAt FROM dots_credit_plans p JOIN dots_credit_banks b ON b.bank_id=p.bank_id WHERE b.owner_email=? COLLATE NOCASE ORDER BY p.created_at DESC",[accountEmail])
+        ]);
+        return send(res,200,{success:true,banks:banks.map(r=>({...r,reserve:Number(r.reserve)||0,outstanding:Number(r.outstanding)||0,planCount:Number(r.planCount)||0})),plans:plans.map(r=>({...r,principal:Number(r.principal)||0,interestBps:Number(r.interestBps)||0,durationDays:Number(r.durationDays)||0,totalDue:(Number(r.principal)||0)+Math.ceil((Number(r.principal)||0)*(Number(r.interestBps)||0)/10000)})),myBanks,myLoans,bankLoans,myPlans,graceDays:7,maxInterestBps:10000,maxDurationDays:30,minBankReserve:500});
+      }
+      if(action==="create-bank"){
+        const name=String(body.name||"").trim(),description=String(body.description||"").trim().slice(0,140),deposit=Number(body.initialDeposit??500);
+        if(name.length<2||name.length>40)return send(res,400,{success:false,error:"Bank name must be 2–40 characters."});
+        if(!Number.isSafeInteger(deposit)||deposit<500||deposit>1000000)return send(res,400,{success:false,error:"A new bank needs at least 500 Dots in its reserve."});
+        const owned=await queryD1("SELECT COUNT(*) AS count FROM dots_credit_banks WHERE owner_email=? COLLATE NOCASE AND status='active'",[accountEmail]);
+        if(Number(owned[0]?.count)>=3)return send(res,409,{success:false,error:"You can create up to 3 active Dots banks."});
+        const bankId=crypto.randomUUID(),txId="credit:bank:"+bankId+":open";
+        await queryD1Batch([
+          {sql:"INSERT INTO dots_credit_banks (bank_id,owner_email,name,description,reserve,status,created_at,updated_at) SELECT ?,?,?,?,?, 'active',?,? WHERE EXISTS (SELECT 1 FROM balance WHERE email=? COLLATE NOCASE AND amount>=?)",params:[bankId,accountEmail,name,description,deposit,now,now,walletEmail,deposit]},
+          {sql:"INSERT OR IGNORE INTO wallet_transactions (transaction_id,email,kind,delta,note,created_at,applied) SELECT ?,?,'bank_deposit',-?,?,0 FROM dots_credit_banks WHERE bank_id=?",params:[txId,walletEmail,deposit,"Initial reserve · "+name,now,bankId]},
+          {sql:"UPDATE balance SET amount=amount-? WHERE email=? COLLATE NOCASE AND amount>=? AND EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND applied=0)",params:[deposit,walletEmail,deposit,txId]},
+          {sql:"INSERT OR IGNORE INTO dots_credit_bank_ledger (entry_id,bank_id,actor_email,kind,amount,note,created_at) SELECT ?,?,?,'bank_open',?,?,? FROM dots_credit_banks WHERE bank_id=? AND EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND applied=0)",params:[txId+":bank",bankId,accountEmail,deposit,"Initial bank reserve",now,bankId,txId]},
+          {sql:"UPDATE wallet_transactions SET applied=1 WHERE transaction_id=? AND applied=0",params:[txId]}
+        ]);
+        const created=await bankSummary(bankId),tx=await queryD1("SELECT applied FROM wallet_transactions WHERE transaction_id=? LIMIT 1",[txId]);
+        if(!created||Number(tx[0]?.applied)!==1)return send(res,409,{success:false,error:"Not enough Dots to open this bank. Your balance was not changed."});
+        return send(res,200,{success:true,bank:created});
+      }
+      if(action==="deposit"||action==="withdraw"){
+        const bankId=String(body.bankId||""),amount=Number(body.amount);
+        if(!/^[0-9a-f-]{36}$/i.test(bankId)||!Number.isSafeInteger(amount)||amount<1||amount>1000000)return send(res,400,{success:false,error:"Enter a valid bank and Dots amount."});
+        const txId="credit:bank:"+bankId+":"+action+":"+crypto.randomUUID();
+        if(action==="deposit"){
+          await queryD1Batch([
+            {sql:"INSERT OR IGNORE INTO wallet_transactions (transaction_id,email,kind,delta,note,created_at,applied) SELECT ?,?,'bank_deposit',-?,?,0 FROM dots_credit_banks WHERE bank_id=? AND owner_email=? COLLATE NOCASE AND status='active' AND EXISTS (SELECT 1 FROM balance WHERE email=? COLLATE NOCASE AND amount>=?)",params:[txId,walletEmail,amount,"Reserve deposit",now,bankId,accountEmail,walletEmail,amount]},
+            {sql:"UPDATE balance SET amount=amount-? WHERE email=? COLLATE NOCASE AND amount>=? AND EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND applied=0)",params:[amount,walletEmail,amount,txId]},
+            {sql:"UPDATE dots_credit_banks SET reserve=reserve+?,updated_at=? WHERE bank_id=? AND owner_email=? COLLATE NOCASE AND EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND applied=0)",params:[amount,now,bankId,accountEmail,txId]},
+            {sql:"INSERT OR IGNORE INTO dots_credit_bank_ledger (entry_id,bank_id,actor_email,kind,amount,note,created_at) SELECT ?,?,?, 'deposit',?,?,? WHERE EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND applied=0)",params:[txId+":bank",bankId,accountEmail,amount,"Reserve added",now,txId]},
+            {sql:"UPDATE wallet_transactions SET applied=1 WHERE transaction_id=? AND applied=0",params:[txId]}
+          ]);
+        }else{
+          await queryD1Batch([
+            {sql:"INSERT OR IGNORE INTO wallet_transactions (transaction_id,email,kind,delta,note,created_at,applied) SELECT ?,?,'bank_withdrawal',?,?,0 FROM dots_credit_banks WHERE bank_id=? AND owner_email=? COLLATE NOCASE AND status='active' AND reserve>=?",params:[txId,walletEmail,amount,"Reserve withdrawal",now,bankId,accountEmail,amount]},
+            {sql:"UPDATE dots_credit_banks SET reserve=reserve-?,updated_at=? WHERE bank_id=? AND owner_email=? COLLATE NOCASE AND reserve>=? AND EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND applied=0)",params:[amount,now,bankId,accountEmail,amount,txId]},
+            {sql:"UPDATE balance SET amount=amount+? WHERE email=? COLLATE NOCASE AND EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND applied=0)",params:[amount,walletEmail,txId]},
+            {sql:"INSERT OR IGNORE INTO dots_credit_bank_ledger (entry_id,bank_id,actor_email,kind,amount,note,created_at) SELECT ?,?,?, 'withdraw',?,?,? WHERE EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND applied=0)",params:[txId+":bank",bankId,accountEmail,amount,"Reserve withdrawn",now,txId]},
+            {sql:"UPDATE wallet_transactions SET applied=1 WHERE transaction_id=? AND applied=0",params:[txId]}
+          ]);
+        }
+        const tx=await queryD1("SELECT applied FROM wallet_transactions WHERE transaction_id=? LIMIT 1",[txId]),bank=await bankSummary(bankId);
+        if(Number(tx[0]?.applied)!==1)return send(res,409,{success:false,error:action==="deposit"?"Not enough Dots or bank unavailable.":"Not enough available reserve to withdraw."});
+        return send(res,200,{success:true,bank});
+      }
+      if(action==="create-plan"){
+        const bankId=String(body.bankId||""),principal=Number(body.principal),interestBps=Number(body.interestBps),durationDays=Number(body.durationDays);
+        if(!/^[0-9a-f-]{36}$/i.test(bankId)||!Number.isSafeInteger(principal)||principal<10||principal>5000||!Number.isSafeInteger(interestBps)||interestBps<0||interestBps>10000||!Number.isSafeInteger(durationDays)||durationDays<1||durationDays>30)return send(res,400,{success:false,error:"Plan must be 10–5,000 Dots, 0–100% interest and 1–30 days."});
+        const bank=await queryD1("SELECT bank_id FROM dots_credit_banks WHERE bank_id=? AND owner_email=? COLLATE NOCASE AND status='active' LIMIT 1",[bankId,accountEmail]);
+        if(!bank.length)return send(res,404,{success:false,error:"Bank not found."});
+        const counts=await queryD1("SELECT COUNT(*) AS count FROM dots_credit_plans WHERE bank_id=?",[bankId]);
+        if(Number(counts[0]?.count)>=12)return send(res,409,{success:false,error:"A bank can publish up to 12 loan plans."});
+        const planId=crypto.randomUUID();
+        await queryD1("INSERT INTO dots_credit_plans (plan_id,bank_id,principal,interest_bps,duration_days,active,created_at) VALUES (?,?,?,?,?,1,?)",[planId,bankId,principal,interestBps,durationDays,now]);
+        return send(res,200,{success:true,planId});
+      }
+      if(action==="toggle-plan"){
+        const planId=String(body.planId||""),active=body.active===false?0:1;
+        const changed=await queryD1("UPDATE dots_credit_plans SET active=? WHERE plan_id=? AND bank_id IN (SELECT bank_id FROM dots_credit_banks WHERE owner_email=? COLLATE NOCASE) RETURNING plan_id",[active,planId,accountEmail]);
+        if(!changed.length)return send(res,404,{success:false,error:"Loan plan not found."});
+        return send(res,200,{success:true});
+      }
+      if(action==="borrow"){
+        const planId=String(body.planId||""),loanId=String(body.loanId||"");
+        if(!/^[0-9a-f-]{36}$/i.test(loanId)||!/^[0-9a-f-]{36}$/i.test(planId))return send(res,400,{success:false,error:"Invalid loan request."});
+        const existing=await queryD1("SELECT loan_id AS loanId,status,total_due AS totalDue FROM dots_credit_loans WHERE loan_id=? AND borrower_account_email=? COLLATE NOCASE LIMIT 1",[loanId,accountEmail]);
+        if(existing.length)return send(res,200,{success:true,repeated:true,loan:existing[0]});
+        const planRows=await queryD1("SELECT p.plan_id,p.bank_id,p.principal,p.interest_bps,p.duration_days,b.owner_email,b.reserve,b.status AS bank_status FROM dots_credit_plans p JOIN dots_credit_banks b ON b.bank_id=p.bank_id WHERE p.plan_id=? AND p.active=1 LIMIT 1",[planId]),p=planRows[0];
+        if(!p||p.bank_status!=="active")return send(res,404,{success:false,error:"This loan plan is no longer available."});
+        if(String(p.owner_email).toLowerCase()===accountEmail)return send(res,403,{success:false,error:"You cannot borrow from your own bank."});
+        if(Number(p.reserve)<Number(p.principal))return send(res,409,{success:false,error:"This bank does not have enough available reserve."});
+        const activeLoans=await queryD1("SELECT COUNT(*) AS count FROM dots_credit_loans WHERE borrower_account_email=? COLLATE NOCASE AND status IN ('active','overdue')",[accountEmail]);
+        if(Number(activeLoans[0]?.count)>=3)return send(res,409,{success:false,error:"You can have up to 3 active Dots loans at a time."});
+        const principal=Number(p.principal),interest=Math.ceil(principal*Number(p.interest_bps)/10000),totalDue=principal+interest,dueAt=now+Number(p.duration_days)*86400,graceUntil=dueAt+7*86400;
+        const txId="credit:loan:"+loanId+":disburse";
+        await queryD1Batch([
+          {sql:"INSERT INTO dots_credit_loans (loan_id,bank_id,plan_id,lender_email,borrower_email,borrower_account_email,principal,interest,total_due,due_at,grace_until,status,created_at) SELECT ?,?,?,?,?,?,?,?,?,?,?,'active',? WHERE EXISTS (SELECT 1 FROM dots_credit_banks WHERE bank_id=? AND status='active' AND reserve>=?) AND NOT EXISTS (SELECT 1 FROM dots_credit_loans WHERE loan_id=?)",params:[loanId,p.bank_id,planId,accountEmail===String(p.owner_email).toLowerCase()?identity.email:String(p.owner_email).toLowerCase(),walletEmail,accountEmail,principal,interest,totalDue,dueAt,graceUntil,now,p.bank_id,principal,loanId]},
+          {sql:"INSERT OR IGNORE INTO wallet_transactions (transaction_id,email,kind,delta,note,created_at,applied) SELECT ?,?,'loan_disbursement',?,?,0 FROM dots_credit_loans WHERE loan_id=? AND borrower_account_email=? COLLATE NOCASE",params:[txId,walletEmail,principal,"Dots loan from "+String(p.owner_email),now,loanId,accountEmail]},
+          {sql:"UPDATE dots_credit_banks SET reserve=reserve-?,updated_at=? WHERE bank_id=? AND reserve>=? AND EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND applied=0)",params:[principal,now,p.bank_id,principal,txId]},
+          {sql:"UPDATE balance SET amount=amount+? WHERE email=? COLLATE NOCASE AND EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND applied=0)",params:[principal,walletEmail,txId]},
+          {sql:"INSERT OR IGNORE INTO dots_credit_bank_ledger (entry_id,bank_id,loan_id,actor_email,kind,amount,note,created_at) SELECT ?,bank_id,loan_id,?, 'loan_disbursement',-principal,'Dots loan issued',? FROM dots_credit_loans WHERE loan_id=? AND EXISTS (SELECT 1 FROM wallet_transactions WHERE transaction_id=? AND applied=0)",params:[txId+":bank",accountEmail,now,loanId,txId]},
+          {sql:"UPDATE wallet_transactions SET applied=1 WHERE transaction_id=? AND applied=0",params:[txId]}
+        ]);
+        const loan=await queryD1("SELECT loan_id AS loanId,principal,interest,total_due AS totalDue,due_at AS dueAt,status FROM dots_credit_loans WHERE loan_id=? AND borrower_account_email=? COLLATE NOCASE LIMIT 1",[loanId,accountEmail]),tx=await queryD1("SELECT applied FROM wallet_transactions WHERE transaction_id=? LIMIT 1",[txId]);
+        if(!loan.length||Number(tx[0]?.applied)!==1)return send(res,409,{success:false,error:"This loan could not be issued. No Dots were added."});
+        await sendDotsPushOnce("credit-loan:"+loanId+":issued",accountEmail,{title:"+"+principal.toLocaleString()+" Dots borrowed",body:"Your Dots loan is active. Repay "+totalDue.toLocaleString()+" Dots by "+new Date(dueAt*1000).toLocaleDateString()+".",tag:"credit-loan-"+loanId,data:{url:"/credit.html"}}).catch(error=>console.warn("Loan issue push skipped:",error.message));
+        return send(res,200,{success:true,loan:loan[0]});
+      }
+      if(action==="repay"){
+        const loanId=String(body.loanId||""),owned=await queryD1("SELECT loan_id FROM dots_credit_loans WHERE loan_id=? AND borrower_account_email=? COLLATE NOCASE AND borrower_email=? COLLATE NOCASE AND status IN ('active','overdue') LIMIT 1",[loanId,accountEmail,walletEmail]);
+        if(!owned.length)return send(res,404,{success:false,error:"Active loan not found on this wallet card."});
+        const settled=await settleCreditLoan(loanId,now,false);
+        if(!settled.paid)return send(res,409,{success:false,error:"You need the full repayment amount in this wallet card before repaying."});
+        return send(res,200,{success:true,repaid:true});
+      }
+      return send(res,400,{success:false,error:"Unknown Dots Credit action."});
     }
 
     if (req.method === "POST" && url.pathname === "/api/coins") {
