@@ -160,12 +160,19 @@
     const ctx = authContext();
     const user = getUser(ctx);
     const identity = user && user.email ? String(user.sub || user.email).trim().toLowerCase() : null;
+    // Stale-while-revalidate: any matching, unexpired verified cache is
+    // returned immediately. Older entries trigger a background refresh rather
+    // than making every UI consumer wait for the network.
+    if (!force && cached !== null && cachedIdentity === identity && hasCurrentCache()) {
+      const value = cached;
+      if (Date.now() - checkedAt >= CACHE_MS && !pending) {
+        check(true).catch(function () {});
+      }
+      return Promise.resolve(value);
+    }
     if (pending) {
       if (pendingIdentity === identity) return pending;
       return pending.then(function () { return check(true); }, function () { return check(true); });
-    }
-    if (!force && cached !== null && cachedIdentity === identity && Date.now() - checkedAt < CACHE_MS) {
-      return Promise.resolve(cached);
     }
     if (!user) return Promise.resolve(publish(false, null, null));
 
@@ -275,4 +282,8 @@
     }
   });
   root.addEventListener("focus", function () { check(true); });
+
+  // Start membership refresh as soon as a restored Google identity is ready.
+  // With a local cache this returns immediately and refreshes in the background.
+  if (currentIdentity()) check(false).catch(function () {});
 })(window);
