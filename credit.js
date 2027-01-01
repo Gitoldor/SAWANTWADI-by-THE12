@@ -149,8 +149,9 @@ function openManageBank(bankId){
 }
 function init(){
  const create=$("credit-create-bank");if(create)create.addEventListener("click",openCreateBank);
- document.querySelectorAll("[data-open-bank]").forEach(btn=>btn.addEventListener("click",()=>openBank(btn.dataset.openBank)));
- document.querySelectorAll("[data-manage-bank]").forEach(btn=>btn.addEventListener("click",()=>openManageBank(btn.dataset.manageBank)));
+ const market=$("credit-market"),mine=$("credit-my-banks");
+ if(market)market.addEventListener("click",event=>{const btn=event.target.closest("[data-open-bank]");if(btn&&market.contains(btn))openBank(btn.dataset.openBank)});
+ if(mine)mine.addEventListener("click",event=>{const btn=event.target.closest("[data-manage-bank]");if(btn&&mine.contains(btn))openManageBank(btn.dataset.manageBank)});
  if($("credit-page"))refresh();
  else if($("credit-wallet-market"))refresh();
  window.addEventListener("sho1re1:authchange",refresh);window.addEventListener("sho1re1:credential",refresh);
