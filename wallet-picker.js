@@ -2,7 +2,7 @@
 "use strict";
 if(window.Sho1re1WalletPicker)return;
 const API="https://sho1re1-payments.onrender.com";
-const STYLE="./wallet-picker.css?v=20270101walletdrawer1";
+const STYLE="./wallet-picker.css?v=20270101walletdrawer2";
 if(!document.querySelector('link[data-wallet-picker-style]')){
  const link=document.createElement("link");link.rel="stylesheet";link.href=STYLE;link.dataset.walletPickerStyle="1";document.head.appendChild(link);
 }
@@ -51,16 +51,26 @@ async function choose(options){
   cards.forEach((card,index)=>{
    const choice=make("button","swp-option");choice.type="button";choice.dataset.walletId=String(card.walletId);
    choice.setAttribute("aria-pressed",String(String(card.walletId)===String(selected.walletId)));
-   const visual=make("div","swp-card");visual.dataset.cardTheme="classic";
+   const visual=make("div","swp-card");
+   const themeId=String(card.themeId||card.appliedTheme||card.theme?.id||card.theme||"classic");
+   const themeImages={
+    midnight:"https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=1000&q=85",
+    ocean:"https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=1000&q=85",
+    sunset:"https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=1000&q=85"
+   };
+   const themeImage=String(card.themeImage||card.theme?.image||themeImages[themeId]||"");
+   visual.dataset.cardTheme=themeId;
+   if(themeImage){visual.style.backgroundImage='linear-gradient(90deg,rgba(0,0,0,.12),rgba(0,0,0,.04)),url("'+themeImage.replace(/"/g,"%22")+'")';visual.style.backgroundSize="cover";visual.style.backgroundPosition="center"}
    const top=make("div","swp-card-top"),identity=make("div","swp-owner");
    const avatarWrap=make("span","swp-avatar-wrap");
    if(avatar){const img=make("img","swp-avatar");img.src=avatar;img.alt="";img.referrerPolicy="no-referrer";img.addEventListener("error",()=>{img.remove();avatarWrap.textContent=(owner||"S").slice(0,1).toUpperCase()});avatarWrap.append(img)}
    else avatarWrap.textContent=(owner||"S").slice(0,1).toUpperCase();
    const copy=make("span","swp-owner-copy"),ownerLabel=make("small","","WALLET OWNER"),ownerName=make("strong","",owner);
-   copy.append(ownerLabel,ownerName);identity.append(avatarWrap,copy);
-   const pill=make("span","swp-pill",card.isPrimary?"MAIN CARD":String(card.label||"DOTS CARD").toUpperCase());top.append(identity,pill);
-   const idBlock=make("div","swp-id-block"),idLabel=make("small","","WALLET ID"),idValue=make("strong","",String(card.walletId));
-   idBlock.append(idLabel,idValue);
+   copy.append(ownerLabel,ownerName);identity.append(avatarWrap,copy);top.append(identity);
+   const idBlock=make("div","swp-id-block"),idValue=make("strong","", "•••• ••••");
+   const revealId=make("button","swp-id-reveal","◉");revealId.type="button";revealId.setAttribute("aria-label","Show wallet ID");revealId.title="Show wallet ID";
+   revealId.addEventListener("click",e=>{e.stopPropagation();const shown=idValue.dataset.visible==="1";idValue.textContent=shown?"•••• ••••":String(card.walletId);idValue.dataset.visible=shown?"0":"1";revealId.textContent=shown?"◉":"◎";revealId.setAttribute("aria-label",shown?"Show wallet ID":"Hide wallet ID")});
+   idBlock.append(idValue,revealId);
    const balance=make("div","swp-balance"),balanceLabel=make("small","","AVAILABLE BALANCE"),balanceLine=make("div","swp-balance-line"),balanceValue=make("strong","",money(card.balance)),unit=make("span","","Dots");
    balanceLine.append(balanceValue,unit);balance.append(balanceLabel,balanceLine);
    visual.append(top,idBlock,balance);
