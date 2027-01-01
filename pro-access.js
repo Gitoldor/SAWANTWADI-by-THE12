@@ -222,10 +222,14 @@
       const latestUser = getUser(latest);
       const latestIdentity = latestUser && String(latestUser.sub || String(latestUser.email || "").trim().toLowerCase());
       if (!latestUser || String(latestUser.email || "").trim().toLowerCase() !== requestedEmail || latestIdentity !== requestedIdentity) {
-        return publish(false, null, null);
+        // This response belongs to an account that is no longer active here.
+        // Do not overwrite the newly signed-in user's membership cache.
+        return false;
       }
       return publish(result && result.success === true && result.active === true, result && result.planId, requestIdentityKey, result && result.features, result && result.expiresAt);
     }).catch(function () {
+      // Ignore failures from a request that belongs to a previous account.
+      if (currentIdentity() !== requestIdentityKey) return false;
       // A temporary network/server failure must not erase the last verified,
       // unexpired membership. The server is still authoritative for operations.
       if (cached !== null && cachedIdentity === requestIdentityKey &&
