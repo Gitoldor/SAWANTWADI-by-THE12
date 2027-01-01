@@ -1098,3 +1098,8 @@ to{transform:translateX(0)}}
 /* Center the Wallet title in the top navigation bar. */
 .coin-topbar{position:relative}
 .coin-topbar>span:not(.coin-top-spacer){position:absolute;left:50%;transform:translateX(-50%)}
+
+
+/* Align the back button with the page's top and left inset. */
+.coin-topbar{height:74px!important;align-items:flex-start!important}
+.coin-topbar>.coin-back{margin-top:18px!important;margin-left:0!important;flex:0 0 36px}
