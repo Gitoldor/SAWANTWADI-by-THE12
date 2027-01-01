@@ -239,42 +239,121 @@ var sho1re1MediaSnapshot = Sho1re1ReadSnapshot(
   "sho1re1_d1_media_cache_time_v4"
 );
 
-window.Sho1re1DataReady = Promise.all([
-  Sho1re1LoadResource(sho1re1PlacesSnapshot, Sho1re1FetchPlaces, "places"),
-  Sho1re1LoadResource(sho1re1MediaSnapshot, Sho1re1FetchMedia, "media")
-]).then(function(results) {
-  var placesResult = results[0];
-  var mediaResult = results[1];
-
+function Sho1re1PublishLoadedData(placesResult, mediaResult, mapIndexMode) {
+  window.Sho1re1MapIndexMode = mapIndexMode === true;
   window.Sho1re1OriginalPlaces = placesResult.items.slice();
   window.Sho1re1Places = Sho1re1RandomShuffle(placesResult.items.slice());
   window.Sho1re1MediaItems = Sho1re1RandomShuffle(mediaResult.items.slice());
   window.Sho1re1DataOffline = !!placesResult.stale;
   window.Sho1re1MediaOffline = !!mediaResult.stale;
-
-  // Report resource-specific failures while still allowing the map to render
-  // whichever dataset loaded successfully.
   window.Sho1re1DataErrors = {};
   if (placesResult.error) window.Sho1re1DataErrors.places = placesResult.error;
   if (mediaResult.error) window.Sho1re1DataErrors.media = mediaResult.error;
   window.Sho1re1DataError = Object.keys(window.Sho1re1DataErrors).length
     ? window.Sho1re1DataErrors : null;
-
   Sho1re1BuildDatabase();
   Sho1re1ScheduleVisibilityRefresh();
-
-  if (window.Sho1re1DataError) {
-    window.dispatchEvent(new Event("Sho1re1DataError"));
-  }
+  if (window.Sho1re1DataError) window.dispatchEvent(new Event("Sho1re1DataError"));
   window.dispatchEvent(new Event("Sho1re1DataLoaded"));
   return window.Sho1re1Places;
-}).catch(function(error) {
-  // Last-resort guard for unexpected initialization errors.
+}
+
+function Sho1re1FetchMapIndex() {
+  return Sho1re1FetchJSON("/map-index", "map index").then(function(payload) {
+    if (!payload || payload.success !== true || !Array.isArray(payload.items)) {
+      throw new Error("Invalid D1 map index response");
+    }
+    Sho1re1WriteSnapshot("sho1re1_d1_map_index_cache_v1", "sho1re1_d1_map_index_time_v1", payload.items);
+    return payload.items;
+  });
+}
+
+// Fetch only the full rows needed for one carousel window (maximum 10).
+window.Sho1re1FetchFeedByIds = function(ids) {
+  var clean = Array.from(new Set((Array.isArray(ids) ? ids : []).map(function(id) {
+    return String(id == null ? "" : id).trim();
+  }).filter(Boolean)));
+  if (!clean.length || clean.length > 10) {
+    return Promise.reject(new Error("Feed batches must contain between 1 and 10 post IDs."));
+  }
+  return Sho1re1FetchJSON("/feed-by-ids?ids=" + encodeURIComponent(clean.join(",")), "feed batch")
+    .then(function(payload) {
+      if (!payload || payload.success !== true || !Array.isArray(payload.items)) {
+        throw new Error("Invalid D1 feed batch response");
+      }
+      return payload.items;
+    });
+};
+
+function Sho1re1LoadLegacyFullData() {
+  return Promise.all([
+    Sho1re1LoadResource(sho1re1PlacesSnapshot, Sho1re1FetchPlaces, "places"),
+    Sho1re1LoadResource(sho1re1MediaSnapshot, Sho1re1FetchMedia, "media")
+  ]).then(function(results) {
+    return {
+      places: results[0],
+      media: results[1],
+      mapIndexMode: false
+    };
+  });
+}
+
+var sho1re1MapIndexSnapshot = Sho1re1ReadSnapshot(
+  "sho1re1_d1_map_index_cache_v1",
+  "sho1re1_d1_map_index_time_v1"
+);
+var isSho1re1MainMapPage = !!document.getElementById("map");
+
+function Sho1re1LoadMapPageData() {
+  if (sho1re1MapIndexSnapshot) {
+    if (!sho1re1MapIndexSnapshot.fresh) {
+      Sho1re1FetchMapIndex().catch(function(error) {
+        console.warn("Sho1re1 map index background refresh failed; keeping the saved index.", error);
+      });
+    }
+    return Promise.resolve({
+      items: sho1re1MapIndexSnapshot.items,
+      stale: !sho1re1MapIndexSnapshot.fresh,
+      error: null,
+      mapIndexMode: true
+    });
+  }
+
+  return Sho1re1FetchMapIndex().then(function(items) {
+    return { items: items, stale: false, error: null, mapIndexMode: true };
+  }).catch(function(error) {
+    // Older deployments may not have the new batched endpoints yet. Keep the
+    // existing all-at-once loader as a safe compatibility fallback.
+    console.warn("Sho1re1 map index unavailable; falling back to the existing data routes.", error);
+    return Sho1re1LoadLegacyFullData();
+  });
+}
+
+window.Sho1re1DataReady = (isSho1re1MainMapPage
+  ? Sho1re1LoadMapPageData().then(function(result) {
+      if (result.mapIndexMode) {
+        var items = result.items || [];
+        var places = items.filter(function(item) { return !item.contentKind; });
+        var media = items.filter(function(item) { return !!item.contentKind; });
+        window.Sho1re1AllMapItems = items.slice();
+        return Sho1re1PublishLoadedData(
+          { items: places, stale: result.stale, error: result.error },
+          { items: media, stale: result.stale, error: result.error },
+          true
+        );
+      }
+      return Sho1re1PublishLoadedData(result.places, result.media, false);
+    })
+  : Sho1re1LoadLegacyFullData().then(function(result) {
+      return Sho1re1PublishLoadedData(result.places, result.media, false);
+    })
+).catch(function(error) {
   console.error("Sho1re1 data initialization failed:", error);
   window.Sho1re1Places = [];
   window.Sho1re1OriginalPlaces = [];
   window.Sho1re1VisiblePlaces = [];
   window.Sho1re1MediaItems = [];
+  window.Sho1re1AllMapItems = [];
   window.Sho1re1DataError = error;
   window.dispatchEvent(new Event("Sho1re1DataError"));
   window.dispatchEvent(new Event("Sho1re1DataLoaded"));
