@@ -5,6 +5,7 @@
 
   const API = "https://sawantwadi-read-api.onrender.com/pro-status";
   const CACHE_MS = 10000;
+  const MEMBERSHIP_CACHE_KEY = "sho1re1_verified_membership_v1";
   let cached = null;
   let cachedPlanId = null;
   let cachedFeatures = [];
@@ -68,10 +69,12 @@
     try {
       const user = getUser(authContext());
       if (user && user.email) {
-        root.localStorage.setItem("sho1re1_verified_membership_v1", JSON.stringify({
+        root.localStorage.setItem(MEMBERSHIP_CACHE_KEY, JSON.stringify({
           email: String(user.email).trim().toLowerCase(),
+          identity: identity || null,
           planId: cachedPlanId,
           active: cached === true,
+          features: cachedFeatures.slice(),
           expiresAt: expiresAt || null,
           checkedAt: checkedAt
         }));
@@ -83,6 +86,49 @@
     listeners.forEach(function (fn) { try { fn(cached); } catch (_) {} });
     try { root.dispatchEvent(new CustomEvent("sho1re1:prochange", { detail: { active: cached } })); } catch (_) {}
     return cached;
+  }
+
+  function restorePersistedMembership() {
+    const ctx = authContext();
+    const user = getUser(ctx);
+    if (!user || !user.email) return false;
+
+    const email = String(user.email).trim().toLowerCase();
+    const identity = String(user.sub || email).trim().toLowerCase();
+    let saved = null;
+    try {
+      saved = JSON.parse(ctx.storage.getItem(MEMBERSHIP_CACHE_KEY) || "null");
+    } catch (_) {
+      return false;
+    }
+
+    if (!saved || typeof saved.active !== "boolean" ||
+        String(saved.email || "").trim().toLowerCase() !== email) return false;
+
+    // New cache entries bind the result to both the email and stable Google ID.
+    // Older entries remain readable because they were keyed only by email.
+    if (saved.identity && String(saved.identity).trim().toLowerCase() !== identity) return false;
+
+    let expiresAt = 0;
+    if (saved.expiresAt) {
+      expiresAt = Date.parse(saved.expiresAt) || 0;
+      if (!expiresAt || expiresAt <= Date.now()) expiresAt = -1;
+    }
+
+    cached = saved.active === true && expiresAt !== -1;
+    cachedPlanId = cached && typeof saved.planId === "string" ? saved.planId : null;
+    cachedFeatures = cached && Array.isArray(saved.features) ? saved.features.map(String) : [];
+    cachedExpiresAt = cached && expiresAt > 0 ? expiresAt : 0;
+    cachedIdentity = identity;
+    checkedAt = Number(saved.checkedAt) || 0;
+    scheduleExpiryCheck();
+    return true;
+  }
+
+  function hasCurrentCache() {
+    const identity = currentIdentity();
+    return !!identity && cached !== null && cachedIdentity === identity &&
+      (!cachedExpiresAt || Date.now() < cachedExpiresAt);
   }
 
   function check(force) {
@@ -148,6 +194,10 @@
       }
       return publish(result && result.success === true && result.active === true, result && result.planId, requestIdentityKey, result && result.features, result && result.expiresAt);
     }).catch(function () {
+      // A temporary network/server failure must not erase the last verified,
+      // unexpired membership. The server is still authoritative for operations.
+      if (cached !== null && cachedIdentity === requestIdentityKey &&
+          (!cachedExpiresAt || Date.now() < cachedExpiresAt)) return cached;
       return publish(false, null, requestIdentityKey, []);
     }).finally(function () {
       if (pendingIdentity === requestIdentityKey) {
@@ -172,11 +222,15 @@
     check: function () { return check(false); },
     refresh: function () { return check(true); },
     onChange: onChange,
-    getCached: function () { return cached === true && cachedIdentity === currentIdentity(); },
-    getPlanId: function () { return cachedIdentity === currentIdentity() ? cachedPlanId : null; },
-    hasFeature: function (feature) { return cached === true && cachedIdentity === currentIdentity() && cachedFeatures.includes(String(feature)); },
-    getFeatures: function () { return cached === true && cachedIdentity === currentIdentity() ? cachedFeatures.slice() : []; }
+    getCached: function () { return cached === true && hasCurrentCache(); },
+    getPlanId: function () { return hasCurrentCache() && cached === true ? cachedPlanId : null; },
+    hasFeature: function (feature) { return cached === true && hasCurrentCache() && cachedFeatures.includes(String(feature)); },
+    getFeatures: function () { return cached === true && hasCurrentCache() ? cachedFeatures.slice() : []; }
   };
+
+  // Restore the last server-verified result before page modules subscribe.
+  // Their onChange callbacks can paint immediately while check() refreshes it.
+  restorePersistedMembership();
 
   // All feature modules receive the same result when identity or credentials change.
   root.addEventListener("sho1re1:authchange", function () { check(true); });
