@@ -1088,3 +1088,5 @@ to{transform:translateX(0)}}
 .coin-topbar>.coin-topbar-title{position:static!important;grid-column:2;justify-self:center;align-self:center;margin:0!important;padding:0!important;transform:none!important;font-size:18px!important;line-height:1!important;font-weight:850!important;letter-spacing:.6px!important;color:#171719!important;white-space:nowrap}
 .coin-topbar>.coin-transactions-link{grid-column:3;justify-self:end}
 
+/* Matching slightly darker white surfaces for both Wallet header controls. */
+.coin-topbar>.coin-back,.coin-topbar>.coin-transactions-link{background:#e9e9eb!important;color:#171719!important}
