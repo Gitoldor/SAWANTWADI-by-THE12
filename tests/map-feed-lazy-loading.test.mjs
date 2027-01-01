@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 
@@ -39,6 +40,12 @@ test('map markers are still built from index records while card details remain l
 test('main page points to the versioned map index and lazy renderer', () => {
   const html = read('index.html');
   assert.match(html, /app\.js\?v=20270101mapbatch1/);
-  assert.match(html, /main-map-app\.js\?v=20270101mapbatch1/);
+  assert.match(html, /main-map-app\.js\?v=20270101mapbatch2/);
   assert.match(html, /sho-card-loading/);
+});
+
+test('changed main-map browser scripts parse as classic JavaScript', () => {
+  for (const path of ['app.js', 'main-map-app.js', 'main-interactions.js']) {
+    assert.doesNotThrow(() => new vm.Script(read(path), { filename: path }), path + ' syntax');
+  }
 });
