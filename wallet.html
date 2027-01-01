@@ -60,8 +60,8 @@
 <article class="coin-pack"><div class="coin-pack-amount">14,000 <small>Dots</small></div><div class="coin-pack-price">Ultimate top-up</div><button data-pack="ultimate" disabled>₹2,450.00</button></article>
 </div>
 <script>
-/* Randomize a subtle one-degree tilt for each top-up card. */
-(()=>{const cards=document.querySelectorAll('.coin-buy-section .coin-packs>.coin-pack');cards.forEach(card=>{card.style.setProperty('--topup-card-tilt',Math.random()<.5?'-1deg':'1deg');});})();
+/* Give the main wallet card a subtle random one-degree tilt. */
+(()=>{const card=document.querySelector('.coin-balance-card');if(card)card.style.setProperty('--main-wallet-tilt',Math.random()<.5?'-1deg':'1deg');const cards=document.querySelectorAll('.coin-buy-section .coin-packs>.coin-pack');cards.forEach(card=>{card.style.setProperty('--topup-card-tilt',Math.random()<.5?'-1deg':'1deg');});})();
 </script>
 <p class="coin-note" id="coin-topup-note">Dot purchases are currently unavailable. Your existing Dots balance remains safe.</p></section>
 <section class="coin-section coin-weekly-section">
