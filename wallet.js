@@ -382,39 +382,31 @@ async function openMyWalletCardsDrawer(){
  if(document.querySelector(".wallet-cards-drawer"))return;
  const u=user();if(!u||!u.email){say("Sign in first.");return}
  const sessionToken=await token();
- const overlay=document.createElement("div");overlay.className="wallet-cards-drawer";
- const panel=document.createElement("section");panel.className="wallet-cards-drawer-panel";panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");panel.setAttribute("aria-label","Your wallet cards");
- const handle=document.createElement("div");handle.className="wallet-cards-drawer-handle";
- const header=document.createElement("header");header.className="wallet-cards-drawer-header";
- const copy=document.createElement("div");copy.innerHTML='<small>YOUR CARDS</small><strong>Choose a card</strong>';
- const close=document.createElement("button");close.type="button";close.className="wallet-cards-drawer-close";close.setAttribute("aria-label","Close");close.textContent="×";
- header.append(copy,close);
+ const source=document.querySelector(".coin-balance-card");if(!source)return;
+ const overlay=document.createElement("div");overlay.className="wallet-cards-drawer";overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");overlay.setAttribute("aria-label","Choose a wallet card");
  const track=document.createElement("div");track.className="wallet-cards-drawer-track";
- const finish=()=>{overlay.classList.remove("is-open");setTimeout(()=>{overlay.remove();document.body.style.overflow=overlay.dataset.oldOverflow||"";document.removeEventListener("keydown",onKey)},220)};
+ const oldOverflow=document.body.style.overflow;document.body.style.overflow="hidden";
+ let closed=false;
+ const finish=()=>{if(closed)return;closed=true;overlay.classList.remove("is-open");setTimeout(()=>{overlay.remove();document.body.style.overflow=oldOverflow;document.removeEventListener("keydown",onKey)},230)};
  const onKey=e=>{if(e.key==="Escape")finish()};
- overlay.dataset.oldOverflow=document.body.style.overflow;document.body.style.overflow="hidden";
- walletCards.forEach((item,index)=>{
-  const choice=document.createElement("button");choice.type="button";choice.className="wallet-cards-drawer-option"+(index===activeCardIndex?" is-current":"");
-  const visual=document.createElement("div");visual.className="wallet-cards-drawer-card";
-  const owner=document.createElement("div");owner.className="wallet-cards-drawer-owner";
-  const avatar=document.querySelector("#coin-wallet-avatar");const img=document.createElement("span");img.className="wallet-cards-drawer-avatar";
-  if(avatar&&!avatar.hidden&&avatar.src){const image=document.createElement("img");image.src=avatar.src;image.alt="";img.append(image)}else img.textContent=(document.querySelector("#coin-wallet-owner-name")?.textContent||"S").slice(0,1).toUpperCase();
-  const ownerText=document.createElement("span");ownerText.innerHTML='<small>WALLET OWNER</small><strong></strong>';ownerText.querySelector("strong").textContent=document.querySelector("#coin-wallet-owner-name")?.textContent||"Sawantwadi user";
-  owner.append(img,ownerText);
-  const id=document.createElement("div");id.className="wallet-cards-drawer-id";id.textContent=String(item.walletId||"");
-  const balance=document.createElement("div");balance.className="wallet-cards-drawer-balance";
-  const bal=Number(item.balance??(String(item.walletId)===walletId?walletBalance:0));
-  balance.innerHTML='<small>AVAILABLE BALANCE</small><strong></strong>';balance.querySelector("strong").textContent=bal.toLocaleString("en-IN")+" Dots";
-  visual.append(owner,id,balance);
-  const footer=document.createElement("div");footer.className="wallet-cards-drawer-footer";
-  const name=document.createElement("span");name.textContent=item.isPrimary?"Primary wallet":String(item.label||("Dots card "+(index+1)));
-  const status=document.createElement("strong");status.textContent=index===activeCardIndex?"CURRENT":"SELECT";
-  footer.append(name,status);choice.append(visual,footer);
-  choice.addEventListener("click",async()=>{if(index===activeCardIndex){finish();return}finish();await switchWalletCard(index,"drawer")});
+ for(let index=0;index<walletCards.length;index++){
+  const item=walletCards[index],id=String(item.walletId||"");if(!id)continue;
+  let data=null;
+  try{data=await fetchWalletCardData(u,sessionToken,id)}catch(_){}
+  const choice=document.createElement("button");choice.type="button";choice.className="wallet-cards-drawer-option"+(index===activeCardIndex?" is-current":"");choice.setAttribute("aria-label",(item.isPrimary?"Primary wallet":"Wallet card "+(index+1))+", "+(Number(data?.balance??item.balance)||0).toLocaleString("en-IN")+" Dots");
+  const visual=source.cloneNode(true);visual.classList.remove("wallet-card-dragging","wallet-card-nav-enter","wallet-card-nav-exit","wallet-card-create-enter","wallet-card-create-held");visual.removeAttribute("style");visual.dataset.walletId=id;
+  visual.querySelectorAll("[id]").forEach(node=>node.removeAttribute("id"));
+  visual.querySelectorAll(".wallet-theme-slide-prompt,.wallet-create-card-prompt,.wallet-theme-swipe-layer,.wallet-theme-slide-next").forEach(node=>node.remove());
+  const balance=visual.querySelector(".coin-wallet-balance-line strong");if(balance)balance.textContent=(Number(data?.balance??item.balance)||0).toLocaleString("en-IN");
+  const idChip=visual.querySelector(".coin-wallet-id-chip");if(idChip){idChip.textContent=id;idChip.setAttribute("aria-label","Wallet ID "+id);idChip.title="Wallet ID "+id}
+  const label=visual.querySelector(".coin-wallet-id-label");if(label)label.textContent="WALLET ID";
+  const copy=visual.querySelector("#coin-wallet-copy");if(copy){copy.disabled=false;copy.addEventListener("click",e=>{e.stopPropagation();if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(id).then(()=>say("Wallet ID copied.")).catch(()=>say("Couldn't copy wallet ID."));else if(legacyCopyText(id))say("Wallet ID copied.");else say("Couldn't copy wallet ID.")})}
+  const toggle=visual.querySelector("#coin-balance-toggle");if(toggle){toggle.disabled=true;toggle.setAttribute("aria-label","Balance shown in card preview");}
+  choice.append(visual);
+  choice.addEventListener("click",async()=>{finish();if(index!==activeCardIndex)await switchWalletCard(index,"drawer")});
   track.append(choice);
- });
- panel.append(handle,header,track);overlay.append(panel);document.body.append(overlay);
- close.addEventListener("click",finish);overlay.addEventListener("click",e=>{if(e.target===overlay)finish()});
+ }
+ overlay.append(track);document.body.append(overlay);overlay.addEventListener("click",e=>{if(e.target===overlay)finish()});
  document.addEventListener("keydown",onKey);requestAnimationFrame(()=>overlay.classList.add("is-open"));
 }
 
