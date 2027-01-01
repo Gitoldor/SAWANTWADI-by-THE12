@@ -21,7 +21,7 @@
 <p class="note">Dots are deducted from your existing Sawantwadi wallet when you confirm. Your ad goes live immediately after successful payment.</p>
 <button class="submit" id="submit" type="submit">Pay and submit campaign</button><div class="status" id="status" aria-live="polite"></div>
 </form></main>
-<script src="./google-login.js?v=20261227sessioncookie1" defer></script>
+<script src="./google-login.js?v=20261227sessioncookie1" defer></script><script src="./wallet-picker.js?v=20270101walletdrawer1" defer></script>
 <script>
 (function(){
 "use strict";
@@ -39,9 +39,14 @@ async function uploadImage(authBody){if(uploadedImage)return uploadedImage;const
 $("campaign").addEventListener("submit",async e=>{e.preventDefault();const button=$("submit");button.disabled=true;setStatus("Preparing campaign…");try{
 const authBody=await identity();if(!authBody)throw new Error("Sign in with Google first.");
 const destination=$("destination").value.trim();const url=new URL(destination);if(!["https:","http:"].includes(url.protocol))throw new Error("Enter a valid website or WhatsApp link.");
-const imageUrl=await uploadImage(authBody);
 let pending;try{pending=JSON.parse(localStorage.getItem(PENDING_KEY)||"null")}catch(_){}
-const details={purchaseId:pending&&pending.title===$("title").value.trim()&&pending.imageUrl===imageUrl&&pending.destinationUrl===destination&&pending.durationDays===Number($("duration").value)?pending.purchaseId:crypto.randomUUID(),title:$("title").value.trim(),description:$("description").value.trim(),imageUrl,destinationUrl:destination,placement:"menu_top",durationDays:Number($("duration").value)};
+const durationDays=Number($("duration").value),requiredDots=durationDays*5;
+if(!window.Sho1re1WalletPicker)throw new Error("Wallet selector is unavailable. Refresh and try again.");
+const walletChoice=await window.Sho1re1WalletPicker.choose({amount:requiredDots,reason:"Ad campaign · "+durationDays+" days",walletId:pending&&pending.walletId||undefined});
+if(!walletChoice){setStatus("Campaign cancelled.");return;}
+const imageUrl=await uploadImage(authBody);
+const samePending=pending&&pending.title===$("title").value.trim()&&pending.imageUrl===imageUrl&&pending.destinationUrl===destination&&pending.durationDays===durationDays&&pending.walletId===walletChoice.walletId;
+const details={purchaseId:samePending?pending.purchaseId:crypto.randomUUID(),walletId:walletChoice.walletId,title:$("title").value.trim(),description:$("description").value.trim(),imageUrl,destinationUrl:destination,placement:"menu_top",durationDays};
 localStorage.setItem(PENDING_KEY,JSON.stringify(details));
 setStatus("Confirming payment…");
 const r=await fetch(API+"/api/ads/purchase",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({...authBody,...details}),cache:"no-store"});
