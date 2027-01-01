@@ -1095,6 +1095,6 @@ to{transform:translateX(0)}}
 .coin-balance-card{transform:rotate(var(--main-wallet-tilt,0deg));transform-origin:50% 50%}
 
 
-/* Center the Wallet heading in the middle of the top-up section. */
-.coin-buy-section .coin-topups-heading{position:relative;justify-content:flex-end!important;min-height:39px}
-.coin-buy-section .coin-topups-heading h1{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0!important;text-align:center}
+/* Center the Wallet title in the top navigation bar. */
+.coin-topbar{position:relative}
+.coin-topbar>span:not(.coin-top-spacer){position:absolute;left:50%;transform:translateX(-50%)}
