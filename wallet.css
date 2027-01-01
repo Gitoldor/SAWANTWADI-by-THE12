@@ -1039,3 +1039,10 @@ to{transform:translateX(0)}}
   background:#EEEEF0!important;
   border-color:#D8D8DC!important;
 }
+
+
+/* Random subtle tilt for each Dots top-up card. */
+.coin-buy-section .coin-packs>.coin-pack{
+  transform:rotate(var(--topup-card-tilt,0deg));
+  transform-origin:center center;
+}
