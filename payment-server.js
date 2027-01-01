@@ -1147,9 +1147,9 @@ const server = http.createServer(async (req, res) => {
         return send(res, 409, { success: false, error: "Not enough Dots. You need " + Math.max(0,plan.coins-(Number(wallet[0]?.balance)||0)) + " more.", requiredCoins: plan.coins, balance: Number(wallet[0]?.balance)||0 });
       }
       const wallet = await queryD1("SELECT amount AS balance FROM balance WHERE email=? COLLATE NOCASE LIMIT 1", [walletEmail]);
-      const current = await queryD1("SELECT expires_at FROM users WHERE email=? COLLATE NOCASE LIMIT 1", [walletEmail]);
+      const current = await queryD1("SELECT expires_at FROM users WHERE email=? COLLATE NOCASE LIMIT 1", [accountEmail]);
       await sendDotsPushOnce("plan:"+purchaseId,accountEmail,{title:"−"+plan.coins.toLocaleString()+" Dots spent",body:plan.label+" membership purchased. Your wallet balance has been updated.",tag:"dots-membership-"+purchaseId,data:{url:"/wallet.html"}}).catch(error=>console.warn("Dots membership push skipped:",error.message));
-      return send(res, 200, { success: true, planId, coinsSpent: plan.coins, balance: Number(wallet[0]?.balance)||0, expiresAt: current[0]?.expires_at ? new Date(Number(current[0].expires_at)*1000).toISOString() : null });
+      return send(res, 200, { success: true, planId, coinsSpent: plan.coins, balance: Number(wallet[0]?.balance)||0, walletId:String(identity.walletId||""), expiresAt: current[0]?.expires_at ? new Date(Number(current[0].expires_at)*1000).toISOString() : null });
     }
 
     if (req.method === "POST" && url.pathname === "/api/orders") {
