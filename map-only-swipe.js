@@ -441,9 +441,12 @@
   }
   document.head.appendChild(style);
 
-  const restore = document.createElement('button');
-  restore.type = 'button';
+  // Use a neutral gesture surface, not a native button: global button
+  // styling can paint this full-width bottom swipe area as a white panel.
+  const restore = document.createElement('div');
   restore.id = 'sho-map-restore-handle';
+  restore.setAttribute('role', 'button');
+  restore.setAttribute('tabindex', '0');
   restore.setAttribute('aria-label', 'Show map cards and controls');
   restore.title = 'Swipe up to show places';
   document.body.appendChild(restore);
