@@ -29,14 +29,13 @@
       pointer-events: none !important;
     }
 
-    /* Recenter sits lower on the map, remaining above the Explore bar and tappable. */
+    /* Recenter follows the card rail, but its travel is capped above Explore. */
     #map .sho-map-recenter-control {
       transition:
         transform var(--sho-map-slide-duration) var(--sho-map-slide-ease) !important;
-      /* Avoid a permanent compositing layer for this small control. */
     }
     body.sho-map-only #map .sho-map-recenter-control {
-      transform: translate3d(0, 205px, 0) !important;
+      transform: translate3d(0, var(--sho-map-recenter-shift, 205px), 0) !important;
       pointer-events: auto !important;
       z-index: 999999 !important;
     }
@@ -967,7 +966,23 @@
     const hint = document.querySelector('.s1hint');
     if (hint) hint.style.setProperty('opacity', String(1-p), 'important');
     const recenter = document.querySelector('#map .sho-map-recenter-control');
-    if (recenter) recenter.style.setProperty('transform', 'translate3d(0,' + (205*p) + 'px,0)', 'important');
+    if (recenter) {
+      const bar = document.querySelector('#custom-explore-bar-root .explore-wrapper');
+      const recenterRect = recenter.getBoundingClientRect();
+      const matrix = getComputedStyle(recenter).transform;
+      let currentY = 0;
+      if (matrix && matrix !== 'none') {
+        const match3d = matrix.match(/^matrix3d\\((.+)\\)$/);
+        const match2d = matrix.match(/^matrix\\((.+)\\)$/);
+        if (match3d) currentY = Number(match3d[1].split(',')[13]) || 0;
+        else if (match2d) currentY = Number(match2d[1].split(',')[5]) || 0;
+      }
+      const baseBottom = recenterRect.bottom - currentY;
+      const barTop = bar ? bar.getBoundingClientRect().top : window.innerHeight - 72;
+      const safeTravel = Math.max(0, Math.min(205, barTop - 12 - baseBottom));
+      recenter.style.setProperty('--sho-map-recenter-shift', safeTravel + 'px');
+      recenter.style.setProperty('transform', 'translate3d(0,' + (safeTravel*p) + 'px,0)', 'important');
+    }
     restore.style.setProperty('transform', 'translate3d(0,' + (18*(1-p)) + 'px,0)', 'important');
     restore.style.setProperty('opacity', String(p), 'important');
   }
