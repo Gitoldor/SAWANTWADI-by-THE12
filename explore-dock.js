@@ -130,6 +130,28 @@
     }
 
     /* Five independent floating squaricles: no shared dock plate or bar shell. */
+    #custom-explore-bar-root,
+    #custom-explore-bar-root .explore-wrapper,
+    #custom-explore-bar-root .explore-bar-container,
+    #custom-explore-bar-root .explore-bar-inner {
+      background: transparent !important;
+      background-color: transparent !important;
+      box-shadow: none !important;
+      border-color: transparent !important;
+      -webkit-backdrop-filter: none !important;
+      backdrop-filter: none !important;
+    }
+    #custom-explore-bar-root .explore-wrapper::before,
+    #custom-explore-bar-root .explore-wrapper::after,
+    #custom-explore-bar-root .explore-bar-container::before,
+    #custom-explore-bar-root .explore-bar-container::after,
+    #custom-explore-bar-root .explore-bar-inner::before,
+    #custom-explore-bar-root .explore-bar-inner::after {
+      content: none !important;
+      display: none !important;
+      background: transparent !important;
+      box-shadow: none !important;
+    }
     #custom-explore-bar-root .sho-explore-dock-nav {
       position: absolute;
       inset: 3px 8px 5px;
@@ -503,17 +525,15 @@
       inner.style.webkitBackdropFilter = "none";
       inner.style.boxShadow = "none";
 
-      const glassReady = root.classList.contains("bar-glass-ready");
-      const alpha = glassReady ? .58 + .42 * p : 1;
-      const blur = glassReady ? 24 * (1 - p) : 0;
-      inner.style.backgroundColor = "rgba(255,255,255," + alpha.toFixed(3) + ")";
-      inner.style.backdropFilter = blur > .1
-        ? "blur(" + blur.toFixed(1) + "px) saturate(165%)" : "none";
-      inner.style.webkitBackdropFilter = inner.style.backdropFilter;
-      inner.style.boxShadow = "0 " + (6 + 8*p).toFixed(1) + "px " +
-        (20 + 18*p).toFixed(1) + "px rgba(0,0,0," +
-        (.10 + .075*p).toFixed(3) + "), 0 2px 7px rgba(0,0,0," +
-        (.035 + .025*p).toFixed(3) + ")";
+      // Never render a shared pill, plate, blur or shadow behind the five buttons.
+      [root, wrapper, bar, inner].forEach(el => {
+        el.style.setProperty("background", "transparent", "important");
+        el.style.setProperty("background-color", "transparent", "important");
+        el.style.setProperty("box-shadow", "none", "important");
+        el.style.setProperty("border", "0", "important");
+        el.style.setProperty("backdrop-filter", "none", "important");
+        el.style.setProperty("-webkit-backdrop-filter", "none", "important");
+      });
     }
     root.style.translate = "0 " + (-5*p).toFixed(2) + "px";
 
