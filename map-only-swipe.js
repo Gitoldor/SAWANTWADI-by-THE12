@@ -89,12 +89,12 @@
     #sho-map-restore-handle {
       position: fixed;
       z-index: 1000001;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      width: 100vw;
-      height: 48vh;
-      transform: translate3d(0, 18px, 0);
+      left: 50%;
+      right: auto;
+      bottom: max(8px, env(safe-area-inset-bottom));
+      width: 64px;
+      height: 32px;
+      transform: translate3d(-50%, 18px, 0);
       border: 0;
       border-radius: 0;
       background: transparent !important;
@@ -127,7 +127,7 @@
       box-shadow: 0 1px 5px rgba(255,255,255,.55);
     }
     body.sho-map-only #sho-map-restore-handle {
-      transform: translate3d(0, 0, 0);
+      transform: translate3d(-50%, 0, 0);
       opacity: 1;
       pointer-events: auto;
     }
@@ -171,11 +171,12 @@
        cannot receive a swipe. Reuse its former bottom-screen footprint as a
        transparent swipe surface. Drive's own controls sit above this layer. */
     body.sho-map-only.sho1re1-driving #sho-map-restore-handle {
-      left: 0;
-      bottom: 0;
-      width: 100vw;
-      height: 240px;
-      transform: none;
+      left: 50%;
+      right: auto;
+      bottom: max(8px, env(safe-area-inset-bottom));
+      width: 64px;
+      height: 32px;
+      transform: translate3d(-50%, 0, 0);
       border: 0;
       border-radius: 0;
       background: transparent !important;
