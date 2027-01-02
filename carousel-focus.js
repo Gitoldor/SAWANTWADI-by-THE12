@@ -224,7 +224,14 @@
         -webkit-overflow-scrolling: touch;
         overscroll-behavior-x: contain;
         touch-action: pan-x;
-        contain: layout paint;
+        background: transparent !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        outline: none !important;
+        -webkit-tap-highlight-color: transparent;
+        /* Do not use paint containment here: it can expose clipped
+           rectangular layers during vertical gesture/overscroll. */
+        contain: none;
       }
       #carousel > .card,
       #carousel > .sho-post-skeleton {
