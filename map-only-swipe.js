@@ -1328,10 +1328,6 @@
     if (trackingRestore || document.body.classList.contains('sho-map-only')) return;
     const dy = event.clientY - startY;
     const dx = event.clientX - startX;
-    // The card rail is a horizontal-only carousel. A downward pull beginning
-    // on a card must not start the separate map-only transition, which moves
-    // the rail and its controls independently and can expose a blank panel.
-    if (startedInCarousel && dy > 0) return;
     if (!exploreGestureAxis && Math.max(Math.abs(dx), Math.abs(dy)) > 8) {
       exploreGestureAxis = Math.abs(dx) > Math.abs(dy) * 1.15 ? 'horizontal' : 'vertical';
     }
@@ -1536,18 +1532,6 @@
     const dy = event.clientY - startY;
     pointerId = null;
 
-    // A downward gesture that began on a carousel card is a native carousel
-    // gesture, not a command to enter map-only mode. onPointerMove deliberately
-    // leaves it untouched; mirror that guard on pointerup so the fallback
-    // handler below cannot still activate the map-only transition.
-    if (startedInCarousel && dy > 0) {
-      startedInCarousel = false;
-      document.body.classList.remove('sho-explore-dragging', 'sho-map-only-dragging');
-      mapOnlyDragActive = false;
-      mapOnlyDragProgress = 0;
-      exploreProgress = document.body.classList.contains('sho-explore-expanded') ? 1 : 0;
-      return;
-    }
     startedInCarousel = false;
 
     const expanded = document.body.classList.contains('sho-explore-expanded');
