@@ -1,6 +1,5 @@
-/* Sho1re1 Carousel Focus
- * Keeps clicked cards centered and automatically centres the nearest post
- * whenever the active GPS/tap-to-explore origin changes.
+/* Sho1re1 map-card carousel focus and native swipe snapping.
+ * Scoped to #carousel so feed/inbox/other carousels are never affected.
  */
 (function () {
   'use strict';
@@ -11,20 +10,60 @@
   var teleportTimer = null;
 
   function getCarousel() {
-    return document.querySelector('.carousel');
+    return document.getElementById('carousel');
+  }
+
+  function getCards(carousel) {
+    return carousel ? carousel.querySelectorAll('.card') : [];
+  }
+
+  // Measure the card and rail in the same viewport coordinate space. This
+  // remains correct when card transforms, gaps, or responsive sizing change.
+  function getCenteredLeft(carousel, card) {
+    var rail = carousel.getBoundingClientRect();
+    var rect = card.getBoundingClientRect();
+    return Math.max(0, Math.min(
+      carousel.scrollWidth - carousel.clientWidth,
+      carousel.scrollLeft + rect.left + rect.width / 2 -
+        (rail.left + carousel.clientWidth / 2)
+    ));
   }
 
   function centerCard(card, behavior) {
     var carousel = getCarousel();
     if (!carousel || !card || !carousel.contains(card)) return;
-
-    var targetLeft = card.offsetLeft + (card.offsetWidth / 2) -
-      (carousel.clientWidth / 2);
-
     carousel.scrollTo({
-      left: Math.max(0, targetLeft),
+      left: getCenteredLeft(carousel, card),
       behavior: behavior || 'smooth'
     });
+  }
+
+  function syncCenteredCard() {
+    var carousel = getCarousel();
+    if (!carousel) return;
+    var cards = getCards(carousel);
+    if (!cards.length) return;
+
+    var rail = carousel.getBoundingClientRect();
+    var center = rail.left + carousel.clientWidth / 2;
+    var nearest = null;
+    var nearestDistance = Infinity;
+
+    cards.forEach(function (card) {
+      var rect = card.getBoundingClientRect();
+      if (!rect.width || rect.right <= rail.left || rect.left >= rail.right) return;
+      var distance = Math.abs(rect.left + rect.width / 2 - center);
+      if (distance < nearestDistance) {
+        nearestDistance = distance;
+        nearest = card;
+      }
+    });
+
+    if (nearest && typeof cardRefs !== 'undefined' &&
+        Array.isArray(cardRefs) && typeof window.setActive === 'function') {
+      var index = cardRefs.indexOf(nearest);
+      if (index >= 0) window.setActive(index);
+    }
   }
 
   function focusNearestCard() {
@@ -34,8 +73,6 @@
         typeof cardRefs === 'undefined' || !Array.isArray(cardRefs) ||
         !cardRefs.length) return;
 
-    // nearby-sort.js sorts activePlaces by the current GPS or tapped origin
-    // before dispatching this event, so the first card is the closest valid post.
     var index = -1;
     for (var i = 0; i < activePlaces.length; i++) {
       var place = activePlaces[i];
@@ -52,15 +89,10 @@
     var card = index >= 0 ? cardRefs[index] : null;
     if (!card) return;
 
-    if (typeof window.setActive === 'function') {
-      window.setActive(index);
-    }
+    if (typeof window.setActive === 'function') window.setActive(index);
 
-    var targetLeft = Math.max(0, card.offsetLeft + card.offsetWidth / 2 -
-      carousel.clientWidth / 2);
+    var targetLeft = getCenteredLeft(carousel, card);
     var distance = Math.abs(targetLeft - carousel.scrollLeft);
-    var smoothLimit = carousel.clientWidth * 1.35;
-
     if (teleportTimer) {
       clearTimeout(teleportTimer);
       teleportTimer = null;
@@ -68,18 +100,14 @@
     carousel.classList.remove('sho1re1-nearest-teleport');
     card.classList.remove('sho1re1-nearest-pop');
 
-    if (distance <= smoothLimit) {
-      // Nearby card: glide naturally from the user's current scroll position.
+    if (distance <= carousel.clientWidth * 1.35) {
       centerCard(card, 'smooth');
       return;
     }
 
-    // Distant card: avoid a long, slow traverse across every card.
-    // Jump the scroll position, then use a short subtle highlight animation.
-    carousel.style.scrollBehavior = 'auto';
+    // A far-away origin change should not animate through hundreds of cards.
     carousel.scrollTo({ left: targetLeft, behavior: 'auto' });
     requestAnimationFrame(function () {
-      carousel.style.removeProperty('scroll-behavior');
       card.classList.add('sho1re1-nearest-pop');
       carousel.classList.add('sho1re1-nearest-teleport');
       teleportTimer = setTimeout(function () {
@@ -95,56 +123,42 @@
     if (!carousel || carousel.__sho1re1FocusBound) return;
     carousel.__sho1re1FocusBound = true;
 
-    // Delegation also works for cards recreated after filtering/searching.
+    // Native horizontal momentum + CSS scroll snapping handle finger swipes.
+    // JS only synchronizes the selected map card; it never fights the gesture.
     carousel.addEventListener('click', function (event) {
-      if (event.target.closest('.card-save-btn')) return;
+      if (event.target.closest('.card-save-btn,.card-like-btn,.card-author-avatar-button,.sho1re1-product-button')) return;
       var card = event.target.closest('.card');
       if (!card) return;
-
-      // Let the original place-card click run first (it activates the card and map marker).
-      requestAnimationFrame(function () {
-        centerCard(card, 'smooth');
-      });
+      requestAnimationFrame(function () { centerCard(card, 'smooth'); });
     });
 
-    // Keep the active class synchronized with the card visually centered in
-    // the rail. A debounced scroll fallback is important on browsers where
-    // scrollend is delayed or inconsistently delivered.
-    var activeSyncTimer = null;
-    function syncCenteredCard() {
-      var cards = carousel.querySelectorAll('.card');
-      if (!cards.length) return;
-      var rail = carousel.getBoundingClientRect();
-      var center = rail.left + carousel.clientWidth / 2;
-      var nearest = null;
-      var nearestDistance = Infinity;
-      cards.forEach(function (card) {
-        var rect = card.getBoundingClientRect();
-        if (rect.width <= 0 || rect.right <= rail.left || rect.left >= rail.right) return;
-        var distance = Math.abs((rect.left + rect.width / 2) - center);
-        if (distance < nearestDistance) {
-          nearestDistance = distance;
-          nearest = card;
-        }
+    var syncFrame = 0;
+    function queueSync() {
+      if (syncFrame) return;
+      syncFrame = requestAnimationFrame(function () {
+        syncFrame = 0;
+        syncCenteredCard();
       });
-      if (nearest && typeof cardRefs !== 'undefined' &&
-          Array.isArray(cardRefs) && typeof window.setActive === 'function') {
-        var index = cardRefs.indexOf(nearest);
-        if (index >= 0) window.setActive(index);
-      }
     }
+    carousel.addEventListener('scroll', queueSync, { passive: true });
+    carousel.addEventListener('scrollend', queueSync);
+
+    // Fallback for browsers without scrollend: synchronize once momentum ends.
+    var settleTimer = null;
     carousel.addEventListener('scroll', function () {
-      if (activeSyncTimer) clearTimeout(activeSyncTimer);
-      activeSyncTimer = setTimeout(syncCenteredCard, 90);
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(queueSync, 140);
     }, { passive: true });
-    carousel.addEventListener('scrollend', function () {
-      if (activeSyncTimer) clearTimeout(activeSyncTimer);
-      syncCenteredCard();
-    });
+
+    // Keep centering valid after rotation/resizing without resetting scroll.
+    if ('ResizeObserver' in window) {
+      var resizeObserver = new ResizeObserver(function () {
+        queueSync();
+      });
+      resizeObserver.observe(carousel);
+    }
   }
 
-  // GPS and map-tap origins both dispatch this after the nearby list is sorted
-  // and the carousel has been rebuilt.
   window.addEventListener('sho1re1:originchange', function () {
     requestAnimationFrame(focusNearestCard);
   });
@@ -153,16 +167,30 @@
     var style = document.createElement('style');
     style.id = 'sho1re1-nearest-card-style';
     style.textContent = `
+      /* Map carousel only: cards settle in the exact horizontal centre. */
+      #carousel {
+        scroll-snap-type: x mandatory;
+        scroll-snap-stop: normal;
+        scroll-behavior: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior-x: contain;
+        touch-action: pan-x;
+      }
+      #carousel > .card,
+      #carousel > .sho-post-skeleton {
+        scroll-snap-align: center;
+        scroll-snap-stop: normal;
+      }
       @keyframes sho1re1NearestCardPop {
         0% { opacity: .72; transform: scale(.965); }
         65% { opacity: 1; transform: scale(1.025); }
         100% { opacity: 1; transform: scale(1); }
       }
-      .card.sho1re1-nearest-pop {
+      #carousel .card.sho1re1-nearest-pop {
         animation: sho1re1NearestCardPop 320ms cubic-bezier(.2,.75,.25,1) both;
       }
       @media (prefers-reduced-motion: reduce) {
-        .card.sho1re1-nearest-pop { animation: none !important; }
+        #carousel .card.sho1re1-nearest-pop { animation: none !important; }
       }
     `;
     document.head.appendChild(style);
@@ -173,8 +201,4 @@
   } else {
     install();
   }
-
-  // The carousel element is part of the static index.html shell.
-  // renderMapAndCarousel() replaces its children, not the carousel itself,
-  // so a document-wide observer is unnecessary.
 })();
