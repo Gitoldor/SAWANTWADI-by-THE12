@@ -120,7 +120,7 @@
       box-shadow: 0 1px 5px rgba(255,255,255,.55);
     }
     body.sho-map-only #sho-map-restore-handle {
-      transform: translate3d(-50%, 0, 0);
+      transform: translate3d(0, 0, 0);
       opacity: 1;
       pointer-events: auto;
     }
@@ -954,7 +954,7 @@
     if (hint) hint.style.setProperty('opacity', String(1-p), 'important');
     const recenter = document.querySelector('#map .sho-map-recenter-control');
     if (recenter) recenter.style.setProperty('transform', 'translate3d(0,' + (205*p) + 'px,0)', 'important');
-    restore.style.setProperty('transform', 'translate3d(-50%,' + (18*(1-p)) + 'px,0)', 'important');
+    restore.style.setProperty('transform', 'translate3d(0,' + (18*(1-p)) + 'px,0)', 'important');
     restore.style.setProperty('opacity', String(p), 'important');
   }
 
