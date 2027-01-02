@@ -625,7 +625,9 @@
       button.style.transform = "translate3d(0," + lift.toFixed(2) + "px,0) scale(" + scale.toFixed(3) + ")";
       button.style.pointerEvents = reveal > .96 && !document.body.classList.contains("sho-explore-dragging") ? "auto" : "none";
     });
-    dock.style.pointerEvents = "auto";
+    // The nav is only a layout layer, never a full-width hit target.
+    // Individual buttons receive pointer events only when visibly revealed.
+    dock.style.pointerEvents = "none";
 
     if (p > .015) {
       root.classList.remove("sho-explore-dock-exit");
