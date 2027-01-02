@@ -97,8 +97,15 @@
       transform: translate3d(0, 18px, 0);
       border: 0;
       border-radius: 0;
-      background: transparent;
-      box-shadow: none;
+      background: transparent !important;
+      background-color: transparent !important;
+      color: transparent !important;
+      border: 0 !important;
+      outline: 0 !important;
+      box-shadow: none !important;
+      filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      backdrop-filter: none !important;
       opacity: 0;
       pointer-events: none;
       transition:
@@ -171,10 +178,13 @@
       transform: none;
       border: 0;
       border-radius: 0;
-      background: transparent;
-      box-shadow: none;
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
+      background: transparent !important;
+      background-color: transparent !important;
+      color: transparent !important;
+      box-shadow: none !important;
+      filter: none !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
       opacity: 1;
       pointer-events: auto;
       touch-action: none;
