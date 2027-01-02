@@ -959,6 +959,15 @@
   }
 
   function finishMapOnlyDrag(enterMapOnly) {
+    // A pull-down can begin while Explore's expanded whiteout is still active.
+    // Clearing only the overlay's inline opacity is insufficient because the
+    // .sho-explore-expanded CSS rule forces it back to fully opaque. Close the
+    // Explore state first so the white interaction layer cannot remain stuck.
+    if (document.body.classList.contains('sho-explore-expanded') ||
+        document.body.classList.contains('sho-explore-focus') ||
+        document.body.classList.contains('sho-dock-search-focus')) {
+      setExploreExpanded(false);
+    }
     document.body.classList.remove('sho-map-only-dragging');
     ['#carousel','#filterContainer',EXITING_CONTROLS,'.s1hint','#map .sho-map-recenter-control'].forEach(selector => {
       document.querySelectorAll(selector).forEach(el => {
