@@ -69,11 +69,11 @@
     }
 
     if (nearest && typeof cardRefs !== 'undefined' &&
-        Array.isArray(cardRefs) && typeof window.setActive === 'function') {
+        Array.isArray(cardRefs) && typeof setActive === 'function') {
       var index = cardRefs.indexOf(nearest);
       // Do not repeatedly update Leaflet and media state while the same card
       // remains centred during a swipe.
-      if (index >= 0 && index !== activeIndex) window.setActive(index);
+      if (index >= 0 && index !== activeIndex) setActive(index);
     }
   }
 
@@ -100,7 +100,7 @@
     var card = index >= 0 ? cardRefs[index] : null;
     if (!card) return;
 
-    if (typeof window.setActive === 'function') window.setActive(index);
+    if (typeof setActive === 'function') setActive(index);
 
     var targetLeft = getCenteredLeft(carousel, card);
     var distance = Math.abs(targetLeft - carousel.scrollLeft);
@@ -134,8 +134,8 @@
     if (!carousel || carousel.__sho1re1FocusBound) return;
     carousel.__sho1re1FocusBound = true;
 
-    // Native horizontal momentum + CSS scroll snapping handle finger swipes.
-    // JS only synchronizes the selected map card; it never fights the gesture.
+    // Let the browser perform the finger gesture and its native momentum.
+    // After the fling has fully settled, gently centre the nearest card.
     carousel.addEventListener('click', function (event) {
       if (event.target.closest('.card-save-btn,.card-like-btn,.card-author-avatar-button,.sho1re1-product-button')) return;
       var card = event.target.closest('.card');
@@ -152,14 +152,50 @@
       });
     }
     carousel.addEventListener('scroll', queueSync, { passive: true });
-    carousel.addEventListener('scrollend', queueSync);
 
-    // Fallback for browsers without scrollend: synchronize once momentum ends.
     var settleTimer = null;
-    carousel.addEventListener('scroll', function () {
+    var settleFrame = 0;
+    function settleNearestCard() {
+      var cards = getCards(carousel);
+      if (!cards.length) return;
+      var rail = carousel.getBoundingClientRect();
+      var centerX = rail.left + carousel.clientWidth / 2;
+      var nearest = null;
+      var nearestDistance = Infinity;
+
+      cards.forEach(function (card) {
+        var rect = card.getBoundingClientRect();
+        if (!rect.width || rect.right <= rail.left || rect.left >= rail.right) return;
+        var distance = Math.abs(rect.left + rect.width / 2 - centerX);
+        if (distance < nearestDistance) {
+          nearestDistance = distance;
+          nearest = card;
+        }
+      });
+      if (!nearest) return;
+
+      var target = getCenteredLeft(carousel, nearest);
+      // Avoid tiny corrective animations that can make the rail feel jittery.
+      if (Math.abs(target - carousel.scrollLeft) > 2) {
+        carousel.scrollTo({ left: target, behavior: 'smooth' });
+      }
+      queueSync();
+    }
+
+    function scheduleSettle() {
       clearTimeout(settleTimer);
-      settleTimer = setTimeout(queueSync, 140);
-    }, { passive: true });
+      settleTimer = setTimeout(function () {
+        if (settleFrame) cancelAnimationFrame(settleFrame);
+        settleFrame = requestAnimationFrame(function () {
+          settleFrame = 0;
+          settleNearestCard();
+        });
+      }, 210);
+    }
+
+    carousel.addEventListener('scroll', scheduleSettle, { passive: true });
+    // scrollend fires after native momentum; the timer covers older browsers.
+    carousel.addEventListener('scrollend', scheduleSettle);
 
     // Keep centering valid after rotation/resizing without resetting scroll.
     if ('ResizeObserver' in window) {
@@ -180,7 +216,7 @@
     style.textContent = `
       /* Map carousel only: cards settle in the exact horizontal centre. */
       #carousel {
-        scroll-snap-type: x mandatory;
+        scroll-snap-type: x proximity;
         scroll-snap-stop: normal;
         scroll-behavior: auto;
         scroll-padding-inline: 1px;
