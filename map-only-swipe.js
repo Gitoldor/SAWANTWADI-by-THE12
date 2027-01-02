@@ -1251,6 +1251,7 @@
   let active = false;
   let trackingRestore = false;
   let pointerId = null;
+  let startedInCarousel = false;
 
   const OVERLAY_SELECTOR = [
     '#carousel', '#filterContainer'
@@ -1294,6 +1295,7 @@
         !document.body.classList.contains('sho-map-only')) resetExploreExitMetrics();
     startX = event.clientX;
     startY = event.clientY;
+    startedInCarousel = !!(event.target instanceof Element && event.target.closest('#carousel'));
     active = true;
     trackingRestore = onRestore;
     pointerId = event.pointerId;
@@ -1326,6 +1328,10 @@
     if (trackingRestore || document.body.classList.contains('sho-map-only')) return;
     const dy = event.clientY - startY;
     const dx = event.clientX - startX;
+    // The card rail is a horizontal-only carousel. A downward pull beginning
+    // on a card must not start the separate map-only transition, which moves
+    // the rail and its controls independently and can expose a blank panel.
+    if (startedInCarousel && dy > 0) return;
     if (!exploreGestureAxis && Math.max(Math.abs(dx), Math.abs(dy)) > 8) {
       exploreGestureAxis = Math.abs(dx) > Math.abs(dy) * 1.15 ? 'horizontal' : 'vertical';
     }
