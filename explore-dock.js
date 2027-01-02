@@ -742,6 +742,14 @@
       const query = floatingInput.value;
       sendBentoSearch(query);
 
+      // Keep the original Explore search fully functional as well: mirror
+      // the floating field into the real Explore input so its existing map
+      // filtering, search layout, clear/reset and loaded-post logic all run.
+      if (input && input.value !== query) {
+        input.value = query;
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+
       // Enter focus mode only after the user actually types something.
       // Removing the last character reverses the feed and returns the bar
       // to its dock position automatically.
