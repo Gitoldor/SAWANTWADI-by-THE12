@@ -202,10 +202,20 @@ let hStartX = 0, hStartY = 0, hActive = false;
 document.addEventListener('pointerdown', (e) => {
   const target = e.target;
   const inCarousel = target && typeof target.closest === 'function' && target.closest('#carousel');
-  hActive = !inCarousel && (document.body.classList.contains('drawer-open') || e.clientX <= 28);
+
+  // A card-rail gesture must never leave the 70vw menu drawer open or
+  // inherit its translated app-wrapper state. Close any stale drawer state
+  // immediately, before the carousel handles the gesture.
+  if (inCarousel) {
+    hActive = false;
+    document.body.classList.remove('drawer-open');
+    return;
+  }
+
+  hActive = document.body.classList.contains('drawer-open') || e.clientX <= 28;
   hStartX = e.clientX;
   hStartY = e.clientY;
-}, { passive: true });
+}, { passive: true, capture: true });
 
 document.addEventListener('pointerup', (e) => {
   if (!hActive) return;
