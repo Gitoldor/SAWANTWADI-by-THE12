@@ -194,25 +194,29 @@ function bindEdgeSwipe(zoneEl, direction, href, threshold = 70){
 bindEdgeSwipe(document.getElementById('swipeTop'), 'down', SWIPE_ROUTES.top, 60);
 bindEdgeSwipe(document.getElementById('swipeBottom'), 'up', SWIPE_ROUTES.bottom, 60);
 
-/* Horizontal Left-to-Right Swipe Trigger */
+/* Horizontal left-edge drawer gesture.
+   Ignore the map-card carousel completely: vertical carousel swipes must never
+   reveal the embedded menu or shift the app wrapper. */
 let hStartX = 0, hStartY = 0, hActive = false;
 
 document.addEventListener('pointerdown', (e) => {
+  const target = e.target;
+  const inCarousel = target && typeof target.closest === 'function' && target.closest('#carousel');
+  hActive = !inCarousel && (document.body.classList.contains('drawer-open') || e.clientX <= 28);
   hStartX = e.clientX;
   hStartY = e.clientY;
-  hActive = true;
 }, { passive: true });
 
 document.addEventListener('pointerup', (e) => {
-  if(!hActive) return;
+  if (!hActive) return;
   const dx = e.clientX - hStartX;
   const dy = e.clientY - hStartY;
   hActive = false;
 
-  if (dx > 70 && Math.abs(dx) > Math.abs(dy) && hStartX < 80) {
+  // Require a clearly horizontal gesture; vertical movement cannot open the drawer.
+  if (dx > 80 && dx > Math.abs(dy) * 1.35 && hStartX <= 28) {
     document.body.classList.add('drawer-open');
-  } 
-  else if (dx < -70 && Math.abs(dx) > Math.abs(dy) && document.body.classList.contains('drawer-open')) {
+  } else if (dx < -80 && Math.abs(dx) > Math.abs(dy) * 1.35 && document.body.classList.contains('drawer-open')) {
     document.body.classList.remove('drawer-open');
   }
 });
