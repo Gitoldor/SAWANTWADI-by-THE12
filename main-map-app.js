@@ -212,7 +212,7 @@ document.addEventListener('pointerdown', (e) => {
     return;
   }
 
-  hActive = document.body.classList.contains('drawer-open') || e.clientX <= 28;
+  hActive = document.body.classList.contains('drawer-open') || e.clientX <= 88;
   hStartX = e.clientX;
   hStartY = e.clientY;
 }, { passive: true, capture: true });
@@ -224,7 +224,7 @@ document.addEventListener('pointerup', (e) => {
   hActive = false;
 
   // Require a clearly horizontal gesture; vertical movement cannot open the drawer.
-  if (dx > 80 && dx > Math.abs(dy) * 1.35 && hStartX <= 28) {
+  if (dx > 80 && dx > Math.abs(dy) * 1.35 && hStartX <= 88) {
     document.body.classList.add('drawer-open');
   } else if (dx < -80 && Math.abs(dx) > Math.abs(dy) * 1.35 && document.body.classList.contains('drawer-open')) {
     document.body.classList.remove('drawer-open');
