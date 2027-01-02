@@ -145,51 +145,9 @@
     enableButton = null;
   }
 
+  // Follower-alert setup toast removed from the map UI.
   function createBanner() {
-    if (banner || !document.body) return;
-    const styleId = "sho1re1-push-setup-style";
-    if (!document.getElementById(styleId)) {
-      const style = document.createElement("style");
-      style.id = styleId;
-      style.textContent = `
-        .sw12-push-setup{position:fixed;z-index:2147483000;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(420px,calc(100vw - 28px));padding:14px 15px;border:1px solid #e7e7e7;border-radius:19px;background:#fff;color:#111;box-shadow:0 12px 38px #0002;font:14px/1.35 Inter,system-ui,sans-serif;display:flex;align-items:center;gap:12px}
-        .sw12-push-copy{min-width:0;flex:1}.sw12-push-title{font-weight:750;font-size:14px;margin-bottom:3px}.sw12-push-message{font-size:12px;color:#555}.sw12-push-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
-        .sw12-push-enable{border:0;border-radius:12px;background:#111;color:#fff;padding:10px 13px;font:650 12px Inter,system-ui,sans-serif}.sw12-push-dismiss{border:0;background:transparent;color:#555;padding:7px 2px;font:600 11px Inter,system-ui,sans-serif}
-        .sw12-push-enable:disabled{opacity:.55}
-        @media(prefers-reduced-motion:no-preference){.sw12-push-setup{animation:sw12pushin .25s ease-out both}@keyframes sw12pushin{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}}
-      `;
-      document.head.appendChild(style);
-    }
-    banner = document.createElement("section");
-    banner.className = "sw12-push-setup";
-    banner.setAttribute("aria-label", "Follower notification setup");
-    const copy = document.createElement("div");
-    copy.className = "sw12-push-copy";
-    const title = document.createElement("div");
-    title.className = "sw12-push-title";
-    title.textContent = "Follower alerts";
-    messageNode = document.createElement("div");
-    messageNode.className = "sw12-push-message";
-    messageNode.textContent = "Know when someone follows you, even while the app is closed.";
-    copy.append(title, messageNode);
-    const actions = document.createElement("div");
-    actions.className = "sw12-push-actions";
-    enableButton = document.createElement("button");
-    enableButton.type = "button";
-    enableButton.className = "sw12-push-enable";
-    enableButton.textContent = Notification.permission === "granted" ? "Connect" : "Enable";
-    enableButton.addEventListener("click", enableFromGesture);
-    const dismiss = document.createElement("button");
-    dismiss.type = "button";
-    dismiss.className = "sw12-push-dismiss";
-    dismiss.textContent = "Not now";
-    dismiss.addEventListener("click", () => {
-      localStorage.setItem(DISMISS_KEY, String(Date.now() + 12 * 60 * 60 * 1000));
-      removeBanner();
-    });
-    actions.append(enableButton, dismiss);
-    banner.append(copy, actions);
-    document.body.appendChild(banner);
+    removeBanner();
   }
 
   async function enableFromGesture() {
