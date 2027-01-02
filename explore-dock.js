@@ -131,10 +131,8 @@
 
     /* Five independent floating squaricles: no shared dock plate or bar shell. */
     #custom-explore-bar-root .sho-explore-dock-nav {
-      position: fixed;
-      left: 12px;
-      right: 12px;
-      bottom: max(18px, env(safe-area-inset-bottom));
+      position: absolute;
+      inset: 3px 8px 5px;
       z-index: 2147483000;
       display: flex;
       align-items: center;
@@ -463,6 +461,10 @@
       [root, wrapper, bar, inner].forEach(el => {
         el.style.removeProperty("width");
         el.style.removeProperty("height");
+        el.style.removeProperty("background");
+        el.style.removeProperty("background-color");
+        el.style.removeProperty("box-shadow");
+        el.style.removeProperty("border");
       });
       inner.style.removeProperty("max-width");
       inner.style.removeProperty("border-radius");
@@ -481,7 +483,13 @@
       root.style.transform = "translate3d(-50%,0,0)";
       const widthValue = width.toFixed(2) + "px";
       const dockHeight = (55 + 7*p).toFixed(2) + "px";
-      [root, wrapper, bar, inner].forEach(el => el.style.height = dockHeight);
+      [root, wrapper, bar, inner].forEach(el => {
+        el.style.height = dockHeight;
+        el.style.background = "transparent";
+        el.style.backgroundColor = "transparent";
+        el.style.boxShadow = "none";
+        el.style.border = "0";
+      });
       root.style.width = widthValue;
       wrapper.style.width = widthValue;
       bar.style.width = widthValue;
