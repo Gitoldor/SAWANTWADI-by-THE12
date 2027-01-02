@@ -45,24 +45,35 @@
     if (!cards.length) return;
 
     var rail = carousel.getBoundingClientRect();
-    var center = rail.left + carousel.clientWidth / 2;
+    var centerX = rail.left + carousel.clientWidth / 2;
     var nearest = null;
-    var nearestDistance = Infinity;
 
-    cards.forEach(function (card) {
-      var rect = card.getBoundingClientRect();
-      if (!rect.width || rect.right <= rail.left || rect.left >= rail.right) return;
-      var distance = Math.abs(rect.left + rect.width / 2 - center);
-      if (distance < nearestDistance) {
-        nearestDistance = distance;
-        nearest = card;
-      }
-    });
+    // Hit-test the rail centre first. This avoids measuring every card on
+    // every scroll frame, which is especially important on low-end phones.
+    var hit = document.elementFromPoint(centerX, rail.top + rail.height / 2);
+    nearest = hit && hit.closest ? hit.closest('#carousel .card') : null;
+    if (nearest && !carousel.contains(nearest)) nearest = null;
+
+    // Fallback for gaps or overlays that cover the centre point.
+    if (!nearest) {
+      var nearestDistance = Infinity;
+      cards.forEach(function (card) {
+        var rect = card.getBoundingClientRect();
+        if (!rect.width || rect.right <= rail.left || rect.left >= rail.right) return;
+        var distance = Math.abs(rect.left + rect.width / 2 - centerX);
+        if (distance < nearestDistance) {
+          nearestDistance = distance;
+          nearest = card;
+        }
+      });
+    }
 
     if (nearest && typeof cardRefs !== 'undefined' &&
         Array.isArray(cardRefs) && typeof window.setActive === 'function') {
       var index = cardRefs.indexOf(nearest);
-      if (index >= 0) window.setActive(index);
+      // Do not repeatedly update Leaflet and media state while the same card
+      // remains centred during a swipe.
+      if (index >= 0 && index !== activeIndex) window.setActive(index);
     }
   }
 
@@ -172,9 +183,12 @@
         scroll-snap-type: x mandatory;
         scroll-snap-stop: normal;
         scroll-behavior: auto;
+        scroll-padding-inline: 1px;
+        scrollbar-width: none;
         -webkit-overflow-scrolling: touch;
         overscroll-behavior-x: contain;
         touch-action: pan-x;
+        contain: layout paint;
       }
       #carousel > .card,
       #carousel > .sho-post-skeleton {
