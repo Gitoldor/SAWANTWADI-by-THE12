@@ -129,11 +129,11 @@
       padding-right: 0;
     }
 
-    /* Five independent floating squaricles: no shared dock plate or bar shell. */
-    #custom-explore-bar-root,
-    #custom-explore-bar-root .explore-wrapper,
-    #custom-explore-bar-root .explore-bar-container,
-    #custom-explore-bar-root .explore-bar-inner {
+    /* Remove the shared pill only while the five-button dock is expanded.
+       At rest, preserve the original Explore bar's pill styling. */
+    #custom-explore-bar-root.sho-explore-dock-active .explore-wrapper,
+    #custom-explore-bar-root.sho-explore-dock-active .explore-bar-container,
+    #custom-explore-bar-root.sho-explore-dock-active .explore-bar-inner {
       background: transparent !important;
       background-color: transparent !important;
       box-shadow: none !important;
@@ -141,12 +141,12 @@
       -webkit-backdrop-filter: none !important;
       backdrop-filter: none !important;
     }
-    #custom-explore-bar-root .explore-wrapper::before,
-    #custom-explore-bar-root .explore-wrapper::after,
-    #custom-explore-bar-root .explore-bar-container::before,
-    #custom-explore-bar-root .explore-bar-container::after,
-    #custom-explore-bar-root .explore-bar-inner::before,
-    #custom-explore-bar-root .explore-bar-inner::after {
+    #custom-explore-bar-root.sho-explore-dock-active .explore-wrapper::before,
+    #custom-explore-bar-root.sho-explore-dock-active .explore-wrapper::after,
+    #custom-explore-bar-root.sho-explore-dock-active .explore-bar-container::before,
+    #custom-explore-bar-root.sho-explore-dock-active .explore-bar-container::after,
+    #custom-explore-bar-root.sho-explore-dock-active .explore-bar-inner::before,
+    #custom-explore-bar-root.sho-explore-dock-active .explore-bar-inner::after {
       content: none !important;
       display: none !important;
       background: transparent !important;
@@ -525,7 +525,8 @@
       inner.style.webkitBackdropFilter = "none";
       inner.style.boxShadow = "none";
 
-      // Never render a shared pill, plate, blur or shadow behind the five buttons.
+      // Hide the original Explore pill only while the five standalone
+      // squaricles are expanded. It returns when the carousel closes.
       [root, wrapper, bar, inner].forEach(el => {
         el.style.setProperty("background", "transparent", "important");
         el.style.setProperty("background-color", "transparent", "important");
