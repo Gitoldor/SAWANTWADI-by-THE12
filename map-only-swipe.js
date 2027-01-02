@@ -1536,6 +1536,20 @@
     const dy = event.clientY - startY;
     pointerId = null;
 
+    // A downward gesture that began on a carousel card is a native carousel
+    // gesture, not a command to enter map-only mode. onPointerMove deliberately
+    // leaves it untouched; mirror that guard on pointerup so the fallback
+    // handler below cannot still activate the map-only transition.
+    if (startedInCarousel && dy > 0) {
+      startedInCarousel = false;
+      document.body.classList.remove('sho-explore-dragging', 'sho-map-only-dragging');
+      mapOnlyDragActive = false;
+      mapOnlyDragProgress = 0;
+      exploreProgress = document.body.classList.contains('sho-explore-expanded') ? 1 : 0;
+      return;
+    }
+    startedInCarousel = false;
+
     const expanded = document.body.classList.contains('sho-explore-expanded');
     if (expanded) {
       document.body.classList.remove('sho-explore-dragging');
