@@ -129,49 +129,55 @@
       padding-right: 0;
     }
 
+    /* Five independent floating squaricles: no shared dock plate or bar shell. */
     #custom-explore-bar-root .sho-explore-dock-nav {
-      position: absolute;
-      inset: 3px 8px 5px;
-      z-index: 5;
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      z-index: 2147483000;
       display: flex;
       align-items: center;
-      justify-content: space-around;
-      gap: 2px;
-      opacity: 0;
-      transform: translate3d(0,7px,0) scale(.97);
+      justify-content: space-between;
+      gap: 10px;
+      opacity: 1;
+      transform: none;
       pointer-events: none;
-      transition:
-        opacity .24s ease,
-        transform .52s cubic-bezier(.22,1.35,.36,1);
+      transition: none !important;
     }
     #custom-explore-bar-root .sho-explore-dock-link {
-      flex: 1 1 0;
+      flex: 0 1 54px;
+      width: 54px;
       min-width: 0;
-      height: 48px;
+      height: 54px;
+      padding: 0;
+      border: 0;
       display: flex;
       align-items: center;
       justify-content: center;
-      border-radius: 15px;
+      border-radius: 18px;
       color: #171717;
+      background: rgba(255,255,255,.97);
+      box-shadow: 0 8px 22px rgba(0,0,0,.16), 0 2px 6px rgba(0,0,0,.07);
       text-decoration: none;
       -webkit-tap-highlight-color: transparent;
-      transition:
-        background-color .2s ease,
-        border-radius .28s ease,
-        transform .48s cubic-bezier(.22,1.45,.36,1);
+      opacity: 0;
+      transform: translate3d(0,14px,0) scale(.58);
+      transition: none !important;
       transform-origin: center;
     }
     #custom-explore-bar-root.sho-explore-dock-active .sho-explore-dock-link {
-      animation: shoDockBubbleIn .62s cubic-bezier(.22,1.35,.36,1) both;
+      will-change: transform, opacity;
     }
     #custom-explore-bar-root .sho-explore-dock-link:nth-child(2) { animation-delay: .035s; }
     #custom-explore-bar-root .sho-explore-dock-link:nth-child(3) { animation-delay: .07s; }
     #custom-explore-bar-root .sho-explore-dock-link:nth-child(4) { animation-delay: .105s; }
     #custom-explore-bar-root .sho-explore-dock-link:nth-child(5) { animation-delay: .14s; }
     #custom-explore-bar-root .sho-explore-dock-link:active {
-      background: rgba(0,0,0,.065);
-      border-radius: 19px;
-      transform: scale(.84);
+      background: #f0f0f0;
+      border-radius: 20px;
+      transform: scale(.88) translateY(2px);
+      box-shadow: 0 3px 9px rgba(0,0,0,.12);
     }
     #custom-explore-bar-root .sho-explore-dock-link svg {
       transition: transform .4s cubic-bezier(.22,1.5,.36,1);
@@ -368,22 +374,26 @@
   dock.setAttribute("aria-label", "Main navigation dock");
   const sourceSelectors = [".tile-map", ".tile-explore", ".tile-studio", ".tile-media", ".tile-inbox"];
   const sourceTiles = sourceSelectors.map(selector => root.querySelector(selector)).filter(Boolean);
-  sourceTiles.forEach(source => {
-    const link = document.createElement("a");
+  sourceTiles.forEach((source, index) => {
+    const link = document.createElement("button");
+    link.type = "button";
     link.className = "sho-explore-dock-link";
-    link.href = source.getAttribute("href") || "#";
     link.setAttribute("aria-label",
       (source.querySelector(".tile-title")?.textContent || source.textContent || "Open").trim());
     link.title = link.getAttribute("aria-label");
-    if (source.target) link.target = source.target;
     const svg = source.querySelector(".tile-icon svg");
     if (svg) link.appendChild(svg.cloneNode(true));
+    link.addEventListener("click", event => {
+      event.preventDefault();
+      if (source && typeof source.click === "function") source.click();
+    });
     const syncVisibility = () => {
       link.hidden = source.style.display === "none" || source.getAttribute("aria-hidden") === "true";
     };
     syncVisibility();
     const observer = new MutationObserver(syncVisibility);
     observer.observe(source, {attributes:true,attributeFilter:["style","aria-hidden"]});
+    link.style.setProperty("--sho-dock-index", String(index));
     dock.appendChild(link);
   });
   inner.appendChild(dock);
@@ -456,6 +466,8 @@
       });
       inner.style.removeProperty("max-width");
       inner.style.removeProperty("border-radius");
+      inner.style.removeProperty("background");
+      inner.style.removeProperty("background-color");
       inner.style.removeProperty("background-color");
       inner.style.removeProperty("backdrop-filter");
       inner.style.removeProperty("-webkit-backdrop-filter");
@@ -475,7 +487,13 @@
       bar.style.width = widthValue;
       inner.style.width = widthValue;
       inner.style.maxWidth = "calc(100vw - 24px)";
-      inner.style.borderRadius = Math.round(999 + (27 - 999) * p) + "px";
+      inner.style.borderRadius = "0px";
+      // Remove the shared bar/container plate as it breaks into individual
+      // floating controls; keep the geometry only as an invisible anchor.
+      inner.style.backgroundColor = "transparent";
+      inner.style.backdropFilter = "none";
+      inner.style.webkitBackdropFilter = "none";
+      inner.style.boxShadow = "none";
 
       const glassReady = root.classList.contains("bar-glass-ready");
       const alpha = glassReady ? .58 + .42 * p : 1;
@@ -564,12 +582,21 @@
       }
     }
 
-    dock.style.opacity = String(p);
-    dock.style.transform = "translate3d(0," + (7*(1-p)).toFixed(2) +
-      "px,0) scale(" + (.97 + .03*p).toFixed(3) + ")";
-    dock.style.pointerEvents =
-      p > .94 && !document.body.classList.contains("sho-explore-dragging")
-        ? "auto" : "none";
+    // The bar visually splits into five separate buttons. Each button
+    // follows the finger's progress with a staggered, spring-like pop.
+    dock.style.opacity = "1";
+    dock.style.transform = "none";
+    const dockButtons = Array.from(dock.children);
+    dockButtons.forEach((button, index) => {
+      const stagger = index * .055;
+      const reveal = Math.max(0, Math.min(1, (p - stagger) / Math.max(.18, 1 - stagger)));
+      const scale = .58 + .42 * reveal + .13 * Math.sin(Math.PI * reveal) * reveal;
+      const lift = 14 * (1 - reveal) - 3 * Math.sin(Math.PI * reveal) * reveal;
+      button.style.opacity = String(reveal);
+      button.style.transform = "translate3d(0," + lift.toFixed(2) + "px,0) scale(" + scale.toFixed(3) + ")";
+      button.style.pointerEvents = reveal > .96 && !document.body.classList.contains("sho-explore-dragging") ? "auto" : "none";
+    });
+    dock.style.pointerEvents = "auto";
 
     if (p > .015) {
       root.classList.remove("sho-explore-dock-exit");
